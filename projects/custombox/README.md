@@ -10,7 +10,7 @@ walls, floor and lid are all settings, and every surface takes any of the 15 pat
 
 | Group | Settings | What you get |
 |---|---|---|
-| Size | `width`, `depth`, `height` | outer size; `height` is the rim at the front left |
+| Size | `size_from`, `width`, `depth`, `height`, `compart_w`, `compart_d`, `bed_size` | outer size up to 1000 mm, or `size_from = "compartments"`: each compartment's inside size × the grid (walls and dividers added); a box larger than `bed_size` gets a warning |
 | Outline | `shape` (box / ellipse / squircle), `corners` (round / chamfer / square), `corner_r`, `squareness`, `side_wave`, `side_wave_count` | the footprint; `side_wave` swings the walls in and out for a flowing outline |
 | Rim | `rise_front`, `rise_back`, `rise_left`, `rise_right`, `rim_wave_x_amp` / `rim_wave_x_count`, `rim_wave_y_amp` / `rim_wave_y_count`, `rim_wave_phase` | a sloped rim: raise or lower each wall; waves along it (`_amp` = how far the rim rises and falls, `_count` = how many waves) |
 | Rim notches | `notch_front`, `notch_back`, `notch_left`, `notch_right` (depth), each with `_w` (width at half depth) | a dip in that wall's rim: a grip or a pouring lip |
@@ -39,6 +39,7 @@ walls, floor and lid are all settings, and every surface takes any of the 15 pat
 | Sofa caddy for snacks and drinks | `attach_type = "fin"; fin_len = 150; fin_w = 100` (the blade goes down between two cushions) |
 | Box on a rail | `attach_type = "slide"; attach_count = 2` |
 | Tiltable box | `attach_type = "wall"; attach_joint = "ball"` |
+| 8 compartments of 60 × 60 mm | `size_from = "compartments"; compart_rows = 2; compart_cols = 4; compart_w = 60; compart_d = 60` (box 252 × 127 mm) |
 | Organizer tray (3 + 2 + 1) | `compart_layout = "33,33,33 / 50,50 / 100"; height = 50` |
 | Desk organizer with finger notches | `compart_rows = 2; compart_cols = 3; rise_back = 20; divider_notch = 14; notch_front = 14` |
 | Narrow front row, deep back row | `compart_rows = 2; compart_cols = 4; compart_sizes = "30, 70"` |

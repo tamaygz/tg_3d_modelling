@@ -71,6 +71,14 @@
 - Fit, do not fail: compartments under 8 mm are left out, a divider drop that would cut into the bands is
   limited, sizes that do not add up to 100 are scaled.
 
+## v1.7 (2026-11-28) – no 250 mm cap, size from compartments
+- Bug (user): in the web configurator a width above 250 changed nothing. Cause: the page's OpenSCAD clamps every
+  value to its Customizer range, and width / depth were `[30:1:250]` (desktop OpenSCAD does not clamp, so the tests
+  never saw it). Ranges widened (sizes 1000 mm, height 500, rise / notch / drop to match); a box larger than
+  `bed_size` (256) now gets a WARNING and a report line instead of a hidden cap.
+- `size_from = "compartments"`: give one compartment's inside size (`compart_w` x `compart_d`) and the grid; the
+  box size follows (8 x 60 x 60 in 2 x 4 = 252 x 127.2 mm).
+
 ## Prints and feedback
 - (none yet)
 
