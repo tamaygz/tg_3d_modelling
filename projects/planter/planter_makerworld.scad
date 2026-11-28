@@ -137,6 +137,16 @@ topper = "flower"; // [none, flower, sun, star, heart, drop, leaf, mushroom, clo
 topper_size = 24; // [12:1:50]
 // a cute face on the topper (a separate part in a second colour)
 topper_face = true;
+// leaf topper: one leaf, a sprout (two leaves and a bud), three leaves, or a laurel sprig
+leaf_form = "sprout"; // [single, sprout, trio, sprig]
+// leaf topper: leaf shape (almond = the laurel leaf measured for the Bola Vuit logo, lib/emblem.scad)
+leaf_style = "almond"; // [almond, pointed, round]
+// leaf topper: width of a leaf, as a share of its length
+leaf_width = 0.4; // [0.2:0.02:0.7]
+// leaf topper: how far the leaves curve sideways (0 = straight)
+leaf_bend = 0.1; // [-0.4:0.05:0.4]
+// leaf topper: engraved centre veins (on the back when the face is on)
+leaf_vein = true;
 // rod: printed, or a bamboo skewer cut to the length given in the report
 rod = "printed"; // [printed, skewer]
 // rod or skewer diameter (mm)
@@ -1424,9 +1434,12 @@ function shell_taper_frame(pts, s, ht, e0=0, e1, h=50) = let(n = len(pts), b = i
 function shell_taper_edge_at(F, i, f, z) = F[0] == 0 ? [F[4][i] + (F[4][i+1] - F[4][i])*f - F[5], z - F[8]/2] : let(
     A = _sht_raw(F[1], i), B = _sht_raw(F[1], i + 1))
     _sht_rot(F[2], (A + (B - A)*f)*shell_taper_k(F[6], F[7], z)) + F[3];
-// fan-frame point at distance uu along the foot of the wall (from point 0, as shell_dists) and height z
+// fan-frame point at distance uu along the foot of the wall (from point 0, as shell_dists) and height z.
+// The unrolled wall is not a loop: its two ends (point 0, the seam) lie apart in the fan. uu is clamped to 0 .. the
+// perimeter, never wrapped: a shape that crosses the seam must be split there (container_taper_zones() does that
+// for plain zones); one drawn across it would reach over the whole wall.
 function shell_taper_at(F, uu, z) = let(u = F[4], n = len(u) - 1,
-    w = uu >= -1e-9 && uu <= u[n] + 1e-9 ? max(0, min(u[n], uu)) : uu - floor(uu/u[n])*u[n],   // round the loop (the end stays the end)
+    w = max(0, min(u[n], uu)),
     i = [for (j=[0:n-1]) if (u[j] <= w + 1e-9 && w <= u[j+1] + 1e-9) j][0])
     shell_taper_edge_at(F, i, (w - u[i])/(u[i+1] - u[i]), z);
 // the point of the outline at distance u along it (from point 0)
@@ -2246,8 +2259,10 @@ function container_safe_mode(mode, p) = (mode == "through_cut" || mode == "open_
 //   lf        the pattern area starts at this line (height function, like hf; undef = the floor): the wall
 //             below it stays plain, e.g. a water-tight lower part with a styled band above it
 //   zones     plain areas: [[u, width], ...] = vertical stripes of the wall centred at distance u along the foot
-//             (shell_dist_at_dir() gives u for a direction); keep them away from the outline's point 0 (the
-//             seam, where the unrolled wall's two ends meet)
+//             (shell_dist_at_dir() gives u for a direction); one that crosses the outline's point 0 (the seam,
+//             where the unrolled wall's two ends meet) is split there by itself (container_taper_zones)
+//   children  openings, 2D in the fan frame: they must not cross the seam (shell_taper_at clamps at the ends);
+//             put the seam where there is none, or behind a plain zone
 //   line      [style, width, height]: a decoration along lf: "bead" (raised), "groove" (engraved), "none"
 //   lip       [height, out]: the top `height` mm of the wall `out` mm thicker (a rolled rim), 45 degree underside
 //   frame     plain collar round each opening (2D children in the fan frame, cut through the wall)
@@ -2270,6 +2285,10 @@ module _container_taper_cut(th) {
     if (g <= 0) children();
     else union() { children(); intersection() { offset(delta=g) children(); union() { polygon($shell_ends[0]); polygon($shell_ends[1]); } } }
 }
+// plain zones [[u, width], ...] with any that cross the seam (u = 0 = the perimeter L) split into its two ends,
+// and u taken round the loop (a zone at u = -10 is the one at L - 10)
+function container_taper_zones(zones, L) = [for (z=zones) let(c = z[0] - floor(z[0]/L)*L, a = c - z[1]/2, b = c + z[1]/2)
+    each (a < 0 ? [[b/2, b], [L + a/2, -a]] : b > L ? [[(a + L)/2, L - a], [(b - L)/2, b - L]] : [[c, z[1]]])];
 // [u0, u1] stripes -> fan-frame polygons (sampled, they may span several facets)
 function container_taper_zone_pts(F, zn, zlo, zhi, step=2) = let(a = zn[0] - zn[1]/2, b = zn[0] + zn[1]/2,
     m = max(1, ceil((b - a)/step)), us = [for (k=[0:m]) a + (b - a)*k/m])
@@ -2290,8 +2309,8 @@ module _container_wall_taper(pts, s, ht, t, h, hf, p, mode, border, depth, linin
     th = q == "through_cut" ? t : q == "recessed" ? depth : rh;           // how deep the pattern cuts into material
     // joints too sharp for the cuts to be grown into each other get a plain post (split at the seam, point 0)
     posts = th <= 0 ? [] : [for (j=shell_joints(pts)) if (container_taper_grow(th, j[1]) > (j[2] ? CONTAINER_TAPER_GROW : CONTAINER_TAPER_POST))
-        let(w = 2*container_taper_grow(th, j[1]) + 2) each (j[0] < 0.001 ? [[w/4, w/2], [shell_len(pts) - w/4, w/2]] : [[j[0], w]])];
-    zs = concat(zones, posts);
+        [j[0], 2*container_taper_grow(th, j[1]) + 2]];
+    zs = container_taper_zones(concat(zones, posts), shell_len(pts));
     // where the pattern may go: its area minus the plain zones and the openings' collars, inset by the border
     module field_2d() {
         _pat_inset(b) difference() {
@@ -2668,6 +2687,218 @@ function container_attach_rows(type, m, joint="none", pull=[0, 40, 0], opts=unde
                 frame=is_undef(m) || m[16] == "back" ? "back" : "flat", opts=opts);
 
 
+// ----------------------- lib/fonts_metrics.scad -----------------------
+// GENERATED by tools/font_metrics.py: do not edit.
+// [font name, OpenSCAD units per em at size=1, cap height at size=1 (OpenSCAD units), characters, advances in em]
+FONT_METRICS = [
+  ["Liberation Serif", 1.35633, 0.90937, " !\"#$%&'()*+,-./0123456789:;<=>?@ABCDEFGHIJKLMNOPQRSTUVWXYZ[\\]^_`abcdefghijklmnopqrstuvwxyz{|}~", [0.25, 0.33302, 0.4082, 0.5, 0.5, 0.83302, 0.77783, 0.18017, 0.33302, 0.33302, 0.5, 0.56397, 0.25, 0.33302, 0.25, 0.27783, 0.5, 0.5, 0.5, 0.5, 0.5, 0.5, 0.5, 0.5, 0.5, 0.5, 0.27783, 0.27783, 0.56397, 0.56397, 0.56397, 0.44384, 0.92091, 0.72217, 0.667, 0.667, 0.72217, 0.61084, 0.55616, 0.72217, 0.72217, 0.33302, 0.38916, 0.72217, 0.61084, 0.88916, 0.72217, 0.72217, 0.55616, 0.72217, 0.667, 0.55616, 0.61084, 0.72217, 0.72217, 0.94384, 0.72217, 0.72217, 0.61084, 0.33302, 0.27783, 0.33302, 0.46923, 0.5, 0.33302, 0.44384, 0.5, 0.44384, 0.5, 0.44384, 0.33302, 0.5, 0.5, 0.27783, 0.27783, 0.5, 0.27783, 0.77783, 0.5, 0.5, 0.5, 0.5, 0.33302, 0.38916, 0.27783, 0.5, 0.5, 0.72217, 0.5, 0.5, 0.44384, 0.47998, 0.2002, 0.47998, 0.54102]],
+  ["Liberation Serif:style=Bold", 1.35634, 0.90937, " !\"#$%&'()*+,-./0123456789:;<=>?@ABCDEFGHIJKLMNOPQRSTUVWXYZ[\\]^_`abcdefghijklmnopqrstuvwxyz{|}~", [0.25, 0.33302, 0.55517, 0.5, 0.5, 1.0, 0.83302, 0.27783, 0.33302, 0.33302, 0.5, 0.56983, 0.25, 0.33302, 0.25, 0.27783, 0.5, 0.5, 0.5, 0.5, 0.5, 0.5, 0.5, 0.5, 0.5, 0.5, 0.33302, 0.33302, 0.56983, 0.56983, 0.56983, 0.5, 0.93017, 0.72217, 0.667, 0.72217, 0.72217, 0.667, 0.61084, 0.77783, 0.77783, 0.38916, 0.5, 0.77783, 0.667, 0.94384, 0.72217, 0.77783, 0.61084, 0.77783, 0.72217, 0.55616, 0.667, 0.72217, 0.72217, 1.0, 0.72217, 0.72217, 0.667, 0.33302, 0.27783, 0.33302, 0.58106, 0.5, 0.33302, 0.5, 0.55616, 0.44384, 0.55616, 0.44384, 0.33302, 0.5, 0.55616, 0.27783, 0.33302, 0.55616, 0.27783, 0.83302, 0.55616, 0.5, 0.55616, 0.55616, 0.44384, 0.38916, 0.33302, 0.55616, 0.5, 0.72217, 0.5, 0.5, 0.44384, 0.39405, 0.22022, 0.39405, 0.52002]],
+  ["Liberation Sans", 1.35633, 0.95548, " !\"#$%&'()*+,-./0123456789:;<=>?@ABCDEFGHIJKLMNOPQRSTUVWXYZ[\\]^_`abcdefghijklmnopqrstuvwxyz{|}~", [0.27783, 0.27783, 0.35498, 0.55616, 0.55616, 0.88916, 0.667, 0.19092, 0.33302, 0.33302, 0.38916, 0.58398, 0.27783, 0.33302, 0.27783, 0.27783, 0.55616, 0.55616, 0.55616, 0.55616, 0.55616, 0.55616, 0.55616, 0.55616, 0.55616, 0.55616, 0.27783, 0.27783, 0.58398, 0.58398, 0.58398, 0.55616, 1.01514, 0.667, 0.667, 0.72217, 0.72217, 0.667, 0.61084, 0.77783, 0.72217, 0.27783, 0.5, 0.667, 0.55616, 0.83302, 0.72217, 0.77783, 0.667, 0.77783, 0.72217, 0.667, 0.61084, 0.72217, 0.667, 0.94384, 0.667, 0.667, 0.61084, 0.27783, 0.27783, 0.27783, 0.46923, 0.55616, 0.33302, 0.55616, 0.55616, 0.5, 0.55616, 0.55616, 0.27783, 0.55616, 0.55616, 0.22217, 0.22217, 0.5, 0.22217, 0.83302, 0.55616, 0.55616, 0.55616, 0.55616, 0.33302, 0.5, 0.27783, 0.55616, 0.5, 0.72217, 0.5, 0.5, 0.5, 0.33398, 0.25977, 0.33398, 0.58398]],
+  ["Liberation Sans:style=Bold", 1.35633, 0.95548, " !\"#$%&'()*+,-./0123456789:;<=>?@ABCDEFGHIJKLMNOPQRSTUVWXYZ[\\]^_`abcdefghijklmnopqrstuvwxyz{|}~", [0.27783, 0.33302, 0.47413, 0.55616, 0.55616, 0.88916, 0.72217, 0.2378, 0.33302, 0.33302, 0.38916, 0.58398, 0.27783, 0.33302, 0.27783, 0.27783, 0.55616, 0.55616, 0.55616, 0.55616, 0.55616, 0.55616, 0.55616, 0.55616, 0.55616, 0.55616, 0.33302, 0.33302, 0.58398, 0.58398, 0.58398, 0.61084, 0.97509, 0.72217, 0.72217, 0.72217, 0.72217, 0.667, 0.61084, 0.77783, 0.72217, 0.27783, 0.55616, 0.72217, 0.61084, 0.83302, 0.72217, 0.77783, 0.667, 0.77783, 0.72217, 0.667, 0.61084, 0.72217, 0.667, 0.94384, 0.667, 0.667, 0.61084, 0.33302, 0.27783, 0.33302, 0.58398, 0.55616, 0.33302, 0.55616, 0.61084, 0.55616, 0.61084, 0.55616, 0.33302, 0.61084, 0.61084, 0.27783, 0.27783, 0.55616, 0.27783, 0.88916, 0.61084, 0.61084, 0.61084, 0.61084, 0.38916, 0.55616, 0.33302, 0.61084, 0.55616, 0.77783, 0.55616, 0.55616, 0.5, 0.38916, 0.27978, 0.38916, 0.58398]],
+  ["Book Serif:style=Bold", 1.35634, 0.91250, " !\"#$%&'()*+,-./0123456789:;<=>?@ABCDEFGHIJKLMNOPQRSTUVWXYZ[\\]^_`abcdefghijklmnopqrstuvwxyz{|}~", [0.218, 0.343, 0.471, 0.566, 0.562, 0.97, 0.751, 0.235, 0.409, 0.409, 0.459, 0.563, 0.312, 0.352, 0.312, 0.39, 0.569, 0.569, 0.569, 0.569, 0.569, 0.569, 0.569, 0.569, 0.569, 0.569, 0.312, 0.312, 0.563, 0.563, 0.563, 0.448, 0.905, 0.712, 0.686, 0.664, 0.751, 0.63, 0.608, 0.727, 0.803, 0.4, 0.409, 0.744, 0.614, 0.925, 0.746, 0.746, 0.655, 0.746, 0.728, 0.578, 0.671, 0.756, 0.703, 1.037, 0.685, 0.667, 0.599, 0.38, 0.39, 0.38, 0.563, 0.543, 0.4, 0.57, 0.643, 0.535, 0.634, 0.547, 0.381, 0.591, 0.66, 0.344, 0.325, 0.64, 0.346, 0.969, 0.662, 0.602, 0.644, 0.626, 0.497, 0.487, 0.379, 0.654, 0.584, 0.866, 0.603, 0.598, 0.506, 0.371, 0.315, 0.371, 0.563]],
+  ["Lato:style=Bold", 1.35634, 1.00480, " !\"#$%&'()*+,-./0123456789:;<=>?@ABCDEFGHIJKLMNOPQRSTUVWXYZ[\\]^_`abcdefghijklmnopqrstuvwxyz{|}~", [0.193, 0.3605, 0.422, 0.58, 0.58, 0.803, 0.714, 0.238, 0.3, 0.3, 0.4, 0.58, 0.225, 0.359, 0.225, 0.387, 0.58, 0.58, 0.58, 0.58, 0.58, 0.58, 0.58, 0.58, 0.58, 0.58, 0.265, 0.265, 0.58, 0.58, 0.58, 0.4205, 0.8225, 0.71, 0.6515, 0.6705, 0.7475, 0.5725, 0.5615, 0.723, 0.756, 0.314, 0.437, 0.698, 0.517, 0.93, 0.756, 0.7995, 0.625, 0.7995, 0.655, 0.5365, 0.595, 0.728, 0.71, 1.0465, 0.679, 0.6545, 0.617, 0.3, 0.3905, 0.3, 0.58, 0.394, 0.319, 0.5235, 0.57, 0.477, 0.57, 0.5345, 0.3505, 0.5175, 0.5685, 0.271, 0.269, 0.5515, 0.271, 0.842, 0.5685, 0.5685, 0.5655, 0.57, 0.4085, 0.437, 0.387, 0.5685, 0.5335, 0.791, 0.54, 0.5335, 0.4695, 0.3, 0.3, 0.3, 0.58]]
+];
+
+
+// ----------------------- lib/fonts.scad -----------------------
+// Bundled fonts (Liberation; Book Serif Bold = Source Serif 4 Bold, hinted and renamed; Lato Bold; all SIL OFL). `use <../../lib/fonts.scad>` registers them for every OpenSCAD build.
+
+FONT_STYLES = ["serif", "serif bold", "sans", "sans bold", "book serif bold", "round sans bold"];   // choices for a font_style parameter
+
+// font string for text(font=...) from a style name
+function font_for(style) =
+    style == "serif bold" ? "Liberation Serif:style=Bold" :
+    style == "sans"       ? "Liberation Sans" :
+    style == "sans bold"  ? "Liberation Sans:style=Bold" :
+    style == "book serif bold" ? "Book Serif:style=Bold" :   // closest open match to the Bola Vuit lettering
+    style == "round sans bold" ? "Lato:style=Bold" :            // closest open match to the Bola Vuit "8"
+                            "Liberation Serif";
+
+// ---------- text metrics (OpenSCAD 2021 has no textmetrics(); tables from tools/font_metrics.py) ----------
+function _fm(font) = let(i = search([font], FONT_METRICS)[0]) is_num(i) ? FONT_METRICS[i] : FONT_METRICS[0];
+// OpenSCAD units per em at size 1 (the scale OpenSCAD applies to `size`)
+function font_em(font) = _fm(font)[1];
+// capital letter height at size 1
+function font_cap(font) = _fm(font)[2];
+// advance width of one character in em (0.7 for characters outside ASCII 32-126)
+function font_adv(font, ch) = let(m = _fm(font), i = search(ch, m[3])[0]) is_num(i) ? m[4][i] : 0.7;
+// length of a string set on a straight line: size = text size, tracking = extra space per letter (em), width = x scale
+function text_len(txt, size, font, tracking=0, width=1) =
+    sum([for (i=[0:1:len(txt)-1]) (font_adv(font, txt[i]) + tracking)*font_em(font)*size*width]) - tracking*font_em(font)*size*width;
+// size that makes a capital letter this tall (cap height h)
+function size_for_cap(h, font) = h/font_cap(font);
+
+
+// ----------------------- lib/emblem.scad -----------------------
+// Emblem / badge elements as 2D generators: leaves, laurel branches and wreaths, ribbon banners,
+// text on an arc, pool balls. Extrude or inlay them in any project.
+// Use:  use <../../lib/emblem.scad>   (fonts: also `use <../../lib/fonts.scad>`)
+// Conventions: 2D, y up, units are whatever the caller works in (mm, or the source drawing's px).
+
+LEAF_STYLES   = ["almond", "pointed", "round"];   // almond = measured classic laurel leaf
+BANNER_STYLES = ["filled", "outline"];
+
+// ---------- leaves and laurel ----------
+// leaf from its base (origin) to its tip (0, len). Width profile w/2 * sin(pi t^q)^p, with q set so the leaf is
+// widest at `belly`. style sets p: almond 0.62 (measured from classic laurel artwork: slender, slightly blunt ends),
+// pointed 1.0, round 0.45. bend curves the tip sideways (+ = to +x); vein > 0 cuts a centre vein.
+function leaf_p(style) = style == "pointed" ? 1.0 : style == "round" ? 0.45 : 0.62;
+function leaf_pts(len=30, w=8, p=0.62, belly=0.5, bend=0, n=40) = let(q = ln(0.5)/ln(belly))
+    concat([for (i=[0:n]) let(t=i/n) [bend*len*t*t + w/2*pow(sin(180*pow(t, q)), p), t*len]],
+           [for (i=[n-1:-1:1]) let(t=i/n) [bend*len*t*t - w/2*pow(sin(180*pow(t, q)), p), t*len]]);
+module leaf_2d(len=30, w=8, style="almond", belly=0.5, bend=0, vein=0, n=40) {
+    difference() {
+        polygon(leaf_pts(len, w, leaf_p(style), belly, bend, n));
+        if (vein > 0) polygon(concat([for (i=[1:n-2]) let(t=i/n) [bend*len*t*t + vein/2*(1-t), t*len]],
+                                     [for (i=[n-2:-1:1]) let(t=i/n) [bend*len*t*t - vein/2*(1-t), t*len]]));
+    }
+}
+// leaves listed explicitly, for a left branch around the origin: [angle of the base (deg), radius of the base,
+// lean from the branch direction (+ = outwards), length, width]. The branch runs up with decreasing angle.
+module laurel_leaves_2d(leaves, style="almond", vein=0) {
+    for (l=leaves) translate(polar(l[1], l[0])) rotate(l[0] - 90 + l[2] - 90) leaf_2d(l[3], l[4], style, vein=vein*l[4]);
+}
+// leaves generated in repeating groups along an arc (left branch, base at angle a0, walking up by step per group).
+// roles = per leaf in a group: [angle offset (deg), radius offset, lean (+ = out), size]. Defaults: one inner and
+// two outer leaves per group, fitted to classic laurel artwork. Leaves taper from size 1 to `grow` at the tip.
+LAUREL_ROLES = [[0, -30.9, -21.8, 0.942], [6.7, -10.0, 28.2, 1.033], [20.3, 19.2, 12.9, 0.878]];
+function laurel_group_leaves(r=600, a0=209, step=28.3, groups=3, leaf_len=324, ratio=0.287, grow=0.935, roles=LAUREL_ROLES) =
+    [for (g=[0:groups-1], k=[0:len(roles)-1]) let(ro = roles[k], d = g*step + ro[0], t = d/(groups*step),
+                                                  L = leaf_len*ro[3]*(1 + (grow - 1)*t))
+        [a0 - d, r + ro[1], ro[2], L, ratio*L]];
+module laurel_branch_2d(r=600, a0=209, step=28.3, groups=3, leaf_len=324, ratio=0.287, grow=0.935, roles=LAUREL_ROLES,
+                        leaves=undef, style="almond", vein=0, stem=0) {
+    L = is_undef(leaves) ? laurel_group_leaves(r, a0, step, groups, leaf_len, ratio, grow, roles) : leaves;
+    laurel_leaves_2d(L, style, vein);
+    if (stem > 0) let(a1 = min([for (l=L) l[0]]), a2 = max([for (l=L) l[0]]))
+        for (i=[0:23]) hull() for (j=[i, i+1]) translate(polar(r, a2 + (a1 - a2)*j/24)) circle(d=stem, $fn=12);
+}
+// wreath: a branch on the left (around the origin) and its mirror image on the right
+module laurel_wreath_2d(r=600, a0=209, step=28.3, groups=3, leaf_len=324, ratio=0.287, grow=0.935, roles=LAUREL_ROLES,
+                        leaves=undef, style="almond", vein=0, stem=0) {
+    for (m=[0, 1]) mirror([m, 0]) laurel_branch_2d(r, a0, step, groups, leaf_len, ratio, grow, roles, leaves, style, vein, stem);
+}
+
+// ---------- ribbon banner ----------
+// Built like a drawn ribbon: the INTERIORS of the pieces (front band, two swallowtail tails, two folds, the strip
+// under the band) are trimmed by the pieces in front of them, then an outline `stroke` wide is drawn around all of
+// them; the bow (two lens loops and two crossing tapered legs) and the two corner ears are solid.
+//   ribbon_banner_2d(banner_spec(w=120))            classic banner, 120 wide, centred on the origin
+//   ribbon_banner_2d(spec, "filled")                solid ribbon instead of outlines
+// spec = [band, tail, fold, strip, loops, legs, ear, stroke], coordinates relative to the centre line x = 0:
+//   band  [half width top, half width bottom, y top, arch drop top, y bottom, arch drop bottom, end bulge]
+//   tail  10 points A c1 T1 N T2 c2 B c3 c4 c5 (edges A-T1, T1-N, N-T2, T2-B, B-A with their controls), left side
+//   fold  4 corners + 4 edge controls, left side          strip  4 corners (rough area, trimmed by the rest)
+//   loops [x, y, angle, length, width, shape p, bend]     legs   [top x, top y, ctrl x, ctrl y, foot x, foot y, w0, w1]
+//   ear   tip, upper base, lower base, 2 controls, left   stroke outline width
+// BANNER_CLASSIC is fitted to classic badge artwork (1280 units wide, origin at the middle of the band).
+BANNER_CLASSIC = [[639.57, 560.11, 101.4, 103.15, -101.41, 91.16, 16.91], [-605.8, -120.85, -704.26, -136.24, -784.33, -202.25, -597.4, -228.36, -759.67, -369.82, -651.05, -283.79, -421.66, -245.3, -663.82, -172.88, -699.93, -268.29, -522.32, -176.52], [-484.13, -186.19, -334.23, -141.71, -222.29, -231.82, -373.03, -254.7, -400.07, -152.27, -329.23, -194.4, -263.46, -272.45, -439.44, -222.06], [-342.91, -109.96, 281.3, -108.55, 319.23, -141.99, -336.69, -155.36], [12.851, -144.682, -11.621, 317.681, 72.867, 0.815, -0.001], [14.64, -152.77, 30.07, -200.86, 119.26, -278.08, 24.94, 15.18], [-647.47, 54.72, -467.82, 52.93, -496.37, 53.62, -581.3, 78.74, -594.58, -22.91], 17.06];
+// classic banner scaled to band width w; stroke overrides the outline width
+function banner_scale(spec, k) = [
+    [for (v=spec[0]) v*k], [for (v=spec[1]) v*k], [for (v=spec[2]) v*k], [for (v=spec[3]) v*k],
+    [spec[4][0]*k, spec[4][1]*k, spec[4][2], spec[4][3]*k, spec[4][4]*k, spec[4][5], spec[4][6]],
+    [for (v=spec[5]) v*k], [for (v=spec[6]) v*k], spec[7]*k];
+function banner_spec(w=100, stroke=undef) = let(s = banner_scale(BANNER_CLASSIC, w/(2*BANNER_CLASSIC[0][0])))
+    [s[0], s[1], s[2], s[3], s[4], s[5], s[6], is_undef(stroke) ? s[7] : stroke];
+function banner_band_pts(v, n=40) = let(hwt=v[0], hwb=v[1], yt=v[2], st=v[3], yb=v[4], sb=v[5], bulge=v[6], ym=(yt - st + yb - sb)/2)
+    concat([for (i=[0:n-1]) let(x = -hwt + 2*hwt*i/(n-1)) [x, yt - st*pow(x/hwt, 2)]],
+           inner(qbez([hwt, yt - st], [(hwt + hwb)/2 + bulge, ym], [hwb, yb - sb])),
+           [for (i=[0:n-1]) let(x = hwb - 2*hwb*i/(n-1)) [x, yb - sb*pow(x/hwb, 2)]],
+           inner(qbez([-hwb, yb - sb], [-(hwt + hwb)/2 - bulge, ym], [-hwt, yt - st])));
+function banner_tail_pts(v) = let(P = [for (i=[0:9]) [v[2*i], v[2*i+1]]])
+    concat(qbez(P[0], P[1], P[2]), rest(qbez(P[2], P[7], P[3])), rest(qbez(P[3], P[8], P[4])),
+           rest(qbez(P[4], P[5], P[6])), inner(qbez(P[6], P[9], P[0])));
+function banner_qpoly_pts(v) = let(P = [for (i=[0:7]) [v[2*i], v[2*i+1]]])
+    [for (i=[0:3]) let(e = qbez(P[i], P[4+i], P[(i+1)%4], 16)) each [for (j=[0:15]) e[j]]];
+// tapered ribbon along a quadratic Bezier p0-c-p1, width w0 -> w1
+function taper_ribbon_pts(p0, c, p1, w0, w1, n=24) = let(
+    P = qbez(p0, c, p1, n),
+    N = [for (i=[0:n]) let(t=i/n, d = 2*(1-t)*(c - p0) + 2*t*(p1 - c)) [-d[1], d[0]]/norm(d)],
+    w = [for (i=[0:n]) (w0 + (w1 - w0)*i/n)/2])
+    concat([for (i=[0:n]) P[i] + w[i]*N[i]], [for (i=[n:-1:0]) P[i] - w[i]*N[i]]);
+module ribbon_banner_2d(spec, style="outline", show_bow=true, show_ears=true) {
+    bandv = spec[0]; tailv = spec[1]; foldv = spec[2]; stripv = spec[3]; lv = spec[4]; gv = spec[5]; earv = spec[6]; st = spec[7];
+    module band()  polygon(banner_band_pts(bandv));
+    module bandO() offset(r=st, $fn=24) band();
+    module loops() if (show_bow) mirror_pair() translate([-lv[0], lv[1]]) rotate(90 - lv[2]) polygon(leaf_pts(lv[3], lv[4], lv[5], 0.5, lv[6]));
+    module legs()  if (show_bow) mirror_pair() polygon(taper_ribbon_pts([-gv[0], gv[1]], [gv[2], gv[3]], [gv[4], gv[5]], gv[6], gv[7]));
+    module ears()  if (show_ears) mirror_pair() polygon(concat(qbez([earv[0], earv[1]], [earv[6], earv[7]], [earv[2], earv[3]]), [[earv[4], earv[5]]],
+                                                              inner(qbez([earv[4], earv[5]], [earv[8], earv[9]], [earv[0], earv[1]]))));
+    module tails() difference() { mirror_pair() polygon(banner_tail_pts(tailv)); bandO(); }
+    module folds() difference() { mirror_pair() polygon(banner_qpoly_pts(foldv)); bandO(); offset(r=st, $fn=24) tails(); loops(); }
+    module strip() difference() { polygon([for (i=[0:3]) [stripv[2*i], stripv[2*i+1]]]); bandO(); loops(); offset(r=st, $fn=24) folds(); }
+    module inside() { band(); tails(); folds(); strip(); }
+    if (style == "filled") { inside(); loops(); legs(); ears(); }
+    else { difference() { offset(r=st, $fn=24) inside(); inside(); } loops(); legs(); ears(); }
+}
+// interiors only (the dark parts of an outlined banner), e.g. for a plaque's background
+module ribbon_banner_inside_2d(spec) { ribbon_banner_2d(spec, "filled", show_bow=false, show_ears=false); }
+
+// ---------- text on an arc ----------
+// Letter-by-letter text on a circular baseline, using the real advance widths of the bundled fonts (fonts_metrics).
+//   r          baseline radius (the circle is around the origin; move it with translate)
+//   size       text size (OpenSCAD `size`; cap height = size * font_cap(font))
+//   at         angle of the text's middle on the circle (90 = top of the circle)
+//   tracking   extra space between letters (em)         width   horizontal scale of the letters
+//   fan        0 = letters stay upright (arch warp, like badge lettering), 1 = letters point away from the centre
+//   lean       [left, right]: tilt of the letters to the right in degrees, interpolated along the text
+//   max_len    longest allowed length of the text along the baseline: longer text is condensed to fit (down to
+//              `min_width`, then the size shrinks too), shorter text keeps its natural width
+//   inward     text on the lower side of the circle reading left to right (letters stand on the inside)
+function arc_text_fit(txt, size, font, tracking, width, max_len, min_width=0.6) = let(
+    nat  = text_len(txt, size, font, tracking, width),
+    kk   = is_undef(max_len) || nat <= max_len ? 1 : max_len/nat,
+    kw   = max(kk, min_width/width < 1 ? min_width/width : 1),          // width factor applied (condense first)
+    ks   = kk >= kw ? 1 : kk/kw)                                         // then shrink the size
+    [width*kw, size*ks];
+module arc_text_2d(txt, r=100, size=10, font="Liberation Serif:style=Bold", at=90, tracking=0.03, width=1,
+                   fan=1, lean=[0, 0], max_len=undef, min_width=0.6, inward=false) {
+    fit = arc_text_fit(txt, size, font, tracking, width, max_len, min_width);
+    w = fit[0]; sz = fit[1];
+    em = font_em(font)*sz*w;                                              // world length of one em of text
+    adv = [for (i=[0:1:len(txt)-1]) (font_adv(font, txt[i]) + tracking)*em];
+    start = [for (i=[0:1:len(txt)-1]) sum([for (j=[0:1:i-1]) adv[j]])];  // distance of each letter from the text start
+    total = sum(adv) - tracking*em;
+    sgn = inward ? 1 : -1;                                                // angle grows along the text on the lower side
+    for (i=[0:1:len(txt)-1]) if (txt[i] != " ") {
+        la  = font_adv(font, txt[i])*em;                                  // letter advance
+        sc  = start[i] + la/2 - total/2;                                  // letter centre, from the text middle
+        phi = at + sgn*sc/r*180/PI;                                       // angle of the letter's centre on the circle
+        tau = inward ? phi + 90 : phi - 90;                               // baseline direction
+        u   = total > 0 ? (start[i] + la/2)/total : 0.5;                  // 0 at the left end, 1 at the right
+        psi = (inward ? -(phi - 270) : (phi - 90))*fan - ((1 - u)*lean[0] + u*lean[1]);   // up vector, counter-clockwise from vertical
+        o   = polar(r, phi) - la/2*[cos(tau), sin(tau)];                  // origin of the letter (left end of its baseline)
+        multmatrix([[cos(tau)*w, -sin(psi), 0, o[0]], [sin(tau)*w, cos(psi), 0, o[1]], [0, 0, 1, 0], [0, 0, 0, 1]])
+            text(txt[i], size=sz, font=font, halign="left", valign="baseline");
+    }
+}
+
+// ---------- pool ball ----------
+// the light parts of a ball of diameter d: outer ring, number disc with the numeral cut out, and a crescent
+// highlight from angle hl_from to hl_to, thickest (hl_w x radius) at hl_mid. pool_ball_body_2d() is the full disc (for the dark layer). stripe=true adds a stripe band.
+module pool_ball_2d(d=50, number=8, ring_w=2, disc=0.5, disc_offset=[-0.005, 0.11], numeral=0.29,
+                    font="Liberation Sans:style=Bold", highlight=true, hl_center=[0, 0], hl_from=20, hl_to=-98, hl_mid=-70, hl_r=0.846, hl_w=0.166,
+                    stripe=false, numeral_matrix=undef) {
+    R = d/2;
+    stroke_2d(ring_w, inside=true) circle(r=R, $fn=144);
+    difference() {
+        translate(disc_offset*d) circle(r=disc*R, $fn=96);
+        if (is_undef(numeral_matrix)) translate(disc_offset*d) text(str(number), size=numeral*d, font=font, halign="center", valign="center");
+        else affine2d(numeral_matrix)
+            text(str(number), size=100, font=font, halign="left", valign="baseline");   // fitted placement (relative to the ball centre)
+    }
+    if (highlight) let(ro = hl_r*R, mid = hl_mid, c0 = hl_center*d,
+                       p1 = c0 + polar(ro, hl_from), p2 = c0 + polar(ro, hl_to), pm = c0 + polar(ro - hl_w*R, mid),
+                       ci = circle3(p1, p2, pm))
+        intersection() {
+            difference() { translate(c0) circle(r=ro, $fn=144); translate(ci[0]) circle(r=ci[1], $fn=144); }
+            polygon([c0, c0 + polar(2*R, hl_from), c0 + polar(2*R, mid), c0 + polar(2*R, hl_to)]);
+        }
+    if (stripe) intersection() { circle(r=R - ring_w, $fn=144); difference() { square([d, d*0.5], center=true); circle(r=disc*R*1.05, $fn=96); } }
+}
+module pool_ball_body_2d(d=50) { circle(d=d, $fn=144); }
+
+
 // ======================= planter.scad: the rest =======================
 /* [Hidden] */
 $fn = 48;
@@ -2701,7 +2932,10 @@ base0 = s_shape == "polygon" ? poly_pts : s_shape == "rounded_square" ? sq_pts
       : s_shape == "squircle" ? shell_squircle_pts(size0, squareness, n_round) : shell_ellipse_pts(size0, n_round);
 wavy = shell_wavy_pts(base0, s_wave, side_wave_count);
 has_tower = reservoir != "below";
-seam_dir = has_tower ? tank_dir : fill_dir;                      // the unrolled wall's ends meet here, behind a plain stripe
+// the unrolled wall's two ends meet at the seam, behind a plain stripe; nothing cut through the wall may cross it.
+// With a tower or tank: inside its plain zone, beside the feed opening (between the opening's edge and the zone's)
+seam_off = (min(tank_d*0.6, 30)/2 + tank_d/2 + wall_t + 3)/2;    // mm from the tank's middle
+seam_dir = has_tower ? tank_dir + seam_off/r_bottom*180/PI : fill_dir;
 function _adiff(a, b) = let(d = ((a - b)%360 + 540)%360 - 180) abs(d);
 seam_k = let(d = [for (p=wavy) _adiff(atan2(p[1], p[0]), seam_dir)], m = min(d)) [for (i=[0:len(d)-1]) if (d[i] == m) i][0];
 pts = shell_start_at(wavy, seam_k);
@@ -2853,8 +3087,7 @@ water_ml = ((pot_in_area(ft) + 4*pot_in_area((ft + z_w)/2) + pot_in_area(z_w))/6
 soil_ml = ((ins_in_area(z_f + fi) + 4*ins_in_area((z_f + fi + z_ti)/2) + ins_in_area(z_ti))/6*(z_ti - z_f - fi))/1000;
 
 // ---------- plain zones of the decorated wall ----------
-seam_w = has_tower ? 2*tk_ro + 6 : 6;
-zones = concat([[seam_w/4, seam_w/2], [L - seam_w/4, seam_w/2]],
+zones = concat(has_tower ? [[u_dir(tank_dir), 2*tk_ro + 6]] : [[0, 6]],   // tower / tank, or the seam (split there by the library)
                hang ? [for (a=hang_dirs) [u_dir(a), 14]] : []);
 
 // tables read by the tools
@@ -2883,6 +3116,12 @@ report = [["lean of the wall (deg)", lean], ["water (ml)", water_ml], ["tank (ml
           ["topper rises (mm)", want_float ? water_height - draft : 0], ["rim dip as asked", dip_note == "" ? 1 : 0],
           ["wick basket width", want_cup ? 2*cb_r : 0], ["wick basket as asked", cb_note == "" ? 1 : 0]];
 
+// ---------- openings: never across the seam ----------
+ov_u0 = u_dir(overflow_dir);
+ov_u = ov_u0 < 8 ? 8 : ov_u0 > L - 8 ? L - 8 : ov_u0;            // the overflow hole moves a little off the seam
+win_u = has_tower ? u_dir(tank_dir) : L/2;
+assert(!has_tower || (win_u - win_w/2 > 0.5 && win_u + win_w/2 < L - 0.5), "the tank's feed opening crosses the wall's seam");
+
 // ---------- 2D shapes ----------
 module topper_2d(st, S) {
     r = S/2;
@@ -2891,15 +3130,34 @@ module topper_2d(st, S) {
     else if (st == "star") offset(r=r*0.08) offset(delta=-r*0.08) polygon([for (j=[0:9]) let(a = 90 + 36*j, q = j%2 == 0 ? r : r*0.45) [q*cos(a), q*sin(a)]]);
     else if (st == "heart") translate([0, -r*0.15]) { for (x=[-1, 1]) translate([x*r*0.38, r*0.3]) circle(r*0.5); rotate(45) square(r*0.95, center=true); }
     else if (st == "drop") translate([0, -r*0.25]) hull() { circle(r*0.7); translate([0, r*1.05]) circle(r*0.06); }
-    else if (st == "leaf") for (x=[-1, 1]) translate([x*r*0.45, 0]) rotate(-x*35) intersection() { translate([r*0.45, 0]) circle(r*0.62); translate([-r*0.45, 0]) circle(r*0.62); }
+    else if (st == "leaf") leaf_topper_2d(S);
     else if (st == "mushroom") { translate([0, r*0.05]) intersection() { scale([1, 0.75]) circle(r); translate([-r, 0]) square([2*r, r]); }
                                  translate([0, -r*0.4]) square([r*0.7, r*0.95], center=true); }
     else if (st == "cloud") { translate([-r*0.45, -r*0.1]) circle(r*0.45); translate([r*0.4, -r*0.05]) circle(r*0.5); translate([0, r*0.25]) circle(r*0.55);
                               translate([-r*0.45, -r*0.55]) square([r*0.9, r*0.5]); }
 }
+// leaf topper from the laurel leaf of lib/emblem.scad (leaf_2d), in the box of size S round the origin, base at the
+// bottom. leaf(): [base x, base y, angle (+ = leans left), length]. veins = true: only the leaves' centre veins.
+function leaf_set(S) =
+    leaf_form == "single" ? [[0, -S*0.55, 0, S*1.08]] :
+    leaf_form == "sprout" ? [[0, -S*0.3, 42, S*0.8], [0, -S*0.3, -42, S*0.8]] :
+    leaf_form == "trio" ? [[0, -S*0.3, 52, S*0.68], [0, -S*0.3, 0, S*0.8], [0, -S*0.3, -52, S*0.68]] :
+    concat([for (k=[0:2]) for (sd=[-1, 1]) let(tk = 0.3 + 0.22*k + (sd > 0 ? 0.08 : 0))       // sprig: alternate pairs up a stem
+        [0, -S*0.5 + tk*S*0.85, sd*58, S*0.44*(1 - 0.35*tk)]], [[0, S*0.33, 0, S*0.3]]);
+module leaf_topper_2d(S, veins=false) {
+    for (l=leaf_set(S)) translate([l[0], l[1]]) rotate(l[2]) let(w = l[3]*leaf_width)
+        if (veins) difference() { leaf_2d(l[3], w, leaf_style, 0.45, leaf_bend); leaf_2d(l[3], w, leaf_style, 0.45, leaf_bend, vein=max(1.2, 0.16*w)); }
+        else leaf_2d(l[3], w, leaf_style, 0.45, leaf_bend);
+    if (!veins && leaf_form != "single") {
+        translate([0, bud_y(S)]) circle(bud_r(S));                                     // the bud (the face sits on it)
+        translate([-max(1.6, S*0.07)/2, -S*0.52]) square([max(1.6, S*0.07), leaf_form == "sprig" ? S*0.88 : S*0.25]);   // stem
+    }
+}
 // face position and size per topper: [centre, scale]
 function face_at(st, S) = st == "drop" ? [[0, -S*0.18], S*0.75] : st == "mushroom" ? [[0, -S*0.25], S*0.5] : st == "heart" ? [[0, S*0.02], S*0.85]
-    : st == "leaf" ? [[0, -S*0.2], S*0.5] : [[0, 0], S*(st == "cloud" ? 0.8 : 0.6)];
+    : st == "leaf" ? (leaf_form == "single" ? [[0, -S*0.06], S*leaf_width*0.95] : [[0, bud_y(S)], bud_r(S)*2.25]) : [[0, 0], S*(st == "cloud" ? 0.8 : 0.6)];
+function bud_y(S) = leaf_form == "sprig" ? -S*0.4 : -S*0.3;
+function bud_r(S) = leaf_form == "sprig" ? S*0.16 : S*0.2;
 function face_pieces() = 3;                                      // two eyes and a smile
 module face_2d(S) {
     for (x=[-1, 1]) translate([x*S*0.17, S*0.08]) circle(S*0.065);
@@ -2908,8 +3166,8 @@ module face_2d(S) {
 
 // ---------- solids: pot ----------
 module pot_openings_2d() {
-    if (overflow) let(zc = (reservoir == "side" ? z_w + 3 : z_w) + 3) translate(fan(overflow_dir, zc)) circle(d=6, $fn=24);
-    if (has_tower) let(u = u_dir(tank_dir)) polygon([fan_u(u - win_w/2, win_lo), fan_u(u + win_w/2, win_lo),
+    if (overflow) let(zc = (reservoir == "side" ? z_w + 3 : z_w) + 3) translate(fan_u(ov_u, zc)) circle(d=6, $fn=24);
+    if (has_tower) let(u = win_u) polygon([fan_u(u - win_w/2, win_lo), fan_u(u + win_w/2, win_lo),
         fan_u(u + win_w/2, win_hi - win_w/2), fan_u(u, win_hi), fan_u(u - win_w/2, win_hi - win_w/2)]);   // pointed arch: prints without support
 }
 module pot_wall() {
@@ -3061,6 +3319,9 @@ module topper_solid() {
             translate([-(rod_d + 4)/2, 0]) square([rod_d + 4, stem + S*0.3]);
         }
         translate([0, 0, -1]) cylinder(d=rod_d + 0.25, h=rod_in + 1, $fn=24);
+        if (topper == "leaf" && leaf_vein) let(front = !topper_face)          // veins, 0.8 deep, on the front (no face) or back
+            rotate([90, 0, 0]) translate([0, 0, front ? tp_th/2 - 0.8 : -tp_th/2 - 0.01]) linear_extrude(0.81)
+                translate([0, stem + S/2]) leaf_topper_2d(S, veins=true);
     }
 }
 module face_part() {
