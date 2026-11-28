@@ -60,5 +60,9 @@ lift its topper).
 Soil moisture sensor: the holder takes a capacitive v1.2 board (about 98 x 23 mm, 1.6 mm PCB; measure yours,
 the boards vary) by its top edge, with the electronics above the soil; the cable leaves through the notch in the rim.
 
+Known limits (details in the [design log](planter_log.md)): a few style combinations leave a speck under 0.1 mm
+loose on the wall near the top of the band (slicers drop it); wall-mounting plates are not offered, as a round
+tapered wall has no flat zone for their socket; joints where a wavy outline bends inwards get narrow plain posts.
+
 Files: `planter.scad` (model), `planter_print/` (print files), `planter_configurator.html`, `tests.txt` (checked
 variants), `shots.txt` + `images/` (README pictures: `python3 tools/make_screenshots.py planter`), `planter_log.md`.

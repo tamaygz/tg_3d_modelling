@@ -1,0 +1,9 @@
+model planter.scad
+rev db4f1a4
+made 2026-11-28 19:05
+Float.stl
+Pot.stl
+Rod.stl
+Soil_insert.stl
+Wick_basket.stl
+topper.3mf

@@ -1,0 +1,8 @@
+kind,item,note,qty,material,id
+"made","Float","PETG, 0% infill","1","","float"
+"made","Pot","PETG, 4+ perimeters","1","","pot"
+"made","Rod","PETG / PLA","1","","rod"
+"made","Soil insert","PETG / PLA","1","","insert"
+"made","Topper","PLA","1","","topper"
+"made","Topper face","PLA black","3","","face"
+"made","Wick basket","PETG / PLA","1","","wick"
