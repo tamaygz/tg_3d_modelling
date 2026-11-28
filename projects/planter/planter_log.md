@@ -44,6 +44,11 @@
   its corners lie on the facet joints; shifting the outline down in the unrolled fan moved them off the joints and
   left specks along the band's top edge. A rolled lip pushes the pattern's top border down (it was cut into pieces).
   Tapered walls are wrapped in render(): OpenSCAD's preview cannot show that many cuts (empty pictures).
+- Final CGAL run (build.py, native OpenSCAD 2021): the sealed tank's roof started 0.01 mm inside the body with the
+  same radius (near-coincident faces): it now shares the body's top face exactly. Inward joints (the blossom
+  preset's wave troughs) fail with partial containment: they get plain posts when they would need more than 0.25 mm
+  of growth, and wavy outlines get twice the points. All 20 variants in tests.txt pass; custombox's box is
+  unchanged by the library work (same triangles and volume as its committed print file).
 - Tried and rejected (tapered walls):
   - one panel per facet, each with its own holes (as shell_wrap does for upright walls): slivers where a hole
     crosses a joint, on both engines; the 0.04 mm shrink trick does not help on a leaning wall;
