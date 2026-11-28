@@ -40,9 +40,22 @@
   with the neck; holder tabs poked through rounded corners; the wick basket hit the float guide in small pots
   (it moves away from the guide, shrinks, or is left out for rope wicks); urns: the upright fill shaft must fit
   at the insert's top too; one scale for the insert must be the tightest, not the average.
+- Later fixes: the pattern area is built from height functions (rim minus the rim band, line plus the gap), so
+  its corners lie on the facet joints; shifting the outline down in the unrolled fan moved them off the joints and
+  left specks along the band's top edge. A rolled lip pushes the pattern's top border down (it was cut into pieces).
+  Tapered walls are wrapped in render(): OpenSCAD's preview cannot show that many cuts (empty pictures).
+- Tried and rejected (tapered walls):
+  - one panel per facet, each with its own holes (as shell_wrap does for upright walls): slivers where a hole
+    crosses a joint, on both engines; the 0.04 mm shrink trick does not help on a leaning wall;
+  - growing cuts by the full t*tan(turn) at joints: eats thin ribs at sharp joints (walls fell apart); capped at 0.25;
+  - reliefs as a union of ribs (thinned near joints): copies from neighbouring facets floated free;
+  - a raised frame round the relief, a 0.6 mm inset of cuts from the area's edge, an unshifted wrap for the relief
+    layer: each fixed one case and broke others (the inset cut a slot under the rim band along a whole side).
 - Open:
-  - A squircle with `aspect = 0.7` and the default raised honeycomb leaves one 0.05 mm fragment at a joint on the
-    band's top edge (harmless, but the one-piece check flags it); not in the tests.
+  - Some combinations still leave one speck under 0.1 mm (0.00 mm3) on a joint just below the band's top edge, e.g.
+    squircle `aspect = 0.7` with the default raised honeycomb, `band_line = "zigzag"` + groove + wavy rim, a lip with
+    a recessed Voronoi band, `pot_height = 70` with a 60 mm rim dip. Slicers drop it; the one-piece check flags
+    it. Not in tests.txt. Next idea: make the top border follow the joints exactly in the relief cuts as well.
   - Attachment plates: the tapered round wall has no flat zone for the socket; a flat back for wall planters
     would need a D-shaped outline.
 

@@ -290,6 +290,8 @@ Joints: a facet reaches `SHELL_LAP` (0.1 mm) past each joint, and every other fa
 coincide where they overlap, which leaves slivers and edge-touching faces in the exported mesh. For the same
 reason keep other solids (a floor, a ledge) a hair inside the outline rather than exactly on it.
 
+<img src="examples/images/shell_taper.png" width="480" alt="Tapered walls: flared pot with a raised band, urn with a rolled lip, hexagonal pot with a petal rim">
+
 - **Tapered walls:** `shell_wrap_taper(pts, s, ht, t, h=, above=)` leans the wall: the outline `pts` (at z = 0)
   is scaled by `s` at z = `ht` (`s` > 1 flares like a flower pot, < 1 narrows like an urn). Every facet is then a flat
   trapezoid and the wall unrolls exactly into a fan, so the child is built in the **fan frame**: the strip frame

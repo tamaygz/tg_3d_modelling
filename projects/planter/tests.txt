@@ -25,6 +25,7 @@ band_line = "zigzag"; band_edge = "groove"; rim_line = "wave"; rim_amp = 5; lip_
 
 # --- limits: reduced or left out with a WARNING, no error ---
 band_from = 10; band_mode = "through_cut"
-pot_height = 70; water_height = 30; air_gap = 8; rim_dip = 60
+band_from = 20; band_mode = "through_cut"; band_pattern = "diamond_lattice"
+pot_height = 80; water_height = 25; air_gap = 8; rim_dip = 50
 r_bottom = 30; r_top = 36; pot_height = 80; wick_d = 60; topper = "star"
 indicator = "none"; wick = "rope"; drain_holes = 0

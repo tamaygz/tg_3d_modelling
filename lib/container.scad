@@ -123,7 +123,6 @@ module container_wall_taper(pts, s, ht, t, h, hf, p, mode="solid", border=[0, 4,
 // neighbour's (see shell_wrap_taper); joints sharper than CONTAINER_TAPER_POST get a plain post instead
 CONTAINER_TAPER_GROW = 0.25;     // mm: the most a cut is grown at a joint (more would eat thin ribs that cross it)
 CONTAINER_TAPER_POST = 1.2;      // mm: joints that would need more growth than this get a plain post
-CONTAINER_TAPER_EDGE = 0.6;      // mm: cuts into the wall keep this far from the edge of the pattern area
 function container_taper_grow(th, turn) = th*tan(1.15*turn) + 0.1;
 module _container_taper_cut(th) {
     a = is_undef($shell_alt) ? 0 : $shell_alt;
@@ -138,13 +137,16 @@ function container_taper_zone_pts(F, zn, zlo, zhi, step=2) = let(a = zn[0] - zn[
 module _container_wall_taper(pts, s, ht, t, h, hf, p, mode, border, depth, lining_t, lf, zones, line, lip, frame, z0, holes) {
     zf = is_undef(z0) ? shell_taper_foot(pts, s, ht, t) : z0;
     strip = shell_taper_strip_pts(pts, s, ht, hf=hf, h=h, z0=zf);
-    area = is_undef(lf) ? strip : shell_taper_strip_pts(pts, s, ht, hf=hf, h=h, lf=lf);
+    b0 = _pat_b3(border);
+    b = [b0[0], b0[1], max(b0[2], lip[0] + 1)];                         // the pattern stays below a rolled lip
+    // the pattern area between the line (or the floor) plus the bottom border and the rim minus the top border, made
+    // from height functions so that its corners lie on the joints (shifting the outline would move them off)
+    lo_f = is_undef(lf) ? function(x) zf + b[1] : function(x) lf(x) + b[1];
+    area = shell_taper_strip_pts(pts, s, ht, hf=function(x) max(hf(x) - b[2], lo_f(x) + 0.5), h=h, lf=lo_f);
     sz = shell_taper_size(strip);
     F = shell_taper_frame(pts, s, ht, 0, len(pts) - 1, h);
     q = container_safe_mode(mode == "open_lattice" ? "through_cut" : mode, p);
     sp = q == "through_cut" ? pattern_tied(p) : p;
-    b0 = _pat_b3(border);
-    b = [b0[0], b0[1], max(b0[2], lip[0] + 1)];                         // the pattern stays below a rolled lip
     rh = q == "raised" ? depth : q == "overlay" ? lining_t : 0;           // relief height
     lw = line[1]; lh = line[0] == "bead" ? line[2] : 0;
     up = max(rh, lh, lip[1]);
@@ -155,14 +157,14 @@ module _container_wall_taper(pts, s, ht, t, h, hf, p, mode, border, depth, linin
     zs = concat(zones, posts);
     // where the pattern may go: its area minus the plain zones and the openings' collars, inset by the border
     module field_2d() {
-        _pat_inset(b) difference() {
+        _pat_inset([b[0], 0, 0]) difference() {
             polygon(area);
             for (zn=zs) polygon(container_taper_zone_pts(F, zn, zf - 2, h + 2));
             if (holes) offset(delta=frame) children();
         }
     }
     module line_2d(w) { polygon(shell_taper_strip_pts(pts, s, ht, hf=function(x) lf(x) + w/2, h=h, lf=function(x) lf(x) - w/2)); }
-    difference() {
+    render(convexity=6) difference() {                                  // render(): previews cannot show this many cuts
         // solids: the wall, the relief layer over the pattern area, the bead, the lip (none of them has holes)
         shell_wrap_taper(pts, s, ht, t, h=h, above=up) {
             linear_extrude(t) shell_window_2d() difference() { polygon(strip); if (holes) children(); }
@@ -177,11 +179,10 @@ module _container_wall_taper(pts, s, ht, t, h, hf, p, mode, border, depth, linin
         // ends must not lie in the facets' end faces); near the joints every other cut is grown so it contains its
         // neighbour's (see shell_wrap_taper): the cut faces of two facets then never cross in a hair-thin wedge.
         shell_wrap_taper(pts, s, ht, t, h=h, above=up, lap=0.3, shrink=false) {
-            // cells keep CONTAINER_TAPER_EDGE from the area's edge: grown at a joint, a cut must not reach the plain band
             if (q == "through_cut") translate([0, 0, -1]) linear_extrude(t + up + 2) _container_taper_cut(t)
-                pattern_cutout_2d(sp, sz, inset=CONTAINER_TAPER_EDGE) field_2d() children();
+                pattern_cutout_2d(sp, sz, inset=0) field_2d() children();
             if (q == "recessed") translate([0, 0, t - depth]) linear_extrude(depth + up + 1) _container_taper_cut(depth)
-                pattern_cutout_2d(sp, sz, inset=CONTAINER_TAPER_EDGE, cut="lines") field_2d() children();
+                pattern_cutout_2d(sp, sz, inset=0, cut="lines") field_2d() children();
             // raised: the relief layer minus the spaces between the ribs; overlay: the same inside a 1.5 mm frame
             if (q == "raised") _container_relief_cut(sp, sz, t, depth) field_2d() children();
             if (q == "overlay") _container_relief_cut(sp, sz, t, lining_t, true, 1.5) field_2d() children();
