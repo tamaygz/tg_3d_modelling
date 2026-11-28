@@ -34,3 +34,5 @@ attach_size = "L"; margin_y = 2
 # --- clamp / pipe claw ---
 attach_type = "clamp"; clamp_gap = 30
 attach_type = "pipe"; pipe_d = 28
+# --- angle joint ---
+attach_type = "keyhole"; attach_joint = "angle"; attach_angle = 10

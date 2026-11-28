@@ -392,7 +392,7 @@ container_walls(pts, t, H, rim, p, "through_cut", bands=[5, 3])             // w
 
 <img src="examples/images/attach_types.png" width="520" alt="Attachment plates">
 
-*Wall, keyhole, Skådis, hook, magnet, stand, flat, roof, slide plate on its track, pipe claw, clamp with its screw, and a wall plate on the ball joint.*
+*Wall, keyhole, Skådis, hook, magnet, stand, flat, roof, slide plate on its track, pipe claw, clamp with its screw, a wall plate on a 30° angle adapter, and a wall plate on the ball joint.*
 
 One socket, many plates. The host cuts `attach_socket(size)` into its back face (z=0, body at z>0). Push a plate
 straight in and it snaps: two flexible arms at each end (1.2 mm thick, bending 0.6 mm on the way in, under 1%
@@ -422,10 +422,20 @@ ring (`attach_ring`) down the tapered cup clamps it. Assembly: ring over the bal
 into the cup, push the ring towards the adapter. The cup bends 1.4% when the ball goes in (`ball_strain()`, asserted
 under 2%); the joint adds about 30 mm between host and wall. Not for heavy hosts: the neck is 8 mm.
 
-Parts that stand out from a host (slide carriage, ball-joint adapter, fin base) have all edges chamfered
+**Angle joint** (`attach_joint = "angle"`, with any type; options `angle`, `angle_axis` in `attach_opts()`): one
+printed wedge (`attach_angle`, `angle_adapter(size, angle, axis)`) snaps into the host's socket like a plate and
+carries a standard socket on a face tilted by `angle` degrees (up to ±75, `ANGLE_MAX`), so every plate type fits
+it and stays swappable. `angle_axis = "tilt"`: + = the host's bottom stands further off the wall than its top, so
+it leans back and faces up (a bin you look into from above), − = it faces down; `"turn"`: + = it faces left,
+− = right. The wedge keeps the full socket depth plus its closed back (`attach_host_t()`) at its thin end
+(`angle_span(size, angle, axis)` = [thin, thick], e.g. 5.7 / 31.2 mm for M at 30°) and has chamfered edges;
+`angle_frame(size, angle, axis)` is the tilted socket's frame (draw a plate in it). It prints in the orientation
+with the least overhang (`print=auto`), short bridges over the 4 mm sockets only.
+
+Parts that stand out from a host (slide carriage, ball-joint adapter, angle adapter, fin base) have all edges chamfered
 (`attach_chamfer_box()`): no sharp corners to print or to catch on.
 
-`attach_rows()` lists the track, fin and ball-joint rows only when they are used. The build tools set
+`attach_rows()` lists the track, fin, ball-joint and angle-adapter rows only when they are used. The build tools set
 `$all_parts = true` when they read a model's parts table, so the configurators can offer and draw every part a
 model can have (this is why the fin used to be missing in the configurator).
 

@@ -58,6 +58,15 @@
   core above them); magnet 8 × 2, wall countersink, keyhole (neck now 1.6 mm) and glue grooves all fit the 3.8 mm
   core. A type-specific thinner socket would break interchangeability, so all types share 5.2 mm.
 
+## v5.2 (2026-11-28) – angle joint
+- New joint `attach_joint = "angle"` (user request: a fixed joint that angles the socket by a set number of
+  degrees): one printed wedge (`attach_angle`) snaps into any host socket like a plate and carries a standard socket
+  tilted by `attach_angle` (±75°) about x (`tilt`: + leans the host back so it faces up) or y (`turn`: + faces left).
+  Every plate type snaps into it, so plates stay interchangeable. Thin end keeps socket + closed back (5.2 mm);
+  M at 30°: 5.7 / 31.2 mm. Chamfered edges; prints in its least-overhang orientation (on its side for tilt, only
+  3.8 mm bridges over the sockets). Checks: adapter rests on the coupon without overlap, plate clear in the wedge.
+  Added to every host project (option + `attach_angle`, `attach_angle_axis`) and their tests.
+
 ## Prints and feedback
 - (none yet)
 

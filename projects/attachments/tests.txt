@@ -31,3 +31,10 @@ attach_type = "clamp"; attach_size = "L"; clamp_screw = "M20"; clamp_gap = 60; c
 attach_type = "clamp"; attach_joint = "ball"
 attach_type = "pipe"; attach_size = "S"; pipe_d = 12
 attach_type = "pipe"; pipe_d = 32; pipe_axis = "vertical"
+# --- angle joint ---
+attach_type = "wall"; attach_joint = "angle"
+attach_type = "skadis"; attach_size = "S"; attach_joint = "angle"; attach_angle = 45; attach_angle_axis = "turn"
+attach_type = "magnet"; attach_size = "L"; attach_joint = "angle"; attach_angle = -60
+attach_type = "slide"; attach_joint = "angle"; attach_angle = 15
+attach_type = "clamp"; attach_joint = "angle"; attach_angle = 20
+attach_type = "keyhole"; attach_joint = "angle"; attach_angle = 0

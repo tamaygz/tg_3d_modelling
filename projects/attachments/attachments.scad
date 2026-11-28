@@ -11,7 +11,11 @@ attach_type = "wall"; // [wall, keyhole, skadis, hook, magnet, stand, flat, roof
 // plate size: S 30x30, M 45x40, L 60x50 mm
 attach_size = "M"; // [S, M, L]
 // ball joint between the host and the plate: turn and tilt freely, the lock ring clamps it
-attach_joint = "none"; // [none, ball]
+attach_joint = "none"; // [none, ball, angle]
+// angle joint: how far the host is angled (degrees; + = leans back and faces up, or faces left)
+attach_angle = 30; // [-75:5:75]
+// angle joint: tilt = the host faces up or down, turn = it faces left or right
+attach_angle_axis = "tilt"; // [tilt, turn]
 
 /* [Options] */
 // wall: screw hole diameter
@@ -67,7 +71,7 @@ ct = attach_host_t();                            // coupon thickness
 cy = -3/2;                                       // coupon centre y (the socket has a pry notch below)
 
 a_opts = attach_opts(screw_d, head_d, magnet, hook_gap, stand_angle, stand_depth, roof_reach - D[1]/2, roof_angle, roof_depth,
-                     slide_axis, track_len, fin_len, fin_w, fin_t, ball_d, clamp_gap, clamp_reach, clamp_screw, pipe_d, pipe_axis);
+                     slide_axis, track_len, fin_len, fin_w, fin_t, ball_d, clamp_gap, clamp_reach, clamp_screw, pipe_d, pipe_axis, angle=attach_angle, angle_axis=attach_angle_axis);
 rows = attach_rows(attach_type, 1, attach_joint, [0,0,-25], COL_FIXTURE, opts=a_opts);
 parts = [
   ["coupon", "Test coupon",  "PLA", [0,0,25],  COL_WOOD, "print=x180"],
@@ -77,15 +81,23 @@ parts = [
 checks = concat([["plate", "coupon", "clear"]],
   attach_type == "slide" || attach_type == "fin" ? [["attach_track", "plate", ">=", 0]] : [],
   attach_type == "clamp" ? [["attach_screw", "plate", "clear"]] : [],
-  attach_joint == "ball" ? [["attach_ball", "coupon", "clear"], ["attach_ball", "attach_joint", "clear"], ["plate", "attach_joint", "clear"], ["attach_ring", "attach_ball", ">=", 0]] : []);
+  attach_joint == "ball" ? [["attach_ball", "coupon", "clear"], ["attach_ball", "attach_joint", "clear"], ["plate", "attach_joint", "clear"], ["attach_ring", "attach_ball", ">=", 0]] : [],
+  attach_joint == "angle" ? [["attach_angle", "coupon", ">=", 0], ["plate", "attach_angle", "clear"]] : []);
 report = [ ["plate w", D[0]], ["plate l", D[1]], ["socket length", attach_socket_len(attach_size)],
            ["ball joint: cup strain %", ball_strain(ball_d)*100], ["ball joint: tilt each way (deg)", ball_tilt(ball_d)],
            ["ball joint: stand-off", -ball_joint_back(attach_size, ball_d)], ["slide: stand-off", slide_standoff()],
-           ["pipe claw: strain % when snapped on", pipe_strain(pipe_d)*100], ["pipe claw: opening", pipe_open(pipe_d)*pipe_d] ];
+           ["pipe claw: strain % when snapped on", pipe_strain(pipe_d)*100], ["pipe claw: opening", pipe_open(pipe_d)*pipe_d],
+           ["angle joint: angle used (deg)", angle_used(attach_angle)],
+           ["angle joint: wedge thin end", angle_span(attach_size, attach_angle, attach_angle_axis)[0]],
+           ["angle joint: wedge thick end", angle_span(attach_size, attach_angle, attach_angle_axis)[1]] ];
 
 zj = attach_joint == "ball" ? ball_joint_back(attach_size, ball_d) : 0;      // with a joint the plate sits on the adapter
+module seat() {                                    // where the plate sits: host, ball adapter or tilted angle adapter
+  if (attach_joint == "angle") angle_frame(attach_size, attach_angle, attach_angle_axis) children();
+  else translate([0, 0, zj]) children();
+}
 module plate() {
-  translate([0, 0, zj]) attach_plate(attach_type, attach_size, screw_d=screw_d, head_d=head_d, magnet=magnet, hook_gap=hook_gap,
+  seat() attach_plate(attach_type, attach_size, screw_d=screw_d, head_d=head_d, magnet=magnet, hook_gap=hook_gap,
                stand_reach=stand_reach, stand_angle=stand_angle, stand_depth=stand_depth,
                roof_reach=roof_reach, roof_angle=roof_angle, roof_depth=roof_depth, slide_axis=slide_axis,
                clamp_gap=clamp_gap, clamp_reach=clamp_reach, clamp_screw=clamp_screw, pipe_d=pipe_d, pipe_axis=pipe_axis);

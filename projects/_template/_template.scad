@@ -38,7 +38,11 @@ attach_size = "S"; // [S, M, L]
 // number of plates side by side (fewer are used if they do not fit)
 attach_count = 2; // [1:1:4]
 // ball joint between the host and the plate: turn and tilt it freely, the lock ring clamps it
-attach_joint = "none"; // [none, ball]
+attach_joint = "none"; // [none, ball, angle]
+// angle joint: how far the host is angled (degrees; + = leans back and faces up, or faces left)
+attach_angle = 30; // [-75:5:75]
+// angle joint: tilt = the host faces up or down, turn = it faces left or right
+attach_angle_axis = "tilt"; // [tilt, turn]
 // slide: the track runs horizontally (slide the host along it) or vertically (drop the host onto it)
 slide_axis = "horizontal"; // [horizontal, vertical]
 // clamp: opening between the jaws = the thickest desk, shelf or bar it grips (mm)
@@ -60,7 +64,7 @@ a_fit = attach_fit(attach_type, attach_size, height, thickness=thickness);   // 
 a_type = a_fit[0]; a_size = a_fit[1];
 a_x = attach_xs(attach_count, width, a_type, size=a_size);   // socket x positions (fewer if they don't fit)
 a_y = attach_y(0);                                            // plate centre y
-a_opts = attach_opts(slide_axis=slide_axis, clamp_gap=clamp_gap, clamp_reach=clamp_reach, clamp_screw=clamp_screw, pipe_d=pipe_d, pipe_axis=pipe_axis);                  // per-type options, passed on to the plates
+a_opts = attach_opts(slide_axis=slide_axis, clamp_gap=clamp_gap, clamp_reach=clamp_reach, clamp_screw=clamp_screw, pipe_d=pipe_d, pipe_axis=pipe_axis, angle=attach_angle, angle_axis=attach_angle_axis);                  // per-type options, passed on to the plates
 
 // tables read by the tools: parts (id, label, note, pull-apart, colour, tags), checks, report
 parts = [

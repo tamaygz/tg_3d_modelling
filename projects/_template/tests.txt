@@ -14,3 +14,5 @@ thickness = 3
 # --- clamp / pipe claw ---
 attach_type = "clamp"; attach_count = 1
 attach_type = "pipe"; pipe_d = 25
+# --- angle joint ---
+attach_type = "skadis"; attach_joint = "angle"; attach_angle = 30
