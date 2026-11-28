@@ -263,7 +263,7 @@ function shell_pt_at(pts, u) = let(d = shell_dists(pts), n = len(pts), L = d[n],
 // distance along the outline (as shell_dists) where the direction `a` from the origin (degrees) meets it
 function shell_dist_at_dir(pts, a) = let(n = len(pts), u = shell_dists(pts), d = [cos(a), sin(a)],
     hit = [for (i=[0:n-1]) let(A = pts[i], B = pts[(i+1)%n], e = B - A, den = d[0]*e[1] - d[1]*e[0])
-        if (abs(den) > 1e-12) let(t = (d[0]*A[1] - d[1]*A[0])/den, r = (A[0]*e[1] - A[1]*e[0])/den)
+        if (abs(den) > 1e-12) let(t = (A[0]*d[1] - A[1]*d[0])/den, r = (A[0]*e[1] - A[1]*e[0])/den)   // A + t e = r d
             if (t >= -1e-9 && t <= 1 + 1e-9 && r > 0) u[i] + t*norm(e)])
     hit[0];
 // [[distance along the outline, turn in degrees], ...] of every point of the outline (how sharply the wall bends there)
