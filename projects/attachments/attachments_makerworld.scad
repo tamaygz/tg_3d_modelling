@@ -415,7 +415,7 @@ function attach_rows(type, count, joint="none", pull=[0, 0, -50], colour="#4d617
             ["attach_joint", "Ball joint adapter", "PETG", pull*0.6, "#5b7282", str("pieces=", count), down],
             ["attach_ring", "Ball joint lock ring", "PETG", pull*0.45, "#c9a13b", str("pieces=", count), "print=auto"]] : [],
         (type != "none" && joint == "angle") || all ? [
-            ["attach_angle", "Angle adapter", "PETG", pull*0.5, "#5b7282", str("pieces=", count), "print=auto"]] : []);
+            ["attach_angle", "Angle adapter", "PETG", pull*0.5, "#a9b6bf", str("pieces=", count), "print=auto"]] : []);
 // Draws all of it, seated on a host whose back face is z = 0 (sockets at xs, y). `part` = the project's part
 // variable ("all" or one id): only that part is drawn, so a project needs just this one line.
 module attach_all(part, type, size, xs, y, opts=undef, y_bottom=undef, y_top=undef, joint="none", skip_plates=false) {
@@ -441,7 +441,7 @@ module attach_all(part, type, size, xs, y, opts=undef, y_bottom=undef, y_top=und
             sel("attach_joint", "#5b7282") ball_adapter(size, o[14]);
             sel("attach_ring", "#c9a13b") ball_ring(size, o[14]);
         }
-        if (ang) for (x=xs) translate([x, y, 0]) sel("attach_angle", "#5b7282") angle_adapter(size, a, o[21]);
+        if (ang) for (x=xs) translate([x, y, 0]) sel("attach_angle", "#a9b6bf") angle_adapter(size, a, o[21]);
     }
 }
 
