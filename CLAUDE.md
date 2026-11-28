@@ -100,6 +100,9 @@ Read `README.md` (structure, tools, adding a project) and `lib/README.md` (libra
 - Guard long-running Python scripts with `__main__` (an import once re-ran a 30-minute fit).
 
 ## Browser configurator
+- The web configurator (OpenSCAD snapshot in yawkat's editor) silently CLAMPS every number to its Customizer
+  range `// [min:step:max]`: a box of width 300 with `[30:1:250]` rendered 250 wide. Desktop OpenSCAD 2021 does not
+  clamp, so tests miss it. Give sizes generous ranges (warn about the printer bed instead of capping).
 - Built by build.py (or `tools/make_configurator.py`): the page embeds the model and its lib files and runs the
   real OpenSCAD in the browser, so it must be rebuilt after every change. Page template:
   `tools/configurator_template.html`.
