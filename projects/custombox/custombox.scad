@@ -189,7 +189,11 @@ attach_size = "S"; // [S, M, L]
 // number of plates side by side (fewer are used if they do not fit)
 attach_count = 1; // [1:1:4]
 // ball joint between the box and the plate: turn and tilt it freely, the lock ring clamps it
-attach_joint = "none"; // [none, ball]
+attach_joint = "none"; // [none, ball, angle]
+// angle joint: how far the host is angled (degrees; + = leans back and faces up, or faces left)
+attach_angle = 30; // [-75:5:75]
+// angle joint: tilt = the host faces up or down, turn = it faces left or right
+attach_angle_axis = "tilt"; // [tilt, turn]
 // slide: the track runs horizontally (slide the box along it) or vertically (drop it onto the track)
 slide_axis = "horizontal"; // [horizontal, vertical]
 // fin: a blade under the box that anchors it, e.g. between two sofa cushions: how far down it reaches (mm)
@@ -332,7 +336,7 @@ div_plain = has_div ? container_grid_plain(pts, grid, dt, post_w) : [];
 
 // ---------- mounting ----------
 a_opts = attach_opts(roof_gap=10, slide_axis=slide_axis, fin_len=fin_len, fin_w=fin_w, fin_t=fin_t,
-                     clamp_gap=clamp_gap, clamp_reach=clamp_reach, clamp_screw=clamp_screw, pipe_d=pipe_d, pipe_axis=pipe_axis);
+                     clamp_gap=clamp_gap, clamp_reach=clamp_reach, clamp_screw=clamp_screw, pipe_d=pipe_d, pipe_axis=pipe_axis, angle=attach_angle, angle_axis=attach_angle_axis);
 mount = want_att || (attach_type != "none" && !on_back) ? container_mount(pts, attach_type, attach_size, attach_count, rim, wall_t, [base_band + floor_t, rim_band], floor_t) : undef;   // solid zone + sockets in the back wall
 has_att = !is_undef(mount);
 mount_note = attach_type != "none" && on_back && !boxy ? "mounting left out: plates on the back need the box shape (use fin, or shape = box)"
