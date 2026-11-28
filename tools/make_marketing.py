@@ -284,19 +284,19 @@ def page_attachments():
 
 def page_family():
     cv = canvas()
-    header(cv, "Built on one shared library", "Holders, plaques, organizers and lights reuse the same patterns, walls and mounts",
+    header(cv, "Built on one shared library", "Holders, planters, organizers and lights reuse the same patterns, walls and mounts",
            "More from the repo")
     P = ROOT / "projects"
     items = [(P/"earbuds"/"earbuds.scad", ['part="holder"', 'rise_back=10'], (62, 28), "Earbud case holder", "presets incl. Soundcore P31i", "white"),
              (P/"sunglasses"/"sunglasses.scad", ['part="holder"'], (62, 28), "Sunglasses tray", "with nose support", "teal"),
              (P/"scoreboard"/"scoreboard.scad", [], (40, 10), "Sliding scoreboard", "wall-mounted, styles & presets", "wood"),
-             (P/"snooker_guide"/"snooker_guide.scad", [], (35, 5), "Snooker guide plaque", "multi-colour relief", "green"),
+             (P/"planter"/"planter.scad", [], (62, 28), "Self-watering planter", "reservoir, wick, water-level float", "own"),
              (P/"led_kit"/"led_kit.scad", [], (55, 30), "LED strip kit", "tracks, diffusers, cable clips", "grey"),
              (P/"pattern_gallery"/"pattern_gallery.scad", ['view="box"'], (58, 28), "Pattern gallery", "test bench for every pattern", "orange")]
     cells = grid(3, 2, top=250, label_h=90)
     for (scad, defs, cam, title, sub, col), c in zip(items, cells):
         im = render(scad, defs, cam)
-        if col in ("wood", "green"):
+        if col in ("wood", "green", "own"):
             im = im                                           # multi-colour models keep their own colours
         else:
             im = tint(im, FIL[col])
@@ -402,10 +402,36 @@ def page_showcase():
     return cv
 
 
+PLANTER = ROOT / "projects" / "planter" / "planter.scad"
+
+
+def page_planter():
+    """The self-watering planter in six looks, in its own colours."""
+    cv = canvas()
+    header(cv, "Self-watering planter", "Reservoir, wick basket, air gap and a float that pops up when there is water",
+           "Customizable pot")
+    looks = [([], "Raised honeycomb band", "flower float, wavy bead line"),
+             (['style_preset="terracotta"', 'topper="sun"'], "Terracotta", "rolled lip, plain band"),
+             (['style_preset="honeycomb"', 'topper="heart"'], "Cut-through band", "the insert shows through"),
+             (['shape="polygon"', 'sides=6', 'style_preset="crown"', 'topper="star"'], "Hexagon crown", "petal rim, engraved asanoha"),
+             (['reservoir="side"', 'topper="drop"', 'saucer=true'], "Sealed side tank", "tops the reservoir up, saucer"),
+             (['style_preset="blossom"', 'topper="leaf"', 'leaf_form="sprig"', 'topper_size=30'], "Blossom", "wavy outline, laurel sprig")]
+    cells = grid(3, 2, top=250, label_h=90)
+    for (defs, title, sub), c in zip(looks, cells):
+        im = render(PLANTER, defs, (62, 28))
+        place(cv, im, (c[0] + 30, c[1] + 10, c[2] - 30, c[3] - 10))
+        d = ImageDraw.Draw(cv)
+        cx = (c[0] + c[2])/2
+        text(d, (cx, c[3] + 10), title, 30, "bold", INK, "ma")
+        text(d, (cx, c[3] + 50), sub, 23, "regular", MUTED, "ma")
+    footer(cv)
+    return cv
+
+
 PAGES = {"cover": page_cover, "evolution": page_evolution, "patterns": page_patterns, "compartments": page_compartments,
          "attachments": page_attachments, "family": page_family, "configurator": page_configurator,
-         "showcase": page_showcase}
-ORDER = ["cover", "evolution", "compartments", "patterns", "attachments", "configurator", "family", "showcase"]
+         "showcase": page_showcase, "planter": page_planter}
+ORDER = ["cover", "evolution", "compartments", "patterns", "attachments", "configurator", "family", "showcase", "planter"]
 
 
 def main():

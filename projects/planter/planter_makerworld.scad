@@ -1449,7 +1449,7 @@ function shell_pt_at(pts, u) = let(d = shell_dists(pts), n = len(pts), L = d[n],
 // distance along the outline (as shell_dists) where the direction `a` from the origin (degrees) meets it
 function shell_dist_at_dir(pts, a) = let(n = len(pts), u = shell_dists(pts), d = [cos(a), sin(a)],
     hit = [for (i=[0:n-1]) let(A = pts[i], B = pts[(i+1)%n], e = B - A, den = d[0]*e[1] - d[1]*e[0])
-        if (abs(den) > 1e-12) let(t = (d[0]*A[1] - d[1]*A[0])/den, r = (A[0]*e[1] - A[1]*e[0])/den)
+        if (abs(den) > 1e-12) let(t = (A[0]*d[1] - A[1]*d[0])/den, r = (A[0]*e[1] - A[1]*e[0])/den)   // A + t e = r d
             if (t >= -1e-9 && t <= 1 + 1e-9 && r > 0) u[i] + t*norm(e)])
     hit[0];
 // [[distance along the outline, turn in degrees], ...] of every point of the outline (how sharply the wall bends there)
@@ -2276,6 +2276,7 @@ module container_wall_taper(pts, s, ht, t, h, hf, p, mode="solid", border=[0, 4,
 // a facet's cut-out, th deep into the material, grown near its ends on every other facet so it contains the
 // neighbour's (see shell_wrap_taper); joints sharper than CONTAINER_TAPER_POST get a plain post instead
 CONTAINER_TAPER_GROW = 0.25;     // mm: the most a cut is grown at a joint (more would eat thin ribs that cross it)
+CONTAINER_RELIEF_FRAME = 1.2;    // mm: raised frame round a raised pattern on a tapered wall
 CONTAINER_TAPER_POST = 1.2;      // mm: outward joints that would need more growth than this get a plain post
                                  // (inward joints: more than CONTAINER_TAPER_GROW; partial containment fails there)
 function container_taper_grow(th, turn) = th*tan(1.15*turn) + 0.1;
@@ -2320,7 +2321,17 @@ module _container_wall_taper(pts, s, ht, t, h, hf, p, mode, border, depth, linin
         }
     }
     module line_2d(w) { polygon(shell_taper_strip_pts(pts, s, ht, hf=function(x) lf(x) + w/2, h=h, lf=function(x) lf(x) - w/2)); }
-    render(convexity=6) difference() {                                  // render(): previews cannot show this many cuts
+    // raised: a frame round the pattern area, added after the cuts. It reaches 0.3 mm past the area (over the ribs'
+    // ends) and 1.2 mm into it, so no rib end lies free on the area's edge: where two facets' copies of a rib end
+    // at a joint they left hair-thin bits loose. Frame and ribs are one network.
+    rframe = q == "raised" ? CONTAINER_RELIEF_FRAME : 0;
+    render(convexity=6) union() {
+    if (rframe > 0) shell_wrap_taper(pts, s, ht, t, h=h, above=up)
+        translate([0, 0, t - 0.5]) linear_extrude(rh + 0.5) shell_window_2d() difference() {
+            intersection() { offset(delta=0.3) field_2d() children(); polygon(strip); }   // only on the wall
+            offset(delta=-rframe) field_2d() children();
+        }
+    difference() {                                                      // render(): previews cannot show this many cuts
         // solids: the wall, the relief layer over the pattern area, the bead, the lip (none of them has holes)
         shell_wrap_taper(pts, s, ht, t, h=h, above=up) {
             linear_extrude(t) shell_window_2d() difference() { polygon(strip); if (holes) children(); }
@@ -2345,6 +2356,7 @@ module _container_wall_taper(pts, s, ht, t, h, hf, p, mode, border, depth, linin
             if (line[0] == "groove" && !is_undef(lf)) translate([0, 0, t - line[2]]) linear_extrude(line[2] + up + 1) _container_taper_cut(line[2]) shell_window_2d() line_2d(lw);
             if (holes) translate([0, 0, -1]) linear_extrude(t + up + 2) _container_taper_cut(t + up) shell_window_2d() children();
         }
+    }
     }
 }
 // the spaces between a raised pattern's ribs, level by level (fluted and reeded ribs, fish-scale shingles keep
@@ -2933,11 +2945,15 @@ base0 = s_shape == "polygon" ? poly_pts : s_shape == "rounded_square" ? sq_pts
 wavy = shell_wavy_pts(base0, s_wave, side_wave_count);
 has_tower = reservoir != "below";
 // the unrolled wall's two ends meet at the seam, behind a plain stripe; nothing cut through the wall may cross it.
-// With a tower or tank: inside its plain zone, beside the feed opening (between the opening's edge and the zone's)
-seam_off = (min(tank_d*0.6, 30)/2 + tank_d/2 + wall_t + 3)/2;    // mm from the tank's middle
-seam_dir = has_tower ? tank_dir + seam_off/r_bottom*180/PI : fill_dir;
+// With a tower or tank: inside its plain zone, beside the feed opening: the first outline point at least seam_off
+// along the wall from the tank's middle (between the opening's edge and the zone's edge)
+seam_off = tank_d/2 + wall_t + 1;                                // mm from the tank's middle: near the edge of its plain zone
 function _adiff(a, b) = let(d = ((a - b)%360 + 540)%360 - 180) abs(d);
-seam_k = let(d = [for (p=wavy) _adiff(atan2(p[1], p[0]), seam_dir)], m = min(d)) [for (i=[0:len(d)-1]) if (d[i] == m) i][0];
+seam_k = let(wd = shell_dists(wavy), wL = wd[len(wavy)])
+    has_tower ? let(u0 = shell_dist_at_dir(wavy, tank_dir), ahead = [for (i=[0:len(wavy)-1]) ((wd[i] - u0)%wL + wL)%wL],
+                    ok = [for (i=[0:len(wavy)-1]) if (ahead[i] >= seam_off) ahead[i]], m = min(ok))
+                [for (i=[0:len(wavy)-1]) if (ahead[i] == m) i][0]
+    : let(d = [for (p=wavy) _adiff(atan2(p[1], p[0]), fill_dir)], m = min(d)) [for (i=[0:len(d)-1]) if (d[i] == m) i][0];
 pts = shell_start_at(wavy, seam_k);
 L = shell_len(pts);
 lean = shell_taper_lean(pts, sc, ht);                            // largest lean of the wall from vertical (degrees)
@@ -3010,7 +3026,7 @@ tk_d0 = r_dir(tank_dir, 0) + tk_ri + up_out + 0.6;               // tank axis fr
 tk_sl = r_dir(tank_dir, ht)/ht - r_dir(tank_dir, 0)/ht;          // it leans with the wall
 tk_top = reservoir == "side" ? h_ref : rim(r_dir(tank_dir)*dir_v(tank_dir)) - 0.5;   // open tower: flush with the rim
 tk_roof_k = 1/(1 - abs(tk_sl)) + 0.1;                            // roof cone steepness (45 degrees after the lean)
-tk_neck = "M30";
+tk_neck = tk_ri >= 17 ? "M30" : tk_ri >= 14 ? "M24" : tk_ri >= 12 ? "M20" : "M16";   // filler neck: the largest that fits the tank
 tk_neck_ro = thread_d(tk_neck)/2;
 tk_body_top = reservoir == "side" ? max(z_w + 20, rng[0] - (tk_ro - tk_neck_ro)*tk_roof_k - 2) : tk_top;
 tk_neck_z = tk_body_top + (tk_ro - tk_neck_ro + 1)*tk_roof_k;    // foot of the threaded neck
@@ -3087,7 +3103,7 @@ water_ml = ((pot_in_area(ft) + 4*pot_in_area((ft + z_w)/2) + pot_in_area(z_w))/6
 soil_ml = ((ins_in_area(z_f + fi) + 4*ins_in_area((z_f + fi + z_ti)/2) + ins_in_area(z_ti))/6*(z_ti - z_f - fi))/1000;
 
 // ---------- plain zones of the decorated wall ----------
-zones = concat(has_tower ? [[u_dir(tank_dir), 2*tk_ro + 6]] : [[0, 6]],   // tower / tank, or the seam (split there by the library)
+zones = concat([[0, 6]], has_tower ? [[u_dir(tank_dir), 2*tk_ro + 6]] : [],   // the seam (split there by the library), the tower / tank
                hang ? [for (a=hang_dirs) [u_dir(a), 14]] : []);
 
 // tables read by the tools
@@ -3117,10 +3133,14 @@ report = [["lean of the wall (deg)", lean], ["water (ml)", water_ml], ["tank (ml
           ["wick basket width", want_cup ? 2*cb_r : 0], ["wick basket as asked", cb_note == "" ? 1 : 0]];
 
 // ---------- openings: never across the seam ----------
-ov_u0 = u_dir(overflow_dir);
+// the overflow must not open into the tower or tank (into a sealed tank it would also break its seal): opposite side
+ov_hits_tank = has_tower && abs(((u_dir(overflow_dir) - u_dir(tank_dir))%L + 1.5*L)%L - L/2) < tk_ro + 8;
+ov_dir = ov_hits_tank ? tank_dir + 180 : overflow_dir;
+ov_note = overflow && ov_hits_tank ? "overflow hole moved to the side opposite the tank: it would open into the tank" : "";
+ov_u0 = u_dir(ov_dir);
 ov_u = ov_u0 < 8 ? 8 : ov_u0 > L - 8 ? L - 8 : ov_u0;            // the overflow hole moves a little off the seam
 win_u = has_tower ? u_dir(tank_dir) : L/2;
-assert(!has_tower || (win_u - win_w/2 > 0.5 && win_u + win_w/2 < L - 0.5), "the tank's feed opening crosses the wall's seam");
+// (the feed window is a 3D cut, not drawn in the unrolled wall: it may cross the seam)
 
 // ---------- 2D shapes ----------
 module topper_2d(st, S) {
@@ -3167,8 +3187,8 @@ module face_2d(S) {
 // ---------- solids: pot ----------
 module pot_openings_2d() {
     if (overflow) let(zc = (reservoir == "side" ? z_w + 3 : z_w) + 3) translate(fan_u(ov_u, zc)) circle(d=6, $fn=24);
-    if (has_tower) let(u = win_u) polygon([fan_u(u - win_w/2, win_lo), fan_u(u + win_w/2, win_lo),
-        fan_u(u + win_w/2, win_hi - win_w/2), fan_u(u, win_hi), fan_u(u - win_w/2, win_hi - win_w/2)]);   // pointed arch: prints without support
+    // pointed arch (prints without support), 1.5 mm wider than the tank's own cut: the web between tank and wall
+    // alone forms the opening's sides (two cuts 0.5 mm apart left slivers there)
 }
 module pot_wall() {
     container_wall_taper(pts, sc, ht, t, h_ref, rim, band_spec, band_mode_used, [0, band_gap, rim_band], band_relief, band_relief,
@@ -3197,9 +3217,6 @@ module tank_body() {
             tank_shear() translate([0, 0, tk_body_top]) cylinder(r1=tk_ri, r2=tk_neck_ro - 1 - t, h=(tk_ri - tk_neck_ro + 1 + t)*tk_roof_k, $fn=64);
             translate(concat(tk_c(tk_neck_z), [tk_neck_z - 6])) cylinder(r=tk_neck_ro - 1 - 1.6 - thread_depth(thread_pitch(tk_neck)), h=tk_neck_l + 10, $fn=48);
         }
-        // feed opening through the tank's wall (the pot's wall gets its own, a little smaller, in pot_openings_2d)
-        let(a = tank_dir, r0 = r_dir(a, win_lo) - 3*t, w = win_w/2 + 0.5) rotate(a) translate([r0, 0, 0]) rotate([90, 0, 90])
-            linear_extrude(tk_d0 - r0) polygon([[-w, win_lo - 0.01], [w, win_lo - 0.01], [w, win_hi - w], [0, win_hi + 0.5], [-w, win_hi - w]]);
         if (reservoir == "below_side") translate([0, 0, tk_top]) cylinder(r=tk_d0 + tk_ro + abs(tk_sl)*h_ref + 20, h=h_ref + 50);   // flush with the rim
     }
     if (want_float && reservoir == "below_side") guide_ring(tk_c(tk_top - 2), tk_ri, tk_top - 2);
@@ -3229,13 +3246,27 @@ module hanger_lug(a) {
         translate([r_t + ro/2 + 0.3, 0, zt - h - ro - 1]) cylinder(d=4, h=h + ro + 2, $fn=24);
     }
 }
+// the feed opening between tank and reservoir: ONE cut through pot wall, web and tank wall together (two cuts,
+// one in the unrolled wall and one in the tank, left near-coincident faces in the web). Pointed arch at 45 degrees:
+// prints without support.
+module feed_window() {
+    a = tank_dir; w = win_w/2;
+    r0 = min(r_dir(a, 0), r_dir(a, win_hi)) - tin - 2;           // from inside the pot ...
+    rotate(a) translate([r0, 0, 0]) rotate([90, 0, 90])          // ... to the tank's axis
+        linear_extrude(tk_d0 - r0) polygon([[-w, win_lo], [w, win_lo], [w, win_hi - w], [0, win_hi], [-w, win_hi - w]]);
+}
 module pot() {
-    linear_extrude(ft) offset(delta=-0.05) polygon(pts);
-    pot_wall();
-    container_ledge(shell_taper_pts(pts, sc, ht, z_f), tin, z_f - 0.01, ledge_w, 6);
-    if (has_shaft) float_guide();
-    if (has_tower) tank_body();
-    if (hang) for (a=hang_dirs) hanger_lug(a);
+    difference() {
+        union() {
+            linear_extrude(ft) offset(delta=-0.05) polygon(pts);
+            pot_wall();
+            container_ledge(shell_taper_pts(pts, sc, ht, z_f), tin, z_f - 0.01, ledge_w, 6);
+            if (has_shaft) float_guide();
+            if (has_tower) tank_body();
+            if (hang) for (a=hang_dirs) hanger_lug(a);
+        }
+        if (has_tower) feed_window();
+    }
 }
 
 // ---------- solids: insert ----------
@@ -3356,6 +3387,7 @@ warn(band_note);
 warn(dip_note);
 warn(float_note);
 warn(cb_note);
+warn(ov_note);
 if (band_mode_used != s_mode && s_mode != "solid") echo(str("WARNING: ", s_pat, " falls apart when cut through: raised instead"));
 pick("pot") pot();
 pick("insert") insert();
