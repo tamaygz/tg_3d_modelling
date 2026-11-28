@@ -55,7 +55,11 @@
   - Some combinations still leave one speck under 0.1 mm (0.00 mm3) on a joint just below the band's top edge, e.g.
     squircle `aspect = 0.7` with the default raised honeycomb, `band_line = "zigzag"` + groove + wavy rim, a lip with
     a recessed Voronoi band, `pot_height = 70` with a 60 mm rim dip. Slicers drop it; the one-piece check flags
-    it. Not in tests.txt. Next idea: make the top border follow the joints exactly in the relief cuts as well.
+    it. Not in tests.txt. Tried: building the pattern area from height functions (corners on the joints): fixed
+    two of these, but broke the side-tower modes, so it was reverted.
+  - A Voronoi band cut through and pushed down to just above the reservoir (`band_from = 20; band_mode =
+    "through_cut"; band_pattern = "voronoi"`) leaves thin strips loose near the band line at the front. The
+    blossom preset (Voronoi cut through in the normal place) is fine. Not in tests.txt.
   - Attachment plates: the tapered round wall has no flat zone for the socket; a flat back for wall planters
     would need a D-shaped outline.
 

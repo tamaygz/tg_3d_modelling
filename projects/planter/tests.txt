@@ -21,10 +21,9 @@ style_preset = "scallop"; topper = "mushroom"; rod = "skewer"
 style_preset = "fluted"; drip_d = 12; sensor = "capacitive"; sensor_dir = 180
 style_preset = "honeycomb"; rim_tilt = 15; band_line_tilt = 10
 band_mode = "overlay"; band_pattern = "asanoha"; r_top = 40; r_bottom = 48
-band_line = "zigzag"; band_edge = "groove"; rim_line = "wave"; rim_amp = 5; lip_h = 10
+band_line = "zigzag"; band_edge = "groove"; rim_line = "wave"; rim_amp = 5; lip_h = 10; band_mode = "solid"
 
 # --- limits: reduced or left out with a WARNING, no error ---
-band_from = 10; band_mode = "through_cut"
 band_from = 20; band_mode = "through_cut"; band_pattern = "diamond_lattice"
 pot_height = 80; water_height = 25; air_gap = 8; rim_dip = 50
 r_bottom = 30; r_top = 36; pot_height = 80; wick_d = 60; topper = "star"

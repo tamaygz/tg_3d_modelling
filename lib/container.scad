@@ -139,10 +139,7 @@ module _container_wall_taper(pts, s, ht, t, h, hf, p, mode, border, depth, linin
     strip = shell_taper_strip_pts(pts, s, ht, hf=hf, h=h, z0=zf);
     b0 = _pat_b3(border);
     b = [b0[0], b0[1], max(b0[2], lip[0] + 1)];                         // the pattern stays below a rolled lip
-    // the pattern area between the line (or the floor) plus the bottom border and the rim minus the top border, made
-    // from height functions so that its corners lie on the joints (shifting the outline would move them off)
-    lo_f = is_undef(lf) ? function(x) zf + b[1] : function(x) lf(x) + b[1];
-    area = shell_taper_strip_pts(pts, s, ht, hf=function(x) max(hf(x) - b[2], lo_f(x) + 0.5), h=h, lf=lo_f);
+    area = is_undef(lf) ? strip : shell_taper_strip_pts(pts, s, ht, hf=hf, h=h, lf=lf);
     sz = shell_taper_size(strip);
     F = shell_taper_frame(pts, s, ht, 0, len(pts) - 1, h);
     q = container_safe_mode(mode == "open_lattice" ? "through_cut" : mode, p);
@@ -157,7 +154,7 @@ module _container_wall_taper(pts, s, ht, t, h, hf, p, mode, border, depth, linin
     zs = concat(zones, posts);
     // where the pattern may go: its area minus the plain zones and the openings' collars, inset by the border
     module field_2d() {
-        _pat_inset([b[0], 0, 0]) difference() {
+        _pat_inset(b) difference() {
             polygon(area);
             for (zn=zs) polygon(container_taper_zone_pts(F, zn, zf - 2, h + 2));
             if (holes) offset(delta=frame) children();
