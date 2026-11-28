@@ -27,3 +27,5 @@ attach_size = "L"; table_len = 100
 
 # --- clamp / pipe claw ---
 attach_type = "pipe"; pipe_axis = "vertical"
+# --- angle joint ---
+attach_type = "wall"; attach_joint = "angle"; attach_angle = -15

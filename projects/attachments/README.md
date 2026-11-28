@@ -1,6 +1,6 @@
 # Attachment plates
 
-<table><tr><td align="center"><img src="images/attachments.png" width="250" alt="wall plate and test coupon"><br><sub>wall plate and test coupon</sub></td><td align="center"><img src="images/attachments_slide.png" width="250" alt="slide plate on its track"><br><sub>slide plate on its track</sub></td><td align="center"><img src="images/attachments_fin.png" width="250" alt="fin"><br><sub>fin</sub></td></tr><tr><td align="center"><img src="images/attachments_ball.png" width="250" alt="ball joint with a Skådis plate"><br><sub>ball joint with a Skådis plate</sub></td></tr><tr><td align="center"><img src="images/attachments_clamp.png" width="250" alt="clamp"><br><sub>clamp with its printed screw</sub></td><td align="center"><img src="images/attachments_pipe.png" width="250" alt="pipe claw"><br><sub>pipe claw</sub></td></tr></table>
+<table><tr><td align="center"><img src="images/attachments.png" width="250" alt="wall plate and test coupon"><br><sub>wall plate and test coupon</sub></td><td align="center"><img src="images/attachments_slide.png" width="250" alt="slide plate on its track"><br><sub>slide plate on its track</sub></td><td align="center"><img src="images/attachments_fin.png" width="250" alt="fin"><br><sub>fin</sub></td></tr><tr><td align="center"><img src="images/attachments_ball.png" width="250" alt="ball joint with a Skådis plate"><br><sub>ball joint with a Skådis plate</sub></td></tr><tr><td align="center"><img src="images/attachments_clamp.png" width="250" alt="clamp"><br><sub>clamp with its printed screw</sub></td><td align="center"><img src="images/attachments_pipe.png" width="250" alt="pipe claw"><br><sub>pipe claw</sub></td></tr><tr><td align="center"><img src="images/attachments_angle.png" width="250" alt="angle joint"><br><sub>wall plate on a 30° angle adapter</sub></td></tr></table>
 
 **[Open the online configurator](https://tamaygz.github.io/tg_3d_modelling/attachments)** · or open `attachments_configurator.html` from this folder · [model](attachments.scad) · [print files](attachments_print) · [design log](attachments_log.md)
 
@@ -31,7 +31,7 @@ Check them against your board.
 
 Rebuild and check with `python3 tools/build.py attachments --test` (variants in `tests.txt`).
 
-## Slide track, fin and ball joint
+## Slide track, fin, ball joint and angle joint
 
 - `attach_type = "slide"`: the plate has a dovetail channel, and the extra part `attach_track` is the track to screw
   to the wall. `slide_axis` horizontal = slide the host along one long track; vertical = drop it onto a short one.
@@ -41,6 +41,10 @@ Rebuild and check with `python3 tools/build.py attachments --test` (variants in 
   (adapter: slotted cup + a standard socket for the plate) and `attach_ring` (lock ring). The report shows the cup
   strain (1.4% for the 16 mm ball, limit 2%), the tilt range and the stand-off. Print the coupon, a ball plate, an
   adapter and a ring first to check how firmly the ring clamps.
+- `attach_joint = "angle"` (with any type): part `attach_angle`, a wedge that snaps into the host's socket and
+  carries a standard socket tilted by `attach_angle` degrees (±75): `attach_angle_axis = "tilt"` (+ = the host
+  leans back and faces up) or `"turn"` (+ = it faces left). Any plate snaps into it; the report shows the angle
+  used and the wedge's thin and thick end (5.7 / 31.2 mm for M at 30°).
 
 ## Clamp and pipe claw
 

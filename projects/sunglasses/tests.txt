@@ -53,3 +53,5 @@ attach_type = "pipe"; rise_back = 16; pipe_d = 25
 # --- mounting zone flush inside: no pad (thick wall), exact, thin wall, floating ---
 attach_type = "magnet"; rise_back = 30
 attach_type = "clamp"; rise_back = 40; wall_t = 6; wall_mode = "solid"
+# --- angle joint ---
+attach_type = "magnet"; rise_back = 30; attach_joint = "angle"; attach_angle = 20

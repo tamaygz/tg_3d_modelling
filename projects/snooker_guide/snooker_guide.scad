@@ -107,7 +107,11 @@ attach_size = "M"; // [S, M, L]
 // number of plates side by side (fewer are used if they do not fit)
 attach_count = 2; // [1:1:4]
 // ball joint between the host and the plate: turn and tilt it freely, the lock ring clamps it
-attach_joint = "none"; // [none, ball]
+attach_joint = "none"; // [none, ball, angle]
+// angle joint: how far the host is angled (degrees; + = leans back and faces up, or faces left)
+attach_angle = 30; // [-75:5:75]
+// angle joint: tilt = the host faces up or down, turn = it faces left or right
+attach_angle_axis = "tilt"; // [tilt, turn]
 // slide: the track runs horizontally (slide the host along it) or vertically (drop the host onto it)
 slide_axis = "horizontal"; // [horizontal, vertical]
 // clamp: opening between the jaws = the thickest desk, shelf or bar it grips (mm)
@@ -182,7 +186,7 @@ H_BOT  = show_plate ? PC[1] - PH/2 - wave : -TH/2;     // bottom edge
 A_Y = attach_y(show_plate ? PC[1] : 0);
 A_X = attach_xs(attach_count, TW, A_TYPE, size=A_SIZE);   // fewer if they don't fit
 A_OPTS = attach_opts(stand_angle=stand_angle, roof_gap=roof_gap, roof_angle=roof_angle, slide_axis=slide_axis,
-                     clamp_gap=clamp_gap, clamp_reach=clamp_reach, clamp_screw=clamp_screw, pipe_d=pipe_d, pipe_axis=pipe_axis);
+                     clamp_gap=clamp_gap, clamp_reach=clamp_reach, clamp_screw=clamp_screw, pipe_d=pipe_d, pipe_axis=pipe_axis, angle=attach_angle, angle_axis=attach_angle_axis);
 
 parts = concat([
   ["plate",    "Surround plate", "PLA",           [0,0,-25], COL_WOOD_DARK, "plate=guide", "mat=PLA dark wood"],

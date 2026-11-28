@@ -49,3 +49,5 @@ attach_type = "clamp"; rise_back = 14; clamp_screw = "M12"
 attach_type = "keyhole"; rise_back = 12; wall_t = 6; wall_mode = "solid"
 attach_type = "magnet"; rise_back = 12; wall_t = 5.2
 attach_type = "wall"; rise_back = 12; wall_t = 1.2
+# --- angle joint ---
+attach_type = "wall"; rise_back = 12; attach_joint = "angle"; attach_angle = 25
