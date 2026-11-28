@@ -436,14 +436,14 @@ module tank_body() {
                 linear_extrude(tk_body_top, scale=k_at(tk_body_top)) polygon(concat([tk_d0*dir_v(tank_dir)],
                     [for (j=[0:m]) let(a = tank_dir - ph + 2*ph*j/m, q = shell_pt_at(pts, u_dir(a))) q*(1 - 0.6*t/norm(q))]));
             if (reservoir == "side") {
-                tank_shear() translate([0, 0, tk_body_top - 0.01]) cylinder(r1=tk_ro, r2=tk_neck_ro - 1, h=(tk_ro - tk_neck_ro + 1)*tk_roof_k, $fn=64);
+                tank_shear() translate([0, 0, tk_body_top]) cylinder(r1=tk_ro, r2=tk_neck_ro - 1, h=(tk_ro - tk_neck_ro + 1)*tk_roof_k, $fn=64);   // shares the body's top face exactly
                 translate(concat(tk_c(tk_neck_z), [tk_neck_z - 0.5])) thread_rod(tk_neck, tk_neck_l + 0.5);
             }
         }
         // bore (open tower: up through the top), feed opening into the pot
         tank_shear() translate([0, 0, ft]) cylinder(r=tk_ri, h=(reservoir == "side" ? tk_body_top - ft : tk_top + 2), $fn=64);
         if (reservoir == "side") {
-            tank_shear() translate([0, 0, tk_body_top - 0.02]) cylinder(r1=tk_ri, r2=tk_neck_ro - 1 - t, h=(tk_ri - tk_neck_ro + 1 + t)*tk_roof_k, $fn=64);
+            tank_shear() translate([0, 0, tk_body_top]) cylinder(r1=tk_ri, r2=tk_neck_ro - 1 - t, h=(tk_ri - tk_neck_ro + 1 + t)*tk_roof_k, $fn=64);
             translate(concat(tk_c(tk_neck_z), [tk_neck_z - 6])) cylinder(r=tk_neck_ro - 1 - 1.6 - thread_depth(thread_pitch(tk_neck)), h=tk_neck_l + 10, $fn=48);
         }
         // feed opening through the tank's wall (the pot's wall gets its own, a little smaller, in pot_openings_2d)
