@@ -12,9 +12,9 @@ part = "all";                    // which part to export ("all" = assembly); set
 
 /* [Size] */
 // plaque width (mm)
-width = 120; // [60:5:250]
+width = 120; // [60:5:1000]
 // plaque height (mm)
-height = 60; // [40:5:200]
+height = 60; // [40:5:1000]
 // plaque thickness (mm; 6 or more for attachment sockets)
 thickness = 6; // [3:0.5:12]
 

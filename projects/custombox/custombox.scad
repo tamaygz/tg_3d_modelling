@@ -11,12 +11,21 @@ use <../../lib/strings.scad>
 part = "all";                    // which part to export ("all" = assembly); set by the build tools
 
 /* [Size] */
+// how the size is given: outer = width and depth below; compartments = the inside size of one compartment
+// (compart_w x compart_d) times the grid (compart_rows x compart_cols), walls and dividers are added to it
+size_from = "outer"; // [outer, compartments]
 // outer width (x, left to right) in mm
-width = 120; // [30:1:250]
+width = 120; // [30:1:1000]
 // outer depth (y, front to back) in mm
-depth = 90; // [30:1:250]
+depth = 90; // [30:1:1000]
 // height of the rim (mm) before slopes, waves and notches
-height = 60; // [15:1:250]
+height = 60; // [15:1:500]
+// inside width of one compartment (x, mm), used when size_from = compartments
+compart_w = 60; // [5:0.5:500]
+// inside depth of one compartment (y, mm), used when size_from = compartments
+compart_d = 60; // [5:0.5:500]
+// your printer's bed size (mm): a larger box gets a warning (0 = no check)
+bed_size = 256; // [0:1:1000]
 
 /* [Outline] */
 // box = straight sides with the corners below; ellipse and squircle = round, flowing outlines
@@ -34,13 +43,13 @@ side_wave_count = 8; // [2:1:40]
 
 /* [Rim: slopes and waves] */
 // raise (+) or lower (-) the front wall's rim (mm). Each wall's raise slopes back to 0 at the opposite wall, and they add up: back 20 + right 10 = the back right corner 30 mm higher
-rise_front = 0; // [-150:1:150]
+rise_front = 0; // [-500:1:500]
 // raise (+) or lower (-) the back wall's rim (mm)
-rise_back = 0; // [-150:1:150]
+rise_back = 0; // [-500:1:500]
 // raise (+) or lower (-) the left wall's rim (mm)
-rise_left = 0; // [-150:1:150]
+rise_left = 0; // [-500:1:500]
 // raise (+) or lower (-) the right wall's rim (mm)
-rise_right = 0; // [-150:1:150]
+rise_right = 0; // [-500:1:500]
 // rim waves along the front and back: amplitude = how far the rim rises and falls (mm; 0 = no waves)
 rim_wave_x_amp = 0; // [0:0.5:40]
 // number of those waves across the width (any amplitude above 0 is needed to see them)
@@ -54,21 +63,21 @@ rim_wave_phase = 0; // [0:15:345]
 
 /* [Rim: notches] */
 // notch (dip) in the front wall's rim, e.g. a grip or a pouring lip: depth (mm; 0 = none)
-notch_front = 0; // [0:1:150]
+notch_front = 0; // [0:1:500]
 // front notch: width at half its depth (mm)
-notch_front_w = 40; // [10:1:250]
+notch_front_w = 40; // [10:1:1000]
 // notch in the back wall's rim: depth (mm; 0 = none)
-notch_back = 0; // [0:1:150]
+notch_back = 0; // [0:1:500]
 // back notch: width at half its depth (mm)
-notch_back_w = 40; // [10:1:250]
+notch_back_w = 40; // [10:1:1000]
 // notch in the left wall's rim: depth (mm; 0 = none)
-notch_left = 0; // [0:1:150]
+notch_left = 0; // [0:1:500]
 // left notch: width at half its depth (mm)
-notch_left_w = 40; // [10:1:250]
+notch_left_w = 40; // [10:1:1000]
 // notch in the right wall's rim: depth (mm; 0 = none)
-notch_right = 0; // [0:1:150]
+notch_right = 0; // [0:1:500]
 // right notch: width at half its depth (mm)
-notch_right_w = 40; // [10:1:250]
+notch_right_w = 40; // [10:1:1000]
 
 /* [Compartments] */
 // rows of compartments (front to back) in the plain grid
@@ -85,7 +94,7 @@ compart_order = "rows"; // [rows, columns]
 // divider thickness (mm; 0 = same as the walls)
 divider_t = 0; // [0:0.2:8]
 // how much lower than the rim the dividers are (mm; 0 = as high as the rim)
-divider_drop = 0; // [0:0.5:150]
+divider_drop = 0; // [0:0.5:500]
 // finger notch in the middle of every divider: depth (mm; 0 = none)
 divider_notch = 0; // [0:1:100]
 // divider finger notch: width at half its depth (mm)
@@ -228,14 +237,22 @@ facet = 6; // [2:0.5:20]
 
 /* [Hidden] */
 $fn = 48;
-size = [width, depth];
+dt = divider_t > 0 ? divider_t : wall_t;                // divider thickness
+from_cells = size_from == "compartments";
+bw = from_cells ? compart_cols*compart_w + (compart_cols - 1)*dt + 2*wall_t : width;     // outer size used
+bd = from_cells ? compart_rows*compart_d + (compart_rows - 1)*dt + 2*wall_t : depth;
+size = [bw, bd];
+size_note = from_cells && (compart_layout != "" || compart_sizes != "")
+    ? "size from compartments: compart_layout and compart_sizes are ignored, the grid compart_rows x compart_cols is used" : "";
+bed_note = bed_size > 0 && max(bw, bd) > bed_size + 0.01
+    ? str("the box is ", bw, " x ", bd, " mm, larger than the ", bed_size, " mm bed: it will not print in one piece") : "";
 boxy = shape == "box";
 split = boxy && corner_fill == "solid";               // every wall its own panel, plain corners
 round_fn = max(3, ceil(corner_r*PI/2/facet));         // facets per round corner
 on_back = attach_face(attach_type) == "back";
 want_att = attach_type != "none" && boxy && on_back && side_wave == 0;  // mounting on the back needs one straight back facet
-side_n = side_wave > 0 ? max(2, ceil(max(width, depth)/facet)) : (split || want_att ? 1 : 2);
-n_curve = max(24, ceil(PI*(width + depth)/2/facet/4)*4);
+side_n = side_wave > 0 ? max(2, ceil(max(bw, bd)/facet)) : (split || want_att ? 1 : 2);
+n_curve = max(24, ceil(PI*(bw + bd)/2/facet/4)*4);
 
 // ---------- outline ----------
 runs = shell_rect_runs(size, corners, corner_r, round_fn, side_n);
@@ -296,8 +313,7 @@ ledge_w = 1.6;                                        // ledge the lid rests on 
 lid_z = height - lid_drop - lid_t;                    // underside of the lid
 
 // ---------- compartments ----------
-layout = container_layout(compart_layout, compart_rows, compart_cols, compart_sizes);
-dt = divider_t > 0 ? divider_t : wall_t;
+layout = from_cells ? container_layout("", compart_rows, compart_cols, "") : container_layout(compart_layout, compart_rows, compart_cols, compart_sizes);
 grid = container_grid(pts, wall_t, layout[0], layout[1], compart_order, dt);
 has_div = len(grid[1]) > 0;
 drop_max = max(0, h_low - min_wall_h);                                       // dividers keep at least the bands
@@ -336,13 +352,14 @@ report = [["perimeter", perimeter], ["wall cell used", is_list(wall_spec[1]) ? w
           ["wall pattern cut as asked", safe_mode(wall_mode, wall_spec) == wall_mode ? 1 : 0],
           ["mounting plates fitted", container_mount_count(mount)], ["mounting as asked", mount_note == "" ? 1 : 0],
           ["compartments", len(grid[0])], ["smallest compartment x", grid[3][0]], ["smallest compartment y", grid[3][1]],
-          ["divider drop", drop], ["compartments as asked", div_note == "" ? 1 : 0], ["rim notches as asked", notch_note == "" ? 1 : 0]];
+          ["divider drop", drop], ["compartments as asked", div_note == "" ? 1 : 0], ["rim notches as asked", notch_note == "" ? 1 : 0],
+          ["outer width", bw], ["outer depth", bd], ["fits the bed", bed_note == "" ? 1 : 0]];
 
 // ---------- 2D shapes ----------
 module plan_2d() { polygon(pts); }
 module inner_2d(extra=0) { offset(delta=-wall_t - extra) plan_2d(); }
 module lid_2d() {
-    difference() { inner_2d(lid_clearance); if (lid_grip == "hole") circle(d=min(22, min(width, depth)/3)); }
+    difference() { inner_2d(lid_clearance); if (lid_grip == "hole") circle(d=min(22, min(bw, bd)/3)); }
 }
 
 // ---------- solids ----------
@@ -351,7 +368,7 @@ module wall_run(e0, e1, spec, m, side_border) {
     mode = safe_mode(m, spec);
     container_wall(pts, e0, e1, wall_t, h_ref, rim, spec, mode, [side_border, base_band + floor_t, rim_band],
                    mode == "overlay" ? min(wall_relief, 0.4) : wall_relief, wall_relief, mount=mount, fit=fit_cells, plain=div_plain,
-                   anchor=!split && want_att ? [0, -depth/2] : undef);
+                   anchor=!split && want_att ? [0, -bd/2] : undef);
 }
 module walls() {
     if (split) for (r=run_edges) {
@@ -386,6 +403,8 @@ module box_lid() {
 attach_note(mount_note);
 attach_note(notch_note);
 attach_note(div_note);
+attach_note(size_note);
+attach_note(bed_note);
 pick("box") box_body();
 if (has_lid) pick("lid") box_lid();
 container_attach(part, mount, a_opts, 0, h_ref, attach_joint);

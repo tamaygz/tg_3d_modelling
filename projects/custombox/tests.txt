@@ -70,3 +70,7 @@ compart_rows = 2; compart_cols = 2; rise_back = 20; rim_wave_x_amp = 6; rim_wave
 compart_rows = 2; compart_cols = 3; shape = "ellipse"; side_wave = 2; side_wave_count = 10; wall_pattern = "voronoi"
 compart_cols = 30; compart_layout = "abc / 0, -5"; divider_drop = 200
 compart_rows = 2; attach_type = "fin"; divider_pattern = "fluted"; divider_mode = "raised"; floor_mode = "through_cut"; floor_pattern = "hex_honeycomb"
+# --- size from the compartments, boxes larger than 250 mm (the web configurator clamps to the Customizer range) ---
+size_from = "compartments"; compart_rows = 2; compart_cols = 4; compart_w = 60; compart_d = 60
+size_from = "compartments"; compart_rows = 1; compart_cols = 8; compart_layout = "50,50"; corner_fill = "solid"
+width = 420; depth = 60; compart_cols = 6; wall_pattern = "square_grid"
