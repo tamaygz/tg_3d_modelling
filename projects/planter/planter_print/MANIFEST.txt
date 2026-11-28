@@ -1,6 +1,6 @@
 model planter.scad
-rev 1aed9dc
-made 2026-11-28 21:34
+rev ff73c59
+made 2026-11-28 22:42
 Float.stl
 Pot.stl
 Rod.stl
