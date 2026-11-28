@@ -12,6 +12,7 @@ module or function), then `/* [Hidden] */` and every library file once, then the
 (and says why) when that would change the model: a top-level name assigned in two files, a special variable
 ($fn, ...) set at a library's top level, or a library that draws something at its top level. Check the result
 by rendering both files and comparing (the tool does a quick check with --verify).
+Font files a library registers with `use <x.ttf>` are left out: the one-file model is for models without text.
 """
 import re, subprocess, sys, tempfile
 from pathlib import Path
@@ -20,6 +21,7 @@ ROOT = Path(__file__).resolve().parent.parent
 INC = re.compile(r'^\s*(include|use)\s*<([^>]+)>\s*;?\s*$')
 ASSIGN = re.compile(r'^([A-Za-z_$][A-Za-z0-9_]*)\s*=(?!=)')
 DEF = re.compile(r'^\s*(module|function)\b')
+FONT_FILES = {".ttf", ".otf"}
 
 
 def statements(text):
@@ -52,6 +54,8 @@ def collect(path, seen, order):
         m = INC.match(line)
         if m:
             dep = (path.parent / m.group(2)).resolve()
+            if dep.suffix.lower() in FONT_FILES:      # `use <x.ttf>` registers a font: nothing to inline (and no text here)
+                continue
             if dep not in seen:
                 seen.add(dep)
                 collect(dep, seen, order)
