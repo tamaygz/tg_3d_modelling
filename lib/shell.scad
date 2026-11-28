@@ -264,8 +264,10 @@ function shell_dist_at_dir(pts, a) = let(n = len(pts), u = shell_dists(pts), d =
             if (t >= -1e-9 && t <= 1 + 1e-9 && r > 0) u[i] + t*norm(e)])
     hit[0];
 // [[distance along the outline, turn in degrees], ...] of every point of the outline (how sharply the wall bends there)
+// (third value: true where it bends inwards)
 function shell_joints(pts) = let(n = len(pts), u = shell_dists(pts))
-    [for (i=[0:n-1]) let(a = pts[i] - pts[(i + n - 1)%n], b = pts[(i+1)%n] - pts[i]) [u[i], acos(max(-1, min(1, a*b/norm(a)/norm(b))))]];
+    [for (i=[0:n-1]) let(a = pts[i] - pts[(i + n - 1)%n], b = pts[(i+1)%n] - pts[i])
+        [u[i], acos(max(-1, min(1, a*b/norm(a)/norm(b)))), a[0]*b[1] - a[1]*b[0] < 0]];
 // fan-frame point at the foot of the wall nearest to plan point q, at height z
 function shell_taper_at_plan(F, q, z) = shell_taper_at(F, shell_dist_at(F[9], q), z);
 // Outline of the wall over edges e0..e1 in the fan frame, between the height functions lf (bottom, default

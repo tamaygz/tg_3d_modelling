@@ -112,8 +112,8 @@ function container_safe_mode(mode, p) = (mode == "through_cut" || mode == "open_
 //   line      [style, width, height]: a decoration along lf: "bead" (raised), "groove" (engraved), "none"
 //   lip       [height, out]: the top `height` mm of the wall `out` mm thicker (a rolled rim), 45 degree underside
 //   frame     plain collar round each opening (2D children in the fan frame, cut through the wall)
-// Joints where the wall bends sharply (more than ~18 degrees for a 2.4 mm through-cut) get a narrow plain post:
-// give curved outlines enough points.
+// Joints where the wall bends sharply (outwards more than ~20 degrees, inwards more than ~5 degrees for a 2.4 mm
+// through-cut) get a narrow plain post: give curved outlines enough points.
 module container_wall_taper(pts, s, ht, t, h, hf, p, mode="solid", border=[0, 4, 4], depth=0.8, lining_t=0.6, lf,
                             zones=[], line=["none", 2, 0.8], lip=[0, 0], frame=2, z0) {
     if ($children > 0) _container_wall_taper(pts, s, ht, t, h, hf, p, mode, border, depth, lining_t, lf, zones, line, lip, frame, z0, true) children();
@@ -122,7 +122,8 @@ module container_wall_taper(pts, s, ht, t, h, hf, p, mode="solid", border=[0, 4,
 // a facet's cut-out, th deep into the material, grown near its ends on every other facet so it contains the
 // neighbour's (see shell_wrap_taper); joints sharper than CONTAINER_TAPER_POST get a plain post instead
 CONTAINER_TAPER_GROW = 0.25;     // mm: the most a cut is grown at a joint (more would eat thin ribs that cross it)
-CONTAINER_TAPER_POST = 1.2;      // mm: joints that would need more growth than this get a plain post
+CONTAINER_TAPER_POST = 1.2;      // mm: outward joints that would need more growth than this get a plain post
+                                 // (inward joints: more than CONTAINER_TAPER_GROW; partial containment fails there)
 function container_taper_grow(th, turn) = th*tan(1.15*turn) + 0.1;
 module _container_taper_cut(th) {
     a = is_undef($shell_alt) ? 0 : $shell_alt;
@@ -149,7 +150,7 @@ module _container_wall_taper(pts, s, ht, t, h, hf, p, mode, border, depth, linin
     up = max(rh, lh, lip[1]);
     th = q == "through_cut" ? t : q == "recessed" ? depth : rh;           // how deep the pattern cuts into material
     // joints too sharp for the cuts to be grown into each other get a plain post (split at the seam, point 0)
-    posts = th <= 0 ? [] : [for (j=shell_joints(pts)) if (container_taper_grow(th, j[1]) > CONTAINER_TAPER_POST)
+    posts = th <= 0 ? [] : [for (j=shell_joints(pts)) if (container_taper_grow(th, j[1]) > (j[2] ? CONTAINER_TAPER_GROW : CONTAINER_TAPER_POST))
         let(w = 2*container_taper_grow(th, j[1]) + 2) each (j[0] < 0.001 ? [[w/4, w/2], [shell_len(pts) - w/4, w/2]] : [[j[0], w]])];
     zs = concat(zones, posts);
     // where the pattern may go: its area minus the plain zones and the openings' collars, inset by the border

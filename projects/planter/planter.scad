@@ -198,12 +198,12 @@ sc = r_top/r_bottom;                                             // taper: top /
 ht = pot_height;                                                 // height at which the outline is sc times larger
 t = wall_t; ft = floor_t;
 size0 = [2*R0, 2*R0*aspect];
-n_round = max(24, ceil(2*PI*max(R0, r_top)/facet/4)*4);          // facets round a curved pot
+n_round = max(24, ceil(2*PI*max(R0, r_top)/(s_wave > 0 ? facet/2 : facet)/4)*4);   // facets round a curved pot (a wavy one needs more)
 poly_c = [for (j=[0:sides-1]) let(a = -90 + 180/sides + 360*j/sides) [R0*cos(a), R0*aspect*sin(a)]];   // a flat side at the front
-poly_m = s_wave > 0 ? max(2, ceil(2*PI*R0/sides/facet)) : 2;    // edges per polygon side (a vertex in each side's middle)
+poly_m = s_wave > 0 ? max(2, ceil(2*PI*R0/sides/(facet/2))) : 2;   // edges per polygon side (a vertex in each side's middle)
 poly_pts = [for (j=[0:sides-1]) for (k=[0:poly_m-1]) poly_c[j] + (poly_c[(j+1)%sides] - poly_c[j])*k/poly_m];
 sq_fn = max(2, ceil(min(corner_r, R0*min(1, aspect) - 0.5)*PI/2/(facet/2)));   // corners get short facets: patterns run round them
-sq_pts = shell_runs_pts(shell_rect_runs(size0, "round", corner_r, sq_fn, s_wave > 0 ? max(2, ceil(2*R0/facet)) : 2));
+sq_pts = shell_runs_pts(shell_rect_runs(size0, "round", corner_r, sq_fn, s_wave > 0 ? max(2, ceil(2*R0/(facet/2))) : 2));
 base0 = s_shape == "polygon" ? poly_pts : s_shape == "rounded_square" ? sq_pts
       : s_shape == "squircle" ? shell_squircle_pts(size0, squareness, n_round) : shell_ellipse_pts(size0, n_round);
 wavy = shell_wavy_pts(base0, s_wave, side_wave_count);

@@ -385,7 +385,7 @@ container_walls(pts, t, H, rim, p, "through_cut", bands=[5, 3])             // w
   with the pattern cut out afterwards, and reliefs are a layer with the spaces between their ribs cut out level by
   level (fluted ribs and fish scales keep their profile). Neighbouring facets' cuts would cross in hair-thin wedges
   where a hole runs over a joint: near each joint every other facet's cut is grown (`CONTAINER_TAPER_GROW`, 0.25
-  mm) so it contains its neighbour's, and joints sharper than about 20° get a plain post. Give curved outlines
+  mm) so it contains its neighbour's, and joints that bend outwards by more than about 20° (inwards: about 5°) get a plain post. Give curved outlines
   enough points. open_lattice works like through_cut; weaves are cut flat.
 
 ## Attachment plates
