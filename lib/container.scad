@@ -124,7 +124,6 @@ module container_wall_taper(pts, s, ht, t, h, hf, p, mode="solid", border=[0, 4,
 // a facet's cut-out, th deep into the material, grown near its ends on every other facet so it contains the
 // neighbour's (see shell_wrap_taper); joints sharper than CONTAINER_TAPER_POST get a plain post instead
 CONTAINER_TAPER_GROW = 0.25;     // mm: the most a cut is grown at a joint (more would eat thin ribs that cross it)
-CONTAINER_RELIEF_FRAME = 1.2;    // mm: raised frame round a raised pattern on a tapered wall
 CONTAINER_TAPER_POST = 1.2;      // mm: outward joints that would need more growth than this get a plain post
                                  // (inward joints: more than CONTAINER_TAPER_GROW; partial containment fails there)
 function container_taper_grow(th, turn) = th*tan(1.15*turn) + 0.1;
@@ -169,17 +168,7 @@ module _container_wall_taper(pts, s, ht, t, h, hf, p, mode, border, depth, linin
         }
     }
     module line_2d(w) { polygon(shell_taper_strip_pts(pts, s, ht, hf=function(x) lf(x) + w/2, h=h, lf=function(x) lf(x) - w/2)); }
-    // raised: a frame round the pattern area, added after the cuts. It reaches 0.3 mm past the area (over the ribs'
-    // ends) and 1.2 mm into it, so no rib end lies free on the area's edge: where two facets' copies of a rib end
-    // at a joint they left hair-thin bits loose. Frame and ribs are one network.
-    rframe = q == "raised" ? CONTAINER_RELIEF_FRAME : 0;
-    render(convexity=6) union() {
-    if (rframe > 0) shell_wrap_taper(pts, s, ht, t, h=h, above=up)
-        translate([0, 0, t - 0.5]) linear_extrude(rh + 0.5) shell_window_2d() difference() {
-            intersection() { offset(delta=0.3) field_2d() children(); polygon(strip); }   // only on the wall
-            offset(delta=-rframe) field_2d() children();
-        }
-    difference() {                                                      // render(): previews cannot show this many cuts
+    render(convexity=6) difference() {                                  // render(): previews cannot show this many cuts
         // solids: the wall, the relief layer over the pattern area, the bead, the lip (none of them has holes)
         shell_wrap_taper(pts, s, ht, t, h=h, above=up) {
             linear_extrude(t) shell_window_2d() difference() { polygon(strip); if (holes) children(); }
@@ -204,7 +193,6 @@ module _container_wall_taper(pts, s, ht, t, h, hf, p, mode, border, depth, linin
             if (line[0] == "groove" && !is_undef(lf)) translate([0, 0, t - line[2]]) linear_extrude(line[2] + up + 1) _container_taper_cut(line[2]) shell_window_2d() line_2d(lw);
             if (holes) translate([0, 0, -1]) linear_extrude(t + up + 2) _container_taper_cut(t + up) shell_window_2d() children();
         }
-    }
     }
 }
 // the spaces between a raised pattern's ribs, level by level (fluted and reeded ribs, fish-scale shingles keep

@@ -81,6 +81,19 @@
   instead of two circle-lens leaves. Options: `leaf_form` (single, sprout with a bud, trio, laurel sprig),
   `leaf_style`, `leaf_width`, `leaf_bend`, `leaf_vein` (engraved; on the back when the face is on).
 
+## v1.2 (2026-11-28)
+- `shell_dist_at_dir()` had the wrong sign for the edge parameter: positions by direction (tank, zones, overflow)
+  were off by up to one facet, and next to the seam out of order, which folded the tank's web polygon over itself
+  (CGAL: "mesh is not closed" for `tank_d = 32`). Fixed; direction -> point -> direction now round-trips exactly.
+- Feed window between tank and reservoir: ONE 3D cut through wall, web and tank (a 2D opening in the unrolled
+  wall plus a separate cut in the tank left near-coincident faces in the web). Seam picked by distance along the
+  wall, always with a plain stripe. Overflow moves opposite a tank it would open into (it would also break a
+  sealed tank's seal). The filler neck size fits the tank (M30 / M24 / M20 / M16).
+- Tried and rejected: a raised frame round raised patterns (clean on the fast engine, but 11 variants failed on
+  CGAL); a relief layer reaching past the pattern area (worse on CGAL).
+- Open: sub-0.1 mm relief fragments at a joint on the band's edge still appear in some configurations (now in
+  the side-tower default, after the direction fix moved the pattern's alignment); harmless for printing.
+
 ## Prints and feedback
 - (none yet)
 
