@@ -8,6 +8,7 @@ use <../../lib/shell.scad>
 use <../../lib/patterns.scad>
 use <../../lib/container.scad>
 use <../../lib/thread.scad>
+use <../../lib/emblem.scad>
 
 part = "all";                    // which part to export ("all" = assembly); set by the build tools
 
@@ -139,6 +140,16 @@ topper = "flower"; // [none, flower, sun, star, heart, drop, leaf, mushroom, clo
 topper_size = 24; // [12:1:50]
 // a cute face on the topper (a separate part in a second colour)
 topper_face = true;
+// leaf topper: one leaf, a sprout (two leaves and a bud), three leaves, or a laurel sprig
+leaf_form = "sprout"; // [single, sprout, trio, sprig]
+// leaf topper: leaf shape (almond = the laurel leaf measured for the Bola Vuit logo, lib/emblem.scad)
+leaf_style = "almond"; // [almond, pointed, round]
+// leaf topper: width of a leaf, as a share of its length
+leaf_width = 0.4; // [0.2:0.02:0.7]
+// leaf topper: how far the leaves curve sideways (0 = straight)
+leaf_bend = 0.1; // [-0.4:0.05:0.4]
+// leaf topper: engraved centre veins (on the back when the face is on)
+leaf_vein = true;
 // rod: printed, or a bamboo skewer cut to the length given in the report
 rod = "printed"; // [printed, skewer]
 // rod or skewer diameter (mm)
@@ -208,7 +219,10 @@ base0 = s_shape == "polygon" ? poly_pts : s_shape == "rounded_square" ? sq_pts
       : s_shape == "squircle" ? shell_squircle_pts(size0, squareness, n_round) : shell_ellipse_pts(size0, n_round);
 wavy = shell_wavy_pts(base0, s_wave, side_wave_count);
 has_tower = reservoir != "below";
-seam_dir = has_tower ? tank_dir : fill_dir;                      // the unrolled wall's ends meet here, behind a plain stripe
+// the unrolled wall's two ends meet at the seam, behind a plain stripe; nothing cut through the wall may cross it.
+// With a tower or tank: inside its plain zone, beside the feed opening (between the opening's edge and the zone's)
+seam_off = (min(tank_d*0.6, 30)/2 + tank_d/2 + wall_t + 3)/2;    // mm from the tank's middle
+seam_dir = has_tower ? tank_dir + seam_off/r_bottom*180/PI : fill_dir;
 function _adiff(a, b) = let(d = ((a - b)%360 + 540)%360 - 180) abs(d);
 seam_k = let(d = [for (p=wavy) _adiff(atan2(p[1], p[0]), seam_dir)], m = min(d)) [for (i=[0:len(d)-1]) if (d[i] == m) i][0];
 pts = shell_start_at(wavy, seam_k);
@@ -360,8 +374,7 @@ water_ml = ((pot_in_area(ft) + 4*pot_in_area((ft + z_w)/2) + pot_in_area(z_w))/6
 soil_ml = ((ins_in_area(z_f + fi) + 4*ins_in_area((z_f + fi + z_ti)/2) + ins_in_area(z_ti))/6*(z_ti - z_f - fi))/1000;
 
 // ---------- plain zones of the decorated wall ----------
-seam_w = has_tower ? 2*tk_ro + 6 : 6;
-zones = concat([[seam_w/4, seam_w/2], [L - seam_w/4, seam_w/2]],
+zones = concat(has_tower ? [[u_dir(tank_dir), 2*tk_ro + 6]] : [[0, 6]],   // tower / tank, or the seam (split there by the library)
                hang ? [for (a=hang_dirs) [u_dir(a), 14]] : []);
 
 // tables read by the tools
@@ -390,6 +403,12 @@ report = [["lean of the wall (deg)", lean], ["water (ml)", water_ml], ["tank (ml
           ["topper rises (mm)", want_float ? water_height - draft : 0], ["rim dip as asked", dip_note == "" ? 1 : 0],
           ["wick basket width", want_cup ? 2*cb_r : 0], ["wick basket as asked", cb_note == "" ? 1 : 0]];
 
+// ---------- openings: never across the seam ----------
+ov_u0 = u_dir(overflow_dir);
+ov_u = ov_u0 < 8 ? 8 : ov_u0 > L - 8 ? L - 8 : ov_u0;            // the overflow hole moves a little off the seam
+win_u = has_tower ? u_dir(tank_dir) : L/2;
+assert(!has_tower || (win_u - win_w/2 > 0.5 && win_u + win_w/2 < L - 0.5), "the tank's feed opening crosses the wall's seam");
+
 // ---------- 2D shapes ----------
 module topper_2d(st, S) {
     r = S/2;
@@ -398,15 +417,34 @@ module topper_2d(st, S) {
     else if (st == "star") offset(r=r*0.08) offset(delta=-r*0.08) polygon([for (j=[0:9]) let(a = 90 + 36*j, q = j%2 == 0 ? r : r*0.45) [q*cos(a), q*sin(a)]]);
     else if (st == "heart") translate([0, -r*0.15]) { for (x=[-1, 1]) translate([x*r*0.38, r*0.3]) circle(r*0.5); rotate(45) square(r*0.95, center=true); }
     else if (st == "drop") translate([0, -r*0.25]) hull() { circle(r*0.7); translate([0, r*1.05]) circle(r*0.06); }
-    else if (st == "leaf") for (x=[-1, 1]) translate([x*r*0.45, 0]) rotate(-x*35) intersection() { translate([r*0.45, 0]) circle(r*0.62); translate([-r*0.45, 0]) circle(r*0.62); }
+    else if (st == "leaf") leaf_topper_2d(S);
     else if (st == "mushroom") { translate([0, r*0.05]) intersection() { scale([1, 0.75]) circle(r); translate([-r, 0]) square([2*r, r]); }
                                  translate([0, -r*0.4]) square([r*0.7, r*0.95], center=true); }
     else if (st == "cloud") { translate([-r*0.45, -r*0.1]) circle(r*0.45); translate([r*0.4, -r*0.05]) circle(r*0.5); translate([0, r*0.25]) circle(r*0.55);
                               translate([-r*0.45, -r*0.55]) square([r*0.9, r*0.5]); }
 }
+// leaf topper from the laurel leaf of lib/emblem.scad (leaf_2d), in the box of size S round the origin, base at the
+// bottom. leaf(): [base x, base y, angle (+ = leans left), length]. veins = true: only the leaves' centre veins.
+function leaf_set(S) =
+    leaf_form == "single" ? [[0, -S*0.55, 0, S*1.08]] :
+    leaf_form == "sprout" ? [[0, -S*0.3, 42, S*0.8], [0, -S*0.3, -42, S*0.8]] :
+    leaf_form == "trio" ? [[0, -S*0.3, 52, S*0.68], [0, -S*0.3, 0, S*0.8], [0, -S*0.3, -52, S*0.68]] :
+    concat([for (k=[0:2]) for (sd=[-1, 1]) let(tk = 0.3 + 0.22*k + (sd > 0 ? 0.08 : 0))       // sprig: alternate pairs up a stem
+        [0, -S*0.5 + tk*S*0.85, sd*58, S*0.44*(1 - 0.35*tk)]], [[0, S*0.33, 0, S*0.3]]);
+module leaf_topper_2d(S, veins=false) {
+    for (l=leaf_set(S)) translate([l[0], l[1]]) rotate(l[2]) let(w = l[3]*leaf_width)
+        if (veins) difference() { leaf_2d(l[3], w, leaf_style, 0.45, leaf_bend); leaf_2d(l[3], w, leaf_style, 0.45, leaf_bend, vein=max(1.2, 0.16*w)); }
+        else leaf_2d(l[3], w, leaf_style, 0.45, leaf_bend);
+    if (!veins && leaf_form != "single") {
+        translate([0, bud_y(S)]) circle(bud_r(S));                                     // the bud (the face sits on it)
+        translate([-max(1.6, S*0.07)/2, -S*0.52]) square([max(1.6, S*0.07), leaf_form == "sprig" ? S*0.88 : S*0.25]);   // stem
+    }
+}
 // face position and size per topper: [centre, scale]
 function face_at(st, S) = st == "drop" ? [[0, -S*0.18], S*0.75] : st == "mushroom" ? [[0, -S*0.25], S*0.5] : st == "heart" ? [[0, S*0.02], S*0.85]
-    : st == "leaf" ? [[0, -S*0.2], S*0.5] : [[0, 0], S*(st == "cloud" ? 0.8 : 0.6)];
+    : st == "leaf" ? (leaf_form == "single" ? [[0, -S*0.06], S*leaf_width*0.95] : [[0, bud_y(S)], bud_r(S)*2.25]) : [[0, 0], S*(st == "cloud" ? 0.8 : 0.6)];
+function bud_y(S) = leaf_form == "sprig" ? -S*0.4 : -S*0.3;
+function bud_r(S) = leaf_form == "sprig" ? S*0.16 : S*0.2;
 function face_pieces() = 3;                                      // two eyes and a smile
 module face_2d(S) {
     for (x=[-1, 1]) translate([x*S*0.17, S*0.08]) circle(S*0.065);
@@ -415,8 +453,8 @@ module face_2d(S) {
 
 // ---------- solids: pot ----------
 module pot_openings_2d() {
-    if (overflow) let(zc = (reservoir == "side" ? z_w + 3 : z_w) + 3) translate(fan(overflow_dir, zc)) circle(d=6, $fn=24);
-    if (has_tower) let(u = u_dir(tank_dir)) polygon([fan_u(u - win_w/2, win_lo), fan_u(u + win_w/2, win_lo),
+    if (overflow) let(zc = (reservoir == "side" ? z_w + 3 : z_w) + 3) translate(fan_u(ov_u, zc)) circle(d=6, $fn=24);
+    if (has_tower) let(u = win_u) polygon([fan_u(u - win_w/2, win_lo), fan_u(u + win_w/2, win_lo),
         fan_u(u + win_w/2, win_hi - win_w/2), fan_u(u, win_hi), fan_u(u - win_w/2, win_hi - win_w/2)]);   // pointed arch: prints without support
 }
 module pot_wall() {
@@ -568,6 +606,9 @@ module topper_solid() {
             translate([-(rod_d + 4)/2, 0]) square([rod_d + 4, stem + S*0.3]);
         }
         translate([0, 0, -1]) cylinder(d=rod_d + 0.25, h=rod_in + 1, $fn=24);
+        if (topper == "leaf" && leaf_vein) let(front = !topper_face)          // veins, 0.8 deep, on the front (no face) or back
+            rotate([90, 0, 0]) translate([0, 0, front ? tp_th/2 - 0.8 : -tp_th/2 - 0.01]) linear_extrude(0.81)
+                translate([0, stem + S/2]) leaf_topper_2d(S, veins=true);
     }
 }
 module face_part() {

@@ -107,8 +107,10 @@ function container_safe_mode(mode, p) = (mode == "through_cut" || mode == "open_
 //   lf        the pattern area starts at this line (height function, like hf; undef = the floor): the wall
 //             below it stays plain, e.g. a water-tight lower part with a styled band above it
 //   zones     plain areas: [[u, width], ...] = vertical stripes of the wall centred at distance u along the foot
-//             (shell_dist_at_dir() gives u for a direction); keep them away from the outline's point 0 (the
-//             seam, where the unrolled wall's two ends meet)
+//             (shell_dist_at_dir() gives u for a direction); one that crosses the outline's point 0 (the seam,
+//             where the unrolled wall's two ends meet) is split there by itself (container_taper_zones)
+//   children  openings, 2D in the fan frame: they must not cross the seam (shell_taper_at clamps at the ends);
+//             put the seam where there is none, or behind a plain zone
 //   line      [style, width, height]: a decoration along lf: "bead" (raised), "groove" (engraved), "none"
 //   lip       [height, out]: the top `height` mm of the wall `out` mm thicker (a rolled rim), 45 degree underside
 //   frame     plain collar round each opening (2D children in the fan frame, cut through the wall)
@@ -131,6 +133,10 @@ module _container_taper_cut(th) {
     if (g <= 0) children();
     else union() { children(); intersection() { offset(delta=g) children(); union() { polygon($shell_ends[0]); polygon($shell_ends[1]); } } }
 }
+// plain zones [[u, width], ...] with any that cross the seam (u = 0 = the perimeter L) split into its two ends,
+// and u taken round the loop (a zone at u = -10 is the one at L - 10)
+function container_taper_zones(zones, L) = [for (z=zones) let(c = z[0] - floor(z[0]/L)*L, a = c - z[1]/2, b = c + z[1]/2)
+    each (a < 0 ? [[b/2, b], [L + a/2, -a]] : b > L ? [[(a + L)/2, L - a], [(b - L)/2, b - L]] : [[c, z[1]]])];
 // [u0, u1] stripes -> fan-frame polygons (sampled, they may span several facets)
 function container_taper_zone_pts(F, zn, zlo, zhi, step=2) = let(a = zn[0] - zn[1]/2, b = zn[0] + zn[1]/2,
     m = max(1, ceil((b - a)/step)), us = [for (k=[0:m]) a + (b - a)*k/m])
@@ -151,8 +157,8 @@ module _container_wall_taper(pts, s, ht, t, h, hf, p, mode, border, depth, linin
     th = q == "through_cut" ? t : q == "recessed" ? depth : rh;           // how deep the pattern cuts into material
     // joints too sharp for the cuts to be grown into each other get a plain post (split at the seam, point 0)
     posts = th <= 0 ? [] : [for (j=shell_joints(pts)) if (container_taper_grow(th, j[1]) > (j[2] ? CONTAINER_TAPER_GROW : CONTAINER_TAPER_POST))
-        let(w = 2*container_taper_grow(th, j[1]) + 2) each (j[0] < 0.001 ? [[w/4, w/2], [shell_len(pts) - w/4, w/2]] : [[j[0], w]])];
-    zs = concat(zones, posts);
+        [j[0], 2*container_taper_grow(th, j[1]) + 2]];
+    zs = container_taper_zones(concat(zones, posts), shell_len(pts));
     // where the pattern may go: its area minus the plain zones and the openings' collars, inset by the border
     module field_2d() {
         _pat_inset(b) difference() {

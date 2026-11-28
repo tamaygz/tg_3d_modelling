@@ -68,6 +68,19 @@
   - Attachment plates: the tapered round wall has no flat zone for the socket; a flat back for wall planters
     would need a D-shaped outline.
 
+## v1.1 (2026-11-28)
+- User report (screenshot, configurator): with a side tower the wall did not reach the floor over a third of the
+  pot. Cause: the tower sat on the unrolled wall's seam and its feed window straddled it; `shell_taper_at()` wrapped
+  positions past either end round to the other end of the fan, so the window became a polygon across the whole
+  unrolled wall and cut a long strip out of it. The wall stayed one piece, so no check noticed it.
+  Fix (library): positions are clamped to the wall, never wrapped; plain zones that cross the seam are split there
+  (`container_taper_zones()`). Fix (planter): the seam sits inside the tower's plain zone but beside the feed
+  window; the overflow hole keeps 8 mm off the seam; an assert stops the model if the window would cross it.
+  Regression variants in tests.txt (tower at the seam with a small tank, tank and overflow in the same direction).
+- Leaf topper: built from `leaf_2d()` of `lib/emblem.scad` (the laurel leaf measured for the Bola Vuit logo)
+  instead of two circle-lens leaves. Options: `leaf_form` (single, sprout with a bud, trio, laurel sprig),
+  `leaf_style`, `leaf_width`, `leaf_bend`, `leaf_vein` (engraved; on the back when the face is on).
+
 ## Prints and feedback
 - (none yet)
 

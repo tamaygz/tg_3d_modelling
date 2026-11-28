@@ -7,6 +7,10 @@ reservoir = "below_side"
 reservoir = "side"; saucer = true
 reservoir = "below_side"; tank_dir = 135; style_preset = "terracotta"; hanger = "cords"
 reservoir = "side"; tank_d = 60; water_height = 20; overflow = false; topper = "drop"
+# the tank sits on the wall's seam: its feed opening must not reach round the unrolled wall (it once cut a third of it away)
+reservoir = "below_side"; tank_d = 32; band_edge = "none"; band_mode = "through_cut"; band_pattern = "square_grid"; band_angle = 30
+reservoir = "side"; tank_d = 20; tank_dir = -150; overflow_dir = -150
+overflow_dir = 90; fill_dir = 90
 
 # --- outlines and taper ---
 shape = "polygon"; sides = 6; style_preset = "crown"
@@ -18,6 +22,9 @@ style_preset = "blossom"; rim_dip = 25
 
 # --- band, line and rim styles ---
 style_preset = "scallop"; topper = "mushroom"; rod = "skewer"
+topper = "leaf"; leaf_form = "sprig"; topper_face = false; leaf_style = "pointed"; leaf_bend = -0.2
+topper = "leaf"; leaf_form = "single"; leaf_width = 0.6; leaf_style = "round"; topper_size = 40
+topper = "leaf"; leaf_form = "trio"; leaf_vein = false
 style_preset = "fluted"; drip_d = 12; sensor = "capacitive"; sensor_dir = 180
 style_preset = "honeycomb"; rim_tilt = 15; band_line_tilt = 10
 band_mode = "overlay"; band_pattern = "asanoha"; r_top = 40; r_bottom = 48

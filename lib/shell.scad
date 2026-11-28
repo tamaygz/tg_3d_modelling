@@ -248,9 +248,12 @@ function shell_taper_frame(pts, s, ht, e0=0, e1, h=50) = let(n = len(pts), b = i
 function shell_taper_edge_at(F, i, f, z) = F[0] == 0 ? [F[4][i] + (F[4][i+1] - F[4][i])*f - F[5], z - F[8]/2] : let(
     A = _sht_raw(F[1], i), B = _sht_raw(F[1], i + 1))
     _sht_rot(F[2], (A + (B - A)*f)*shell_taper_k(F[6], F[7], z)) + F[3];
-// fan-frame point at distance uu along the foot of the wall (from point 0, as shell_dists) and height z
+// fan-frame point at distance uu along the foot of the wall (from point 0, as shell_dists) and height z.
+// The unrolled wall is not a loop: its two ends (point 0, the seam) lie apart in the fan. uu is clamped to 0 .. the
+// perimeter, never wrapped: a shape that crosses the seam must be split there (container_taper_zones() does that
+// for plain zones); one drawn across it would reach over the whole wall.
 function shell_taper_at(F, uu, z) = let(u = F[4], n = len(u) - 1,
-    w = uu >= -1e-9 && uu <= u[n] + 1e-9 ? max(0, min(u[n], uu)) : uu - floor(uu/u[n])*u[n],   // round the loop (the end stays the end)
+    w = max(0, min(u[n], uu)),
     i = [for (j=[0:n-1]) if (u[j] <= w + 1e-9 && w <= u[j+1] + 1e-9) j][0])
     shell_taper_edge_at(F, i, (w - u[i])/(u[i+1] - u[i]), z);
 // the point of the outline at distance u along it (from point 0)
