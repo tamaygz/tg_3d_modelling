@@ -153,6 +153,11 @@ Read `README.md` (structure, tools, adding a project) and `lib/README.md` (libra
 - Attachment plates: push-in snap arms at both ends, solid corners carry the load, pry notch below.
 - Multi-colour reliefs: one part per colour, all tagged with the same `plate=` so they export as one 3MF.
 
+## Open work
+Tracked as GitHub issues (`gh api repos/tamaygz/tg_3d_modelling/issues`): planter fragments #20, publish + check the
+web configurators #21, print tests #22, MakerWorld launch #23, older earbuds / sunglasses geometry faults #24,
+compartment follow-ups #25 (and #9, #10 from the planter work). Run the web workflow after model changes.
+
 ## Projects
 | Project | Status | Notes |
 |---|---|---|
