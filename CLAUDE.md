@@ -166,4 +166,5 @@ Read `README.md` (structure, tools, adding a project) and `lib/README.md` (libra
 | `projects/earbuds` | v1.5, not printed yet | charging-case holder: presets (P31i …), poses, cable hole / dock / slot, grip cut-out, mounting zone |
 | `projects/sunglasses` | v1.6, not printed yet | folded-glasses tray: size presets, nose support, grip cut-out, mounting zone |
 | `projects/planter` | v1.3, not printed yet | self-watering pot: tapered outline, reservoir below / side tower / sealed side tank, soil insert + wick basket, float with toppers, styled band and rim, sensor / drip / hanger / saucer; liner mode for a container the user already has (stacked tub + insert or full liner, rim collar, floor ribs, riser) |
+| `projects/ashtray` | v1, not printed yet | table ashtray in a tabletop hole (issue 9): tray + rests on a mounting lip, threaded connector onto a glass jar (Mason presets, any thread from lib/thread.scad) or a printed screw container with rails for a cut-can liner; fixed / insert funnel, snuffer, lid, centring pins of filament. No attachment plates: it hangs in the hole |
 | `projects/_template` | – | starting point for new projects |
