@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Build and test projects: the one command to run after changing a model or the library.
 
-    python3 tools/build.py <project> [<project> ...] | all   [--test] [--no-outputs] [--fast] [--jobs N]
+    python3 tools/build.py <project> [<project> ...] | all   [--test] [--no-outputs] [--engine E] [--jobs N]
 
 For each project (a folder under projects/ with <name>/<name>.scad):
   1. outputs  per-part STLs, print files, viewer and bundle zip (the OpenSCAD skill's asm.py --bundle --check),
@@ -15,15 +15,18 @@ For each project (a folder under projects/ with <name>/<name>.scad):
               require that those parts' XY extents lie within the container part's (a title must stay on its
               plate). A line with no assignments tests the default build.
 
-Speed (the outputs and every test variant run side by side; nothing is skipped):
-  --jobs N    how many builds run at once (default: the number of CPUs). Each one renders its parts in parallel too.
+Speed (nothing is skipped; only how the same work is done):
+  engine      --engine manifold (default when installed): the pinned OpenSCAD snapshot with the Manifold engine,
+              many times faster than CGAL; install it once with `python3 tools/setup_openscad.py` (Linux, macOS,
+              Windows; setup_env.sh / setup_env.ps1 do it). --engine cgal: the installed OpenSCAD (2021.01 = CGAL),
+              what desktop users of 2021 get; run it before a release to catch CGAL-only slivers. --engine wasm:
+              the skill's WebAssembly build (Manifold, no fonts: projects with text stay on the installed OpenSCAD).
+              Without the snapshot, build.py uses cgal as before.
+  --jobs N    how many builds run at once (default: the number of CPUs); the outputs of each project and every
+              test variant are separate jobs, and each renders its parts in parallel too.
   cache       every test variant keeps its own parts folder (projects/<name>/_test_<hash>_parts/, git-ignored)
               between runs, so asm.py re-renders only the parts whose geometry changed; folders of variants that
               left tests.txt are removed. Delete them to force a full render.
-  --fast      the Manifold engine (WebAssembly build, many times faster than CGAL) for projects without text;
-              projects with text stay on native OpenSCAD 2021, which finds the fonts. The default (no --fast) is
-              native OpenSCAD 2021 / CGAL for everything: it is what desktop users of 2021 get, and it catches the
-              CGAL-only slivers. Use --fast while iterating, the default before committing outputs.
 
 Needs the OpenSCAD skill's scripts (asm.py). They are found under ~/.claude/skills, or set OSCAD_SCRIPTS.
 Exit code 0 = everything passed.
@@ -33,7 +36,7 @@ from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).parent))
-import bundle_with_lib, make_configurator, flatten_scad
+import bundle_with_lib, make_configurator, flatten_scad, setup_openscad
 
 ROOT = Path(__file__).resolve().parent.parent
 BAD = re.compile(r"ERROR|CHECK FAIL|CHECK \?|PIECES|NOT WATERTIGHT|NON-MANIFOLD|EMPTY or failed|print: .* (?:resting on nothing|collide when each)")
@@ -49,17 +52,32 @@ def asm_py():
     return hits[0]
 
 
-FAST = "--fast" in sys.argv
 TEXT = re.compile(r"\btext\s*\(|fonts\.scad|arc_text")
 
 
+def pick_engine():
+    if "--engine" in sys.argv:
+        e = sys.argv[sys.argv.index("--engine") + 1]
+        if e not in ("manifold", "cgal", "wasm"):
+            sys.exit(f"--engine {e}: use manifold, cgal or wasm")
+        if e == "manifold" and not setup_openscad.installed():
+            sys.exit("--engine manifold: run `python3 tools/setup_openscad.py` first")
+        return e
+    return "manifold" if setup_openscad.installed() else "cgal"
+
+
+ENGINE = pick_engine()
+
+
 def engine_for(scad: Path):
-    """native OpenSCAD 2021 (finds the bundled fonts, CGAL) unless --fast and the project uses no text"""
-    return "wasm" if FAST and not TEXT.search(scad.read_text()) else "native"
+    """the OSCAD_ENGINE for asm.py: wasm only for projects without text (it finds no fonts)"""
+    return "wasm" if ENGINE == "wasm" and not TEXT.search(scad.read_text()) else "native"
 
 
 def run_asm(scad: Path, *flags, engine="native"):
-    env = dict(os.environ, OSCAD_ENGINE=engine)
+    env = dict(os.environ, OSCAD_ENGINE=engine)          # native OpenSCAD finds the bundled fonts
+    if ENGINE == "manifold":                             # the pinned snapshot first on PATH: oscad.sh (and the
+        env["PATH"] = str(setup_openscad.bin_dir()) + os.pathsep + env.get("PATH", "")   # Windows patch) use it
     r = subprocess.run([sys.executable, str(asm_py()), scad.name, *flags], cwd=scad.parent, env=env, capture_output=True, text=True, check=False)
     out = r.stdout + r.stderr
     expected = {1: r"(?m)^\S+: (?:EMPTY or failed|NOT WATERTIGHT|NON-MANIFOLD)",
@@ -208,9 +226,12 @@ def tidy_tests(name, variants):
 def main():
     args = [a for a in sys.argv[1:] if not a.startswith("--")]
     jobs = os.cpu_count() or 2
-    if "--jobs" in sys.argv:
-        i = sys.argv.index("--jobs")
-        jobs = int(sys.argv[i + 1]); args.remove(sys.argv[i + 1])
+    for opt in ("--jobs", "--engine"):
+        if opt in sys.argv:
+            v = sys.argv[sys.argv.index(opt) + 1]
+            args.remove(v)
+            if opt == "--jobs":
+                jobs = int(v)
     if not args:
         sys.exit(__doc__)
     names = sorted(p.name for p in (ROOT / "projects").iterdir() if (p / f"{p.name}.scad").exists() and not p.name.startswith("_")) if args == ["all"] else args
@@ -223,6 +244,8 @@ def main():
         if "--test" in sys.argv:
             tidy_tests(name, variants)
         plan.append((name, outputs, [(v[0], pool.submit(run_variant, name, v)) for v in variants]))
+    print(f"engine: {ENGINE}" + ("" if ENGINE != "cgal" or setup_openscad.installed() else
+          " (faster: python3 tools/setup_openscad.py)") + f", {jobs} jobs", flush=True)
     ok = True
     for name, outputs, tests in plan:
         print(f"== {name}", flush=True)

@@ -83,6 +83,7 @@ elements, fits and bundled fonts. See [`lib/README.md`](lib/README.md).
 | `python3 tools/prepare_font.py SRC.ttf lib/fonts/OUT.ttf --family NAME` | subsets and hints a font for `lib/fonts/` |
 | `python3 tools/font_metrics.py` | regenerates the font width tables after adding a font |
 | `bash setup_env.sh` / `./setup_env.ps1` | installs the build toolchain on Linux / the build helper on Windows |
+| `python3 tools/setup_openscad.py` | installs the pinned OpenSCAD snapshot with the Manifold engine (Linux, macOS, Windows) that makes build.py many times faster; the setup scripts run it |
 
 `build.py` uses the OpenSCAD skill's `asm.py` (found under `~/.claude/skills`, or set `OSCAD_SCRIPTS`).
 The setup scripts install helper v2.4.0 and an isolated Python environment. The Linux script uses `apt-get`
@@ -95,7 +96,15 @@ $env:OSCAD_SCRIPTS = "$HOME\.claude\skills\openscad-skill\openscad\scripts"
 & "$env:LOCALAPPDATA\tg_3d_modelling\build-venv\Scripts\python.exe" tools/build.py scoreboard --test
 ```
 
-Adjust the paths if OpenSCAD or Git is installed elsewhere. On Linux, run builds with
+Adjust the paths if OpenSCAD or Git is installed elsewhere.
+
+**Build speed.** `build.py` renders with the pinned OpenSCAD snapshot from `tools/setup_openscad.py` (Manifold
+engine) when it is installed, and falls back to the installed OpenSCAD 2021 (CGAL, slow) otherwise. The outputs and
+all test variants run side by side (`--jobs N`, default: the number of CPUs), and each test variant keeps its
+rendered parts between runs, so a re-run only renders what changed. `--engine cgal` builds with the installed
+OpenSCAD 2021 as before (worth a run before a release: what desktop users of 2021 get). On macOS, run
+`python3 tools/setup_openscad.py` once (no setup script there). In Claude Code on the web, the cloud
+environment's setup script runs it. On Linux, run builds with
 `~/.local/share/tg_3d_modelling/build-venv/bin/python` after setup.
 
 ## Online configurators and releases
