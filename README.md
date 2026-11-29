@@ -18,6 +18,7 @@ alone, or tick any set of parts under "Show parts" to show and export them toget
 | <img src="marketing/images/02_evolution.png" alt="From plain box to organizer"> | <img src="marketing/images/03_compartments.png" alt="Compartments"> |
 | <img src="marketing/images/04_patterns.png" alt="15 patterns"> | <img src="marketing/images/05_attachments.png" alt="One socket, twelve mounts"> |
 | <img src="marketing/images/06_configurator.png" alt="Customize in the browser"> | <img src="marketing/images/07_family.png" alt="More projects on the same library"> |
+| <img src="marketing/images/09_planter.png" alt="Self-watering planter in six looks"> | |
 
 Pictures and the MakerWorld listing plan: [`marketing/`](marketing) (rebuilt from the models with
 `python3 tools/make_marketing.py`).
@@ -27,6 +28,7 @@ Pictures and the MakerWorld listing plan: [`marketing/`](marketing) (rebuilt fro
 | | |
 |---|---|
 | [<img src="projects/custombox/images/custombox.png" width="220" alt="Custom box">](projects/custombox) | **[Custom box](projects/custombox)**<br>Any container from square and modern to round and flowing: outline, corners, sloped, wavy and notched rim, compartments (a grid or your own % layout), patterned walls, floor and lid, inset lid, mounting in the back wall or a fin underneath<br>[open the configurator](https://tamaygz.github.io/tg_3d_modelling/custombox) · [source](projects/custombox/custombox.scad) · [print files](projects/custombox/custombox_print) |
+| [<img src="projects/planter/images/planter.png" width="220" alt="Self-watering planter">](projects/planter) | **[Self-watering planter](projects/planter)**<br>Tapered pot (round, polygon, square, squircle, urn) with a water reservoir below or a tank on the side, soil insert with wick basket, air gap and overflow, a float with a cute topper that shows the water level, a decorated band with styled line and rim, sensor holder, drip clip, hanging lugs, saucer<br>[open the configurator](https://tamaygz.github.io/tg_3d_modelling/planter) · [source](projects/planter/planter.scad) · [print files](projects/planter/planter_print) |
 | [<img src="projects/earbuds/images/earbuds.png" width="220" alt="Earbuds holder">](projects/earbuds) | **[Earbuds holder](projects/earbuds)**<br>Dock for an earbuds charging case: presets (Soundcore P31i, AirPods, Galaxy Buds, Sony, Bose, Pixel, Nothing), cable opening or plug dock, grip cut-out<br>[open the configurator](https://tamaygz.github.io/tg_3d_modelling/earbuds) · [source](projects/earbuds/earbuds.scad) · [print files](projects/earbuds/earbuds_print) |
 | [<img src="projects/sunglasses/images/sunglasses.png" width="220" alt="Sunglasses holder">](projects/sunglasses) | **[Sunglasses holder](projects/sunglasses)**<br>Tray for folded glasses with a nose support, grip cut-out and patterned walls<br>[open the configurator](https://tamaygz.github.io/tg_3d_modelling/sunglasses) · [source](projects/sunglasses/sunglasses.scad) · [print files](projects/sunglasses/sunglasses_print) |
 | [<img src="projects/scoreboard/images/scoreboard.png" width="220" alt="Scoreboard">](projects/scoreboard) | **[Scoreboard](projects/scoreboard)**<br>Wall scoreboard with sliding marker pins: players, score range, steps, five style presets<br>[open the configurator](https://tamaygz.github.io/tg_3d_modelling/scoreboard) · [source](projects/scoreboard/scoreboard.scad) · [print files](projects/scoreboard/scoreboard_print) |
@@ -59,7 +61,7 @@ reusable is written there once.
 | | |
 |---|---|
 | <img src="lib/examples/images/patterns.png" width="330" alt="The 15 patterns"> | **[Patterns](lib/README.md#patterns)**: 15 patterns (lattices, cube rosettes, real weaves, Voronoi, scales, Truchet, Girih, asanoha, waves, ripples, fluted ribs) that can be cut through, raised, engraved, used as an open lattice or as a lining on any flat surface |
-| <img src="lib/examples/images/shell_wrap.png" width="330" alt="A wall bent round an outline"> | **[Shells](lib/README.md#shells) and [containers](lib/README.md#containers)**: walls that follow any outline with a sloped or wavy rim, floors, lids, openings, grip cut-outs, mounting zones |
+| <img src="lib/examples/images/shell_wrap.png" width="330" alt="A wall bent round an outline"> | **[Shells](lib/README.md#shells) and [containers](lib/README.md#containers)**: walls that follow any outline, upright or tapered (pots, vases), with a sloped or wavy rim, floors, lids, openings, grip cut-outs, mounting zones |
 | <img src="lib/examples/images/attach_types.png" width="330" alt="Attachment plates"> | **[Attachments](lib/README.md#attachment-plates)**: one socket, many snap-in plates (wall, keyhole, Skådis, hook, magnet, stand, glue, ceiling, slide track, fin) and an optional ball joint |
 
 Also: plaque shapes and routed edges, rails and sliders, number scales, LED strip tracks, cable parts, logo
@@ -71,7 +73,7 @@ elements, fits and bundled fonts. See [`lib/README.md`](lib/README.md).
 |---|---|
 | `python3 tools/build.py <project> --test` | the one command after any change: rebuilds a project's outputs (parts, print files, bundle, configurator) and checks every variant in its `tests.txt`; `all` does every project |
 | `python3 tools/make_screenshots.py <project> \| lib \| all` | renders the README pictures listed in `shots.txt` |
-| `python3 tools/flatten_scad.py projects/<name>/<name>.scad [--verify]` | one-file copy of a model with its library inlined (`<name>_makerworld.scad`, for MakerWorld's customizer; build.py does it for custombox, earbuds, sunglasses, attachments) |
+| `python3 tools/flatten_scad.py projects/<name>/<name>.scad [--verify]` | one-file copy of a model with its library inlined (`<name>_makerworld.scad`, for MakerWorld's customizer; build.py does it for custombox, earbuds, sunglasses, attachments, planter) |
 | `python3 tools/make_showcase_3mf.py` | `marketing/showcase.3mf`: a Bambu Studio project with five demo plates |
 | `python3 tools/make_marketing.py [page]` | renders the marketing pictures in `marketing/images/` from the current models (see `marketing/makerworld.md`) |
 | `python3 tools/make_configurator.py projects/<name>/<name>.scad` | only rebuilds the single-file configurator |

@@ -194,5 +194,5 @@ their SIL OFL licence; the Bola Vuit logo belongs to its owner (do not publish t
 ```bash
 python3 tools/make_showcase_3mf.py            # showcase.3mf (before the showcase picture)
 python3 tools/make_marketing.py              # all 8 pictures
-python3 tools/make_marketing.py cover        # one: cover, evolution, compartments, patterns, attachments, configurator, family, showcase
+python3 tools/make_marketing.py cover        # one: cover, evolution, compartments, patterns, attachments, configurator, family, showcase, planter
 ```
