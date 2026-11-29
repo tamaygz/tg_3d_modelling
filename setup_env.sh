@@ -20,3 +20,6 @@ if [[ ! -x "$venv/bin/python" ]]; then
 fi
 "$venv/bin/python" -m pip install 'numpy>=1.24,<3' 'manifold3d>=3.0,<4' 'scipy>=1.10,<2' 'pillow>=10.1,<13'
 printf 'Build Python: %s/bin/python\n' "$venv"
+
+# the pinned OpenSCAD snapshot with the Manifold engine (fast builds; see tools/setup_openscad.py)
+"$venv/bin/python" "$(dirname "$0")/tools/setup_openscad.py"

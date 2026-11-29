@@ -238,6 +238,8 @@ module _pat_w() {
     else offset(delta=-$pat_shrink) intersection() { pat_window_2d(); children(); }
 }
 // shrink only (for 2D that is already cut to the window)
+PAT_CLOSE = 0.02;    // mm: closing of stepped relief levels (see _pattern_3d)
+module _pat_close(c) { if (c > 0) offset(delta=-c) offset(delta=c) children(); else children(); }
 module _pat_s() { if (is_undef($pat_window) || is_undef($pat_shrink) || $pat_shrink == 0) children(); else offset(delta=-$pat_shrink) children(); }
 // clip only, no shrink: for shapes that are cut OUT of the material (their edges move with the material's)
 module _pat_wc() {
@@ -297,7 +299,9 @@ module _pattern_3d(s, size, h, profile="flat", steps=3) {
         for (i=[1:steps]) let(a = 90*i/steps, a0 = 90*(i - 1)/steps)
             linear_extrude(h - r + r*sin(a)) offset(delta=-r*(1 - cos(a0)) - (i == 1 ? 0 : PAT_EPS)) _pat_s() _pattern_2d(s, size) children();
     }
-    else for (k=[1:K]) linear_extrude(h*_pat_level_top(s, k, K)) _pat_s() _pattern_level(s, size, k, K) children();
+    // stepped levels: closed by a hair (grown and shrunk back), so shapes that meet in a single point join with a
+    // tiny bridge instead of touching edge to edge (not manifold; Manifold reports it, CGAL let it through)
+    else for (k=[1:K]) linear_extrude(h*_pat_level_top(s, k, K)) _pat_close(K > 1 ? PAT_CLOSE : 0) _pat_s() _pattern_level(s, size, k, K) children();
 }
 
 // ---------- layer 2: surface application ----------

@@ -7,6 +7,11 @@ Read `README.md` (structure, tools, adding a project) and `lib/README.md` (libra
 - **One command:** after any change to a model or the library run `python3 tools/build.py <project> --test`
   (`all` after a lib change). It rebuilds parts, print files, bundle (with lib files) and configurator, removes
   old bundles, and checks every variant in `tests.txt`. Don't run those steps by hand.
+  Run `python3 tools/setup_openscad.py` once per machine / container: the pinned OpenSCAD snapshot (Manifold) makes
+  build.py many times faster (planter tests: ~1 h on CGAL → 2.5 min; cached re-runs ~20 s). Jobs run in parallel and
+  each test variant keeps its parts cache (`projects/_test_<name>/`). `--engine cgal` = the installed OpenSCAD 2021,
+  for a check of what desktop 2021 users get. Changes to the build must keep working on Linux, macOS, Windows
+  (`setup_env.ps1` + `tools/openscad-windows.patch`), the GitHub workflow and Claude Code on the web.
 - **Commit what build.py writes** (print files, viewer, configurator) except what `.gitignore` excludes
   (`*_parts/`, bundle zips: the user stopped tracking those). **Commit and push after each finished step**, not only at the end.
 - **Library first.** Projects lay out library parts; they don't copy code. New reusable things go into `lib/`

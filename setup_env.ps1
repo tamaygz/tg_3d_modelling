@@ -27,3 +27,7 @@ if (-not (Test-Path $python)) {
 & $python -m pip install 'numpy>=1.24,<3' 'manifold3d>=3.0,<4' 'scipy>=1.10,<2' 'pillow>=10.1,<13'
 if ($LASTEXITCODE -ne 0) { throw 'Could not install the Python build dependencies.' }
 Write-Output "Build Python: $python"
+
+# the pinned OpenSCAD snapshot with the Manifold engine (fast builds; see tools/setup_openscad.py)
+& $python (Join-Path $PSScriptRoot 'tools\setup_openscad.py')
+if ($LASTEXITCODE -ne 0) { throw 'Could not install the OpenSCAD snapshot.' }
