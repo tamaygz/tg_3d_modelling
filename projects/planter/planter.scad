@@ -701,7 +701,7 @@ module can_part() {
     z0 = -lz0;
     intersection() {
         difference() { can_loft([[z0 - 1, can_wall], [ht, can_wall]]); can_loft([[z0, 0], [ht + 1, 0]]); }
-        translate([-1000, 0, -1000]) cube(2000);
+        let(w = can_rt + can_wall + 5) translate([can_off[0] - w, 0, z0 - 5]) cube([2*w, can_off[1] + w, ht + lz0 + 10]);   // sized: framing
     }
 }
 
