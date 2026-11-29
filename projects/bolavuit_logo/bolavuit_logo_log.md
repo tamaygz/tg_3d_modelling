@@ -36,6 +36,12 @@
 - New settings `text_size`, `text_fill`. fitting/check_text_fit.py: 8 texts × 3 fonts, 0% of any letter
   outside the band.
 
+## v2.1 (2026-11-29) – attachment system up to date
+- Mounting (user: every project on the latest attachment level): the universal plates and joints like the other
+  plaques. The sockets sit in the back of the base, centred on the ball (its solid disc carries them: the square
+  inside it, 47 mm at 120 mm width, sets the largest plate); the base is made 5.2 mm thick when a plate is fitted.
+  Fit, do not fail: smaller plate or none with a WARNING; no base = no attachment.
+
 ## Prints and feedback
 - (none yet)
 

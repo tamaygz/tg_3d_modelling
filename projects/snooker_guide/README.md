@@ -20,7 +20,7 @@ blue on the centre spot, pink midway between centre spot and top cushion, black 
 | Balls | `show_cue`, `ball_style` (dome, hemisphere, flat), `ball_h` |
 | Table depth | `table_base_t`, `rail_h`, `cushion_h`, `cloth_t`, rail and cushion widths, `table_edge` (top profile), `table_bottom` (underside finish: flat, roundover, chamfer, cove, ogee), pockets and rims, line width |
 | Surround plate | `show_plate`, `plate_shape` (rect, rounded, chamfered, notched, arched, wave, scalloped), thickness, margin, edge profile, groove |
-| Attachment | `attach_type` (none, wall, keyhole, skadis, hook, magnet, stand, flat, roof), size, count, roof gap and angle, stand angle |
+| Attachment | `attach_type` (none, wall, keyhole, skadis, hook, magnet, stand, flat, roof, slide, clamp, pipe), `attach_size`, `attach_count`, `attach_joint` (none, ball, angle) + `attach_angle` / `attach_angle_axis`, and per type: `screw_d`, `screw_head_d`, `magnet`, `hook_gap`, `stand_angle`, `stand_depth`, `roof_gap`, `roof_angle`, `roof_depth`, `slide_axis`, `track_len`, `ball_d`, `clamp_gap` / `clamp_reach` / `clamp_screw`, `pipe_d` / `pipe_axis` |
 
 Notes
 - Default size is 242 × 174 × 11.4 mm, which fits a 250 mm bed. Without the plate the table alone is 222 × 123 mm;

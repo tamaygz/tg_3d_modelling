@@ -38,3 +38,6 @@ attach_type = "magnet"; attach_size = "L"; attach_joint = "angle"; attach_angle 
 attach_type = "slide"; attach_joint = "angle"; attach_angle = 15
 attach_type = "clamp"; attach_joint = "angle"; attach_angle = 20
 attach_type = "keyhole"; attach_joint = "angle"; attach_angle = 0
+# --- coupon margin ---
+attach_type = "wall"; coupon_margin = 1
+attach_type = "magnet"; attach_size = "L"; coupon_margin = 12

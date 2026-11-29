@@ -15,7 +15,7 @@ same construction, without the cable opening. Open `sunglasses_configurator.html
 | Walls | `wall_t`, `corners`, `corner_r`, `wall_pattern`, `wall_mode`, `wall_cell`, `wall_strut`, `wall_angle`, `wall_seed`, `wall_relief`, `rim_band`, `base_band`, `corner_fill`, `rise_back` |
 | Front grip | `grip`, `grip_width`, `grip_depth` |
 | Floor | `floor_t`, `floor_pattern`, `floor_mode` |
-| Mounting | `mount_face` (auto / back / floor), `mount_margin`, `attach_type` (incl. `slide` track), `attach_size`, `attach_count`, `attach_joint` (ball joint), `slide_axis`, `fin_len`, `fin_w`, `fin_t` |
+| Mounting | `mount_face` (auto / back / floor), `mount_margin`, `attach_type` (none, wall, keyhole, skadis, hook, magnet, flat, roof, slide, fin, clamp, pipe), `attach_size`, `attach_count`, `attach_joint` (none, ball, angle) + `attach_angle` / `attach_angle_axis`, and per type: `screw_d`, `screw_head_d`, `magnet`, `hook_gap`, `roof_gap`, `roof_angle`, `roof_depth`, `slide_axis`, `track_len`, `fin_len` / `fin_w` / `fin_t`, `ball_d`, `clamp_gap` / `clamp_reach` / `clamp_screw`, `pipe_d` / `pipe_axis` |
 
 | Preset | Width × folded depth × lens height (mm) |
 |---|---|

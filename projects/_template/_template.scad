@@ -45,6 +45,28 @@ attach_angle = 30; // [-75:5:75]
 attach_angle_axis = "tilt"; // [tilt, turn]
 // slide: the track runs horizontally (slide the host along it) or vertically (drop the host onto it)
 slide_axis = "horizontal"; // [horizontal, vertical]
+// wall, keyhole, roof, slide track: screw shank diameter (mm)
+screw_d = 4.5; // [2.5:0.5:6]
+// wall, roof, slide track: countersunk screw head diameter (mm)
+screw_head_d = 8.5; // [5:0.5:12]
+// magnet: diameter and height of the round magnets glued into the plate (mm)
+magnet = [8, 2];
+// hook: thickness of the rod, rail or door the hook goes over (mm)
+hook_gap = 6; // [2:0.5:40]
+// stand: how far the host leans back (degrees)
+stand_angle = 15; // [5:1:30]
+// stand: how far behind the host the foot rests (mm)
+stand_depth = 40; // [20:5:120]
+// roof: gap between the host's top edge and the ceiling (mm)
+roof_gap = 10; // [0:1:100]
+// roof: angle between the host and the ceiling (90 = hangs straight down)
+roof_angle = 90; // [45:5:135]
+// roof: depth of the ceiling flange (mm)
+roof_depth = 40; // [20:5:80]
+// slide: length of the track (mm; 0 = automatic)
+track_len = 0; // [0:5:250]
+// ball joint: ball diameter (mm)
+ball_d = 16; // [12:1:24]
 // clamp: opening between the jaws = the thickest desk, shelf or bar it grips (mm)
 clamp_gap = 40; // [10:1:120]
 // clamp: reach from the clamp's back to the edge of the screw hole (mm)
@@ -64,7 +86,9 @@ a_fit = attach_fit(attach_type, attach_size, height, thickness=thickness);   // 
 a_type = a_fit[0]; a_size = a_fit[1];
 a_x = attach_xs(attach_count, width, a_type, size=a_size);   // socket x positions (fewer if they don't fit)
 a_y = attach_y(0);                                            // plate centre y
-a_opts = attach_opts(slide_axis=slide_axis, clamp_gap=clamp_gap, clamp_reach=clamp_reach, clamp_screw=clamp_screw, pipe_d=pipe_d, pipe_axis=pipe_axis, angle=attach_angle, angle_axis=attach_angle_axis);                  // per-type options, passed on to the plates
+a_opts = attach_opts(screw_d=screw_d, head_d=screw_head_d, magnet=magnet, hook_gap=hook_gap, stand_angle=stand_angle, stand_depth=stand_depth, roof_gap=roof_gap, roof_angle=roof_angle, roof_depth=roof_depth,
+                     slide_axis=slide_axis, track_len=track_len, ball_d=ball_d, clamp_gap=clamp_gap, clamp_reach=clamp_reach, clamp_screw=clamp_screw,
+                     pipe_d=pipe_d, pipe_axis=pipe_axis, angle=attach_angle, angle_axis=attach_angle_axis);                  // per-type options, passed on to the plates
 
 // tables read by the tools: parts (id, label, note, pull-apart, colour, tags), checks, report
 parts = [

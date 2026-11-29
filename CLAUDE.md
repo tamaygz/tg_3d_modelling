@@ -30,7 +30,9 @@ Read `README.md` (structure, tools, adding a project) and `lib/README.md` (libra
   (blade under the host: `attach_face(type) == "bottom"`, containers only), `clamp` (C-clamp + printed screw,
   threads from `lib/thread.scad`) and `pipe` (snap-on claw, strain ≤ 2%). Joints between host and plate: `ball`
   (free, lockable) and `angle` (fixed wedge, `attach_angle` / `attach_angle_axis` tilt|turn, ±75°). New plate types or joints go into
-  `lib/attach.scad` so every project gets them; add them to each project's option list and tests.
+  `lib/attach.scad` so every project gets them; add them to each project's option list and tests. Every host exposes the
+  same per-type option set (screw_d, screw_head_d, magnet, hook_gap, [stand_*], roof_*, track_len, ball_d, [fin_*], clamp_*,
+  pipe_*, attach_angle*) and passes all of it to attach_opts(); the planter has no sockets (round tapered pot, tank floor).
 - **Fit, do not fail** (user request): a setting that does not fit is reduced or left out and reported
   (WARNING echo + a `report` line). `assert` only when no printable part can result. Compare lengths with a
   0.01 tolerance (a mount needing exactly the available 122.8 mm was once rejected).
@@ -153,9 +155,9 @@ Read `README.md` (structure, tools, adding a project) and `lib/README.md` (libra
 |---|---|---|
 | `projects/scoreboard` | v3.2, not printed yet | sliding-pin scoreboard; styles, presets, attachment plates |
 | `projects/snooker_guide` | v1, not printed yet | multi-colour relief plaque of the snooker setup with points |
-| `projects/bolavuit_logo` | v2, not printed yet | logo plaque: exact (from SVG) or rebuilt from lib/emblem (0.90 overlap) |
+| `projects/bolavuit_logo` | v2.1, not printed yet | logo plaque: exact (from SVG) or rebuilt from lib/emblem (0.90 overlap); attachment sockets behind the ball |
 | `projects/led_kit` | v1, not printed yet | LED tracks, diffusers, corners, cable parts |
-| `projects/attachments` | v5.2, not printed yet | test coupon + every attachment plate, slide track, fin, clamp, pipe claw, ball and angle joint; print first to check the fits |
+| `projects/attachments` | v5.3, not printed yet | test coupon + every attachment plate, slide track, fin, clamp, pipe claw, ball and angle joint; print first to check the fits |
 | `projects/pattern_gallery` | v1.3, not printed yet | catalogue + test bench of the 15 `lib/patterns.scad` patterns; views: gallery, sample, modes, box |
 | `projects/custombox` | v1.8, not printed yet | configurable box / basket / bin: outline, corners, rim raise / waves / notches per wall, patterned walls, compartments (grid or % layout), floor, inset lid, mounting zone in the back wall |
 | `projects/earbuds` | v1.5, not printed yet | charging-case holder: presets (P31i …), poses, cable hole / dock / slot, grip cut-out, mounting zone |
