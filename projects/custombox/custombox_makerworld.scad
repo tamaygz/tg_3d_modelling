@@ -204,6 +204,24 @@ fin_len = 120; // [30:5:250]
 fin_w = 80; // [30:5:240]
 // fin: thickness of the blade (mm)
 fin_t = 4; // [2:0.5:10]
+// wall, keyhole, roof, slide track: screw shank diameter (mm)
+screw_d = 4.5; // [2.5:0.5:6]
+// wall, roof, slide track: countersunk screw head diameter (mm)
+screw_head_d = 8.5; // [5:0.5:12]
+// magnet: diameter and height of the round magnets glued into the plate (mm)
+magnet = [8, 2];
+// hook: thickness of the rod, rail or door the hook goes over (mm)
+hook_gap = 6; // [2:0.5:40]
+// roof: gap between the host's top edge and the ceiling (mm)
+roof_gap = 10; // [0:1:100]
+// roof: angle between the host and the ceiling (90 = hangs straight down)
+roof_angle = 90; // [45:5:135]
+// roof: depth of the ceiling flange (mm)
+roof_depth = 40; // [20:5:80]
+// slide: length of the track (mm; 0 = automatic)
+track_len = 0; // [0:5:250]
+// ball joint: ball diameter (mm)
+ball_d = 16; // [12:1:24]
 // clamp: opening between the jaws = the thickest desk, shelf or bar it grips (mm)
 clamp_gap = 40; // [10:1:120]
 // clamp: reach from the clamp's back to the edge of the screw hole (mm)
@@ -2981,8 +2999,9 @@ function div_style(run) = let(                                               // 
 div_plain = has_div ? container_grid_plain(pts, grid, dt, post_w) : [];
 
 // ---------- mounting ----------
-a_opts = attach_opts(roof_gap=10, slide_axis=slide_axis, fin_len=fin_len, fin_w=fin_w, fin_t=fin_t,
-                     clamp_gap=clamp_gap, clamp_reach=clamp_reach, clamp_screw=clamp_screw, pipe_d=pipe_d, pipe_axis=pipe_axis, angle=attach_angle, angle_axis=attach_angle_axis);
+a_opts = attach_opts(screw_d=screw_d, head_d=screw_head_d, magnet=magnet, hook_gap=hook_gap, roof_gap=roof_gap, roof_angle=roof_angle, roof_depth=roof_depth,
+                     slide_axis=slide_axis, track_len=track_len, fin_len=fin_len, fin_w=fin_w, fin_t=fin_t, ball_d=ball_d, clamp_gap=clamp_gap, clamp_reach=clamp_reach, clamp_screw=clamp_screw,
+                     pipe_d=pipe_d, pipe_axis=pipe_axis, angle=attach_angle, angle_axis=attach_angle_axis);
 mount = want_att || (attach_type != "none" && !on_back) ? container_mount(pts, attach_type, attach_size, attach_count, rim, wall_t, [base_band + floor_t, rim_band], floor_t, m_face, mount_margin) : undef;   // solid zone + sockets in the back wall
 has_att = !is_undef(mount);
 mount_note = attach_type != "none" && on_back && !boxy ? "mounting left out: plates on the back need the box shape (use fin, or shape = box)"
