@@ -1300,6 +1300,13 @@ function shell_wavy_pts(pts, amp=2, count=8, phase=0) = amp == 0 ? pts : let(u =
 function shell_inset_pts(pts, d) = let(n = len(pts))
     [for (i=[0:n-1]) let(a = shell_edge_normal(pts, (i + n - 1)%n), b = shell_edge_normal(pts, i), m = (a + b)/norm(a + b))
         pts[i] - m*d/max(0.2, m*a)];
+// the outline with runs of points closer than eps to their neighbour merged into one point (their mean): an inset
+// that shrinks a small corner radius to almost nothing leaves facets far shorter than a wall's laps at the joints
+// (non-manifold edges); merged, the corner is one sharp joint. Changes the point count: not for shell_loft levels.
+function shell_merge_close(pts, eps=0.8) = let(n = len(pts),
+    st = [for (i=[0:n-1]) if (norm(pts[i] - pts[(i + n - 1)%n]) >= eps) i], m = len(st))
+    m < 3 ? pts : [for (j=[0:m-1]) let(a = st[j], b = j < m - 1 ? st[j + 1] : st[0] + n)
+        [for (k=[a:1:b-1]) 1/(b - a)]*[for (k=[a:1:b-1]) pts[k%n]]];
 // regular polygon with k sides and circumradius r (k >= 24 reads as a circle), one corner pointing to `angle`
 function shell_ngon_pts(r, k, angle=90) = [for (i=[0:k-1]) let(a = angle + 360*i/k) [r*cos(a), r*sin(a)]];
 
@@ -1498,6 +1505,17 @@ function shell_dist_at_dir(pts, a) = let(n = len(pts), u = shell_dists(pts), d =
         if (abs(den) > 1e-12) let(t = (A[0]*d[1] - A[1]*d[0])/den, r = (A[0]*e[1] - A[1]*e[0])/den)   // A + t e = r d
             if (t >= -1e-9 && t <= 1 + 1e-9 && r > 0) u[i] + t*norm(e)])
     hit[0];
+// shortest distance from point c to the outline (to its nearest edge)
+function shell_pt_dist(pts, c) = let(n = len(pts)) min([for (i=[0:n-1]) let(A = pts[i], e = pts[(i+1)%n] - A,
+    t = max(0, min(1, (c - A)*e/max(1e-12, e*e)))) norm(c - A - e*t)]);
+// Placing a round part near the wall: how far from the origin in direction a (degrees) a point can go and stay
+// at least d from the outline (the outline must be star-shaped from the origin, like every shell outline).
+// Unlike subtracting d from the radius it keeps the distance to both sides of a corner. 0 when even the origin
+// is closer than d.
+function shell_fit_along(pts, a, d) = let(v = [cos(a), sin(a)], R = norm(shell_pt_at(pts, shell_dist_at_dir(pts, a))))
+    shell_pt_dist(pts, [0, 0]) < d ? 0 : _shell_fit(pts, v, d, 0, R, 40);
+function _shell_fit(pts, v, d, lo, hi, k) = k <= 0 || hi - lo < 1e-4 ? lo
+    : let(m = (lo + hi)/2) shell_pt_dist(pts, v*m) >= d ? _shell_fit(pts, v, d, m, hi, k - 1) : _shell_fit(pts, v, d, lo, m, k - 1);
 // [[distance along the outline, turn in degrees], ...] of every point of the outline (how sharply the wall bends there)
 // (third value: true where it bends inwards)
 function shell_joints(pts) = let(n = len(pts), u = shell_dists(pts))
@@ -3191,12 +3209,19 @@ has_shaft = reservoir != "below_side";
 g_id = fill_d;                                                   // float guide: inner diameter
 g_ro = g_id/2 + 1.6;                                             // guide tube: outer radius
 sh_ri = g_ro + 0.3; sh_ro = sh_ri + 1.6;                         // the insert's shaft round it
-r_in_dir = function(a, z) r_dir(a, z) - tin;                     // pot inner face
+// distance from the axis in direction a to the outline at height z inset by off (a corner moves in further than
+// off: subtracting off from the radius put the shaft's fin through the insert wall in a triangle's corner)
+function r_on(a, z, off) = let(q = shell_inset_pts(shell_taper_pts(pts, sc, ht, z), off)) norm(shell_pt_at(q, shell_dist_at_dir(q, a)));
+r_in_dir = function(a, z) r_on(a, z, tin);                       // pot inner face
 ins_gap_u = stacked ? sj_g : insert_gap;                        // stacked: the spigot's gap in the tub
 function ins_off(z) = stacked && z >= z_t + 1 ? tin : tin + ins_gap_u + insert_t/cos(lean);   // insert inner face from the outer face
-r_ins_in = function(a, z) r_dir(a, z) - ins_off(z);              // insert inner face
-g_r = min(r_in_dir(fill_dir, ft) - g_ro - 1, r_in_dir(fill_dir, z_f + fi + 3) - g_ro - 1, r_ins_in(fill_dir, z_f + fi) - sh_ro - 0.6,
-          r_ins_in(fill_dir, z_ti) - sh_ro - 0.6);          // the shaft is upright: it must fit at the insert's floor and top
+r_ins_in = function(a, z) r_on(a, z, ins_off(z));               // insert inner face
+// how far out in direction a the axis of a round part can sit when it must keep `off` mm from the outer face at
+// height z, measured to the nearest side (subtracting off from the radius let the shaft run into the insert wall
+// in a polygon's corner)
+function r_fit(a, z, off) = shell_fit_along(shell_taper_pts(pts, sc, ht, z), a, off);
+g_r = min(r_fit(fill_dir, ft, tin + g_ro + 1), r_fit(fill_dir, z_f + fi + 3, tin + g_ro + 1), r_fit(fill_dir, z_f + fi, ins_off(z_f + fi) + sh_ro + 0.6),
+          r_fit(fill_dir, z_ti, ins_off(z_ti) + sh_ro + 0.6));   // the shaft is upright: it must fit at the insert's floor and top
 g_xy = g_r*dir_v(fill_dir);                                      // guide axis
 g_top = z_f + fi + 4;                                            // the guide reaches into the insert's shaft
 
@@ -3248,21 +3273,26 @@ float_note = want_float && lift < 2 ? str("the float may not lift its rod and to
 // ---------- wick basket ----------
 ask_cup = wick == "cup" || wick == "both";
 // the basket sits in the middle, or moves away from the float guide, or gets smaller (WARNING) where both do not fit
-cb_room = min(r_in_dir(fill_dir + 180, ft) - 1.5, r_ins_in(fill_dir + 180, z_f) - 1);   // from the axis to the wall opposite the guide
-cb_side = min(r_in_dir(fill_dir + 90, ft), r_in_dir(fill_dir - 90, ft), r_ins_in(fill_dir + 90, z_f) + 0.5, r_ins_in(fill_dir - 90, z_f) + 0.5) - 1.5;   // sideways
-cb_gap = has_shaft ? g_r - g_ro - 1.5 : 1e4;                     // from the axis to the guide
-cb_r0 = min(wick_d/2, (min(cb_gap, cb_room) + cb_room)/2 - cb_coll - 0.5, cb_side - cb_coll - 0.5);
+// room round a point c on the floor: to the pot's inner face, the insert's inner face above it and the guide (the
+// nearest side counts, so the basket keeps clear of both sides of a corner)
+cb_ft_pts = shell_taper_pts(pts, sc, ht, ft); cb_zf_pts = shell_taper_pts(pts, sc, ht, z_f);
+function cb_room_at(c) = min(shell_pt_dist(cb_ft_pts, c) - tin - 1.5, shell_pt_dist(cb_zf_pts, c) - ins_off(z_f) - 1,
+                             has_shaft ? norm(c - g_xy) - g_ro - 1.5 : 1e4);
+// shifted away from the guide along -fill_dir: the shift that gives the widest basket (the smallest of those)
+cb_try = [for (s=[0:0.5:max(0, g_r + Rm)]) [min(wick_d/2, cb_room_at(-s*dir_v(fill_dir)) - cb_coll - 0.5), s]];
+cb_best = max([for (x=cb_try) x[0]]);
+cb_r0 = cb_best;
 want_cup = ask_cup && cb_r0 >= 8;                                // a basket narrower than 16 mm is left out: rope wicks instead
 want_rope = wick == "rope" || wick == "both" || (ask_cup && !want_cup);
 cb_r = max(8, cb_r0);                                            // basket outer radius at the top (+ collar)
-cb_off = has_shaft ? max(0, cb_r + cb_coll + 0.5 - cb_gap) : 0;  // shift away from the guide
+cb_off = [for (x=cb_try) if (x[0] >= cb_best - 1e-6) x[1]][0];   // shift away from the guide
 cb_c = -cb_off*dir_v(fill_dir);                                  // basket axis
 cb_note = ask_cup && !want_cup ? "wick basket left out: the fill shaft leaves no room for it; holes for rope wicks instead"
         : want_cup && cb_r < wick_d/2 - 0.01 ? str("wick basket made ", 2*cb_r, " mm wide instead of ", wick_d, ": the fill shaft leaves no more room") : "";
 cb_h = z_f + fi - ft - 0.02;                                     // from the pot floor to just under the top of the insert floor
 
 // ---------- insert ----------
-ins_pts0 = shell_inset_pts(shell_taper_pts(pts, sc, ht, z_f), tin + ins_gap_u);   // insert outline at its floor
+ins_pts0 = shell_merge_close(shell_inset_pts(shell_taper_pts(pts, sc, ht, z_f), tin + ins_gap_u));   // insert outline at its floor (tiny corners merged)
 ins_h = z_ti - z_f;
 ins_r = [for (p=pts) norm(p)];
 ins_sc = min([for (r=[min(ins_r), max(ins_r)]) (r*k_at(z_ti) - tin - insert_gap)/(r*k_at(z_f) - tin - insert_gap)]);   // one scale for the insert: the tightest (it stays clear everywhere)
@@ -3592,9 +3622,11 @@ module insert() {
             cylinder(r=sh_ro, h=z_ti - z_f - fi + 0.01, $fn=48);
             translate([0, 0, -1]) cylinder(r=sh_ri, h=z_ti - z_f + 2, $fn=48);
         }
-        // fin from the shaft to the wall (stacked: following the step above the spigot)
-        rotate(fill_dir) let(r0 = g_r + sh_ro - 0.5, h0 = z_f + fi - 0.01, Rw = function(z) r_ins_in(fill_dir, z) + 0.5) rotate([90, 0, 0]) translate([0, 0, -0.8])
-            linear_extrude(1.6) polygon(concat([[r0, h0], [Rw(h0), h0]], stacked ? [[Rw(z_t - 0.5), z_t - 0.5], [Rw(z_t + 1), z_t + 1]] : [],
+        // fin from the shaft to the wall (stacked: following the step above the spigot, from where its inner
+        // chamfer starts (zh in stacked_insert_body); starting it higher left the fin's end short of the chamfer)
+        rotate(fill_dir) let(r0 = g_r + sh_ro - 0.5, h0 = z_f + fi - 0.01, Rw = function(z) r_ins_in(fill_dir, z) + 0.5,
+                             zh = z_t + 1 - (sj_g + insert_t/cos(lean))) rotate([90, 0, 0]) translate([0, 0, -0.8])
+            linear_extrude(1.6) polygon(concat([[r0, h0], [Rw(h0), h0]], stacked ? [[Rw(zh), zh], [Rw(z_t + 1), z_t + 1]] : [],
                                                [[Rw(z_ti), z_ti], [r0, z_ti]]));
         if (want_float) guide_ring(g_xy, sh_ri, z_ti - 2);
     }
