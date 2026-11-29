@@ -1,4 +1,4 @@
 model custombox.scad
-rev 2179908
-made 2026-11-29 03:31
+rev 828a294
+made 2026-11-29 04:29
 Box.stl
