@@ -150,6 +150,11 @@ Read `README.md` (structure, tools, adding a project) and `lib/README.md` (libra
 - Attachment plates: push-in snap arms at both ends, solid corners carry the load, pry notch below.
 - Multi-colour reliefs: one part per colour, all tagged with the same `plate=` so they export as one 3MF.
 
+## Open work
+Tracked as GitHub issues (`gh api "repos/tamaygz/tg_3d_modelling/issues?state=open"`; in Claude Code sessions `gh`
+must use the REST API, GraphQL is blocked: create PRs / issues with `gh api repos/.../pulls|issues`). Check them at
+the start of a session. Not yet merged into main: the rest of branch `planter` (issue #12).
+
 ## Projects
 | Project | Status | Notes |
 |---|---|---|
