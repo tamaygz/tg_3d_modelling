@@ -90,6 +90,11 @@ attach_type = "none"; // [none, wall, keyhole, skadis, hook, magnet, flat, roof,
 attach_size = "S"; // [S, M, L]
 // number of plates side by side (fewer are used if they do not fit)
 attach_count = 1; // [1:1:2]
+// where the mounting sockets go: auto = the back wall (the fin: under the floor), back = the back wall,
+// floor = under the floor (the holder then hangs from or stands on its plate)
+mount_face = "auto"; // [auto, back, floor]
+// solid wall around the sockets (mm); its corners are rounded by the same, and it grows on to the pattern ribs
+mount_margin = 4; // [1:0.5:30]
 // ball joint between the holder and the plate: turn and tilt it freely, the lock ring clamps it
 attach_joint = "none"; // [none, ball, angle]
 // angle joint: how far the host is angled (degrees; + = leans back and faces up, or faces left)
@@ -124,8 +129,9 @@ flute_style = "reeded"; // [reeded, fluted, ribbed]
 flute_orient = "vertical"; // [vertical, horizontal]
 
 /* [Hidden] */
+m_face = mount_face == "floor" ? "bottom" : mount_face;      // container_mount's name for it
 $fn = 48;
-ft = container_mount_floor(attach_type, floor_t);      // a mount under the floor needs a thicker floor (it stays flat inside)
+ft = container_mount_floor(attach_type, floor_t, m_face);      // a mount under the floor needs a thicker floor (it stays flat inside)
 // maker's sizes [width, thickness, height] of the closed case standing with its lid up
 function preset_size(n) =
     n == "Soundcore P31i" ? [57.5, 29.3, 57.5] : n == "AirPods Pro 2" ? [60.6, 21.7, 45.2] :
@@ -162,11 +168,11 @@ wmode = container_safe_mode(wall_mode, wall_spec);
 fmode = container_safe_mode(floor_mode, floor_spec);
 
 // ---------- cable opening ----------
-under = attach_face(attach_type) == "bottom" && attach_type != "none";     // the mounting zone is in the floor
+under = container_face(attach_type, m_face) == "bottom" && attach_type != "none";     // the mounting zone is in the floor
 behind = attach_type != "none" && !under;                 // the mounting zone is in the back wall
 has_cable = cable != "none" && !(under && cable_on == "floor") && !(behind && cable_on == "back");
 cable_note = cable == "none" || has_cable ? "" :
-    under ? "cable opening left out: the floor holds the mounting zone of the fin; put the opening in a wall"
+    under ? "cable opening left out: the floor holds the mounting zone; put the opening in a wall"
           : "cable opening left out: the back wall holds the mounting zone; put the opening in the floor or a side wall";
 fit = cable == "dock" ? 0.15 : 1.0;                   // play round the plug: a dock grips it
 hole = [plug_size[0] + 2*fit, plug_size[1] + 2*fit];
@@ -181,9 +187,9 @@ assert(!has_cable || on_floor || cable_z + hole[1]/2 < height - (cable_on == "fr
 // ---------- mounting ----------
 a_opts = attach_opts(roof_gap=10, slide_axis=slide_axis, fin_len=fin_len, fin_w=fin_w, fin_t=fin_t,
                      clamp_gap=clamp_gap, clamp_reach=clamp_reach, clamp_screw=clamp_screw, pipe_d=pipe_d, pipe_axis=pipe_axis, angle=attach_angle, angle_axis=attach_angle_axis);
-mount = container_mount(pts, attach_type, attach_size, attach_count, rim, wall_t, [base_band + ft, rim_band], ft);   // solid zone + sockets in the back wall (fin: in the floor)
+mount = container_mount(pts, attach_type, attach_size, attach_count, rim, wall_t, [base_band + ft, rim_band], ft, m_face, mount_margin);   // solid zone + sockets in the back wall (fin: in the floor)
 has_att = !is_undef(mount);
-mount_note = container_mount_note(mount, attach_type, attach_size, attach_count);    // "" or what had to be reduced / left out
+mount_note = container_mount_note(mount, attach_type, attach_size, attach_count, m_face);    // "" or what had to be reduced / left out
 
 // tables read by the tools
 parts = [

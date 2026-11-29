@@ -51,3 +51,6 @@ attach_type = "magnet"; rise_back = 12; wall_t = 5.2
 attach_type = "wall"; rise_back = 12; wall_t = 1.2
 # --- angle joint ---
 attach_type = "wall"; rise_back = 12; attach_joint = "angle"; attach_angle = 25
+# --- mounting face (back / floor), margin, zone snapped to the pattern ---
+attach_type = "magnet"; mount_face = "floor"; pose = "flat"; cable_on = "back"
+attach_type = "wall"; rise_back = 12; mount_margin = 7; wall_pattern = "voronoi"

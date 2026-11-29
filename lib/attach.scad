@@ -216,7 +216,7 @@ module attach_all(part, type, size, xs, y, opts=undef, y_bottom=undef, y_top=und
     ang = joint == "angle" && type != "none";
     zj = ball ? ball_joint_back(size, o[14]) : 0;                       // the plates sit on the adapters instead of the host
     a = ang ? angle_used(o[20]) : 0;
-    module sel(id, col) { if (part == "all" || part == id) color(col) children(); }
+    module sel(id, col) { if ((part == "all" && _attach_shown(id)) || part == id) color(col) children(); }
     // the frame a plate sits in at socket x: on the host, on a ball adapter, or on the tilted face of an angle adapter
     module seat(x) { translate([x, y, 0]) if (ang) angle_frame(size, a, o[21]) children(); else translate([0, 0, zj]) children(); }
     if (type != "none") {
@@ -236,6 +236,9 @@ module attach_all(part, type, size, xs, y, opts=undef, y_bottom=undef, y_top=und
         if (ang) for (x=xs) translate([x, y, 0]) sel("attach_angle", "#a9b6bf") angle_adapter(size, a, o[21]);
     }
 }
+
+// part switched off by the web configurator's "Show parts" checkboxes? (see part_shown() in core.scad)
+function _attach_shown(n) = is_undef($shown) ? true : let(r = [for (s=$shown) if (s[0] == n) s[1]]) len(r) == 0 || r[0];
 
 // a box with all its edges chamfered by c (parts that stand out from a host: no sharp corners, easier to print)
 module attach_chamfer_box(size, c=1) {

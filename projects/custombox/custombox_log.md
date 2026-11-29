@@ -79,6 +79,15 @@
 - `size_from = "compartments"`: give one compartment's inside size (`compart_w` x `compart_d`) and the grid; the
   box size follows (8 x 60 x 60 in 2 x 4 = 252 x 127.2 mm).
 
+## v1.8 (2026-11-29) – mounting on the back or under the floor, rounded zone that meets the pattern
+- `mount_face` (auto / back / floor): any plate type can go in the back wall or under the floor (the fin always
+  goes under the floor). `mount_margin`: the solid wall around the sockets (default 4 mm); the zone's corners and
+  the pad behind it are rounded by it.
+- The zone now grows to every pattern opening it touches, so its edge runs along the ribs and no opening is cut
+  short next to it (user: "touches the surrounding wall pattern and not air"). Built in 2D: the pattern is laid
+  over the whole wall / floor and the zone cut out of it, so the bands' frame no longer follows the zone's edge.
+- Web configurator: "Show parts" checkboxes (with part = all) to show and export any set of parts.
+
 ## Prints and feedback
 - (none yet)
 
