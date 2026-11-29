@@ -35,3 +35,14 @@ band_from = 20; band_mode = "through_cut"; band_pattern = "diamond_lattice"
 pot_height = 80; water_height = 25; air_gap = 8; rim_dip = 50
 r_bottom = 30; r_top = 36; pot_height = 80; wick_d = 60; topper = "star"
 indicator = "none"; wick = "rope"; drain_holes = 0
+
+# --- liner mode: plain parts inside your own container ---
+outer_pot = "liner"
+outer_pot = "liner"; liner_layout = "full"
+outer_pot = "liner"; reservoir = "side"
+outer_pot = "liner"; reservoir = "side"; liner_layout = "full"
+outer_pot = "liner"; reservoir = "below_side"; tank_dir = 90
+outer_pot = "liner"; reservoir = "below_side"; liner_layout = "full"; riser = 40; can_depth = 200
+outer_pot = "liner"; shape = "rounded_square"; corner_r = 20; sensor = "capacitive"; drip_d = 7; can_d_bottom = 130
+outer_pot = "liner"; can_clear = 1; collar_skirt = 0; feet_h = 0; topper = "leaf"
+outer_pot = "liner"; collar = false; can_d = 110; can_depth = 120; wick = "both"; style_preset = "blossom"

@@ -1,6 +1,6 @@
 # Self-watering planter
 
-<table><tr><td align="center"><img src="images/planter.png" width="250" alt="default: raised honeycomb band above a wavy bead line, flower float"><br><sub>default: raised honeycomb band above a wavy bead, flower float</sub></td><td align="center"><img src="images/planter_terracotta.png" width="250" alt="terracotta preset: rolled lip, fluted band"><br><sub>terracotta: rolled lip</sub></td><td align="center"><img src="images/planter_honeycomb.png" width="250" alt="honeycomb preset: cut-through band"><br><sub>honeycomb: band cut through</sub></td><td align="center"><img src="images/planter_crown.png" width="250" alt="crown preset: hexagonal pot, petal rim"><br><sub>crown: hexagon, petal rim and line</sub></td></tr><tr><td align="center"><img src="images/planter_blossom.png" width="250" alt="blossom preset: wavy outline, Voronoi"><br><sub>blossom: wavy outline, Voronoi</sub></td><td align="center"><img src="images/planter_side_tank.png" width="250" alt="sealed side tank with screw cap, saucer"><br><sub>sealed side tank, saucer</sub></td><td align="center"><img src="images/planter_tower.png" width="250" alt="fill tower on the side, scallop preset, mushroom float"><br><sub>fill tower, scallops, mushroom float</sub></td><td align="center"><img src="images/planter_inside.png" width="250" alt="the soil insert with fill shaft, sensor holder and drip line clip"><br><sub>insert: fill shaft, sensor holder, drip clip</sub></td><td align="center"><img src="images/planter_leaves.png" width="250" alt="laurel sprig topper"><br><sub>leaf topper: laurel sprig</sub></td></tr></table>
+<table><tr><td align="center"><img src="images/planter.png" width="250" alt="default: raised honeycomb band above a wavy bead line, flower float"><br><sub>default: raised honeycomb band above a wavy bead, flower float</sub></td><td align="center"><img src="images/planter_terracotta.png" width="250" alt="terracotta preset: rolled lip, fluted band"><br><sub>terracotta: rolled lip</sub></td><td align="center"><img src="images/planter_honeycomb.png" width="250" alt="honeycomb preset: cut-through band"><br><sub>honeycomb: band cut through</sub></td><td align="center"><img src="images/planter_crown.png" width="250" alt="crown preset: hexagonal pot, petal rim"><br><sub>crown: hexagon, petal rim and line</sub></td></tr><tr><td align="center"><img src="images/planter_blossom.png" width="250" alt="blossom preset: wavy outline, Voronoi"><br><sub>blossom: wavy outline, Voronoi</sub></td><td align="center"><img src="images/planter_side_tank.png" width="250" alt="sealed side tank with screw cap, saucer"><br><sub>sealed side tank, saucer</sub></td><td align="center"><img src="images/planter_tower.png" width="250" alt="fill tower on the side, scallop preset, mushroom float"><br><sub>fill tower, scallops, mushroom float</sub></td><td align="center"><img src="images/planter_inside.png" width="250" alt="the soil insert with fill shaft, sensor holder and drip line clip"><br><sub>insert: fill shaft, sensor holder, drip clip</sub></td><td align="center"><img src="images/planter_leaves.png" width="250" alt="laurel sprig topper"><br><sub>leaf topper: laurel sprig</sub></td></tr><tr><td align="center"><img src="images/planter_liner.png" width="250" alt="liner mode: water tub with the soil insert stacked on it, rim collar, inside a container (back half shown)"><br><sub>liner mode: stacked tub + insert in your container</sub></td><td align="center"><img src="images/planter_liner_tank.png" width="250" alt="liner mode with the sealed tank beside the liner, cap through the collar"><br><sub>liner mode with the side tank</sub></td></tr></table>
 
 **[Open the online configurator](https://tamaygz.github.io/tg_3d_modelling/planter)** · or open `planter_configurator.html` from this folder · [one-file model for MakerWorld](planter_makerworld.scad) · [model](planter.scad) · [print files](planter_print) · [design log](planter_log.md)
 
@@ -10,6 +10,33 @@ and keeps the soil moist; an air gap between the water and the soil keeps the ro
 overflow hole stops the water rising above it. A float in the fill shaft lifts a rod with a cute topper: when the
 topper sits low, it is time to water. The visible upper part of the wall carries a decorated band (any of the 15
 library patterns) above a styled line, and the rim can be wavy, scalloped, slanted or rolled.
+
+## Liner mode: for a container you already have
+
+`outer_pot = "liner"` leaves the decorated pot out and makes plain water-tight parts that stand inside your own
+container (a metal cylinder that would rust, a basket, a ceramic pot without a hole). Enter its inside diameter at
+the rim (`can_d`) and at the floor (`can_d_bottom`, 0 = the same), its inside depth (`can_depth`) and the wall
+thickness at the rim (`can_wall`); the parts are `can_clear` (2 mm) smaller all round. The pictures show your
+container as a grey back half (`hw_can`, not printed).
+
+| `liner_layout` | What you get |
+|---|---|
+| `stacked` (default) | a water tub only as tall as the water and the air gap; the soil insert stands on its rim and is the outer wall above it (one wall round the soil instead of two). Its foot steps into the tub like a roof tile and rests on a 1 mm land: water running down the outside drips into the tub. Print the insert water-tight too (PETG, 4 perimeters) |
+| `full` | a liner up to the rim with the insert on a ledge inside it, as in the printed pot: your container stays dry even when water is spilled |
+
+- **Rim collar** (`collar`, `collar_w`, `collar_skirt`): a plain ring on your container's rim over the gap, with a
+  skirt down its outside and a ring in the gap that centres the liner (needs `can_clear` of 2 mm or more). It is
+  printed upside down. With a tank, the collar has a hole for the tower or the tank's neck; the neck is longer so
+  the cap screws on above the collar.
+- **Floor ribs** (`feet_h`): ribs with 45 degree channels under the floor, so air reaches the bottom and moisture
+  can dry; they print without support.
+- **Riser** (`riser`): a ring under the liner for a container deeper than the soil you want.
+- **No overflow hole** (it would wet your container): the rod has a groove, the max mark. Stop pouring when it
+  sinks to the guide ring. For a skewer, the report gives the mark's height from the rod's foot.
+- **Side tower or tank** (`reservoir = below_side / side`): the liner gets smaller and moves away from the tank so
+  both fit inside your container (exact for round containers; a square one keeps some room on the other sides).
+- Style and Size settings are not used: a liner is plain (the decorated pot is `outer_pot = "printed"`). The
+  sensor cable runs over the collar, so there is no notch.
 
 ## How it works
 
@@ -27,6 +54,7 @@ how far the topper rises and how much spare lift the float has.
 
 | Group | Settings | What you get |
 |---|---|---|
+| Outer pot | `outer_pot` (printed / liner), `liner_layout` (stacked / full), `can_d`, `can_d_bottom`, `can_depth`, `can_wall`, `can_clear`, `collar`, `collar_w`, `collar_skirt`, `feet_h`, `riser` | the decorated pot, or plain parts for your own container (see above) |
 | Size | `r_bottom`, `r_top`, `pot_height`, `shape` (round / polygon / rounded_square / squircle), `sides`, `corner_r`, `squareness`, `aspect`, `side_wave`, `side_wave_count` | a cone (or pyramid) from the foot radius to the rim radius; `r_top` smaller than `r_bottom` gives an urn; `aspect` makes it oval; `side_wave` flutes the outline |
 | Style | `style_preset` (terracotta, honeycomb, scallop, fluted, crown, blossom), `band_from` (% of the height, 66 = upper third), `band_pattern`, `band_mode`, `band_cell`, `band_strut`, `band_angle`, `band_relief`, `seed` | the decorated band: raised, recessed, overlay, or cut through (only above the reservoir) |
 | Band line | `band_line` (straight / wave / zigzag / scallop / petal), `band_line_amp`, `band_line_count`, `band_line_tilt`, `band_edge` (none / bead / groove), `band_edge_w`, `band_edge_h`, `band_gap` | where the band starts and how that line looks |

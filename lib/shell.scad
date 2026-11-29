@@ -86,6 +86,21 @@ function shell_inset_pts(pts, d) = let(n = len(pts))
 // regular polygon with k sides and circumradius r (k >= 24 reads as a circle), one corner pointing to `angle`
 function shell_ngon_pts(r, k, angle=90) = [for (i=[0:k-1]) let(a = angle + 360*i/k) [r*cos(a), r*sin(a)]];
 
+// ---------- lofts ----------
+// Solid through horizontal outlines: levels = [[pts, z], ...] from the bottom up, every outline with the same number
+// of points in the same order (e.g. shell_inset_pts() of one outline, which keeps the count). Two levels at the
+// same height give a flat step (a ledge, a land). For plain walls: a solid loft minus an inner one (no hull(),
+// whose CGAL version fails on thin slices, and no facet-by-facet wrap).
+//   shell_loft([[outer, 0], [outer_top, 80]]);
+function _shl_ccw(p) = let(n = len(p)) [for (i=[0:n-1]) p[i][0]*p[(i+1)%n][1] - p[(i+1)%n][0]*p[i][1]]*[for (i=[0:n-1]) 1] >= 0;
+module shell_loft(levels) {
+    m = len(levels); n = len(levels[0][0]); ccw = _shl_ccw(levels[0][0]);
+    P = [for (l=levels) for (i=[0:n-1]) let(q = l[0][ccw ? i : n - 1 - i]) [q[0], q[1], l[1]]];
+    polyhedron(points=P, faces=concat(
+        [[for (i=[0:n-1]) i]], [[for (i=[n-1:-1:0]) (m - 1)*n + i]],
+        [for (k=[0:m-2]) for (i=[0:n-1]) [k*n + i, (k + 1)*n + i, (k + 1)*n + (i + 1)%n, k*n + (i + 1)%n]]), convexity=4);
+}
+
 // ---------- height field ----------
 // A ready-made rim height for a box of `size`: base height at the front left, rising by rise = [to the right,
 // to the back] across the box, plus cosine waves across the width and the depth:

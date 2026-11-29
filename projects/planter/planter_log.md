@@ -94,6 +94,23 @@
 - Open: sub-0.1 mm relief fragments at a joint on the band's edge still appear in some configurations (now in
   the side-tower default, after the direction fix moved the pattern's alignment); harmless for printing.
 
+## v1.3 (2026-11-29)
+- User request: the tank and the inner pot for an outer planter they already have (a metal cylinder that rusts when
+  it gets wet), without the decorated outer pot. Sketched first (cross-sections of every part), then decided with
+  the user: a plain liner, no patterns or rim styles (the decorated pot is for that); no overflow (indoor; the float
+  and a max mark on the rod show the limit); rim collar; feet; side tank inside the container.
+- The user's idea: stack the soil insert on a short water tub instead of a liner round the whole insert. One wall
+  round the soil, about 140 g less PETG for a 150 mm cylinder. Default `liner_layout = "stacked"`; `full` stays
+  for containers that must stay dry even when water is spilled. The insert's spigot steps INTO the tub (roof-tile
+  order) and rests on a 1 mm land with a 45 degree chamfer, so nothing prints flat over air.
+- Floor ribs instead of pads: pads under a floor leave it bridging; ribs with 45 degree channels print clean.
+  With a tank, the liner shrinks and moves away from it by half the tank's width, so liner and tank are both
+  inside the container; stacked, the tank stands 0.6 mm clear of the insert and is joined to the tub only.
+  The tank's neck gets longer by whole thread pitches so the cap stays in phase and screws on above the collar.
+- Library: `shell_loft()` in `lib/shell.scad`. The plain walls were first built as `hull()` of thin slices: CGAL's
+  hull failed ("assertion violation in applyHull"). A polyhedron loft through outlines with one point count is
+  exact and fast; extra levels give chamfers, lands and steps.
+
 ## Prints and feedback
 - (none yet)
 
