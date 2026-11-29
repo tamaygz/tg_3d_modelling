@@ -9,6 +9,34 @@
 
 part = "all";                    // which part to export ("all" = assembly); set by the build tools
 
+/* [Outer pot] */
+// printed = the decorated pot set up below; liner = plain water-tight parts that stand inside a container you
+// already have (a metal cylinder that must stay dry): the Size and Style settings are then not used
+outer_pot = "printed"; // [printed, liner]
+// liner: stacked = a water tub with the soil insert standing on it (one wall round the soil, less filament);
+// full = a liner up to the rim with the insert inside it (your container stays dry even when water is spilled)
+liner_layout = "stacked"; // [stacked, full]
+// your container: inside diameter at the rim (mm; inside width for square shapes)
+can_d = 160; // [40:1:500]
+// your container: inside diameter at the floor (mm; 0 = the same as at the rim)
+can_d_bottom = 0; // [0:1:500]
+// your container: inside depth from its floor to its rim (mm)
+can_depth = 150; // [40:1:500]
+// your container: wall thickness at the rim (mm), for the collar's skirt
+can_wall = 1; // [0.3:0.1:10]
+// gap between the liner and your container, all round (mm; 2 or more leaves room for the collar's centring ring)
+can_clear = 2; // [0.5:0.5:10]
+// rim collar: a plain ring on your container's rim that hides the gap and centres the liner
+collar = true;
+// rim collar: how far it reaches past the outside of your container (mm)
+collar_w = 3; // [1.5:0.5:20]
+// rim collar: skirt down the outside of your container (mm; 0 = none, e.g. for a rolled rim)
+collar_skirt = 6; // [0:1:30]
+// ribs under the liner's floor: air under it, so moisture can dry (rib height, mm; 0 = a flat floor)
+feet_h = 3; // [0:0.5:10]
+// riser ring under the liner, for a container deeper than the soil you want (mm; 0 = none)
+riser = 0; // [0:1:400]
+
 /* [Size] */
 // outer radius at the foot of the pot (mm; half the width for square and polygon shapes)
 r_bottom = 45; // [20:1:120]
@@ -197,8 +225,11 @@ facet = 6; // [2:0.5:20]
 // render children only for the selected part ("all" = whole assembly); every part of a project goes through this
 // and shows the part in its colour from the `parts` table (previews only; exports are unaffected)
 function part_colour(n) = is_undef(parts) ? undef : let(r = [for (p=parts) if (p[0] == n && is_string(p[4]) && p[4][0] == "#") p[4]]) r[0];
+// $shown = [[id, true / false], ...] switches parts of "all" off (the web configurator's "Show parts" checkboxes,
+// added by tools/make_pages.py): a part that is switched off is neither shown nor exported with "all"
+function part_shown(n) = is_undef($shown) ? true : let(r = [for (s=$shown) if (s[0] == n) s[1]]) len(r) == 0 || r[0];
 module pick(n) {
-    if (part == "all" || part == n) { c = part_colour(n); if (is_undef(c)) children(); else color(c) children(); }
+    if ((part == "all" && part_shown(n)) || part == n) { c = part_colour(n); if (is_undef(c)) children(); else color(c) children(); }
 }
 
 // ---------- solids and transforms ----------
@@ -1272,6 +1303,21 @@ function shell_inset_pts(pts, d) = let(n = len(pts))
 // regular polygon with k sides and circumradius r (k >= 24 reads as a circle), one corner pointing to `angle`
 function shell_ngon_pts(r, k, angle=90) = [for (i=[0:k-1]) let(a = angle + 360*i/k) [r*cos(a), r*sin(a)]];
 
+// ---------- lofts ----------
+// Solid through horizontal outlines: levels = [[pts, z], ...] from the bottom up, every outline with the same number
+// of points in the same order (e.g. shell_inset_pts() of one outline, which keeps the count). Two levels at the
+// same height give a flat step (a ledge, a land). For plain walls: a solid loft minus an inner one (no hull(),
+// whose CGAL version fails on thin slices, and no facet-by-facet wrap).
+//   shell_loft([[outer, 0], [outer_top, 80]]);
+function _shl_ccw(p) = let(n = len(p)) [for (i=[0:n-1]) p[i][0]*p[(i+1)%n][1] - p[(i+1)%n][0]*p[i][1]]*[for (i=[0:n-1]) 1] >= 0;
+module shell_loft(levels) {
+    m = len(levels); n = len(levels[0][0]); ccw = _shl_ccw(levels[0][0]);
+    P = [for (l=levels) for (i=[0:n-1]) let(q = l[0][ccw ? i : n - 1 - i]) [q[0], q[1], l[1]]];
+    polyhedron(points=P, faces=concat(
+        [[for (i=[0:n-1]) i]], [[for (i=[n-1:-1:0]) (m - 1)*n + i]],
+        [for (k=[0:m-2]) for (i=[0:n-1]) [k*n + i, (k + 1)*n + i, (k + 1)*n + (i + 1)%n, k*n + (i + 1)%n]]), convexity=4);
+}
+
 // ---------- height field ----------
 // A ready-made rim height for a box of `size`: base height at the front left, rising by rise = [to the right,
 // to the back] across the box, plus cosine waves across the width and the depth:
@@ -1816,7 +1862,7 @@ module attach_all(part, type, size, xs, y, opts=undef, y_bottom=undef, y_top=und
     ang = joint == "angle" && type != "none";
     zj = ball ? ball_joint_back(size, o[14]) : 0;                       // the plates sit on the adapters instead of the host
     a = ang ? angle_used(o[20]) : 0;
-    module sel(id, col) { if (part == "all" || part == id) color(col) children(); }
+    module sel(id, col) { if ((part == "all" && _attach_shown(id)) || part == id) color(col) children(); }
     // the frame a plate sits in at socket x: on the host, on a ball adapter, or on the tilted face of an angle adapter
     module seat(x) { translate([x, y, 0]) if (ang) angle_frame(size, a, o[21]) children(); else translate([0, 0, zj]) children(); }
     if (type != "none") {
@@ -1836,6 +1882,9 @@ module attach_all(part, type, size, xs, y, opts=undef, y_bottom=undef, y_top=und
         if (ang) for (x=xs) translate([x, y, 0]) sel("attach_angle", "#a9b6bf") angle_adapter(size, a, o[21]);
     }
 }
+
+// part switched off by the web configurator's "Show parts" checkboxes? (see part_shown() in core.scad)
+function _attach_shown(n) = is_undef($shown) ? true : let(r = [for (s=$shown) if (s[0] == n) s[1]]) len(r) == 0 || r[0];
 
 // a box with all its edges chamfered by c (parts that stand out from a host: no sharp corners, easier to print)
 module attach_chamfer_box(size, c=1) {
@@ -2248,7 +2297,31 @@ module container_wall(pts, e0, e1, t, h, hf, p, mode="solid", border=[0, 4, 4], 
     if ($children > 0) _container_wall(pts, e0, e1, t, h, hf, q, mode, border, depth, lining_t, frame, true, plain, mount, anchor) children();
     else _container_wall(pts, e0, e1, t, h, hf, q, mode, border, depth, lining_t, frame, false, plain, mount, anchor) square(1);
 }
-module _container_plain_2d(zones, h) { for (z=zones) translate([z[0] - z[2]/2, z[1] - h/2]) square([z[2], z[3]]); }
+module _container_plain_2d(zones, h) { for (z=zones) translate([z[0] - z[2]/2, z[1] - h/2]) _container_rrect([z[2], z[3]], len(z) > 4 ? z[4] : 0); }
+// rectangle [0, 0] .. size with round corners of radius r (as far as it fits)
+module _container_rrect(size, r=0) {
+    rr = max(0, min(r, size[0]/2 - 0.01, size[1]/2 - 0.01));
+    if (rr <= 0) square(size); else translate([rr, rr]) offset(r=rr, $fn=max(24, ceil(rr*8))) square(size - [2*rr, 2*rr]);
+}
+// The solid area of a mounting zone (child 1) grows to the whole pattern openings it touches, so its edge runs
+// along the pattern's ribs and never ends next to an opening. The openings (pattern cells of child 0, the outline
+// the pattern fills, with the panel's border) are grown from the zone in steps smaller than a rib, so the growth
+// fills each opening it reaches but never jumps a rib into the next one. Only for patterns with openings.
+module _container_snap_2d(p, mode, size, border) {
+    if (mode == "through_cut" || mode == "open_lattice") {
+        f = pattern_features(p);
+        step = max(0.25, 0.4*f[0]);                     // well under a rib, round: never reaches past one
+        k = min(60, ceil((f[1] + 2*f[0])/step) + 1);
+        union() { children(1); _container_grow_2d(k, step) { pattern_cutout_2d(p, size, inset=border) children(0); children(1); } }
+    }
+    else children(1);
+}
+module _container_grow_2d(k, step) {
+    intersection() {
+        children(0);
+        offset(r=step, $fn=12) if (k <= 0) children(1); else _container_grow_2d(k - 1, step) { children(0); children(1); }
+    }
+}
 module _container_wall(pts, e0, e1, t, h, hf, p, mode, border, depth, lining_t, frame, holes, plain, mount, anchor) {
     u = shell_dists(pts); L = u[e1 + 1] - u[e0];
     dx = u[len(pts)]/2 - (u[e0] + u[e1 + 1])/2;                 // loop frame -> this strip's frame
@@ -2256,20 +2329,38 @@ module _container_wall(pts, e0, e1, t, h, hf, p, mode, border, depth, lining_t, 
     // the mount belongs to the strip that holds the middle of its zone
     mx = is_undef(mount) || mount[16] != "back" ? undef : container_u(pts, mount[3] + [mount[11], 0]) + dx;
     has_m = !is_undef(mx) && mount[16] == "back" && abs(mx) < L/2;
-    zones = concat([for (z=plain) [z[0] + dx, z[1], z[2], z[3]]], has_m ? _container_mount_plain(mount, mx, h) : []);
+    zones = [for (z=plain) [z[0] + dx, z[1], z[2], z[3]]];
+    mzones = has_m ? _container_mount_plain(mount, mx, h) : [];
     pp = is_undef(anchor) ? p : pattern_shift(p, [container_u(pts, anchor) + dx, 0]);
-    shell_wrap(pts, t, e0, e1, h=h, above=depth) {
-        pattern_panel(mode, pp, [L + 1, h], t=t, depth=depth, border=border, lining_t=lining_t)
-            difference() {
-                polygon(strip);
-                if (holes) translate([dx, 0]) children();
-                offset(delta=-0.3) _container_plain_2d(zones, h);        // the pattern stops at the plain areas ...
-            }
-        // ... which are filled with solid wall (minus the mount's own block, which is thicker)
-        if (len(zones) > 0) linear_extrude(t) shell_window_2d() difference() {
-            intersection() { polygon(strip); _container_plain_2d(zones, h); }
+    // the mounting zone's solid area, grown to the pattern openings it touches
+    module mount_area() { _container_snap_2d(pp, mode, [L + 1, h], border) { polygon(strip); _container_plain_2d(mzones, h); } }
+    module plain_area() { _container_plain_2d(zones, h); if (has_m) offset(delta=0.15) mount_area(); }   // overlaps the ribs a hair (facets are pulled in by SHELL_SHRINK)
+    // with openings in the wall, the pattern is laid over the whole wall (its bands follow the wall's edges only)
+    // and the snapped zone is cut out of it in 2D: cutting the zone out of the pattern's outline instead would put
+    // the bands' frame along the zone's zig-zag edge
+    flat = has_m && (mode == "through_cut" || (mode == "open_lattice" && !pattern_is_3d(pp)));
+    module region() { difference() { polygon(strip); if (holes) translate([dx, 0]) children(); offset(delta=-0.3) _container_plain_2d(zones, h); } }
+    module fill_2d() {
+        difference() {
+            intersection() { polygon(strip); plain_area(); }
             if (holes) translate([dx, 0]) children();
             if (has_m) offset(delta=-0.3) _container_plain_2d(_container_mount_zones(mount, mx), h);
+        }
+    }
+    shell_wrap(pts, t, e0, e1, h=h, above=depth) {
+        if (flat) linear_extrude(t) offset(delta=0.29) offset(delta=-0.29) union() {    // the opening drops slivers thinner than 0.6 mm
+            difference() { pattern_panel_2d(pp, [L + 1, h], border=border) region() children(); mount_area(); }
+            shell_window_2d() fill_2d() children();
+        }
+        else {
+            pattern_panel(mode, pp, [L + 1, h], t=t, depth=depth, border=border, lining_t=lining_t)
+                difference() {
+                    polygon(strip);
+                    if (holes) translate([dx, 0]) children();
+                    offset(delta=-0.3) plain_area();                   // the pattern stops at the plain areas ...
+                }
+            // ... which are filled with solid wall (minus the mount's own block, which is thicker)
+            if (len(zones) > 0 || has_m) linear_extrude(t) shell_window_2d() fill_2d() children();
         }
         if (holes && frame > 0) linear_extrude(t) shell_window_2d() intersection() {
             polygon(strip);
@@ -2432,29 +2523,41 @@ module container_floor(pts, t, p, mode="solid", border=5, depth=0.6, lining_t=0.
     if ($children > 0) _container_floor(pts, t, p, mode, border, depth, lining_t, frame, true, mount) children();
     else _container_floor(pts, t, p, mode, border, depth, lining_t, frame, false, mount) square(1);
 }
-module _container_floor_zones_2d(m, grow=0) { for (g=m[15]) translate(m[3] + [g[0], 0]) square([g[1] + 2*grow, m[6] + 2*grow], center=true); }
+module _container_floor_zones_2d(m, grow=0) { for (g=m[15]) translate(m[3] + [g[0] - g[1]/2 - grow, -m[6]/2 - grow]) _container_rrect([g[1] + 2*grow, m[6] + 2*grow], m[17] + grow); }
 module _container_floor(pts, t, p, mode, border, depth, lining_t, frame, holes, mount) {
     has_m = !is_undef(mount) && mount[16] == "bottom";
-    pattern_panel(mode, p, container_plan(pts), t=t, depth=depth, border=border, lining_t=lining_t)
+    plan = container_plan(pts);
+    // the mounting zone's solid area, grown to the floor pattern's openings it touches
+    module mount_area() { _container_snap_2d(p, mode, plan, border) { offset(delta=-0.05) polygon(pts); _container_floor_zones_2d(mount, 2); } }
+    // with openings, the pattern is laid over the whole floor and the snapped zone cut out of it in 2D (cutting it
+    // out of the pattern's outline would frame it with the floor's border)
+    flat = has_m && (mode == "through_cut" || (mode == "open_lattice" && !pattern_is_3d(p)));
+    if (flat) linear_extrude(t) offset(delta=0.29) offset(delta=-0.29) difference() {
+        pattern_panel_2d(p, plan, border=border) difference() { offset(delta=-0.05) polygon(pts); if (holes) children(); }
+        mount_area();
+    }
+    else pattern_panel(mode, p, plan, t=t, depth=depth, border=border, lining_t=lining_t)
         difference() {
             offset(delta=-0.05) polygon(pts);
             if (holes) children();
-            if (has_m) _container_floor_zones_2d(mount, -0.3);          // the pattern stops at the mounting zone
+            if (has_m) offset(delta=-0.3) mount_area();                 // the pattern stops at the mounting zone ...
         }
     if (holes && frame > 0) linear_extrude(t) intersection() {
         offset(delta=-0.05) polygon(pts);
         difference() { offset(delta=frame) children(); children(); }
     }
-    // the zone itself: solid floor, thickened upwards (chamfered), sockets from below
-    if (has_m) for (g=mount[15]) difference() {
-        translate(concat(mount[3] + [g[0], 0], [0])) union() {
-            translate([-g[1]/2, -mount[6]/2, 0]) cube([g[1], mount[6], t]);
-            if (mount[8] > 0) hull() {
-                translate([-g[1]/2, -mount[6]/2, t - 0.01]) cube([g[1], mount[6], 0.01]);
-                translate([-g[1]/2 + mount[8], -mount[6]/2 + mount[8], t + mount[8] - 0.01]) cube([g[1] - 2*mount[8], mount[6] - 2*mount[8], 0.01]);
+    // ... which is solid floor (rounded, as far as the pattern openings it touches), thickened upwards with 45
+    // degree edges where the floor is thinner than the sockets need; sockets from below
+    if (has_m) difference() {
+        union() {
+            linear_extrude(t) intersection() { offset(delta=-0.05) polygon(pts); offset(delta=0.15) mount_area(); }   // overlaps the ribs a hair
+            if (mount[8] > 0) for (g=mount[15]) translate(mount[3] + [g[0], 0]) hull() {
+                translate([-g[1]/2, -mount[6]/2, t - 0.01]) linear_extrude(0.01) _container_rrect([g[1], mount[6]], mount[17]);
+                translate([-g[1]/2 + mount[8], -mount[6]/2 + mount[8], t + mount[8] - 0.01]) linear_extrude(0.01)
+                    _container_rrect([g[1] - 2*mount[8], mount[6] - 2*mount[8]], max(0, mount[17] - mount[8]));
             }
         }
-        translate([mount[3][0], 0, 0]) attach_sockets(mount[0], mount[1], g[2], attach_y(mount[3][1]));
+        for (g=mount[15]) translate([mount[3][0], 0, 0]) attach_sockets(mount[0], mount[1], g[2], attach_y(mount[3][1]));
     }
 }
 function container_plan(pts) = let(bb = shell_bounds(pts)) [2*max(abs(bb[0][0]), abs(bb[1][0])) + 2, 2*max(abs(bb[0][1]), abs(bb[1][1])) + 2];
@@ -2623,64 +2726,73 @@ module _container_dividers(grid, t, h, hf, specs, bands, post, depth, lining_t, 
 //   container_attach(part, m, attach_opts(), 0, h_top, attach_joint);     // plates, track / fin, ball joint parts
 //   parts rows: each container_attach_rows(attach_type, m, attach_joint)
 CONTAINER_BOSS_T = attach_host_t();   // wall thickness in the mounting zone: socket + closed back (5.2 mm)
-CONTAINER_ZONE_M = 4;        // solid wall around the sockets
+CONTAINER_ZONE_M = 4;        // default margin: solid wall around the sockets (corners rounded by the same)
 CONTAINER_MERGE  = 10;       // a strip of pattern narrower than this between the zone and a band is made solid too
 
 // mount spec: [type, size, xs, back centre [x, y] (outer face of the wall), z0, total width, zone height, floating,
 //              protrusion (how far the zone stands out behind the wall), t,
 //              straight back length, centre x offset, lowest rim over the zones, merge up, merge down,
-//              zones [[centre x offset, width, its plates' x], ...]]
+//              zones [[centre x offset, width, its plates' x], ...], face ("back" / "bottom"), margin used, margin asked]
 // (undef for type "none"). hf = rim height function, t = wall thickness, bands = [bottom, top] plain bands.
+// face = "back" (sockets in the straight back wall), "bottom" (under the floor) or "auto" (the type's own face:
+// the fin under the floor, everything else on the back; the fin always goes under the floor).
+// margin = solid wall around the sockets (mm): the zone is the sockets grown by it, with corners rounded by it;
+// on the back it is at least the pad's protrusion, so the pad's 45 degree edges stay clear of the sockets.
 // The mount is fitted to the container: if the plates asked for do not fit, fewer plates and then the next
 // smaller plate size are tried; if nothing fits there is no mount (undef). container_mount_note() says what was
-// changed, so a project can warn instead of stopping:  attach_note(container_mount_note(m, type, size, count));
-function container_mount(pts, type, size, count, hf, t, bands=[4, 4], floor_t=2) =
-    type == "none" ? undef : _container_mount_fit(pts, type, size, count, count, hf, t, bands, floor_t);
-function _container_mount_fit(pts, type, size, count, count0, hf, t, bands, floor_t) =
-    let(m = _container_mount_try(pts, type, size, count, hf, t, bands, floor_t))
+// changed, so a project can warn instead of stopping:  attach_note(container_mount_note(m, type, size, count, face));
+function container_face(type, face="auto") = type == "fin" || face == "auto" || is_undef(face) ? attach_face(type) : face;
+function container_mount(pts, type, size, count, hf, t, bands=[4, 4], floor_t=2, face="auto", margin=CONTAINER_ZONE_M) =
+    type == "none" ? undef : _container_mount_fit(pts, type, size, count, count, hf, t, bands, floor_t, container_face(type, face), margin);
+function _container_mount_fit(pts, type, size, count, count0, hf, t, bands, floor_t, face, margin) =
+    let(m = _container_mount_try(pts, type, size, count, hf, t, bands, floor_t, face, margin))
     container_mount_problem(m) == "" ? m :
-    count > 1 ? _container_mount_fit(pts, type, size, count - 1, count0, hf, t, bands, floor_t) :
-    attach_smaller(size) != "" ? _container_mount_fit(pts, type, attach_smaller(size), count0, count0, hf, t, bands, floor_t) : undef;
-function container_mount_note(m, type, size, count) =
+    count > 1 ? _container_mount_fit(pts, type, size, count - 1, count0, hf, t, bands, floor_t, face, margin) :
+    attach_smaller(size) != "" ? _container_mount_fit(pts, type, attach_smaller(size), count0, count0, hf, t, bands, floor_t, face, margin) : undef;
+function container_mount_note(m, type, size, count, face="auto") = let(f = container_face(type, face))
     type == "none" ? "" :
-    is_undef(m) ? str("mounting left out: not even one S plate fits this ", attach_face(type) == "bottom" ? "floor" : "back wall",
-                      attach_face(type) == "bottom" ? " (it needs 38 x 41 mm of floor inside the walls)"
-                                                    : " (it needs 41 mm of height and 38 mm of straight width: raise the back or the height)") :
-    m[1] != size ? str("mounting: plate size reduced from ", size, " to ", m[1], ", ", len(m[2]), " plate(s), to fit the ", m[16] == "bottom" ? "floor" : "back wall") :
-    len(m[2]) < count ? str("mounting: ", len(m[2]), " plate(s) instead of ", count, " fit the ", m[16] == "bottom" ? "floor" : "back wall") : "";
-function _container_mount_try(pts, type, size, count, hf, t, bands, floor_t) =
-    attach_face(type) == "bottom" ? _container_mount_bottom(pts, type, size, count, t, floor_t) : let(
+    is_undef(m) ? str("mounting left out: not even one S plate fits this ", f == "bottom" ? "floor" : "back wall",
+                      f == "bottom" ? " (it needs about 38 x 41 mm of floor inside the walls)"
+                                    : " (it needs about 41 mm of height and 38 mm of straight width: raise the back or the height)") :
+    str(type == "fin" && face == "back" ? str("mounting: the fin always goes under the floor", m[1] != size || len(m[2]) < count || m[17] > m[18] + 0.01 ? "; " : "") : "",
+        m[1] != size ? str("mounting: plate size reduced from ", size, " to ", m[1], ", ", len(m[2]), " plate(s), to fit the ", m[16] == "bottom" ? "floor" : "back wall") :
+        len(m[2]) < count ? str("mounting: ", len(m[2]), " plate(s) instead of ", count, " fit the ", m[16] == "bottom" ? "floor" : "back wall") : "",
+        m[17] > m[18] + 0.01 ? str(m[1] != size || len(m[2]) < count ? "; " : "", "mounting: margin ", m[18], " mm raised to ", m[17], " mm for the pad's 45 degree edges") : "");
+function _container_mount_try(pts, type, size, count, hf, t, bands, floor_t, face, margin) =
+    face == "bottom" ? _container_mount_bottom(pts, type, size, count, t, floor_t, margin) : let(
     bb = shell_bounds(pts), yb = bb[1][1],
     bx = [for (q=pts) if (q[1] > yb - 0.01) q[0]],                      // the points of the straight back wall
     len = max(bx) - min(bx), cx = (max(bx) + min(bx))/2,
     prot = max(0, CONTAINER_BOSS_T - t),
+    mg = max(margin, prot, 1),                                         // the pad's edges need at least its protrusion
     sw = attach_socket_w(size), sl = attach_socket_len(size),
-    xs = attach_xs(count, max(1, len - sw - 2*CONTAINER_ZONE_M)/0.6, type, size=size),   // attach_xs spreads over 60% of its span
-    xm = (max(xs) + min(xs))/2, zw = max(xs) - min(xs) + sw + 2*CONTAINER_ZONE_M,
+    xs = attach_xs(count, max(1, len - sw - 2*mg)/0.6, type, size=size),   // attach_xs spreads over 60% of its span
+    xm = (max(xs) + min(xs))/2, zw = max(xs) - min(xs) + sw + 2*mg,
     hmin = min([for (i=[0:8]) hf([cx + xm + (i/8 - 0.5)*zw, yb - 0.01])]),
-    zh0 = sl + 2*CONTAINER_ZONE_M,
+    zh0 = sl + 2*mg,
     z_mid = max(0, min(hmin - zh0, (hmin - zh0)/2)),                   // centred on the wall ...
     floating = z_mid - prot > bands[0] + 1,                            // ... unless that leaves it close to the floor
     zh = zh0 + (floating ? prot : 0),                                  // room for the pad's 45 degree underside
     z0 = floating ? max(0, min(hmin - zh, (hmin - zh)/2)) : 0,
     // plates close together share one zone; plates further apart get a zone each, with pattern between them
-    gw = sw + 2*CONTAINER_ZONE_M,
+    gw = sw + 2*mg,
     apart = len(xs) > 1 && xs[1] - xs[0] - gw >= CONTAINER_MERGE,
     groups = apart ? [for (x=xs) [x, gw, [x]]] : [[xm, zw, xs]])
     [type, size, xs, [cx, yb], z0, zw, zh, floating, prot, t, len, xm, hmin,
-     hmin - bands[1] - (z0 + zh) < CONTAINER_MERGE, floating && z0 - bands[0] < CONTAINER_MERGE, groups, "back"];
-// The same for a type that mounts under the host (attach_face(type) == "bottom", e.g. the fin): the zone is in
-// the floor, in the middle of the plan, thickened upwards into the container; the sockets open downwards.
+     hmin - bands[1] - (z0 + zh) < CONTAINER_MERGE, floating && z0 - bands[0] < CONTAINER_MERGE, groups, "back", mg, margin];
+// The same under the floor (face = "bottom"): the zone is in the floor, in the middle of the plan, the floor is
+// as thick as the sockets need (container_mount_floor) and the sockets open downwards.
 // Same layout; [3] = plan centre, [9] = floor thickness, [10] / [12] = room inside the walls in x / y.
-function _container_mount_bottom(pts, type, size, count, t, floor_t) = let(
+function _container_mount_bottom(pts, type, size, count, t, floor_t, margin) = let(
     bb = shell_bounds(pts), c = (bb[0] + bb[1])/2,
     room = bb[1] - bb[0] - 2*[t + 2, t + 2],
+    mg = max(margin, 1),
     sw = attach_socket_w(size), sl = attach_socket_len(size),
-    xs = attach_xs(count, max(1, room[0] - sw - 2*CONTAINER_ZONE_M)/0.6, type, size=size),
-    xm = (max(xs) + min(xs))/2, zw = max(xs) - min(xs) + sw + 2*CONTAINER_ZONE_M, gw = sw + 2*CONTAINER_ZONE_M,
+    xs = attach_xs(count, max(1, room[0] - sw - 2*mg)/0.6, type, size=size),
+    xm = (max(xs) + min(xs))/2, zw = max(xs) - min(xs) + sw + 2*mg, gw = sw + 2*mg,
     apart = len(xs) > 1 && xs[1] - xs[0] - gw >= CONTAINER_MERGE)
-    [type, size, xs, c, 0, zw, sl + 2*CONTAINER_ZONE_M, false, max(0, CONTAINER_BOSS_T - floor_t), floor_t, room[0], xm, room[1],
-     false, false, apart ? [for (x=xs) [x, gw, [x]]] : [[xm, zw, xs]], "bottom"];
+    [type, size, xs, c, 0, zw, sl + 2*mg, false, max(0, CONTAINER_BOSS_T - floor_t), floor_t, room[0], xm, room[1],
+     false, false, apart ? [for (x=xs) [x, gw, [x]]] : [[xm, zw, xs]], "bottom", mg, margin];
 
 function container_mount_count(m) = is_undef(m) ? 0 : len(m[2]);
 // "" if the mount fits, otherwise what is wrong
@@ -2690,13 +2802,13 @@ function container_mount_problem(m) = is_undef(m) ? "" :
     m[12] < m[6] - 0.01 ? str("mounting: the back wall is ", m[12], " mm high at its lowest point, the ", m[1], " plate needs ", m[6], " mm. Use a smaller plate or a higher back.") :
     m[5] > m[10] + 0.01 ? str("mounting: ", len(m[2]), " plate(s) of size ", m[1], " need ", m[5], " mm of straight back wall, there is ", m[10], " mm.") : "";
 // height of the plate centres above the floor plane
-function container_mount_z(m) = m[4] + (m[7] ? m[8] : 0) + CONTAINER_ZONE_M + ATTACH_NOTCH_ + attach_dims(m[1])[1]/2;
+function container_mount_z(m) = m[4] + (m[7] ? m[8] : 0) + m[17] + ATTACH_NOTCH_ + attach_dims(m[1])[1]/2;
 ATTACH_NOTCH_ = attach_socket_len("S") - attach_dims("S")[1];          // pry notch below a plate
 // the zones and the plain (pattern-free) areas of the wall, in the strip frame (mx = strip x of the mount's middle;
 // along the back wall the strip's x runs against the plates' x)
-function _container_mount_zones(m, mx) = [for (g=m[15]) [mx - (g[0] - m[11]), m[4], g[1], m[6]]];
+function _container_mount_zones(m, mx) = [for (g=m[15]) [mx - (g[0] - m[11]), m[4], g[1], m[6], m[17]]];   // rounded by the margin
 function _container_mount_plain(m, mx, h) = [for (z=_container_mount_zones(m, mx)) each concat(
-    [[z[0], z[1] - 2, z[2] + 4, z[3] + 4]],
+    [[z[0], z[1] - 2, z[2] + 4, z[3] + 4, z[4] + 2]],
     m[13] ? [[z[0], z[1], z[2] + 4, 2*h]] : [],                        // on up to the rim
     m[14] ? [[z[0], -h, z[2] + 4, z[1] + h + 1]] : [])];               // on down to the floor
 // The thick parts, built in the strip frame of their facet (z = 0 inside face, z = t outside face). The zone is
@@ -2705,15 +2817,16 @@ function _container_mount_plain(m, mx, h) = [for (z=_container_mount_zones(m, mx
 // the pad's outer face, leaving ATTACH_BACK of closed wall on the inside.
 module _container_mount_block(m, mx, t, h) {
     for (g=m[15]) {
-        gx = mx - (g[0] - m[11]); w = g[1];
+        gx = mx - (g[0] - m[11]); w = g[1]; r = m[17];
         c = m[8] + (is_undef($pat_shrink) ? 0 : $pat_shrink);            // shell_wrap pulls some facets in a hair: the pad face stays on the plane
         inside = is_undef($pat_window) || abs($pat_window[0][0] - gx) < $pat_window[1][0]/2;    // only on the facet that holds it
         if (inside) translate([gx, 0, t + c]) rotate([0, 180, 0]) difference() {             // now z = 0 is the pad's outer face, +z into the container
-            union() {
-                translate([-w/2, m[4] - h/2, c - 0.01]) cube([w, m[6], t + 0.01]);                // the wall itself, solid
+            union() {                                                                         // rounded by the margin
+                translate([-w/2, m[4] - h/2, c - 0.01]) linear_extrude(t + 0.01) _container_rrect([w, m[6]], r);   // the wall itself, solid
                 if (c > 0) hull() {
-                    translate([-w/2, m[4] - h/2, c - 0.01]) cube([w, m[6], 0.01]);
-                    translate([-w/2 + c, m[4] - h/2 + (m[7] ? c : 0), 0]) cube([w - 2*c, m[6] - c - (m[7] ? c : 0), 0.01]);
+                    translate([-w/2, m[4] - h/2, c - 0.01]) linear_extrude(0.01) _container_rrect([w, m[6]], r);
+                    translate([-w/2 + c, m[4] - h/2 + (m[7] ? c : 0), 0]) linear_extrude(0.01)
+                        _container_rrect([w - 2*c, m[6] - c - (m[7] ? c : 0)], max(0, r - c));
                 }
             }
             attach_sockets(m[0], m[1], [for (x=g[2]) x - g[0]], container_mount_z(m) - h/2);
@@ -2724,7 +2837,7 @@ module _container_mount_block(m, mx, t, h) {
 // gets that thickness, so it stays flat inside and the container still stands flat outside.
 // How much deeper a container must be inside so that the pad of a back mount does not take room from its
 // content, and how thick its floor must be for a mount underneath (the floor stays flat inside).
-function container_mount_floor(type, floor_t) = type != "none" && attach_face(type) == "bottom" ? max(floor_t, CONTAINER_BOSS_T) : floor_t;
+function container_mount_floor(type, floor_t, face="auto") = type != "none" && container_face(type, face) == "bottom" ? max(floor_t, CONTAINER_BOSS_T) : floor_t;
 // Everything that hangs on the mount, seated: plates, slide track or fin, ball joint parts. `part` = the project's
 // part variable: one line draws whichever of them is selected (see attach_all). z_bottom / z_top = lowest and
 // highest point of the container (for roof plates).
@@ -2967,14 +3080,30 @@ PRESETS = [
 ];
 custom_style = [shape, band_pattern, band_mode, band_line, band_edge, rim_line, lip_h, side_wave];
 pi_ = search([style_preset], PRESETS)[0];
-ST = is_num(pi_) ? PRESETS[pi_][1] : custom_style;              // active style
+liner = outer_pot == "liner";
+stacked = liner && liner_layout == "stacked";
+ST = liner ? [shape, band_pattern, "solid", "straight", "none", "straight", 0, 0]   // a liner is plain
+   : is_num(pi_) ? PRESETS[pi_][1] : custom_style;              // active style
 s_shape = ST[0]; s_pat = ST[1]; s_mode = ST[2]; s_line = ST[3]; s_edge = ST[4]; s_rim = ST[5]; s_lip = ST[6]; s_wave = ST[7];
 
 // ---------- outline ----------
-R0 = r_bottom;                                                   // foot radius
-sc = r_top/r_bottom;                                             // taper: top / foot size
-ht = pot_height;                                                 // height at which the outline is sc times larger
 t = wall_t; ft = floor_t;
+// liner mode: the liner is the inside of your container less can_clear; with a tower or tank it gets smaller and
+// moves away from it by lt_T/2, so liner and tank both fit (exact for round containers)
+has_tower = reservoir != "below";
+lt_tro = tank_d/2 + max(t, 1.4);                                 // the tank's outer radius in liner mode (nothing stands out of a plain wall)
+lt_off = stacked ? lt_tro + 0.6 : tank_d/2 + 0.6;                // tank axis from the outer face (stacked: the tank stands clear of the insert)
+lt_T = liner && has_tower ? lt_off + lt_tro : 0;                 // how much of the width the tank takes
+can_rt = can_d/2; can_rb = (can_d_bottom > 0 ? can_d_bottom : can_d)/2;
+function can_r(zc) = can_rb + (can_rt - can_rb)*zc/can_depth;    // your container's inside radius, zc from its floor
+lz0 = liner ? riser + feet_h : 0;                                // the liner's floor above your container's floor
+R0 = liner ? can_r(lz0) - can_clear - lt_T/2 : r_bottom;         // foot radius
+r_top_u = liner ? can_rt - can_clear - lt_T/2 : r_top;
+assert(R0 >= 20, str("the liner would be only ", 2*R0, " mm wide: your container (can_d) is too small", has_tower ? " for the tank (tank_d)" : ""));
+sc = r_top_u/R0;                                                 // taper: top / foot size
+ht = liner ? can_depth - lz0 : pot_height;                       // height at which the outline is sc times larger
+assert(ht >= 50, str("the liner would be only ", ht, " mm high: lower the riser or the feet"));
+can_off = liner && has_tower ? lt_T/2*[cos(tank_dir), sin(tank_dir)] : [0, 0];   // your container's axis from the liner's
 size0 = [2*R0, 2*R0*aspect];
 n_round = max(24, ceil(2*PI*max(R0, r_top)/(s_wave > 0 ? facet/2 : facet)/4)*4);   // facets round a curved pot (a wavy one needs more)
 poly_c = [for (j=[0:sides-1]) let(a = -90 + 180/sides + 360*j/sides) [R0*cos(a), R0*aspect*sin(a)]];   // a flat side at the front
@@ -2985,7 +3114,6 @@ sq_pts = shell_runs_pts(shell_rect_runs(size0, "round", corner_r, sq_fn, s_wave 
 base0 = s_shape == "polygon" ? poly_pts : s_shape == "rounded_square" ? sq_pts
       : s_shape == "squircle" ? shell_squircle_pts(size0, squareness, n_round) : shell_ellipse_pts(size0, n_round);
 wavy = shell_wavy_pts(base0, s_wave, side_wave_count);
-has_tower = reservoir != "below";
 // the unrolled wall's two ends meet at the seam, behind a plain stripe; nothing cut through the wall may cross it.
 // With a tower or tank: inside its plain zone, beside the feed opening: the first outline point at least seam_off
 // along the wall from the tank's middle (between the opening's edge and the zone's edge)
@@ -3012,23 +3140,32 @@ z_f = z_w + air_gap;                                             // underside of
 fi = 3;                                                          // insert floor thickness
 cb_coll = fi - 0.6;                                              // wick basket: 45 degree collar in the insert floor
 ledge_w = insert_gap + 3;                                        // ledge the insert stands on
+// stacked liner: the insert's foot (spigot) steps into the tub like a roof tile; it rests on a flat land on the
+// tub's rim, with a 45 degree chamfer inside it (water running down the outside drips into the tub)
+sj_g = 0.3;                                                      // gap between spigot and tub
+sj_land = 1;                                                     // flat land on the tub's rim
+sj_sp = 8;                                                       // spigot length
+z_t = z_f + sj_sp;                                               // the tub's rim
+overflow_u = overflow && !liner;                                 // no overflow hole in liner mode (it would wet your container)
 // rim
 want_sensor = sensor != "none";
-cable_dip = want_sensor ? [[sensor_dir, 6, 10]] : [];
-dips = concat(rim_dip > 0 ? [[-90, rim_dip, rim_dip_w]] : [], cable_dip);
+cable_dip = want_sensor && !liner ? [[sensor_dir, 6, 10]] : [];  // liner: the cable runs over the collar
+rim_tilt_u = liner ? 0 : rim_tilt;
+rim_dip_u = liner ? 0 : rim_dip;
+dips = concat(rim_dip_u > 0 ? [[-90, rim_dip_u, rim_dip_w]] : [], cable_dip);
 r_amp = s_rim == "straight" ? 0 : rim_amp;
 rim_waves = [r_amp, rim_count, s_rim, 0];
-rng0 = shell_rim_round_range(ht, [rim_tilt, rim_tilt_dir], rim_waves, concat(rim_dip > 0 ? [[-90, rim_dip, rim_dip_w]] : []));
+rng0 = shell_rim_round_range(ht, [rim_tilt_u, rim_tilt_dir], rim_waves, concat(rim_dip_u > 0 ? [[-90, rim_dip_u, rim_dip_w]] : []));
 z_ti_ask = rng0[0] - insert_drop;                                // insert top: below the lowest rim point
 min_soil = 30;                                                   // insert at least this deep
-dip_max = max(0, rng0[0] + (rim_dip > 0 ? shell_rim_dip_depth(rim_dip, rim_dip_w) : 0) - insert_drop - z_f - fi - min_soil);
-dips_ok = concat(rim_dip > 0 ? [[-90, min(rim_dip, dip_max), rim_dip_w]] : [], cable_dip);
-dip_note = rim_dip > 0 && rim_dip > dip_max + 0.01 ? str("front rim dip limited to ", dip_max, " mm: deeper would leave less than ", min_soil, " mm of soil above the reservoir") : "";
-rim = function(p) shell_rim_round(p, ht, [rim_tilt, rim_tilt_dir], rim_waves, dips_ok);
-rng = shell_rim_round_range(ht, [rim_tilt, rim_tilt_dir], rim_waves, dips_ok);
+dip_max = max(0, rng0[0] + (rim_dip_u > 0 ? shell_rim_dip_depth(rim_dip_u, rim_dip_w) : 0) - insert_drop - z_f - fi - min_soil);
+dips_ok = concat(rim_dip_u > 0 ? [[-90, min(rim_dip_u, dip_max), rim_dip_w]] : [], cable_dip);
+dip_note = rim_dip_u > 0 && rim_dip_u > dip_max + 0.01 ? str("front rim dip limited to ", dip_max, " mm: deeper would leave less than ", min_soil, " mm of soil above the reservoir") : "";
+rim = function(p) shell_rim_round(p, ht, [rim_tilt_u, rim_tilt_dir], rim_waves, dips_ok);
+rng = shell_rim_round_range(ht, [rim_tilt_u, rim_tilt_dir], rim_waves, dips_ok);
 h_ref = rng[1] + 1;                                              // nothing is higher than this
-rng_dec = shell_rim_round_range(ht, [rim_tilt, rim_tilt_dir], rim_waves, concat(rim_dip > 0 ? [[-90, min(rim_dip, dip_max), rim_dip_w]] : []));
-z_ti = rng_dec[0] - insert_drop;                                 // insert top (the cable notch is not counted)
+rng_dec = shell_rim_round_range(ht, [rim_tilt_u, rim_tilt_dir], rim_waves, concat(rim_dip_u > 0 ? [[-90, min(rim_dip_u, dip_max), rim_dip_w]] : []));
+z_ti = stacked ? ht : rng_dec[0] - insert_drop;                 // insert top (the cable notch is not counted; stacked: at the rim)
 assert(z_ti - z_f - fi >= 15, str("the soil insert would be only ", z_ti - z_f - fi, " mm deep: make the pot taller (pot_height) or the reservoir lower (water_height, air_gap)"));
 // band: the decorated upper part
 b_amp = s_line == "straight" ? 0 : band_line_amp;
@@ -3055,7 +3192,9 @@ g_id = fill_d;                                                   // float guide:
 g_ro = g_id/2 + 1.6;                                             // guide tube: outer radius
 sh_ri = g_ro + 0.3; sh_ro = sh_ri + 1.6;                         // the insert's shaft round it
 r_in_dir = function(a, z) r_dir(a, z) - tin;                     // pot inner face
-r_ins_in = function(a, z) r_in_dir(a, z) - insert_gap - insert_t/cos(lean);   // insert inner face
+ins_gap_u = stacked ? sj_g : insert_gap;                        // stacked: the spigot's gap in the tub
+function ins_off(z) = stacked && z >= z_t + 1 ? tin : tin + ins_gap_u + insert_t/cos(lean);   // insert inner face from the outer face
+r_ins_in = function(a, z) r_dir(a, z) - ins_off(z);              // insert inner face
 g_r = min(r_in_dir(fill_dir, ft) - g_ro - 1, r_in_dir(fill_dir, z_f + fi + 3) - g_ro - 1, r_ins_in(fill_dir, z_f + fi) - sh_ro - 0.6,
           r_ins_in(fill_dir, z_ti) - sh_ro - 0.6);          // the shaft is upright: it must fit at the insert's floor and top
 g_xy = g_r*dir_v(fill_dir);                                      // guide axis
@@ -3064,7 +3203,7 @@ g_top = z_f + fi + 4;                                            // the guide re
 // ---------- tower / tank (below_side, side) ----------
 up_out = max(band_mode_used == "raised" || band_mode_used == "overlay" ? band_relief : 0, s_edge == "bead" ? band_edge_h : 0, s_lip > 0 ? lip_out : 0);   // what stands out of the pot wall
 tk_ri = tank_d/2; tk_ro = tk_ri + max(t, up_out + 1.4);         // the tank's wall is thick enough to bridge reliefs on the pot
-tk_d0 = r_dir(tank_dir, 0) + tk_ri + up_out + 0.6;               // tank axis from the pot axis, at the floor
+tk_d0 = r_dir(tank_dir, 0) + (liner ? lt_off : tk_ri + up_out + 0.6);   // tank axis from the pot axis, at the floor
 tk_sl = r_dir(tank_dir, ht)/ht - r_dir(tank_dir, 0)/ht;          // it leans with the wall
 tk_top = reservoir == "side" ? h_ref : rim(r_dir(tank_dir)*dir_v(tank_dir)) - 0.5;   // open tower: flush with the rim
 tk_roof_k = 1/(1 - abs(tk_sl)) + 0.1;                            // roof cone steepness (45 degrees after the lean)
@@ -3072,7 +3211,9 @@ tk_neck = tk_ri >= 17 ? "M30" : tk_ri >= 14 ? "M24" : tk_ri >= 12 ? "M20" : "M16
 tk_neck_ro = thread_d(tk_neck)/2;
 tk_body_top = reservoir == "side" ? max(z_w + 20, rng[0] - (tk_ro - tk_neck_ro)*tk_roof_k - 2) : tk_top;
 tk_neck_z = tk_body_top + (tk_ro - tk_neck_ro + 1)*tk_roof_k;    // foot of the threaded neck
-tk_neck_l = 12;
+col_t = 2.4;                                                     // rim collar: plate thickness
+tk_neck_e = liner && collar ? thread_pitch(tk_neck)*ceil((col_t + 1.5)/thread_pitch(tk_neck)) : 0;   // the neck reaches through the collar
+tk_neck_l = 12 + tk_neck_e;
 win_w = min(tank_d*0.6, 30);                                     // feed opening between tank and reservoir
 win_lo = ft + 0.6;
 win_hi = reservoir == "side" ? z_w : z_w + 5;
@@ -3101,6 +3242,7 @@ mass = rho*(v_shell + v_top)/1000 + (rod == "printed" ? rho : 0.75)*v_rod/1000; 
 lift = v_air/1000 - mass;                                        // g of spare lift with the bell full of air
 draft = min(fl_h, mass*1000/(PI*fl_ro*fl_ro));                   // how deep it floats (mm, about)
 float_z = want_float ? max(ft, z_w - draft) : ft;                // shown floating at the highest level
+mark_h = z_exit + 1.5 - (float_z + fl_h + fl_cone + fl_boss - rod_in);   // rod mark: 1.5 mm above the guide ring at the highest level
 float_note = want_float && lift < 2 ? str("the float may not lift its rod and topper (", round(lift*10)/10, " g spare): use a smaller topper, a skewer, or a wider fill_d") : "";
 
 // ---------- wick basket ----------
@@ -3120,12 +3262,12 @@ cb_note = ask_cup && !want_cup ? "wick basket left out: the fill shaft leaves no
 cb_h = z_f + fi - ft - 0.02;                                     // from the pot floor to just under the top of the insert floor
 
 // ---------- insert ----------
-ins_pts0 = shell_inset_pts(shell_taper_pts(pts, sc, ht, z_f), tin + insert_gap);   // insert outline at its floor
+ins_pts0 = shell_inset_pts(shell_taper_pts(pts, sc, ht, z_f), tin + ins_gap_u);   // insert outline at its floor
 ins_h = z_ti - z_f;
 ins_r = [for (p=pts) norm(p)];
 ins_sc = min([for (r=[min(ins_r), max(ins_r)]) (r*k_at(z_ti) - tin - insert_gap)/(r*k_at(z_f) - tin - insert_gap)]);   // one scale for the insert: the tightest (it stays clear everywhere)
 ins_rim = function(p) ins_h;
-ins_in_area = function(z) shell_area(shell_inset_pts(shell_taper_pts(pts, sc, ht, z), tin + insert_gap + insert_t/cos(lean)));
+ins_in_area = function(z) shell_area(shell_inset_pts(shell_taper_pts(pts, sc, ht, z), ins_off(z)));
 dr_r = (cb_r + cb_off + 4 + min([for (p=ins_pts0) norm(p)]) - insert_t - 3)/2;   // drain holes: on this ring
 drains = [for (j=[0:1:drain_holes-1]) let(a = fill_dir + 180/max(1, drain_holes) + 360*j/max(1, drain_holes), q = dr_r*dir_v(a))
     if ((!has_shaft || norm(q - g_xy) > sh_ro + 4) && (!want_cup || norm(q - cb_c) > cb_r + cb_coll + 4)) q];
@@ -3133,10 +3275,16 @@ ropes = want_rope ? [for (j=[0:1:rope_count-1]) cb_c + ((want_cup ? cb_r + cb_co
 
 // ---------- extras ----------
 want_drip = drip_d > 0;
-hang = hanger == "cords";
+hang = hanger == "cords" && !liner;
 hang_dirs = [for (j=[0:hanger_count-1]) 90 + 360*j/hanger_count + 180/hanger_count];
 saucer_m = saucer_margin;
 sc_floor = 2; sc_rib = 2;
+saucer_u = saucer && !liner;
+// liner extras: centring ring of the collar in the gap round the liner, rod mark for the highest water level
+col_ring = liner && collar && can_clear >= 2 - 0.01;
+col_note = liner && collar && !col_ring ? "rim collar without its centring ring: can_clear is under 2 mm" : "";
+lin_note = liner && overflow ? "liner mode has no overflow hole (it would wet your container): stop pouring when the mark on the rod sinks to the guide ring" : "";
+want_mark = !overflow_u;                                         // without an overflow hole the rod shows the highest level
 
 // ---------- volumes (ml) ----------
 pot_in_area = function(z) shell_area(shell_inset_pts(shell_taper_pts(pts, sc, ht, z), tin));
@@ -3150,7 +3298,7 @@ zones = concat([[0, 6]], has_tower ? [[u_dir(tank_dir), 2*tk_ro + 6]] : [],   //
 
 // tables read by the tools
 parts = [
-  ["pot", "Pot", "PETG, 4+ perimeters", [0, 0, 0], COL_TERRACOTTA],
+  ["pot", liner ? (stacked ? "Water tub" : "Liner") : "Pot", "PETG, 4+ perimeters", [0, 0, 0], liner ? COL_GREY : COL_TERRACOTTA],
   ["insert", "Soil insert", "PETG / PLA", [0, 0, 120], COL_SAGE],
   ["wick", "Wick basket", "PETG / PLA", [0, 0, 60], COL_SAGE],
   ["float", "Float", "PETG, 0% infill", [0, 0, 170], COL_WATER, "group=buoy"],
@@ -3158,7 +3306,10 @@ parts = [
   ["topper", "Topper", "PLA", [0, 0, 175], COL_PETAL, "group=buoy", "print=x270", "plate=topper"],
   ["face", "Topper face", "PLA black", [0, -6, 175], COL_INK, "group=buoy", "print=x270", "plate=topper", str("pieces=", face_pieces())],
   ["cap", "Tank cap", "PETG", [0, 0, 40], COL_WATER, "print=x180"],
-  ["saucer", "Saucer", "PETG", [0, 0, -40], COL_TERRACOTTA]
+  ["saucer", "Saucer", "PETG", [0, 0, -40], COL_TERRACOTTA],
+  ["collar", "Rim collar", "PETG / PLA", [0, 0, 220], COL_GREY_DARK, "print=x180"],
+  ["riser", "Riser ring", "PETG / PLA", [0, 0, -60], COL_GREY],
+  ["hw_can", "Your container (back half shown)", "reference", [0, 0, 0], COL_SILVER]
 ];
 checks = concat(
   [["insert", "pot", ">=", 0], ["insert", "pot", "<=", 0.05]],                       // the insert stands on the ledge
@@ -3166,19 +3317,27 @@ checks = concat(
   want_float ? [["float", "pot", "clear"], ["rod", "insert", "clear"]] : [],
   want_float && topper != "none" ? [["topper", "insert", "clear"], ["topper", "pot", "clear"]] : [],
   reservoir == "side" ? [["cap", "pot", ">=", 0]] : [],
-  saucer ? [["saucer", "pot", ">=", 0]] : []);
+  saucer_u ? [["saucer", "pot", ">=", 0]] : [],
+  liner && collar ? [[stacked ? "insert" : "pot", "collar", ">=", 0], [stacked ? "insert" : "pot", "collar", "<=", 0.05], ["collar", "hw_can", ">=", 0]] : [],
+  liner && collar && reservoir == "side" ? [["cap", "collar", "clear"]] : [],
+  liner && collar && want_float && topper != "none" ? [["topper", "collar", "clear"]] : [],
+  liner && riser > 0 ? [["riser", "pot", ">=", 0], ["riser", "pot", "<=", 0.05]] : [],
+  liner ? [["pot", "hw_can", ">=", 0], ["insert", "hw_can", ">=", 0]] : []);
 report = [["lean of the wall (deg)", lean], ["water (ml)", water_ml], ["tank (ml)", tk_vol/1000], ["soil (ml)", soil_ml],
           ["highest water level", z_w], ["insert floor", z_f], ["insert top", z_ti], ["band starts at", band_z],
           ["band as asked", band_note == "" ? 1 : 0], ["band pattern cut as asked", band_mode_used == s_mode || s_mode == "solid" ? 1 : 0],
           ["float lift (g)", want_float ? lift : 0], ["rod / skewer length", want_float ? rod_len : 0],
           ["topper rises (mm)", want_float ? water_height - draft : 0], ["rim dip as asked", dip_note == "" ? 1 : 0],
-          ["wick basket width", want_cup ? 2*cb_r : 0], ["wick basket as asked", cb_note == "" ? 1 : 0]];
+          ["wick basket width", want_cup ? 2*cb_r : 0], ["wick basket as asked", cb_note == "" ? 1 : 0],
+          ["liner: outer width at the foot", liner ? 2*R0 : 0], ["liner: outer width at the rim", liner ? 2*r_top_u : 0],
+          ["liner: height", liner ? ht : 0], ["stacked: tub height", stacked ? z_t : 0], ["overflow hole", overflow_u ? 1 : 0],
+          ["max mark on the rod (mm from its foot)", want_float && want_mark ? mark_h : 0], ["collar centring ring", col_ring ? 1 : 0]];
 
 // ---------- openings: never across the seam ----------
 // the overflow must not open into the tower or tank (into a sealed tank it would also break its seal): opposite side
 ov_hits_tank = has_tower && abs(((u_dir(overflow_dir) - u_dir(tank_dir))%L + 1.5*L)%L - L/2) < tk_ro + 8;
 ov_dir = ov_hits_tank ? tank_dir + 180 : overflow_dir;
-ov_note = overflow && ov_hits_tank ? "overflow hole moved to the side opposite the tank: it would open into the tank" : "";
+ov_note = overflow_u && ov_hits_tank ? "overflow hole moved to the side opposite the tank: it would open into the tank" : "";
 ov_u0 = u_dir(ov_dir);
 ov_u = ov_u0 < 8 ? 8 : ov_u0 > L - 8 ? L - 8 : ov_u0;            // the overflow hole moves a little off the seam
 win_u = has_tower ? u_dir(tank_dir) : L/2;
@@ -3228,7 +3387,7 @@ module face_2d(S) {
 
 // ---------- solids: pot ----------
 module pot_openings_2d() {
-    if (overflow) let(zc = (reservoir == "side" ? z_w + 3 : z_w) + 3) translate(fan_u(ov_u, zc)) circle(d=6, $fn=24);
+    if (overflow_u) let(zc = (reservoir == "side" ? z_w + 3 : z_w) + 3) translate(fan_u(ov_u, zc)) circle(d=6, $fn=24);
     // pointed arch (prints without support), 1.5 mm wider than the tank's own cut: the web between tank and wall
     // alone forms the opening's sides (two cuts 0.5 mm apart left slivers there)
 }
@@ -3246,7 +3405,7 @@ module tank_body() {
             // web filling the narrow crotch between tank and pot wall (it would trap slivers): from the tank's axis to an
             // arc of the wall, 0.6 t deep in it; it scales with the pot, the bore cuts what reaches into the tank
             let(r0 = r_dir(tank_dir), ph = asin(min(0.95, 0.8*tk_ro/r0)), m = 8)
-                linear_extrude(tk_body_top, scale=k_at(tk_body_top)) polygon(concat([tk_d0*dir_v(tank_dir)],
+                let(wh = stacked ? z_t - 3 : tk_body_top) linear_extrude(wh, scale=k_at(wh)) polygon(concat([tk_d0*dir_v(tank_dir)],
                     [for (j=[0:m]) let(a = tank_dir - ph + 2*ph*j/m, q = shell_pt_at(pts, u_dir(a))) q*(1 - 0.6*t/norm(q))]));
             if (reservoir == "side") {
                 tank_shear() translate([0, 0, tk_body_top]) cylinder(r1=tk_ro, r2=tk_neck_ro - 1, h=(tk_ro - tk_neck_ro + 1)*tk_roof_k, $fn=64);   // shares the body's top face exactly
@@ -3298,7 +3457,7 @@ module feed_window() {
         linear_extrude(tk_d0 - r0) polygon([[-w, win_lo], [w, win_lo], [w, win_hi - w], [0, win_hi], [-w, win_hi - w]]);
 }
 module pot() {
-    difference() {
+    if (liner) liner_pot(); else difference() {
         union() {
             linear_extrude(ft) offset(delta=-0.05) polygon(pts);
             pot_wall();
@@ -3311,11 +3470,98 @@ module pot() {
     }
 }
 
+// ---------- solids: liner mode ----------
+// outline at height z grown by d (negative = inward, measured level); lofts through [z, d] levels
+function lin_pts(z, d) = shell_inset_pts(shell_taper_pts(pts, sc, ht, z), -d);
+module lin_loft(lv) shell_loft([for (l=lv) [lin_pts(l[0], l[1]), l[0]]]);
+// your container's inside outline at height z, grown by d
+function can_pts(z, d) = [for (q=lin_pts(z, can_clear + lt_T/2 + d)) q + can_off];
+module can_loft(lv) shell_loft([for (l=lv) [can_pts(l[0], l[1]), l[0]]]);
+// footprint of liner and tank at height z (feet, riser)
+module foot_2d(z, d) offset(delta=d) hull() { polygon(shell_taper_pts(pts, sc, ht, z)); if (has_tower) translate(tk_c(z)) circle(r=tk_ro, $fn=64); }
+module liner_body() {
+    zc = z_t - (tin - sj_land);                                  // foot of the chamfer inside the tub's rim
+    difference() {
+        lin_loft([[0, 0], [stacked ? z_t : ht, 0]]);
+        if (stacked) lin_loft([[ft, -tin], [zc, -tin], [z_t, -sj_land], [z_t + 1, -sj_land + 1]]);
+        else lin_loft([[ft, -tin], [ht + 1, -tin]]);
+    }
+}
+// ribs under the floor with 45 degree channels between them (they print without support), chamfered round the edge
+module feet_ribs() {
+    w = feet_h - 0.4; pitch = 2*w + 6; ext = 2*(R0 + tank_d + 20); n = 4;
+    difference() {
+        union() {
+            for (k=[0:n-1]) translate([0, 0, -feet_h + feet_h*k/n]) linear_extrude(feet_h/n + 0.01) foot_2d(0, -feet_h*(n - k)/n);
+            translate([0, 0, -0.01]) linear_extrude(0.51) foot_2d(0, -0.3);
+        }
+        for (j=[-ceil(ext/pitch):ceil(ext/pitch)]) translate([0, j*pitch, -feet_h - 0.01]) rotate([90, 0, 90])
+            linear_extrude(ext, center=true) polygon([[-w, 0], [w, 0], [0, w]]);
+    }
+}
+module liner_pot() {
+    difference() {
+        union() {
+            liner_body();
+            if (!stacked) container_ledge(shell_taper_pts(pts, sc, ht, z_f), tin, z_f - 0.01, ledge_w, 6);
+            if (has_shaft) float_guide();
+            if (has_tower) tank_body();
+            if (feet_h > 0) feet_ribs();
+        }
+        if (has_tower) feed_window();
+    }
+}
+// stacked: the insert's wall is the outer wall above the tub; below, its spigot steps into the tub
+module stacked_insert_body() {
+    g = sj_g; ti = insert_t/cos(lean); zc = z_t - (tin - sj_land); zh = z_t + 1 - (g + ti);
+    difference() {
+        lin_loft([[z_f, -(tin + g)], [zc, -(tin + g)], [z_t, -(sj_land + g)], [z_t, 0], [ht, 0]]);
+        lin_loft([[z_f + fi, -(tin + g + ti)], [zh, -(tin + g + ti)], [z_t + 1, -tin], [ht + 1, -tin]]);
+    }
+}
+// rim collar on your container's rim: plate over the gap, a skirt outside the metal, a ring in the gap round the
+// liner that centres it (cut away beside the tank), holes for the tower or the tank's neck. Printed upside down.
+module collar_part() {
+    zt = ht; do = can_wall + collar_w; di = -tin;
+    difference() {
+        union() {
+            difference() {
+                can_loft([[zt, do], [zt + col_t - 0.8, do], [zt + col_t, do - 0.8]]);
+                lin_loft([[zt - 0.01, di], [zt + col_t - 0.8, di], [zt + col_t + 0.01, di + 0.8]]);
+            }
+            if (collar_skirt > 0) difference() {
+                can_loft([[zt - collar_skirt, do], [zt + 0.5, do]]);
+                can_loft([[zt - collar_skirt - 1, can_wall + 0.4], [zt + 1, can_wall + 0.4]]);
+            }
+            if (col_ring) difference() {
+                lin_loft([[zt - 6, can_clear - 0.4], [zt + 0.5, can_clear - 0.4]]);
+                lin_loft([[zt - 7, 0.4], [zt + 1, 0.4]]);
+                if (has_tower) translate([0, 0, zt - 8]) linear_extrude(10) hull() { translate(tk_c(zt)) circle(r=tk_ro + 1, $fn=48); circle(r=1); }
+            }
+        }
+        if (reservoir == "below_side") translate(concat(tk_c(zt), [zt - 1])) cylinder(r=tk_ri, h=col_t + 2, $fn=64);
+        if (reservoir == "side") translate(concat(tk_c(tk_neck_z), [zt - 1])) cylinder(r=tk_neck_ro + 0.8, h=col_t + 2, $fn=64);
+    }
+}
+// riser ring: upright, at the narrower end's footprint so it fits all the way up
+module riser_part() {
+    zr = sc >= 1 ? 0 : -lz0; d = -feet_h - 1;
+    translate([0, 0, -feet_h - riser]) linear_extrude(riser) difference() { foot_2d(zr, d); foot_2d(zr, d - 2.4); }
+}
+// your container (reference, back half): its floor is under the riser / feet
+module can_part() {
+    z0 = -lz0;
+    intersection() {
+        difference() { can_loft([[z0 - 1, can_wall], [ht, can_wall]]); can_loft([[z0, 0], [ht + 1, 0]]); }
+        let(w = can_rt + can_wall + 5) translate([can_off[0] - w, 0, z0 - 5]) cube([2*w, can_off[1] + w, ht + lz0 + 10]);   // sized: framing
+    }
+}
+
 // ---------- solids: insert ----------
 module tab(a, w, tab_l) {                                 // a holder reaching tab_l in from the insert's rim
     r_t = r_ins_in(a, z_ti); r_b = r_ins_in(a, z_ti - 4 - tab_l);
     z0 = z_ti - 4 - tab_l - 1;
-    in_pts = function(z) shell_inset_pts(shell_taper_pts(pts, sc, ht, z), tin + insert_gap + insert_t/cos(lean)*0.4);   // to the middle of the insert wall
+    in_pts = function(z) shell_inset_pts(shell_taper_pts(pts, sc, ht, z), stacked ? tin*0.5 : tin + insert_gap + insert_t/cos(lean)*0.4);   // to the middle of the insert wall
     intersection() {
         translate([0, 0, z0]) linear_extrude(z_ti - z0) intersection() { polygon(in_pts(z0)); polygon(in_pts(z_ti)); }
         rotate(a) difference() {
@@ -3328,10 +3574,13 @@ module tab(a, w, tab_l) {                                 // a holder reaching t
     }
 }
 module insert() {
-    translate([0, 0, z_f]) {
-        container_wall_taper(ins_pts0, ins_sc, ins_h, insert_t, ins_h + 1, ins_rim, "square_grid", "solid");
-        difference() {
+    difference() {
+        if (stacked) stacked_insert_body();
+        else translate([0, 0, z_f]) {
+            container_wall_taper(ins_pts0, ins_sc, ins_h, insert_t, ins_h + 1, ins_rim, "square_grid", "solid");
             linear_extrude(fi) offset(delta=-0.05) polygon(ins_pts0);
+        }
+        translate([0, 0, z_f]) {
             if (want_cup) translate(concat(cb_c, [-0.01])) { cylinder(r=cb_r + 0.3, h=fi + 0.02, $fn=64); translate([0, 0, 0.6]) cylinder(r1=cb_r + 0.3, r2=cb_r + 0.3 + cb_coll + 0.02, h=cb_coll + 0.03, $fn=64); }
             if (has_shaft) translate(concat(g_xy, [-1])) cylinder(r=sh_ri, h=fi + 2, $fn=48);
             for (q=drains) translate(concat(q, [-1])) cylinder(d=4, h=fi + 2, $fn=16);
@@ -3343,9 +3592,10 @@ module insert() {
             cylinder(r=sh_ro, h=z_ti - z_f - fi + 0.01, $fn=48);
             translate([0, 0, -1]) cylinder(r=sh_ri, h=z_ti - z_f + 2, $fn=48);
         }
-        // fin from the shaft to the wall
-        rotate(fill_dir) let(r0 = g_r + sh_ro - 0.5, h0 = z_f + fi - 0.01) rotate([90, 0, 0]) translate([0, 0, -0.8])
-            linear_extrude(1.6) polygon([[r0, h0], [r_ins_in(fill_dir, h0) + 0.5, h0], [r_ins_in(fill_dir, z_ti) + 0.5, z_ti], [r0, z_ti]]);
+        // fin from the shaft to the wall (stacked: following the step above the spigot)
+        rotate(fill_dir) let(r0 = g_r + sh_ro - 0.5, h0 = z_f + fi - 0.01, Rw = function(z) r_ins_in(fill_dir, z) + 0.5) rotate([90, 0, 0]) translate([0, 0, -0.8])
+            linear_extrude(1.6) polygon(concat([[r0, h0], [Rw(h0), h0]], stacked ? [[Rw(z_t - 0.5), z_t - 0.5], [Rw(z_t + 1), z_t + 1]] : [],
+                                               [[Rw(z_ti), z_ti], [r0, z_ti]]));
         if (want_float) guide_ring(g_xy, sh_ri, z_ti - 2);
     }
     if (want_sensor) tab(sensor_dir, sensor_w + 7, sensor_t + 7) translate([-sensor_t/2 - 0.25, -sensor_w/2 - 0.3, 0]) cube([sensor_t + 0.5, sensor_w + 0.6, 40]);
@@ -3382,7 +3632,12 @@ function buoy_at(z) = concat(has_shaft ? g_xy : tk_c(z), [z]);  // the point of 
 // place children (built round a vertical axis from z = 0) on the float's axis from height z, leaning with it
 module buoy_frame(z) { translate(buoy_at(z)) multmatrix([[1, 0, fl_lean[0], 0], [0, 1, fl_lean[1], 0], [0, 0, 1, 0], [0, 0, 0, 1]]) children(); }
 rod_z0 = float_z + fl_h + fl_cone + fl_boss - rod_in;           // rod foot
-module rod_part() { buoy_frame(rod_z0) cylinder(d=rod_d, h=rod_len, $fn=24); }
+module rod_part() {
+    buoy_frame(rod_z0) difference() {
+        cylinder(d=rod_d, h=rod_len, $fn=24);
+        if (want_mark && rod == "printed") translate([0, 0, mark_h - 0.6]) difference() { cylinder(d=rod_d + 1, h=1.2, $fn=24); translate([0, 0, -1]) cylinder(d=rod_d - 1, h=3.2, $fn=24); }
+    }
+}
 tp_z = rod_z0 + rod_len - rod_in;                               // topper foot
 module topper_solid() {
     S = topper_size; stem = 10;
@@ -3401,12 +3656,12 @@ module face_part() {
     S = topper_size; stem = 10; f = face_at(topper, S);
     buoy_frame(tp_z) rotate([90, 0, 0]) translate([0, 0, tp_th/2]) linear_extrude(0.6) translate(f[0] + [0, stem + S/2]) face_2d(f[1]);
 }
-cap_z = tk_neck_z - 0.5 + thread_pitch(tk_neck)*ceil(1.5/thread_pitch(tk_neck));   // the cap's thread in phase with the neck's
+cap_z = tk_neck_z - 0.5 + thread_pitch(tk_neck)*ceil(1.5/thread_pitch(tk_neck)) + tk_neck_e;   // the cap's thread in phase with the neck's
 module tank_cap() {
-    ch = tk_neck_l + 3; cr = tk_neck_ro + 3;
+    ch = 12 + 3; cr = tk_neck_ro + 3;
     translate(concat(tk_c(tk_neck_z), [cap_z])) difference() {
         thread_knob(2*cr, ch, "wave");
-        translate([0, 0, -0.01]) thread_cutter(tk_neck, tk_neck_l);
+        translate([0, 0, -0.01]) thread_cutter(tk_neck, 12);
     }
 }
 module saucer_2d() { offset(r=saucer_m) hull() { polygon(pts); if (has_tower) translate(tk_c(0)) circle(r=tk_ro, $fn=64); } }
@@ -3430,6 +3685,8 @@ warn(dip_note);
 warn(float_note);
 warn(cb_note);
 warn(ov_note);
+warn(col_note);
+warn(lin_note);
 if (band_mode_used != s_mode && s_mode != "solid") echo(str("WARNING: ", s_pat, " falls apart when cut through: raised instead"));
 pick("pot") pot();
 pick("insert") insert();
@@ -3441,5 +3698,8 @@ if (want_float) {
     if (topper != "none" && topper_face) pick("face") face_part();
 }
 if (reservoir == "side") pick("cap") tank_cap();
-if (saucer) pick("saucer") saucer_part();
+if (saucer_u) pick("saucer") saucer_part();
+if (liner && collar) pick("collar") collar_part();
+if (liner && riser > 0) pick("riser") riser_part();
+if (liner) pick("hw_can") can_part();
 
