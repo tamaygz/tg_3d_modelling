@@ -9,7 +9,7 @@ download the parts.
 |---|---|
 | Size | … |
 | Style | … |
-| Attachment | `attach_type`, `attach_size`, `attach_count`, `attach_joint`, `slide_axis` |
+| Attachment | `attach_type` (none, wall, keyhole, skadis, hook, magnet, stand, flat, roof, slide, clamp, pipe), `attach_size`, `attach_count`, `attach_joint` (none, ball, angle) + `attach_angle` / `attach_angle_axis`, and per type: `screw_d`, `screw_head_d`, `magnet`, `hook_gap`, `stand_angle`, `stand_depth`, `roof_gap`, `roof_angle`, `roof_depth`, `slide_axis`, `track_len`, `ball_d`, `clamp_gap` / `clamp_reach` / `clamp_screw`, `pipe_d` / `pipe_axis` |
 
 Notes
 - Sizes, print notes, anything the user must know.

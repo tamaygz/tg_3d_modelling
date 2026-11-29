@@ -10,3 +10,9 @@ source = "rebuilt"; banner_text = "BOLA VUIT2" | ignore PIECES
 source = "rebuilt"; banner_text = "SNOOKER CLUB OF THE YEAR 2026"; font_style = "sans bold" | ignore PIECES
 source = "rebuilt"; text_size = 0.8; text_fill = 0.7 | ignore PIECES
 source = "rebuilt"; banner_text = "I"; font_style = "serif" | ignore PIECES
+# --- attachment: sockets in the base behind the ball (base thickened to 5.2 mm) ---
+attach_type = "keyhole" | ignore PIECES
+attach_type = "magnet"; attach_size = "L"; attach_count = 2 | ignore PIECES
+attach_type = "skadis"; logo_width = 80 | ignore PIECES
+attach_type = "wall"; attach_joint = "angle"; attach_angle = 20; base_shape = "round" | ignore PIECES
+attach_type = "clamp"; attach_size = "M"; base_shape = "square" | ignore PIECES

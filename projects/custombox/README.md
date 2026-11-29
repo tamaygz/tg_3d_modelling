@@ -18,7 +18,7 @@ walls, floor and lid are all settings, and every surface takes any of the 15 pat
 | Walls | `wall_t`, `wall_pattern`, `wall_mode`, `wall_cell`, `wall_strut`, `wall_angle`, `wall_seed`, `wall_relief`, `rim_band`, `base_band`, `corner_fill`, `post_w`, `fit_cells`, `front_pattern/_mode`, `back_pattern/_mode` | pattern and how it is applied: solid, through-cut, open lattice, raised, recessed, overlay |
 | Floor | `floor_t`, `floor_pattern`, `floor_mode`, `floor_cell`, `floor_strut`, `floor_angle`, `floor_relief`, `floor_margin` | thickness (strength) and its own pattern |
 | Lid | `lid` (none / inset), `lid_t`, `lid_pattern`, `lid_mode`, `lid_grip` (hole / knob / none), `lid_drop`, `lid_clearance` | a lid that drops onto a ledge inside the box |
-| Mounting | `mount_face` (auto / back / floor), `mount_margin`, `attach_type`, `attach_size`, `attach_count`, `attach_joint`, `slide_axis`, `fin_len`, `fin_w`, `fin_t` | snap-in plates (wall screws, keyhole, Skådis, hook, magnet, glue, ceiling, slide track) in a solid zone built into the back wall; a fin under the floor; optional ball joint |
+| Mounting | `mount_face` (auto / back / floor), `mount_margin`, `attach_type` (none, wall, keyhole, skadis, hook, magnet, flat, roof, slide, fin, clamp, pipe), `attach_size`, `attach_count`, `attach_joint` (none, ball, angle) + `attach_angle` / `attach_angle_axis`, and per type: `screw_d`, `screw_head_d`, `magnet`, `hook_gap`, `roof_gap`, `roof_angle`, `roof_depth`, `slide_axis`, `track_len`, `fin_len` / `fin_w` / `fin_t`, `ball_d`, `clamp_gap` / `clamp_reach` / `clamp_screw`, `pipe_d` / `pipe_axis` | snap-in, swappable plates (wall screws, keyhole, Skådis, hook, magnet, glue, ceiling, slide track, clamp, pipe claw) in a rounded solid zone of the back wall or under the floor; a fin under the floor; ball or fixed angle joint |
 | Pattern details | strand style, Voronoi rounding, honeycomb orientation, wave size, ripple spokes, `min_strut`, `min_opening`, `facet` | fine tuning and printability limits |
 
 ## Recipes
@@ -39,6 +39,8 @@ walls, floor and lid are all settings, and every surface takes any of the 15 pat
 | Sofa caddy for snacks and drinks | `attach_type = "fin"; fin_len = 150; fin_w = 100` (the blade goes down between two cushions) |
 | Box on a rail | `attach_type = "slide"; attach_count = 2` |
 | Tiltable box | `attach_type = "wall"; attach_joint = "ball"` |
+| Bin angled towards you on a pegboard | `attach_type = "skadis"; attach_joint = "angle"; attach_angle = 20; height = 80` |
+| Magnet box under a shelf | `attach_type = "magnet"; mount_face = "floor"` |
 | 8 compartments of 60 × 60 mm | `size_from = "compartments"; compart_rows = 2; compart_cols = 4; compart_w = 60; compart_d = 60` (box 252 × 127 mm) |
 | Organizer tray (3 + 2 + 1) | `compart_layout = "33,33,33 / 50,50 / 100"; height = 50` |
 | Desk organizer with finger notches | `compart_rows = 2; compart_cols = 3; rise_back = 20; divider_notch = 14; notch_front = 14` |

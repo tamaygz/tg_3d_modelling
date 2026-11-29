@@ -7,6 +7,7 @@ use <../../lib/emblems/bolavuit.scad>
 use <../../lib/fonts.scad>
 // fitted layout data for the rebuilt version
 include <../../lib/emblems/bolavuit_rebuilt.scad>
+use <../../lib/attach.scad>
 
 part = "all";                    // which part to export ("all" = assembly)
 
@@ -61,6 +62,55 @@ art_style = "raised"; // [raised, inlay]
 // artwork height (raised) or inlay depth (mm)
 art_h = 0.8;
 
+/* [Attachment] */
+// how it mounts: plates snap into sockets in the back of the base, centred on the ball (none = plain back);
+// the base is made as thick as the sockets need (5.2 mm)
+attach_type = "none"; // [none, wall, keyhole, skadis, hook, magnet, stand, flat, roof, slide, clamp, pipe]
+// plate size: S 30 x 30, M 45 x 40, L 60 x 50 mm (a smaller one is used if it does not fit)
+attach_size = "S"; // [S, M, L]
+// number of plates side by side (fewer are used if they do not fit)
+attach_count = 1; // [1:1:2]
+// ball joint between the host and the plate: turn and tilt it freely, the lock ring clamps it
+attach_joint = "none"; // [none, ball, angle]
+// angle joint: how far the host is angled (degrees; + = leans back and faces up, or faces left)
+attach_angle = 30; // [-75:5:75]
+// angle joint: tilt = the host faces up or down, turn = it faces left or right
+attach_angle_axis = "tilt"; // [tilt, turn]
+// slide: the track runs horizontally (slide the host along it) or vertically (drop the host onto it)
+slide_axis = "horizontal"; // [horizontal, vertical]
+// wall, keyhole, roof, slide track: screw shank diameter (mm)
+screw_d = 4.5; // [2.5:0.5:6]
+// wall, roof, slide track: countersunk screw head diameter (mm)
+screw_head_d = 8.5; // [5:0.5:12]
+// magnet: diameter and height of the round magnets glued into the plate (mm)
+magnet = [8, 2];
+// hook: thickness of the rod, rail or door the hook goes over (mm)
+hook_gap = 6; // [2:0.5:40]
+// stand: how far the host leans back (degrees)
+stand_angle = 15; // [5:1:30]
+// stand: how far behind the host the foot rests (mm)
+stand_depth = 40; // [20:5:120]
+// roof: gap between the host's top edge and the ceiling (mm)
+roof_gap = 10; // [0:1:100]
+// roof: angle between the host and the ceiling (90 = hangs straight down)
+roof_angle = 90; // [45:5:135]
+// roof: depth of the ceiling flange (mm)
+roof_depth = 40; // [20:5:80]
+// slide: length of the track (mm; 0 = automatic)
+track_len = 0; // [0:5:250]
+// ball joint: ball diameter (mm)
+ball_d = 16; // [12:1:24]
+// clamp: opening between the jaws = the thickest desk, shelf or bar it grips (mm)
+clamp_gap = 40; // [10:1:120]
+// clamp: reach from the clamp's back to the edge of the screw hole (mm)
+clamp_reach = 25; // [5:1:120]
+// clamp: printed screw size
+clamp_screw = "M16"; // [M10, M12, M16, M20]
+// pipe: outer diameter of the pipe, tube or rail the claw snaps onto (mm)
+pipe_d = 20; // [6:0.5:60]
+// pipe: which way the pipe runs
+pipe_axis = "horizontal"; // [horizontal, vertical]
+
 /* [Hidden] */
 probe = 0;                                    // 1 = export the 2D artwork only (for overlay checks)
 PXW = 1809; PXH = 1716;                       // frame of the original artwork (px)
@@ -69,11 +119,29 @@ STROKE = BVR_BANNER[7];
 // the original text, font and size use the fitted letter-by-letter placement; anything else the generic layout
 FITTED_TEXT = banner_text == "BOLA VUIT" && font_style == "book serif bold" && text_size == 1 && text_fill == 1;                       // banner outline width (px)
 
-parts = [
+// ---------- mounting: sockets in the back of the base, centred on the ball (its solid disc carries them) ----------
+want_att = attach_type != "none" && base_shape != "none";
+ball_c = BVR_BALL_C*k; ball_room = BVR_BALL[0]*k/sqrt(2);         // square inside the ball disc
+a_fit = want_att ? attach_fit(attach_type, attach_size, ball_room, margin=0) : ["none", attach_size, ""];
+a_type = a_fit[0]; a_size = a_fit[1];
+bt = a_type != "none" ? max(base_t, attach_host_t()) : base_t;     // the sockets need 5.2 mm of base
+a_x = attach_xs(attach_count, ball_room, a_type, centre=ball_c[0], size=a_size);
+a_y = attach_y(ball_c[1]);
+a_opts = attach_opts(screw_d=screw_d, head_d=screw_head_d, magnet=magnet, hook_gap=hook_gap, stand_angle=stand_angle, stand_depth=stand_depth,
+                     roof_gap=roof_gap, roof_angle=roof_angle, roof_depth=roof_depth, slide_axis=slide_axis, track_len=track_len,
+                     ball_d=ball_d, clamp_gap=clamp_gap, clamp_reach=clamp_reach, clamp_screw=clamp_screw,
+                     pipe_d=pipe_d, pipe_axis=pipe_axis, angle=attach_angle, angle_axis=attach_angle_axis);
+att_note = attach_type != "none" && base_shape == "none" ? "attachment left out: it needs a base (base_shape)" :
+           str(bt > base_t ? str("base made ", bt, " mm thick for the attachment sockets") : "",
+               bt > base_t && a_fit[2] != "" ? "; " : "", a_fit[2]);
+
+parts = concat([
   ["base", "Base",    "PLA black", [0,0,-10], COL_BLACK],
-  ["art",  "Artwork", "PLA white", [0,0,10],  COL_WHITE, str("pieces=", source == "exact" ? 29 : 32)]
-];
-report = [ ["artwork width", logo_width], ["artboard", PXW*k], ["thinnest line (mm)", STROKE*k] ];
+  ["art",  "Artwork", "PLA white", [0,0,10],  COL_WHITE, str("pieces=", source == "exact" ? 29 : 32)]],
+  attach_rows(a_type, len(a_x), attach_joint, opts=a_opts));
+checks = a_type == "none" ? [] : [["attach", "base", "clear"]];
+report = [ ["artwork width", logo_width], ["artboard", PXW*k], ["thinnest line (mm)", STROKE*k], ["base thickness", bt],
+           ["attachment plates", a_type == "none" ? 0 : len(a_x)], ["attachment as asked", att_note == "" ? 1 : 0] ];
 if (STROKE*k < 0.8) echo(str("WARNING: at ", logo_width, " mm the banner outlines are ", STROKE*k, " mm wide; use at least ", ceil(0.8/STROKE*bv_art_w()), " mm for a 0.4 mm nozzle"));
 
 
@@ -131,9 +199,12 @@ module base_2d() {
 if (probe == 1) art_px();
 else {
   if (base_shape != "none") pick("base") difference() {
-    linear_extrude(base_t) base_2d();
-    if (art_style == "inlay") translate([0, 0, base_t - art_h]) linear_extrude(art_h + 1) art_2d();
+    linear_extrude(bt) base_2d();
+    if (art_style == "inlay") translate([0, 0, bt - art_h]) linear_extrude(art_h + 1) art_2d();
+    attach_sockets(a_type, a_size, a_x, a_y);                     // from the back (z = 0)
   }
-  pick("art") translate([0, 0, art_style == "inlay" || base_shape == "none" ? (base_shape == "none" ? 0 : base_t - art_h) : base_t])
+  pick("art") translate([0, 0, art_style == "inlay" || base_shape == "none" ? (base_shape == "none" ? 0 : bt - art_h) : bt])
     linear_extrude(art_h) art_2d();
+  attach_note(att_note);
+  attach_all(part, a_type, a_size, a_x, a_y, a_opts, 0, PXH*k, attach_joint);    // plates, tracks, joints
 }

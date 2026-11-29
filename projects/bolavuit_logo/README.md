@@ -1,6 +1,6 @@
 # Bola Vuit logo
 
-<table><tr><td align="center"><img src="images/bolavuit_logo.png" width="250" alt="exact, from the SVG"><br><sub>exact, from the SVG</sub></td><td align="center"><img src="images/bolavuit_logo_rebuilt.png" width="250" alt="rebuilt from library elements with custom text"><br><sub>rebuilt from library elements with custom text</sub></td></tr></table>
+<table><tr><td align="center"><img src="images/bolavuit_logo.png" width="250" alt="exact, from the SVG"><br><sub>exact, from the SVG</sub></td><td align="center"><img src="images/bolavuit_logo_rebuilt.png" width="250" alt="rebuilt from library elements with custom text"><br><sub>rebuilt from library elements with custom text</sub></td></tr><tr><td align="center"><img src="images/bolavuit_logo_mount.png" width="250" alt="back with keyhole plate"><br><sub>back: keyhole plate in a socket behind the ball</sub></td></tr></table>
 
 **[Open the online configurator](https://tamaygz.github.io/tg_3d_modelling/bolavuit_logo)** · or open `bolavuit_logo_configurator.html` from this folder · [model](bolavuit_logo.scad) · [print files](bolavuit_logo_print) · [design log](bolavuit_logo_log.md)
 
@@ -15,6 +15,7 @@ Open `bolavuit_logo_configurator.html` to set the size, background and style, an
 | `show_ball`, `show_wreath`, `show_banner`, `show_text` | use any element on its own |
 | `base_shape` | silhouette (follows the outline), square (the original artboard), round, none |
 | `art_style` | raised (white on a black base) or inlay (flush, 2-colour) |
+| `attach_type`, `attach_size`, `attach_count`, `attach_joint`, `attach_angle`, … | hang it with the universal snap-in plates (wall, keyhole, Skådis, hook, magnet, stand, glue, ceiling, slide, clamp, pipe; ball or angle joint): the sockets sit in the back of the base behind the ball, and the base is made 5.2 mm thick for them. A plate too big for the ball is replaced by a smaller one or left out, with a warning |
 
 **Exact means exact:** rasterised at the original's 1809 × 1716 px, the exact version and `reference/bolavuit.png`
 differ only in edge anti-aliasing. No pixel differs further than 2 px from an edge.

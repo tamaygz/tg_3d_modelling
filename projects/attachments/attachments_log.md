@@ -67,6 +67,12 @@
   3.8 mm bridges over the sockets). Checks: adapter rests on the coupon without overlap, plate clear in the wedge.
   Added to every host project (option + `attach_angle`, `attach_angle_axis`) and their tests.
 
+## v5.3 (2026-11-29) – attachment system up to date
+- Test coupon rounded like the hosts' mounting zones: `coupon_margin` of solid rim (default 4 mm), corners rounded
+  by it, edges chamfered 0.6 mm.
+- All host projects expose the full per-type option set (screw and head, magnet size, hook gap, stand, ceiling
+  bracket, track length, ball size, clamp, pipe, angle) and pass it to `attach_opts()`.
+
 ## Prints and feedback
 - (none yet)
 
