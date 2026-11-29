@@ -24,14 +24,14 @@ Speed (nothing is skipped; only how the same work is done):
               Without the snapshot, build.py uses cgal as before.
   --jobs N    how many builds run at once (default: the number of CPUs); the outputs of each project and every
               test variant are separate jobs, and each renders its parts in parallel too.
-  cache       every test variant keeps its own parts folder (projects/<name>/_test_<hash>_parts/, git-ignored)
+  cache       every test variant keeps its own parts folder (projects/_test_<name>/<hash>_parts/, git-ignored)
               between runs, so asm.py re-renders only the parts whose geometry changed; folders of variants that
               left tests.txt are removed. Delete them to force a full render.
 
 Needs the OpenSCAD skill's scripts (asm.py). They are found under ~/.claude/skills, or set OSCAD_SCRIPTS.
 Exit code 0 = everything passed.
 """
-import glob, hashlib, os, re, subprocess, sys
+import glob, hashlib, os, re, shutil, subprocess, sys
 from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 
@@ -87,7 +87,71 @@ def run_asm(scad: Path, *flags, engine="native"):
     return out
 
 
-def problems(out, allow_empty=()):
+THIN = 1e-3    # mm: faces thinner than this are mesh noise, not geometry
+
+
+def _stl_mesh(stl: Path):
+    """welded (vertices, faces) of a binary STL without faces thinner than THIN and without zero-thickness sheets
+    (pairs of faces back to back on the same points), or None"""
+    try:
+        import numpy as np, struct
+        b = stl.read_bytes()
+        n = struct.unpack("<I", b[80:84])[0]
+        if len(b) != 84 + 50*n:
+            return None                                 # not binary STL
+        t = np.frombuffer(b[84:], dtype=np.dtype([("n", "<3f4"), ("v", "<9f4"), ("a", "<u2")]), count=n)["v"].reshape(-1, 3, 3).astype(float)
+    except Exception:
+        return None
+    v, f = np.unique(np.round(t.reshape(-1, 3), 4), axis=0, return_inverse=True)
+    f = f.reshape(-1, 3)
+    f = f[(f[:, 0] != f[:, 1]) & (f[:, 1] != f[:, 2]) & (f[:, 0] != f[:, 2])]
+    key = np.sort(f, axis=1)                            # faces lying back to back on the same three points: a
+    _, inv, cnt = np.unique(key, axis=0, return_inverse=True, return_counts=True)   # sheet of no thickness
+    f = f[cnt[inv.ravel()] == 1]
+    p = v[f]
+    longest = np.max(np.stack([np.linalg.norm(p[:, i] - p[:, (i + 1) % 3], axis=1) for i in range(3)]), axis=0)
+    height = np.linalg.norm(np.cross(p[:, 1] - p[:, 0], p[:, 2] - p[:, 0]), axis=1)/np.maximum(longest, 1e-12)
+    return v, f[height >= THIN]
+
+
+def solid_pieces(stl: Path, min_vol=1e-3):
+    """separate pieces with at least min_vol mm3: flat sheets and specks of no volume that the Manifold engine can
+    leave are not pieces anyone could print. None if the file cannot be read."""
+    m = _stl_mesh(stl)
+    if m is None:
+        return None
+    import numpy as np
+    v, f = m
+    par = list(range(len(v)))
+
+    def find(x):
+        while par[x] != x:
+            par[x] = par[par[x]]; x = par[x]
+        return x
+    for a, b, c in f.tolist():
+        ra = find(a); par[find(b)] = ra; par[find(c)] = ra
+    root = np.array([find(a) for a in f[:, 0].tolist()])
+    p = v[f]
+    vol = np.einsum("ij,ij->i", p[:, 0], np.cross(p[:, 1], p[:, 2]))/6
+    return sum(1 for r in np.unique(root) if abs(vol[root == r].sum()) >= min_vol)
+
+
+def edges_on_more_than_two_faces(stl: Path):
+    """edges shared by more than two faces, ignoring faces thinner than THIN. The Manifold engine can leave
+    zero-area triangles (three points on a line) and folds a few nanometres thick in its mesh: consistent by vertex
+    index, but in an STL only positions remain, so asm.py counts such a triangle as a third face on an edge.
+    Slicers drop them. Returns None if the file cannot be read."""
+    m = _stl_mesh(stl)
+    if m is None:
+        return None
+    import numpy as np
+    v, f = m
+    e = np.sort(np.concatenate([f[:, [0, 1]], f[:, [1, 2]], f[:, [2, 0]]]), axis=1)
+    _, cnt = np.unique(e, axis=0, return_counts=True)
+    return int((cnt > 2).sum())
+
+
+def problems(out, allow_empty=(), parts_dir=None):
     """lines of asm.py output that mean a real problem"""
     bad = []
     lines = out.splitlines()
@@ -95,6 +159,12 @@ def problems(out, allow_empty=()):
         if BAD.search(l):
             if "EMPTY or failed" in l and (allow_empty is True or l.split(":")[0].strip() in allow_empty):
                 continue
+            m = re.match(r"(\S+): NON-MANIFOLD", l)
+            if m and parts_dir is not None and edges_on_more_than_two_faces(Path(parts_dir) / f"{m.group(1)}.stl") == 0:
+                continue                                # only mesh noise thinner than THIN (see above)
+            m = re.match(r"(\S+): PIECES \d+ separate pieces(?:, but pieces=(\d+))?", l)
+            if m and parts_dir is not None and solid_pieces(Path(parts_dir) / f"{m.group(1)}.stl") == int(m.group(2) or 1):
+                continue                                # the extra pieces have no volume (see solid_pieces)
             bad.append(l.strip())
         m = re.match(r"OVERLAP (\S+) x (\S+):", l)
         if m:
@@ -116,7 +186,7 @@ def build_outputs(name):
     proj = ROOT / "projects" / name
     scad = proj / f"{name}.scad"
     out = run_asm(scad, "--bundle", "--check", "--brief", engine=engine_for(scad))
-    bad = problems(out, allow_empty=True)               # optional parts may be empty in the default build
+    bad = problems(out, allow_empty=True, parts_dir=proj / f"{name}_parts")   # optional parts may be empty
     zips = sorted(proj.glob(f"{name}_*.zip"), key=lambda p: p.stat().st_mtime)
     for old in zips[:-1]:
         old.unlink()
@@ -191,22 +261,30 @@ def test_variants(name):
     return out
 
 
-def variant_file(proj: Path, label):
+def test_dir(name):
+    """projects/_test_<name>/: test variants live beside the project, at the same depth (so `../../lib` includes
+    work), but outside its folder, so bundling the outputs at the same time never sees them (git-ignored)"""
+    return ROOT / "projects" / f"_test_{name}"
+
+
+def variant_file(name, label):
     """the variant's model file; its parts folder (asm.py's cache) has the same stem and stays between runs"""
-    return proj / f"_test_{hashlib.sha1(label.encode()).hexdigest()[:10]}.scad"
+    return test_dir(name) / f"{hashlib.sha1(label.encode()).hexdigest()[:10]}.scad"
 
 
 def run_variant(name, variant):
     label, assigns, ignore, inside = variant
     proj = ROOT / "projects" / name
     src = (proj / f"{name}.scad").read_text()
-    tmp = variant_file(proj, label)
+    tmp = variant_file(name, label)
     try:
+        tmp.parent.mkdir(exist_ok=True)
         tmp.write_text(set_params(src, assigns))
-        bad = problems(run_asm(tmp, "--check", "--clash", "--brief", engine=engine_for(proj / f"{name}.scad")), allow_empty=True)
+        bad = problems(run_asm(tmp, "--check", "--clash", "--brief", engine=engine_for(proj / f"{name}.scad")), allow_empty=True,
+                       parts_dir=tmp.parent / f"{tmp.stem}_parts")
         bad = [b for b in bad if not any(w in b for w in ignore.split())]
         for rule in inside:
-            bad += containment_problems(proj / f"{tmp.stem}_parts", rule)
+            bad += containment_problems(tmp.parent / f"{tmp.stem}_parts", rule)
     except SystemExit as e:                             # a parameter missing from the model
         bad = [str(e)]
     finally:
@@ -217,10 +295,12 @@ def run_variant(name, variant):
 def tidy_tests(name, variants):
     """remove the cache folders of variants no longer in tests.txt, and leftovers of older build.py versions"""
     proj = ROOT / "projects" / name
-    keep = {variant_file(proj, v[0]).stem + "_parts" for v in variants}
-    for p in proj.glob("_test*"):
+    for p in proj.glob("_test*"):                       # where older build.py versions put them
+        shutil.rmtree(p, ignore_errors=True) if p.is_dir() else p.unlink(missing_ok=True)
+    keep = {variant_file(name, v[0]).stem + "_parts" for v in variants}
+    for p in (test_dir(name).iterdir() if test_dir(name).exists() else []):
         if p.name not in keep:
-            subprocess.run(["rm", "-rf", str(p)])
+            shutil.rmtree(p, ignore_errors=True) if p.is_dir() else p.unlink(missing_ok=True)
 
 
 def main():
