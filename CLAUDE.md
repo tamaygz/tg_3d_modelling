@@ -156,15 +156,15 @@ Read `README.md` (structure, tools, adding a project) and `lib/README.md` (libra
 ## Projects
 | Project | Status | Notes |
 |---|---|---|
-| `projects/scoreboard` | v3.2, not printed yet | sliding-pin scoreboard; styles, presets, attachment plates |
-| `projects/snooker_guide` | v1, not printed yet | multi-colour relief plaque of the snooker setup with points |
-| `projects/bolavuit_logo` | v2.1, not printed yet | logo plaque: exact (from SVG) or rebuilt from lib/emblem (0.90 overlap); attachment sockets behind the ball |
-| `projects/led_kit` | v1, not printed yet | LED tracks, diffusers, corners, cable parts |
-| `projects/attachments` | v5.3, not printed yet | test coupon + every attachment plate, slide track, fin, clamp, pipe claw, ball and angle joint; print first to check the fits |
 | `projects/pattern_gallery` | v1.3, not printed yet | catalogue + test bench of the 15 `lib/patterns.scad` patterns; views: gallery, sample, modes, box |
+| `projects/attachments` | v5.3, not printed yet | test coupon + every attachment plate, slide track, fin, clamp, pipe claw, ball and angle joint; print first to check the fits |
 | `projects/custombox` | v1.8, not printed yet | configurable box / basket / bin: outline, corners, rim raise / waves / notches per wall, patterned walls, compartments (grid or % layout), floor, inset lid, mounting zone in the back wall |
 | `projects/earbuds` | v1.5, not printed yet | charging-case holder: presets (P31i …), poses, cable hole / dock / slot, grip cut-out, mounting zone |
 | `projects/sunglasses` | v1.6, not printed yet | folded-glasses tray: size presets, nose support, grip cut-out, mounting zone |
 | `projects/planter` | v1.3, not printed yet | self-watering pot: tapered outline, reservoir below / side tower / sealed side tank, soil insert + wick basket, float with toppers, styled band and rim, sensor / drip / hanger / saucer; liner mode for a container the user already has (stacked tub + insert or full liner, rim collar, floor ribs, riser) |
+| `projects/scoreboard` | v3.2, not printed yet | sliding-pin scoreboard; styles, presets, attachment plates |
+| `projects/led_kit` | v1, not printed yet | LED tracks, diffusers, corners, cable parts |
+| `projects/snooker_guide` | v1, not printed yet | multi-colour relief plaque of the snooker setup with points |
+| `projects/bolavuit_logo` | v2.1, not printed yet | logo plaque: exact (from SVG) or rebuilt from lib/emblem (0.90 overlap); attachment sockets behind the ball |
 | `projects/ashtray` | v1.1, not printed yet | table ashtray in a tabletop hole (issue 9): tray + rests on a mounting lip, threaded connector onto a glass jar (Mason presets, any thread from lib/thread.scad, lug / twist-off via thread_segment) or a printed screw container with rails for a cut-can liner; tray outline (round, polygon, wavy) + library patterns on its side; fixed / insert funnel, snuffer, lid, centring pins of filament. No attachment plates: it hangs in the hole |
 | `projects/_template` | – | starting point for new projects |
