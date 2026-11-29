@@ -178,13 +178,18 @@ lid_drop = 1; // [0:0.5:20]
 lid_clearance = 0.3; // [0.1:0.05:1]
 
 /* [Mounting] */
-// mount the box: snap-in plates in a solid zone of the back wall (box shape only), or fin = a blade under the
-// floor (any shape); none = free-standing
+// mount the box: snap-in plates in a solid zone of the back wall (box shape only) or under the floor (see
+// mount_face); fin = a blade under the floor (any shape); none = free-standing
 attach_type = "none"; // [none, wall, keyhole, skadis, hook, magnet, flat, roof, slide, fin, clamp, pipe]
 // plate size: S 30 x 30, M 45 x 40, L 60 x 50 mm (a smaller one is used if it does not fit)
 attach_size = "S"; // [S, M, L]
 // number of plates side by side (fewer are used if they do not fit)
 attach_count = 1; // [1:1:4]
+// where the mounting sockets go: auto = the back wall (the fin: under the floor), back = the back wall,
+// floor = under the floor (the holder then hangs from or stands on its plate)
+mount_face = "auto"; // [auto, back, floor]
+// solid wall around the sockets (mm); its corners are rounded by the same, and it grows on to the pattern ribs
+mount_margin = 4; // [1:0.5:30]
 // ball joint between the box and the plate: turn and tilt it freely, the lock ring clamps it
 attach_joint = "none"; // [none, ball, angle]
 // angle joint: how far the host is angled (degrees; + = leans back and faces up, or faces left)
@@ -249,8 +254,11 @@ facet = 6; // [2:0.5:20]
 // render children only for the selected part ("all" = whole assembly); every part of a project goes through this
 // and shows the part in its colour from the `parts` table (previews only; exports are unaffected)
 function part_colour(n) = is_undef(parts) ? undef : let(r = [for (p=parts) if (p[0] == n && is_string(p[4]) && p[4][0] == "#") p[4]]) r[0];
+// $shown = [[id, true / false], ...] switches parts of "all" off (the web configurator's "Show parts" checkboxes,
+// added by tools/make_pages.py): a part that is switched off is neither shown nor exported with "all"
+function part_shown(n) = is_undef($shown) ? true : let(r = [for (s=$shown) if (s[0] == n) s[1]]) len(r) == 0 || r[0];
 module pick(n) {
-    if (part == "all" || part == n) { c = part_colour(n); if (is_undef(c)) children(); else color(c) children(); }
+    if ((part == "all" && part_shown(n)) || part == n) { c = part_colour(n); if (is_undef(c)) children(); else color(c) children(); }
 }
 
 // ---------- solids and transforms ----------
@@ -1677,7 +1685,7 @@ module attach_all(part, type, size, xs, y, opts=undef, y_bottom=undef, y_top=und
     ang = joint == "angle" && type != "none";
     zj = ball ? ball_joint_back(size, o[14]) : 0;                       // the plates sit on the adapters instead of the host
     a = ang ? angle_used(o[20]) : 0;
-    module sel(id, col) { if (part == "all" || part == id) color(col) children(); }
+    module sel(id, col) { if ((part == "all" && _attach_shown(id)) || part == id) color(col) children(); }
     // the frame a plate sits in at socket x: on the host, on a ball adapter, or on the tilted face of an angle adapter
     module seat(x) { translate([x, y, 0]) if (ang) angle_frame(size, a, o[21]) children(); else translate([0, 0, zj]) children(); }
     if (type != "none") {
@@ -1697,6 +1705,9 @@ module attach_all(part, type, size, xs, y, opts=undef, y_bottom=undef, y_top=und
         if (ang) for (x=xs) translate([x, y, 0]) sel("attach_angle", "#a9b6bf") angle_adapter(size, a, o[21]);
     }
 }
+
+// part switched off by the web configurator's "Show parts" checkboxes? (see part_shown() in core.scad)
+function _attach_shown(n) = is_undef($shown) ? true : let(r = [for (s=$shown) if (s[0] == n) s[1]]) len(r) == 0 || r[0];
 
 // a box with all its edges chamfered by c (parts that stand out from a host: no sharp corners, easier to print)
 module attach_chamfer_box(size, c=1) {
@@ -2109,7 +2120,31 @@ module container_wall(pts, e0, e1, t, h, hf, p, mode="solid", border=[0, 4, 4], 
     if ($children > 0) _container_wall(pts, e0, e1, t, h, hf, q, mode, border, depth, lining_t, frame, true, plain, mount, anchor) children();
     else _container_wall(pts, e0, e1, t, h, hf, q, mode, border, depth, lining_t, frame, false, plain, mount, anchor) square(1);
 }
-module _container_plain_2d(zones, h) { for (z=zones) translate([z[0] - z[2]/2, z[1] - h/2]) square([z[2], z[3]]); }
+module _container_plain_2d(zones, h) { for (z=zones) translate([z[0] - z[2]/2, z[1] - h/2]) _container_rrect([z[2], z[3]], len(z) > 4 ? z[4] : 0); }
+// rectangle [0, 0] .. size with round corners of radius r (as far as it fits)
+module _container_rrect(size, r=0) {
+    rr = max(0, min(r, size[0]/2 - 0.01, size[1]/2 - 0.01));
+    if (rr <= 0) square(size); else translate([rr, rr]) offset(r=rr, $fn=max(24, ceil(rr*8))) square(size - [2*rr, 2*rr]);
+}
+// The solid area of a mounting zone (child 1) grows to the whole pattern openings it touches, so its edge runs
+// along the pattern's ribs and never ends next to an opening. The openings (pattern cells of child 0, the outline
+// the pattern fills, with the panel's border) are grown from the zone in steps smaller than a rib, so the growth
+// fills each opening it reaches but never jumps a rib into the next one. Only for patterns with openings.
+module _container_snap_2d(p, mode, size, border) {
+    if (mode == "through_cut" || mode == "open_lattice") {
+        f = pattern_features(p);
+        step = max(0.25, 0.4*f[0]);                     // well under a rib, round: never reaches past one
+        k = min(60, ceil((f[1] + 2*f[0])/step) + 1);
+        union() { children(1); _container_grow_2d(k, step) { pattern_cutout_2d(p, size, inset=border) children(0); children(1); } }
+    }
+    else children(1);
+}
+module _container_grow_2d(k, step) {
+    intersection() {
+        children(0);
+        offset(r=step, $fn=12) if (k <= 0) children(1); else _container_grow_2d(k - 1, step) { children(0); children(1); }
+    }
+}
 module _container_wall(pts, e0, e1, t, h, hf, p, mode, border, depth, lining_t, frame, holes, plain, mount, anchor) {
     u = shell_dists(pts); L = u[e1 + 1] - u[e0];
     dx = u[len(pts)]/2 - (u[e0] + u[e1 + 1])/2;                 // loop frame -> this strip's frame
@@ -2117,20 +2152,38 @@ module _container_wall(pts, e0, e1, t, h, hf, p, mode, border, depth, lining_t, 
     // the mount belongs to the strip that holds the middle of its zone
     mx = is_undef(mount) || mount[16] != "back" ? undef : container_u(pts, mount[3] + [mount[11], 0]) + dx;
     has_m = !is_undef(mx) && mount[16] == "back" && abs(mx) < L/2;
-    zones = concat([for (z=plain) [z[0] + dx, z[1], z[2], z[3]]], has_m ? _container_mount_plain(mount, mx, h) : []);
+    zones = [for (z=plain) [z[0] + dx, z[1], z[2], z[3]]];
+    mzones = has_m ? _container_mount_plain(mount, mx, h) : [];
     pp = is_undef(anchor) ? p : pattern_shift(p, [container_u(pts, anchor) + dx, 0]);
-    shell_wrap(pts, t, e0, e1, h=h, above=depth) {
-        pattern_panel(mode, pp, [L + 1, h], t=t, depth=depth, border=border, lining_t=lining_t)
-            difference() {
-                polygon(strip);
-                if (holes) translate([dx, 0]) children();
-                offset(delta=-0.3) _container_plain_2d(zones, h);        // the pattern stops at the plain areas ...
-            }
-        // ... which are filled with solid wall (minus the mount's own block, which is thicker)
-        if (len(zones) > 0) linear_extrude(t) shell_window_2d() difference() {
-            intersection() { polygon(strip); _container_plain_2d(zones, h); }
+    // the mounting zone's solid area, grown to the pattern openings it touches
+    module mount_area() { _container_snap_2d(pp, mode, [L + 1, h], border) { polygon(strip); _container_plain_2d(mzones, h); } }
+    module plain_area() { _container_plain_2d(zones, h); if (has_m) offset(delta=0.15) mount_area(); }   // overlaps the ribs a hair (facets are pulled in by SHELL_SHRINK)
+    // with openings in the wall, the pattern is laid over the whole wall (its bands follow the wall's edges only)
+    // and the snapped zone is cut out of it in 2D: cutting the zone out of the pattern's outline instead would put
+    // the bands' frame along the zone's zig-zag edge
+    flat = has_m && (mode == "through_cut" || (mode == "open_lattice" && !pattern_is_3d(pp)));
+    module region() { difference() { polygon(strip); if (holes) translate([dx, 0]) children(); offset(delta=-0.3) _container_plain_2d(zones, h); } }
+    module fill_2d() {
+        difference() {
+            intersection() { polygon(strip); plain_area(); }
             if (holes) translate([dx, 0]) children();
             if (has_m) offset(delta=-0.3) _container_plain_2d(_container_mount_zones(mount, mx), h);
+        }
+    }
+    shell_wrap(pts, t, e0, e1, h=h, above=depth) {
+        if (flat) linear_extrude(t) offset(delta=0.29) offset(delta=-0.29) union() {    // the opening drops slivers thinner than 0.6 mm
+            difference() { pattern_panel_2d(pp, [L + 1, h], border=border) region() children(); mount_area(); }
+            shell_window_2d() fill_2d() children();
+        }
+        else {
+            pattern_panel(mode, pp, [L + 1, h], t=t, depth=depth, border=border, lining_t=lining_t)
+                difference() {
+                    polygon(strip);
+                    if (holes) translate([dx, 0]) children();
+                    offset(delta=-0.3) plain_area();                   // the pattern stops at the plain areas ...
+                }
+            // ... which are filled with solid wall (minus the mount's own block, which is thicker)
+            if (len(zones) > 0 || has_m) linear_extrude(t) shell_window_2d() fill_2d() children();
         }
         if (holes && frame > 0) linear_extrude(t) shell_window_2d() intersection() {
             polygon(strip);
@@ -2170,29 +2223,41 @@ module container_floor(pts, t, p, mode="solid", border=5, depth=0.6, lining_t=0.
     if ($children > 0) _container_floor(pts, t, p, mode, border, depth, lining_t, frame, true, mount) children();
     else _container_floor(pts, t, p, mode, border, depth, lining_t, frame, false, mount) square(1);
 }
-module _container_floor_zones_2d(m, grow=0) { for (g=m[15]) translate(m[3] + [g[0], 0]) square([g[1] + 2*grow, m[6] + 2*grow], center=true); }
+module _container_floor_zones_2d(m, grow=0) { for (g=m[15]) translate(m[3] + [g[0] - g[1]/2 - grow, -m[6]/2 - grow]) _container_rrect([g[1] + 2*grow, m[6] + 2*grow], m[17] + grow); }
 module _container_floor(pts, t, p, mode, border, depth, lining_t, frame, holes, mount) {
     has_m = !is_undef(mount) && mount[16] == "bottom";
-    pattern_panel(mode, p, container_plan(pts), t=t, depth=depth, border=border, lining_t=lining_t)
+    plan = container_plan(pts);
+    // the mounting zone's solid area, grown to the floor pattern's openings it touches
+    module mount_area() { _container_snap_2d(p, mode, plan, border) { offset(delta=-0.05) polygon(pts); _container_floor_zones_2d(mount, 2); } }
+    // with openings, the pattern is laid over the whole floor and the snapped zone cut out of it in 2D (cutting it
+    // out of the pattern's outline would frame it with the floor's border)
+    flat = has_m && (mode == "through_cut" || (mode == "open_lattice" && !pattern_is_3d(p)));
+    if (flat) linear_extrude(t) offset(delta=0.29) offset(delta=-0.29) difference() {
+        pattern_panel_2d(p, plan, border=border) difference() { offset(delta=-0.05) polygon(pts); if (holes) children(); }
+        mount_area();
+    }
+    else pattern_panel(mode, p, plan, t=t, depth=depth, border=border, lining_t=lining_t)
         difference() {
             offset(delta=-0.05) polygon(pts);
             if (holes) children();
-            if (has_m) _container_floor_zones_2d(mount, -0.3);          // the pattern stops at the mounting zone
+            if (has_m) offset(delta=-0.3) mount_area();                 // the pattern stops at the mounting zone ...
         }
     if (holes && frame > 0) linear_extrude(t) intersection() {
         offset(delta=-0.05) polygon(pts);
         difference() { offset(delta=frame) children(); children(); }
     }
-    // the zone itself: solid floor, thickened upwards (chamfered), sockets from below
-    if (has_m) for (g=mount[15]) difference() {
-        translate(concat(mount[3] + [g[0], 0], [0])) union() {
-            translate([-g[1]/2, -mount[6]/2, 0]) cube([g[1], mount[6], t]);
-            if (mount[8] > 0) hull() {
-                translate([-g[1]/2, -mount[6]/2, t - 0.01]) cube([g[1], mount[6], 0.01]);
-                translate([-g[1]/2 + mount[8], -mount[6]/2 + mount[8], t + mount[8] - 0.01]) cube([g[1] - 2*mount[8], mount[6] - 2*mount[8], 0.01]);
+    // ... which is solid floor (rounded, as far as the pattern openings it touches), thickened upwards with 45
+    // degree edges where the floor is thinner than the sockets need; sockets from below
+    if (has_m) difference() {
+        union() {
+            linear_extrude(t) intersection() { offset(delta=-0.05) polygon(pts); offset(delta=0.15) mount_area(); }   // overlaps the ribs a hair
+            if (mount[8] > 0) for (g=mount[15]) translate(mount[3] + [g[0], 0]) hull() {
+                translate([-g[1]/2, -mount[6]/2, t - 0.01]) linear_extrude(0.01) _container_rrect([g[1], mount[6]], mount[17]);
+                translate([-g[1]/2 + mount[8], -mount[6]/2 + mount[8], t + mount[8] - 0.01]) linear_extrude(0.01)
+                    _container_rrect([g[1] - 2*mount[8], mount[6] - 2*mount[8]], max(0, mount[17] - mount[8]));
             }
         }
-        translate([mount[3][0], 0, 0]) attach_sockets(mount[0], mount[1], g[2], attach_y(mount[3][1]));
+        for (g=mount[15]) translate([mount[3][0], 0, 0]) attach_sockets(mount[0], mount[1], g[2], attach_y(mount[3][1]));
     }
 }
 function container_plan(pts) = let(bb = shell_bounds(pts)) [2*max(abs(bb[0][0]), abs(bb[1][0])) + 2, 2*max(abs(bb[0][1]), abs(bb[1][1])) + 2];
@@ -2361,64 +2426,73 @@ module _container_dividers(grid, t, h, hf, specs, bands, post, depth, lining_t, 
 //   container_attach(part, m, attach_opts(), 0, h_top, attach_joint);     // plates, track / fin, ball joint parts
 //   parts rows: each container_attach_rows(attach_type, m, attach_joint)
 CONTAINER_BOSS_T = attach_host_t();   // wall thickness in the mounting zone: socket + closed back (5.2 mm)
-CONTAINER_ZONE_M = 4;        // solid wall around the sockets
+CONTAINER_ZONE_M = 4;        // default margin: solid wall around the sockets (corners rounded by the same)
 CONTAINER_MERGE  = 10;       // a strip of pattern narrower than this between the zone and a band is made solid too
 
 // mount spec: [type, size, xs, back centre [x, y] (outer face of the wall), z0, total width, zone height, floating,
 //              protrusion (how far the zone stands out behind the wall), t,
 //              straight back length, centre x offset, lowest rim over the zones, merge up, merge down,
-//              zones [[centre x offset, width, its plates' x], ...]]
+//              zones [[centre x offset, width, its plates' x], ...], face ("back" / "bottom"), margin used, margin asked]
 // (undef for type "none"). hf = rim height function, t = wall thickness, bands = [bottom, top] plain bands.
+// face = "back" (sockets in the straight back wall), "bottom" (under the floor) or "auto" (the type's own face:
+// the fin under the floor, everything else on the back; the fin always goes under the floor).
+// margin = solid wall around the sockets (mm): the zone is the sockets grown by it, with corners rounded by it;
+// on the back it is at least the pad's protrusion, so the pad's 45 degree edges stay clear of the sockets.
 // The mount is fitted to the container: if the plates asked for do not fit, fewer plates and then the next
 // smaller plate size are tried; if nothing fits there is no mount (undef). container_mount_note() says what was
-// changed, so a project can warn instead of stopping:  attach_note(container_mount_note(m, type, size, count));
-function container_mount(pts, type, size, count, hf, t, bands=[4, 4], floor_t=2) =
-    type == "none" ? undef : _container_mount_fit(pts, type, size, count, count, hf, t, bands, floor_t);
-function _container_mount_fit(pts, type, size, count, count0, hf, t, bands, floor_t) =
-    let(m = _container_mount_try(pts, type, size, count, hf, t, bands, floor_t))
+// changed, so a project can warn instead of stopping:  attach_note(container_mount_note(m, type, size, count, face));
+function container_face(type, face="auto") = type == "fin" || face == "auto" || is_undef(face) ? attach_face(type) : face;
+function container_mount(pts, type, size, count, hf, t, bands=[4, 4], floor_t=2, face="auto", margin=CONTAINER_ZONE_M) =
+    type == "none" ? undef : _container_mount_fit(pts, type, size, count, count, hf, t, bands, floor_t, container_face(type, face), margin);
+function _container_mount_fit(pts, type, size, count, count0, hf, t, bands, floor_t, face, margin) =
+    let(m = _container_mount_try(pts, type, size, count, hf, t, bands, floor_t, face, margin))
     container_mount_problem(m) == "" ? m :
-    count > 1 ? _container_mount_fit(pts, type, size, count - 1, count0, hf, t, bands, floor_t) :
-    attach_smaller(size) != "" ? _container_mount_fit(pts, type, attach_smaller(size), count0, count0, hf, t, bands, floor_t) : undef;
-function container_mount_note(m, type, size, count) =
+    count > 1 ? _container_mount_fit(pts, type, size, count - 1, count0, hf, t, bands, floor_t, face, margin) :
+    attach_smaller(size) != "" ? _container_mount_fit(pts, type, attach_smaller(size), count0, count0, hf, t, bands, floor_t, face, margin) : undef;
+function container_mount_note(m, type, size, count, face="auto") = let(f = container_face(type, face))
     type == "none" ? "" :
-    is_undef(m) ? str("mounting left out: not even one S plate fits this ", attach_face(type) == "bottom" ? "floor" : "back wall",
-                      attach_face(type) == "bottom" ? " (it needs 38 x 41 mm of floor inside the walls)"
-                                                    : " (it needs 41 mm of height and 38 mm of straight width: raise the back or the height)") :
-    m[1] != size ? str("mounting: plate size reduced from ", size, " to ", m[1], ", ", len(m[2]), " plate(s), to fit the ", m[16] == "bottom" ? "floor" : "back wall") :
-    len(m[2]) < count ? str("mounting: ", len(m[2]), " plate(s) instead of ", count, " fit the ", m[16] == "bottom" ? "floor" : "back wall") : "";
-function _container_mount_try(pts, type, size, count, hf, t, bands, floor_t) =
-    attach_face(type) == "bottom" ? _container_mount_bottom(pts, type, size, count, t, floor_t) : let(
+    is_undef(m) ? str("mounting left out: not even one S plate fits this ", f == "bottom" ? "floor" : "back wall",
+                      f == "bottom" ? " (it needs about 38 x 41 mm of floor inside the walls)"
+                                    : " (it needs about 41 mm of height and 38 mm of straight width: raise the back or the height)") :
+    str(type == "fin" && face == "back" ? str("mounting: the fin always goes under the floor", m[1] != size || len(m[2]) < count || m[17] > m[18] + 0.01 ? "; " : "") : "",
+        m[1] != size ? str("mounting: plate size reduced from ", size, " to ", m[1], ", ", len(m[2]), " plate(s), to fit the ", m[16] == "bottom" ? "floor" : "back wall") :
+        len(m[2]) < count ? str("mounting: ", len(m[2]), " plate(s) instead of ", count, " fit the ", m[16] == "bottom" ? "floor" : "back wall") : "",
+        m[17] > m[18] + 0.01 ? str(m[1] != size || len(m[2]) < count ? "; " : "", "mounting: margin ", m[18], " mm raised to ", m[17], " mm for the pad's 45 degree edges") : "");
+function _container_mount_try(pts, type, size, count, hf, t, bands, floor_t, face, margin) =
+    face == "bottom" ? _container_mount_bottom(pts, type, size, count, t, floor_t, margin) : let(
     bb = shell_bounds(pts), yb = bb[1][1],
     bx = [for (q=pts) if (q[1] > yb - 0.01) q[0]],                      // the points of the straight back wall
     len = max(bx) - min(bx), cx = (max(bx) + min(bx))/2,
     prot = max(0, CONTAINER_BOSS_T - t),
+    mg = max(margin, prot, 1),                                         // the pad's edges need at least its protrusion
     sw = attach_socket_w(size), sl = attach_socket_len(size),
-    xs = attach_xs(count, max(1, len - sw - 2*CONTAINER_ZONE_M)/0.6, type, size=size),   // attach_xs spreads over 60% of its span
-    xm = (max(xs) + min(xs))/2, zw = max(xs) - min(xs) + sw + 2*CONTAINER_ZONE_M,
+    xs = attach_xs(count, max(1, len - sw - 2*mg)/0.6, type, size=size),   // attach_xs spreads over 60% of its span
+    xm = (max(xs) + min(xs))/2, zw = max(xs) - min(xs) + sw + 2*mg,
     hmin = min([for (i=[0:8]) hf([cx + xm + (i/8 - 0.5)*zw, yb - 0.01])]),
-    zh0 = sl + 2*CONTAINER_ZONE_M,
+    zh0 = sl + 2*mg,
     z_mid = max(0, min(hmin - zh0, (hmin - zh0)/2)),                   // centred on the wall ...
     floating = z_mid - prot > bands[0] + 1,                            // ... unless that leaves it close to the floor
     zh = zh0 + (floating ? prot : 0),                                  // room for the pad's 45 degree underside
     z0 = floating ? max(0, min(hmin - zh, (hmin - zh)/2)) : 0,
     // plates close together share one zone; plates further apart get a zone each, with pattern between them
-    gw = sw + 2*CONTAINER_ZONE_M,
+    gw = sw + 2*mg,
     apart = len(xs) > 1 && xs[1] - xs[0] - gw >= CONTAINER_MERGE,
     groups = apart ? [for (x=xs) [x, gw, [x]]] : [[xm, zw, xs]])
     [type, size, xs, [cx, yb], z0, zw, zh, floating, prot, t, len, xm, hmin,
-     hmin - bands[1] - (z0 + zh) < CONTAINER_MERGE, floating && z0 - bands[0] < CONTAINER_MERGE, groups, "back"];
-// The same for a type that mounts under the host (attach_face(type) == "bottom", e.g. the fin): the zone is in
-// the floor, in the middle of the plan, thickened upwards into the container; the sockets open downwards.
+     hmin - bands[1] - (z0 + zh) < CONTAINER_MERGE, floating && z0 - bands[0] < CONTAINER_MERGE, groups, "back", mg, margin];
+// The same under the floor (face = "bottom"): the zone is in the floor, in the middle of the plan, the floor is
+// as thick as the sockets need (container_mount_floor) and the sockets open downwards.
 // Same layout; [3] = plan centre, [9] = floor thickness, [10] / [12] = room inside the walls in x / y.
-function _container_mount_bottom(pts, type, size, count, t, floor_t) = let(
+function _container_mount_bottom(pts, type, size, count, t, floor_t, margin) = let(
     bb = shell_bounds(pts), c = (bb[0] + bb[1])/2,
     room = bb[1] - bb[0] - 2*[t + 2, t + 2],
+    mg = max(margin, 1),
     sw = attach_socket_w(size), sl = attach_socket_len(size),
-    xs = attach_xs(count, max(1, room[0] - sw - 2*CONTAINER_ZONE_M)/0.6, type, size=size),
-    xm = (max(xs) + min(xs))/2, zw = max(xs) - min(xs) + sw + 2*CONTAINER_ZONE_M, gw = sw + 2*CONTAINER_ZONE_M,
+    xs = attach_xs(count, max(1, room[0] - sw - 2*mg)/0.6, type, size=size),
+    xm = (max(xs) + min(xs))/2, zw = max(xs) - min(xs) + sw + 2*mg, gw = sw + 2*mg,
     apart = len(xs) > 1 && xs[1] - xs[0] - gw >= CONTAINER_MERGE)
-    [type, size, xs, c, 0, zw, sl + 2*CONTAINER_ZONE_M, false, max(0, CONTAINER_BOSS_T - floor_t), floor_t, room[0], xm, room[1],
-     false, false, apart ? [for (x=xs) [x, gw, [x]]] : [[xm, zw, xs]], "bottom"];
+    [type, size, xs, c, 0, zw, sl + 2*mg, false, max(0, CONTAINER_BOSS_T - floor_t), floor_t, room[0], xm, room[1],
+     false, false, apart ? [for (x=xs) [x, gw, [x]]] : [[xm, zw, xs]], "bottom", mg, margin];
 
 function container_mount_count(m) = is_undef(m) ? 0 : len(m[2]);
 // "" if the mount fits, otherwise what is wrong
@@ -2428,13 +2502,13 @@ function container_mount_problem(m) = is_undef(m) ? "" :
     m[12] < m[6] - 0.01 ? str("mounting: the back wall is ", m[12], " mm high at its lowest point, the ", m[1], " plate needs ", m[6], " mm. Use a smaller plate or a higher back.") :
     m[5] > m[10] + 0.01 ? str("mounting: ", len(m[2]), " plate(s) of size ", m[1], " need ", m[5], " mm of straight back wall, there is ", m[10], " mm.") : "";
 // height of the plate centres above the floor plane
-function container_mount_z(m) = m[4] + (m[7] ? m[8] : 0) + CONTAINER_ZONE_M + ATTACH_NOTCH_ + attach_dims(m[1])[1]/2;
+function container_mount_z(m) = m[4] + (m[7] ? m[8] : 0) + m[17] + ATTACH_NOTCH_ + attach_dims(m[1])[1]/2;
 ATTACH_NOTCH_ = attach_socket_len("S") - attach_dims("S")[1];          // pry notch below a plate
 // the zones and the plain (pattern-free) areas of the wall, in the strip frame (mx = strip x of the mount's middle;
 // along the back wall the strip's x runs against the plates' x)
-function _container_mount_zones(m, mx) = [for (g=m[15]) [mx - (g[0] - m[11]), m[4], g[1], m[6]]];
+function _container_mount_zones(m, mx) = [for (g=m[15]) [mx - (g[0] - m[11]), m[4], g[1], m[6], m[17]]];   // rounded by the margin
 function _container_mount_plain(m, mx, h) = [for (z=_container_mount_zones(m, mx)) each concat(
-    [[z[0], z[1] - 2, z[2] + 4, z[3] + 4]],
+    [[z[0], z[1] - 2, z[2] + 4, z[3] + 4, z[4] + 2]],
     m[13] ? [[z[0], z[1], z[2] + 4, 2*h]] : [],                        // on up to the rim
     m[14] ? [[z[0], -h, z[2] + 4, z[1] + h + 1]] : [])];               // on down to the floor
 // The thick parts, built in the strip frame of their facet (z = 0 inside face, z = t outside face). The zone is
@@ -2443,15 +2517,16 @@ function _container_mount_plain(m, mx, h) = [for (z=_container_mount_zones(m, mx
 // the pad's outer face, leaving ATTACH_BACK of closed wall on the inside.
 module _container_mount_block(m, mx, t, h) {
     for (g=m[15]) {
-        gx = mx - (g[0] - m[11]); w = g[1];
+        gx = mx - (g[0] - m[11]); w = g[1]; r = m[17];
         c = m[8] + (is_undef($pat_shrink) ? 0 : $pat_shrink);            // shell_wrap pulls some facets in a hair: the pad face stays on the plane
         inside = is_undef($pat_window) || abs($pat_window[0][0] - gx) < $pat_window[1][0]/2;    // only on the facet that holds it
         if (inside) translate([gx, 0, t + c]) rotate([0, 180, 0]) difference() {             // now z = 0 is the pad's outer face, +z into the container
-            union() {
-                translate([-w/2, m[4] - h/2, c - 0.01]) cube([w, m[6], t + 0.01]);                // the wall itself, solid
+            union() {                                                                         // rounded by the margin
+                translate([-w/2, m[4] - h/2, c - 0.01]) linear_extrude(t + 0.01) _container_rrect([w, m[6]], r);   // the wall itself, solid
                 if (c > 0) hull() {
-                    translate([-w/2, m[4] - h/2, c - 0.01]) cube([w, m[6], 0.01]);
-                    translate([-w/2 + c, m[4] - h/2 + (m[7] ? c : 0), 0]) cube([w - 2*c, m[6] - c - (m[7] ? c : 0), 0.01]);
+                    translate([-w/2, m[4] - h/2, c - 0.01]) linear_extrude(0.01) _container_rrect([w, m[6]], r);
+                    translate([-w/2 + c, m[4] - h/2 + (m[7] ? c : 0), 0]) linear_extrude(0.01)
+                        _container_rrect([w - 2*c, m[6] - c - (m[7] ? c : 0)], max(0, r - c));
                 }
             }
             attach_sockets(m[0], m[1], [for (x=g[2]) x - g[0]], container_mount_z(m) - h/2);
@@ -2462,7 +2537,7 @@ module _container_mount_block(m, mx, t, h) {
 // gets that thickness, so it stays flat inside and the container still stands flat outside.
 // How much deeper a container must be inside so that the pad of a back mount does not take room from its
 // content, and how thick its floor must be for a mount underneath (the floor stays flat inside).
-function container_mount_floor(type, floor_t) = type != "none" && attach_face(type) == "bottom" ? max(floor_t, CONTAINER_BOSS_T) : floor_t;
+function container_mount_floor(type, floor_t, face="auto") = type != "none" && container_face(type, face) == "bottom" ? max(floor_t, CONTAINER_BOSS_T) : floor_t;
 // Everything that hangs on the mount, seated: plates, slide track or fin, ball joint parts. `part` = the project's
 // part variable: one line draws whichever of them is selected (see attach_all). z_bottom / z_top = lowest and
 // highest point of the container (for roof plates).
@@ -2481,6 +2556,7 @@ function container_attach_rows(type, m, joint="none", pull=[0, 40, 0], opts=unde
 
 // ======================= custombox.scad: the rest =======================
 /* [Hidden] */
+m_face = mount_face == "floor" ? "bottom" : mount_face;      // container_mount's name for it
 $fn = 48;
 dt = divider_t > 0 ? divider_t : wall_t;                // divider thickness
 from_cells = size_from == "compartments";
@@ -2494,7 +2570,7 @@ bed_note = bed_size > 0 && max(bw, bd) > bed_size + 0.01
 boxy = shape == "box";
 split = boxy && corner_fill == "solid";               // every wall its own panel, plain corners
 round_fn = max(3, ceil(corner_r*PI/2/facet));         // facets per round corner
-on_back = attach_face(attach_type) == "back";
+on_back = container_face(attach_type, m_face) == "back";
 want_att = attach_type != "none" && boxy && on_back && side_wave == 0;  // mounting on the back needs one straight back facet
 side_n = side_wave > 0 ? max(2, ceil(max(bw, bd)/facet)) : (split || want_att ? 1 : 2);
 n_curve = max(24, ceil(PI*(bw + bd)/2/facet/4)*4);
@@ -2578,10 +2654,10 @@ div_plain = has_div ? container_grid_plain(pts, grid, dt, post_w) : [];
 // ---------- mounting ----------
 a_opts = attach_opts(roof_gap=10, slide_axis=slide_axis, fin_len=fin_len, fin_w=fin_w, fin_t=fin_t,
                      clamp_gap=clamp_gap, clamp_reach=clamp_reach, clamp_screw=clamp_screw, pipe_d=pipe_d, pipe_axis=pipe_axis, angle=attach_angle, angle_axis=attach_angle_axis);
-mount = want_att || (attach_type != "none" && !on_back) ? container_mount(pts, attach_type, attach_size, attach_count, rim, wall_t, [base_band + floor_t, rim_band], floor_t) : undef;   // solid zone + sockets in the back wall
+mount = want_att || (attach_type != "none" && !on_back) ? container_mount(pts, attach_type, attach_size, attach_count, rim, wall_t, [base_band + floor_t, rim_band], floor_t, m_face, mount_margin) : undef;   // solid zone + sockets in the back wall
 has_att = !is_undef(mount);
 mount_note = attach_type != "none" && on_back && !boxy ? "mounting left out: plates on the back need the box shape (use fin, or shape = box)"
-           : container_mount_note(mount, attach_type, attach_size, attach_count);    // "" or what had to be reduced / left out
+           : container_mount_note(mount, attach_type, attach_size, attach_count, m_face);    // "" or what had to be reduced / left out
 
 // tables read by the tools
 feat = pattern_features(split ? side_spec(wall_pattern) : wall_spec);
