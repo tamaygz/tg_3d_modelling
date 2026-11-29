@@ -151,9 +151,9 @@ Read `README.md` (structure, tools, adding a project) and `lib/README.md` (libra
 - Multi-colour reliefs: one part per colour, all tagged with the same `plate=` so they export as one 3MF.
 
 ## Open work
-Tracked as GitHub issues (`gh api "repos/tamaygz/tg_3d_modelling/issues?state=open"`; in Claude Code sessions `gh`
-must use the REST API, GraphQL is blocked: create PRs / issues with `gh api repos/.../pulls|issues`). Check them at
-the start of a session. Not yet merged into main: the rest of branch `planter` (issue #12).
+Tracked as GitHub issues (`gh api repos/tamaygz/tg_3d_modelling/issues`): planter fragments #20, publish + check the
+web configurators #21, print tests #22, MakerWorld launch #23, older earbuds / sunglasses geometry faults #24,
+compartment follow-ups #25 (and #9, #10 from the planter work). Run the web workflow after model changes.
 
 ## Projects
 | Project | Status | Notes |
