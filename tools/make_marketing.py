@@ -265,7 +265,7 @@ ATT_TYPES = [("wall", "Wall", "2 countersunk screws"), ("keyhole", "Keyhole", "h
 
 def page_attachments():
     cv = canvas()
-    header(cv, "One socket. Twelve ways to mount.", "Every host has the same snap-in socket: swap the plate any time, no screws in the model",
+    header(cv, "One socket. Twelve ways to mount.", "The same snap-in socket in every host, back or floor: swap plates any time, add a ball or angle joint",
            "Attachment system")
     cells = grid(4, 3, top=250, label_h=78)
     cols = ["grey", "grey", "white", "orange", "red", "teal", "yellow", "blue", "purple", "green", "black", "orange"]
