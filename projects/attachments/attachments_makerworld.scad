@@ -62,6 +62,10 @@ pipe_d = 20; // [6:0.5:60]
 // pipe: which way the pipe runs
 pipe_axis = "horizontal"; // [horizontal, vertical]
 
+/* [Test coupon] */
+// solid rim around the socket (mm); the coupon's corners are rounded by the same, like the mounting zones in the hosts
+coupon_margin = 4; // [1:0.5:30]
+
 /* [Hidden] */
 
 // ======================= library (inlined) =======================
@@ -790,8 +794,8 @@ module pipe_claw(size="M", d=20, axis="horizontal") {
 // probe for checks: 0 = off; 1 = half way in (arms must bend ~0.6 mm); 2 = seated (must be clear); 3 = seated, pulled back 0.4 mm (bumps must catch); 4 = ball at the mouth of the cup
 probe = 0;
 D  = attach_dims(attach_size);
-cw = attach_socket_w(attach_size) + 8;           // coupon width
-cl = attach_socket_len(attach_size) + 8;         // coupon length
+cw = attach_socket_w(attach_size) + 2*coupon_margin;     // coupon width
+cl = attach_socket_len(attach_size) + 2*coupon_margin;   // coupon length
 ct = attach_host_t();                            // coupon thickness
 cy = -3/2;                                       // coupon centre y (the socket has a pry notch below)
 
@@ -827,7 +831,14 @@ module plate() {
                roof_reach=roof_reach, roof_angle=roof_angle, roof_depth=roof_depth, slide_axis=slide_axis,
                clamp_gap=clamp_gap, clamp_reach=clamp_reach, clamp_screw=clamp_screw, pipe_d=pipe_d, pipe_axis=pipe_axis);
 }
-module coupon() { difference() { translate([-cw/2, cy - cl/2, 0]) cube([cw, cl, ct]); attach_socket(attach_size); } }
+module coupon() {                                 // rounded by the margin, edges chamfered 0.6 mm
+  r = min(coupon_margin, cw/2 - 0.1, cl/2 - 0.1);
+  difference() {
+    translate([0, cy, 0]) hull() for (z=[0, ct - 0.6]) translate([0, 0, z])
+      linear_extrude(0.6) offset(r=r - (z == 0 ? 0 : 0.6), $fn=48) offset(delta=-r) square([cw, cl], center=true);
+    attach_socket(attach_size);
+  }
+}
 
 if (probe == 0) {
   pick("coupon") coupon();
