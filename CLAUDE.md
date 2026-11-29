@@ -47,7 +47,8 @@ Read `README.md` (structure, tools, adding a project) and `lib/README.md` (libra
 - **Containers and curved walls:** `lib/shell.scad` (outline as points or named runs, rim height function, tapered walls
   `shell_wrap_taper` in an unrolled fan frame,
   `shell_strip_pts`, `shell_wrap`) and `lib/container.scad` (walls with framed openings and plain areas, floor, lid ledge,
-  mounting zone for the attachment plates via `container_mount()` + `mount=`, rim dip for grips, compartments:
+  mounting zone for the attachment plates via `container_mount(..., face, margin)` + `mount=` (back or under the floor for
+  any type; rounded zone grown to the pattern openings it touches, so it meets ribs, never air), rim dip for grips, compartments:
   `container_layout()` + `container_grid()` + `container_dividers()`, joints via `container_grid_plain()`). Rim heights per
   wall: `shell_rim()` (raise / waves / notches per side). Layouts typed as text are read with `lib/strings.scad`. `projects/custombox` is the reference (`projects/planter` for tapered walls: `container_wall_taper()`, build them cut-from-solid, never as facets that each carry their own holes; plain walls with steps and chamfers: `shell_loft()`); `earbuds` and
   `sunglasses` show a holder for a given item (presets + clearance, cable opening, grip, nose support).
@@ -108,6 +109,8 @@ Read `README.md` (structure, tools, adding a project) and `lib/README.md` (libra
   real OpenSCAD in the browser, so it must be rebuilt after every change. Page template:
   `tools/configurator_template.html`.
 - It reads parameters from the Customizer block and the evaluated `parts` table (generated tables work).
+  make_pages.py adds a "Show parts" checkbox per part (visible with part = all) and `$shown`; `pick()` and
+  `attach_all()` skip parts switched off there, so preview and export hold exactly the ticked parts.
   The tools evaluate the table with `$all_parts = true`, so optional parts (track, fin, ball joint) are always
   offered and drawn; a library function that adds part rows only for some settings must honour that flag.
 - Web site + release: the manual workflow `.github/workflows/configurators.yml` stages projects with
@@ -149,8 +152,8 @@ Read `README.md` (structure, tools, adding a project) and `lib/README.md` (libra
 | `projects/led_kit` | v1, not printed yet | LED tracks, diffusers, corners, cable parts |
 | `projects/attachments` | v5.2, not printed yet | test coupon + every attachment plate, slide track, fin, clamp, pipe claw, ball and angle joint; print first to check the fits |
 | `projects/pattern_gallery` | v1.3, not printed yet | catalogue + test bench of the 15 `lib/patterns.scad` patterns; views: gallery, sample, modes, box |
-| `projects/custombox` | v1.6, not printed yet | configurable box / basket / bin: outline, corners, rim raise / waves / notches per wall, patterned walls, compartments (grid or % layout), floor, inset lid, mounting zone in the back wall |
-| `projects/earbuds` | v1.4, not printed yet | charging-case holder: presets (P31i …), poses, cable hole / dock / slot, grip cut-out, mounting zone |
-| `projects/sunglasses` | v1.5, not printed yet | folded-glasses tray: size presets, nose support, grip cut-out, mounting zone |
+| `projects/custombox` | v1.8, not printed yet | configurable box / basket / bin: outline, corners, rim raise / waves / notches per wall, patterned walls, compartments (grid or % layout), floor, inset lid, mounting zone in the back wall |
+| `projects/earbuds` | v1.5, not printed yet | charging-case holder: presets (P31i …), poses, cable hole / dock / slot, grip cut-out, mounting zone |
+| `projects/sunglasses` | v1.6, not printed yet | folded-glasses tray: size presets, nose support, grip cut-out, mounting zone |
 | `projects/planter` | v1.3, not printed yet | self-watering pot: tapered outline, reservoir below / side tower / sealed side tank, soil insert + wick basket, float with toppers, styled band and rim, sensor / drip / hanger / saucer; liner mode for a container the user already has (stacked tub + insert or full liner, rim collar, floor ribs, riser) |
 | `projects/_template` | – | starting point for new projects |

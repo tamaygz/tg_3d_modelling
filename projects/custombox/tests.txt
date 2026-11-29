@@ -77,3 +77,10 @@ width = 420; depth = 60; compart_cols = 6; wall_pattern = "square_grid"
 # --- angle joint ---
 attach_type = "skadis"; attach_size = "M"; height = 80; attach_joint = "angle"; attach_angle = 20
 attach_type = "wall"; attach_count = 2; width = 160; height = 80; attach_joint = "angle"; attach_angle = 30; attach_angle_axis = "turn"
+# --- mounting face (back / floor), margin, zone snapped to the pattern ---
+attach_type = "magnet"; mount_face = "floor"; floor_mode = "through_cut"; floor_pattern = "hex_honeycomb"
+attach_type = "skadis"; attach_size = "M"; height = 90; wall_pattern = "voronoi"; mount_margin = 8
+attach_type = "wall"; height = 90; wall_pattern = "triangular_lattice"; corner_fill = "solid"; mount_margin = 1
+attach_type = "fin"; mount_face = "back"
+attach_type = "keyhole"; mount_face = "floor"; shape = "ellipse"; attach_joint = "angle"; attach_angle = 20
+attach_type = "wall"; attach_count = 2; width = 180; height = 80; wall_pattern = "asanoha"; wall_cell = 12; mount_margin = 6

@@ -55,3 +55,6 @@ attach_type = "magnet"; rise_back = 30
 attach_type = "clamp"; rise_back = 40; wall_t = 6; wall_mode = "solid"
 # --- angle joint ---
 attach_type = "magnet"; rise_back = 30; attach_joint = "angle"; attach_angle = 20
+# --- mounting face (back / floor), margin, zone snapped to the pattern ---
+attach_type = "skadis"; mount_face = "floor"
+attach_type = "wall"; rise_back = 20; mount_margin = 2; wall_pattern = "hex_honeycomb"

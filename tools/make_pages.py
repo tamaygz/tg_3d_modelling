@@ -8,7 +8,8 @@ plus an `editor.toml` for web-openscad-editor. The generator then bundles each m
 and the bundled fonts into a static site: one self-contained configurator page per project.
 
 What is prepared for each project (a folder under projects/ with <name>/<name>.scad, names starting with _ skipped):
-  * `part = "all";` gets a dropdown of the project's parts, so single parts can be shown and exported;
+  * `part = "all";` gets a dropdown of the project's parts, so single parts can be shown and exported, and a
+    "Show parts" section with one checkbox per part (shown with part = all) to show / export any set of them;
   * coloured preview (parts are coloured by pick() from the `parts` table);
   * a description with links to the project's source, README and print files;
   * export file names like <name>-<part>.stl.
@@ -59,7 +60,14 @@ def main():
         src = ROOT / "projects" / name / f"{name}.scad"
         parts = make_configurator.eval_parts(src) or make_configurator.parse_parts(src.read_text())
         ids = [p["id"] for p in parts if p["id"] != "all"]
-        text, n = re.subn(r'^part\s*=\s*"all";.*$', 'part = "all"; // [' + ", ".join(["all"] + ids) + "]", src.read_text(), count=1, flags=re.M)
+        # "Show parts": one checkbox per part (shown while part = all); pick() and attach_all() skip parts switched
+        # off through $shown, so the preview and the exported STL hold exactly the ticked parts
+        label = {p["id"]: p.get("label") or p["id"] for p in parts}
+        show = (["", "/* [Show parts] */"] +
+                [l for i in ids for l in (f"// show the {label[i].lower()} (part = all)", f"show_{i} = true;")] +
+                ["$shown = [" + ", ".join(f'["{i}", show_{i}]' for i in ids) + "];", ""])
+        text, n = re.subn(r'^part\s*=\s*"all";.*$', lambda m: 'part = "all"; // [' + ", ".join(["all"] + ids) + "]\n" + "\n".join(show),
+                          src.read_text(), count=1, flags=re.M)
         if n != 1:
             sys.exit(f"{name}: no `part = \"all\";` line")
         bad = [l for l in text.splitlines() if re.match(r"\s*(include|use)\s*<[^>]+>\s*\S", l)]
@@ -78,7 +86,11 @@ def main():
                  f"description-extra-html = {toml_str(desc)}",
                  "export-file-stem = {js = " + toml_str(f"'{name}-' + part") + "}", "",
                  "[model.param-metadata.part]",
-                 'description-html = "Which part to show and export (all = the whole assembly)"', ""]
+                 'description-html = "Which part to show and export (all = the whole assembly)"', "",
+                 '[model.tab-metadata."Show parts"]',
+                 'description-html = "With part = all: tick the parts to show and to export together."', ""]
+        for i in ids:
+            toml += [f"[model.param-metadata.show_{i}]", "display-condition = {js = \"part == 'all'\"}", ""]
         info.append({"name": name, "title": title, "page": name, "source": tree, "parts": ids})
         print(f"{name}: {len(ids)} parts")
     (out / "editor.toml").write_text("\n".join(toml))

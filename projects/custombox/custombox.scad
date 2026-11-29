@@ -181,13 +181,18 @@ lid_drop = 1; // [0:0.5:20]
 lid_clearance = 0.3; // [0.1:0.05:1]
 
 /* [Mounting] */
-// mount the box: snap-in plates in a solid zone of the back wall (box shape only), or fin = a blade under the
-// floor (any shape); none = free-standing
+// mount the box: snap-in plates in a solid zone of the back wall (box shape only) or under the floor (see
+// mount_face); fin = a blade under the floor (any shape); none = free-standing
 attach_type = "none"; // [none, wall, keyhole, skadis, hook, magnet, flat, roof, slide, fin, clamp, pipe]
 // plate size: S 30 x 30, M 45 x 40, L 60 x 50 mm (a smaller one is used if it does not fit)
 attach_size = "S"; // [S, M, L]
 // number of plates side by side (fewer are used if they do not fit)
 attach_count = 1; // [1:1:4]
+// where the mounting sockets go: auto = the back wall (the fin: under the floor), back = the back wall,
+// floor = under the floor (the holder then hangs from or stands on its plate)
+mount_face = "auto"; // [auto, back, floor]
+// solid wall around the sockets (mm); its corners are rounded by the same, and it grows on to the pattern ribs
+mount_margin = 4; // [1:0.5:30]
 // ball joint between the box and the plate: turn and tilt it freely, the lock ring clamps it
 attach_joint = "none"; // [none, ball, angle]
 // angle joint: how far the host is angled (degrees; + = leans back and faces up, or faces left)
@@ -240,6 +245,7 @@ min_opening = 1; // [0:0.1:5]
 facet = 6; // [2:0.5:20]
 
 /* [Hidden] */
+m_face = mount_face == "floor" ? "bottom" : mount_face;      // container_mount's name for it
 $fn = 48;
 dt = divider_t > 0 ? divider_t : wall_t;                // divider thickness
 from_cells = size_from == "compartments";
@@ -253,7 +259,7 @@ bed_note = bed_size > 0 && max(bw, bd) > bed_size + 0.01
 boxy = shape == "box";
 split = boxy && corner_fill == "solid";               // every wall its own panel, plain corners
 round_fn = max(3, ceil(corner_r*PI/2/facet));         // facets per round corner
-on_back = attach_face(attach_type) == "back";
+on_back = container_face(attach_type, m_face) == "back";
 want_att = attach_type != "none" && boxy && on_back && side_wave == 0;  // mounting on the back needs one straight back facet
 side_n = side_wave > 0 ? max(2, ceil(max(bw, bd)/facet)) : (split || want_att ? 1 : 2);
 n_curve = max(24, ceil(PI*(bw + bd)/2/facet/4)*4);
@@ -337,10 +343,10 @@ div_plain = has_div ? container_grid_plain(pts, grid, dt, post_w) : [];
 // ---------- mounting ----------
 a_opts = attach_opts(roof_gap=10, slide_axis=slide_axis, fin_len=fin_len, fin_w=fin_w, fin_t=fin_t,
                      clamp_gap=clamp_gap, clamp_reach=clamp_reach, clamp_screw=clamp_screw, pipe_d=pipe_d, pipe_axis=pipe_axis, angle=attach_angle, angle_axis=attach_angle_axis);
-mount = want_att || (attach_type != "none" && !on_back) ? container_mount(pts, attach_type, attach_size, attach_count, rim, wall_t, [base_band + floor_t, rim_band], floor_t) : undef;   // solid zone + sockets in the back wall
+mount = want_att || (attach_type != "none" && !on_back) ? container_mount(pts, attach_type, attach_size, attach_count, rim, wall_t, [base_band + floor_t, rim_band], floor_t, m_face, mount_margin) : undef;   // solid zone + sockets in the back wall
 has_att = !is_undef(mount);
 mount_note = attach_type != "none" && on_back && !boxy ? "mounting left out: plates on the back need the box shape (use fin, or shape = box)"
-           : container_mount_note(mount, attach_type, attach_size, attach_count);    // "" or what had to be reduced / left out
+           : container_mount_note(mount, attach_type, attach_size, attach_count, m_face);    // "" or what had to be reduced / left out
 
 // tables read by the tools
 feat = pattern_features(split ? side_spec(wall_pattern) : wall_spec);
