@@ -75,8 +75,11 @@ pipe_axis = "horizontal"; // [horizontal, vertical]
 // render children only for the selected part ("all" = whole assembly); every part of a project goes through this
 // and shows the part in its colour from the `parts` table (previews only; exports are unaffected)
 function part_colour(n) = is_undef(parts) ? undef : let(r = [for (p=parts) if (p[0] == n && is_string(p[4]) && p[4][0] == "#") p[4]]) r[0];
+// $shown = [[id, true / false], ...] switches parts of "all" off (the web configurator's "Show parts" checkboxes,
+// added by tools/make_pages.py): a part that is switched off is neither shown nor exported with "all"
+function part_shown(n) = is_undef($shown) ? true : let(r = [for (s=$shown) if (s[0] == n) s[1]]) len(r) == 0 || r[0];
 module pick(n) {
-    if (part == "all" || part == n) { c = part_colour(n); if (is_undef(c)) children(); else color(c) children(); }
+    if ((part == "all" && part_shown(n)) || part == n) { c = part_colour(n); if (is_undef(c)) children(); else color(c) children(); }
 }
 
 // ---------- solids and transforms ----------
@@ -132,6 +135,10 @@ COL_GREY      = "#9aa4ad";   // utility parts
 COL_GREY_DARK = "#3d4a54";
 COL_FIXTURE   = "#4d6170";   // attachment plates
 COL_CLEAR     = "#e9eef0";   // diffusers
+COL_TERRACOTTA = "#c56a45";  // plant pots
+COL_SAGE      = "#8fa98a";   // pot inserts, leaves
+COL_WATER     = "#5aa7d8";   // water parts: floats, tanks
+COL_PETAL     = "#f4c542";   // flowers, toppers
 
 
 // ----------------------- lib/thread.scad -----------------------
@@ -424,7 +431,7 @@ module attach_all(part, type, size, xs, y, opts=undef, y_bottom=undef, y_top=und
     ang = joint == "angle" && type != "none";
     zj = ball ? ball_joint_back(size, o[14]) : 0;                       // the plates sit on the adapters instead of the host
     a = ang ? angle_used(o[20]) : 0;
-    module sel(id, col) { if (part == "all" || part == id) color(col) children(); }
+    module sel(id, col) { if ((part == "all" && _attach_shown(id)) || part == id) color(col) children(); }
     // the frame a plate sits in at socket x: on the host, on a ball adapter, or on the tilted face of an angle adapter
     module seat(x) { translate([x, y, 0]) if (ang) angle_frame(size, a, o[21]) children(); else translate([0, 0, zj]) children(); }
     if (type != "none") {
@@ -444,6 +451,9 @@ module attach_all(part, type, size, xs, y, opts=undef, y_bottom=undef, y_top=und
         if (ang) for (x=xs) translate([x, y, 0]) sel("attach_angle", "#a9b6bf") angle_adapter(size, a, o[21]);
     }
 }
+
+// part switched off by the web configurator's "Show parts" checkboxes? (see part_shown() in core.scad)
+function _attach_shown(n) = is_undef($shown) ? true : let(r = [for (s=$shown) if (s[0] == n) s[1]]) len(r) == 0 || r[0];
 
 // a box with all its edges chamfered by c (parts that stand out from a host: no sharp corners, easier to print)
 module attach_chamfer_box(size, c=1) {

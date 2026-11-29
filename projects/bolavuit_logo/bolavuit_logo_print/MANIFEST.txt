@@ -1,5 +1,5 @@
 model bolavuit_logo.scad
-rev 3af19c0
-made 2026-11-22 13:28
+rev 9e2c709
+made 2026-11-29 04:27
 Artwork.stl
 Base.stl
