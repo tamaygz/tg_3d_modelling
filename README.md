@@ -4,7 +4,8 @@ Parametric 3D models (OpenSCAD) for 3D printing, built from one shared library o
 all its settings at the top and comes with a configurator that runs in the browser: change the settings, look at
 the result in 3D, download the STL. Nothing to install.
 
-**Online configurators: [tamaygz.github.io/tg_3d_modelling](https://tamaygz.github.io/tg_3d_modelling/)** ·
+**Online configurators: [tamaygz.github.io/tg_3d_modelling](https://tamaygz.github.io/tg_3d_modelling/)** (pick one part to export it
+alone, or tick any set of parts under "Show parts" to show and export them together) ·
 [releases](https://github.com/tamaygz/tg_3d_modelling/releases) (each release links every configurator and its sources) ·
 [licence: CC BY-NC-SA 4.0](LICENSE) (free for personal use and remixes, no commercial use)
 

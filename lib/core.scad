@@ -6,8 +6,11 @@
 // render children only for the selected part ("all" = whole assembly); every part of a project goes through this
 // and shows the part in its colour from the `parts` table (previews only; exports are unaffected)
 function part_colour(n) = is_undef(parts) ? undef : let(r = [for (p=parts) if (p[0] == n && is_string(p[4]) && p[4][0] == "#") p[4]]) r[0];
+// $shown = [[id, true / false], ...] switches parts of "all" off (the web configurator's "Show parts" checkboxes,
+// added by tools/make_pages.py): a part that is switched off is neither shown nor exported with "all"
+function part_shown(n) = is_undef($shown) ? true : let(r = [for (s=$shown) if (s[0] == n) s[1]]) len(r) == 0 || r[0];
 module pick(n) {
-    if (part == "all" || part == n) { c = part_colour(n); if (is_undef(c)) children(); else color(c) children(); }
+    if ((part == "all" && part_shown(n)) || part == n) { c = part_colour(n); if (is_undef(c)) children(); else color(c) children(); }
 }
 
 // ---------- solids and transforms ----------
