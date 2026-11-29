@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Build and test projects: the one command to run after changing a model or the library.
 
-    python3 tools/build.py <project> [<project> ...] | all   [--test] [--no-outputs]
+    python3 tools/build.py <project> [<project> ...] | all   [--test] [--no-outputs] [--fast] [--jobs N]
 
 For each project (a folder under projects/ with <name>/<name>.scad):
   1. outputs  per-part STLs, print files, viewer and bundle zip (the OpenSCAD skill's asm.py --bundle --check),
@@ -15,10 +15,21 @@ For each project (a folder under projects/ with <name>/<name>.scad):
               require that those parts' XY extents lie within the container part's (a title must stay on its
               plate). A line with no assignments tests the default build.
 
+Speed (the outputs and every test variant run side by side; nothing is skipped):
+  --jobs N    how many builds run at once (default: the number of CPUs). Each one renders its parts in parallel too.
+  cache       every test variant keeps its own parts folder (projects/<name>/_test_<hash>_parts/, git-ignored)
+              between runs, so asm.py re-renders only the parts whose geometry changed; folders of variants that
+              left tests.txt are removed. Delete them to force a full render.
+  --fast      the Manifold engine (WebAssembly build, many times faster than CGAL) for projects without text;
+              projects with text stay on native OpenSCAD 2021, which finds the fonts. The default (no --fast) is
+              native OpenSCAD 2021 / CGAL for everything: it is what desktop users of 2021 get, and it catches the
+              CGAL-only slivers. Use --fast while iterating, the default before committing outputs.
+
 Needs the OpenSCAD skill's scripts (asm.py). They are found under ~/.claude/skills, or set OSCAD_SCRIPTS.
 Exit code 0 = everything passed.
 """
-import glob, os, re, subprocess, sys
+import glob, hashlib, os, re, subprocess, sys
+from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).parent))
@@ -38,8 +49,17 @@ def asm_py():
     return hits[0]
 
 
-def run_asm(scad: Path, *flags):
-    env = dict(os.environ, OSCAD_ENGINE="native")       # native OpenSCAD finds the bundled fonts
+FAST = "--fast" in sys.argv
+TEXT = re.compile(r"\btext\s*\(|fonts\.scad|arc_text")
+
+
+def engine_for(scad: Path):
+    """native OpenSCAD 2021 (finds the bundled fonts, CGAL) unless --fast and the project uses no text"""
+    return "wasm" if FAST and not TEXT.search(scad.read_text()) else "native"
+
+
+def run_asm(scad: Path, *flags, engine="native"):
+    env = dict(os.environ, OSCAD_ENGINE=engine)
     r = subprocess.run([sys.executable, str(asm_py()), scad.name, *flags], cwd=scad.parent, env=env, capture_output=True, text=True, check=False)
     out = r.stdout + r.stderr
     expected = {1: r"(?m)^\S+: (?:EMPTY or failed|NOT WATERTIGHT|NON-MANIFOLD)",
@@ -77,7 +97,7 @@ MAKERWORLD = {"custombox", "earbuds", "sunglasses", "attachments", "planter"}
 def build_outputs(name):
     proj = ROOT / "projects" / name
     scad = proj / f"{name}.scad"
-    out = run_asm(scad, "--bundle", "--check", "--brief")
+    out = run_asm(scad, "--bundle", "--check", "--brief", engine=engine_for(scad))
     bad = problems(out, allow_empty=True)               # optional parts may be empty in the default build
     zips = sorted(proj.glob(f"{name}_*.zip"), key=lambda p: p.stat().st_mtime)
     for old in zips[:-1]:
@@ -89,10 +109,8 @@ def build_outputs(name):
     make_configurator.build(scad)
     if name in MAKERWORLD:                              # one-file copy for MakerWorld's customizer
         flatten_scad.flatten(scad, proj / f"{name}_makerworld.scad")
-    for l in out.splitlines():
-        if l.startswith(("checks:", "report:")):
-            print("  " + l)
-    return bad
+    lines = ["  " + l for l in out.splitlines() if l.startswith(("checks:", "report:"))]
+    return bad, lines
 
 
 def set_params(text, assigns):
@@ -139,55 +157,91 @@ def containment_problems(parts_dir: Path, rule: str, tol=0.05):
     return bad
 
 
-def run_tests(name):
+def test_variants(name):
+    """[(label, assignments, ignore words, inside rules)] from tests.txt"""
+    tests = ROOT / "projects" / name / "tests.txt"
+    out = []
+    for line in (tests.read_text().splitlines() if tests.exists() else []):
+        line = line.split("#")[0].strip()
+        if not line:
+            continue
+        head, *directives = [d.strip() for d in line.split("|")]
+        ignore = " ".join(d[len("ignore"):] for d in directives if d.startswith("ignore"))
+        inside = [d[len("inside"):] for d in directives if d.startswith("inside")]
+        assigns = [tuple(s.strip() for s in a.split("=", 1)) for a in head.split(";") if a.strip()]
+        out.append((head or "(defaults)", assigns, ignore, inside))
+    return out
+
+
+def variant_file(proj: Path, label):
+    """the variant's model file; its parts folder (asm.py's cache) has the same stem and stays between runs"""
+    return proj / f"_test_{hashlib.sha1(label.encode()).hexdigest()[:10]}.scad"
+
+
+def run_variant(name, variant):
+    label, assigns, ignore, inside = variant
     proj = ROOT / "projects" / name
-    tests = proj / "tests.txt"
-    if not tests.exists():
-        print("  (no tests.txt)"); return []
     src = (proj / f"{name}.scad").read_text()
-    failed = []
-    tmp = proj / "_test.scad"
+    tmp = variant_file(proj, label)
     try:
-        for line in tests.read_text().splitlines():
-            line = line.split("#")[0].strip()
-            if not line:
-                continue
-            head, *directives = [d.strip() for d in line.split("|")]
-            ignore = " ".join(d[len("ignore"):] for d in directives if d.startswith("ignore"))
-            inside = [d[len("inside"):] for d in directives if d.startswith("inside")]
-            line = head or "(defaults)"
-            assigns = [tuple(s.strip() for s in a.split("=", 1)) for a in head.split(";") if a.strip()]
-            tmp.write_text(set_params(src, assigns))
-            bad = problems(run_asm(tmp, "--check", "--clash", "--brief"), allow_empty=True)
-            bad = [b for b in bad if not any(w in b for w in ignore.split())]
-            for rule in inside:
-                bad += containment_problems(proj / "_test_parts", rule)
-            print(f"  {'FAIL' if bad else 'ok  '} {line}")
-            for b in bad:
-                print(f"       {b}")
-            if bad:
-                failed.append(line)
+        tmp.write_text(set_params(src, assigns))
+        bad = problems(run_asm(tmp, "--check", "--clash", "--brief", engine=engine_for(proj / f"{name}.scad")), allow_empty=True)
+        bad = [b for b in bad if not any(w in b for w in ignore.split())]
+        for rule in inside:
+            bad += containment_problems(proj / f"{tmp.stem}_parts", rule)
+    except SystemExit as e:                             # a parameter missing from the model
+        bad = [str(e)]
     finally:
-        for p in proj.glob("_test*"):
+        tmp.unlink(missing_ok=True)
+    return bad
+
+
+def tidy_tests(name, variants):
+    """remove the cache folders of variants no longer in tests.txt, and leftovers of older build.py versions"""
+    proj = ROOT / "projects" / name
+    keep = {variant_file(proj, v[0]).stem + "_parts" for v in variants}
+    for p in proj.glob("_test*"):
+        if p.name not in keep:
             subprocess.run(["rm", "-rf", str(p)])
-    return failed
 
 
 def main():
     args = [a for a in sys.argv[1:] if not a.startswith("--")]
+    jobs = os.cpu_count() or 2
+    if "--jobs" in sys.argv:
+        i = sys.argv.index("--jobs")
+        jobs = int(sys.argv[i + 1]); args.remove(sys.argv[i + 1])
     if not args:
         sys.exit(__doc__)
     names = sorted(p.name for p in (ROOT / "projects").iterdir() if (p / f"{p.name}.scad").exists() and not p.name.startswith("_")) if args == ["all"] else args
-    ok = True
+    # every job (the outputs of each project, each test variant) goes into one pool; results print in order
+    pool = ThreadPoolExecutor(max_workers=max(1, jobs))
+    plan = []
     for name in names:
-        print(f"== {name}")
-        if "--no-outputs" not in sys.argv:
-            bad = build_outputs(name)
+        outputs = pool.submit(build_outputs, name) if "--no-outputs" not in sys.argv else None
+        variants = test_variants(name) if "--test" in sys.argv else []
+        if "--test" in sys.argv:
+            tidy_tests(name, variants)
+        plan.append((name, outputs, [(v[0], pool.submit(run_variant, name, v)) for v in variants]))
+    ok = True
+    for name, outputs, tests in plan:
+        print(f"== {name}", flush=True)
+        if outputs:
+            bad, lines = outputs.result()
+            for l in lines:
+                print(l)
             for b in bad:
                 print("  PROBLEM " + b)
             ok &= not bad
-        if "--test" in sys.argv:
-            ok &= not run_tests(name)
+        if "--test" in sys.argv and not tests:
+            print("  (no tests.txt)")
+        for label, fut in tests:
+            bad = fut.result()
+            print(f"  {'FAIL' if bad else 'ok  '} {label}", flush=True)
+            for b in bad:
+                print(f"       {b}")
+            ok &= not bad
+    pool.shutdown()
     print("ALL OK" if ok else "PROBLEMS FOUND")
     sys.exit(0 if ok else 1)
 
