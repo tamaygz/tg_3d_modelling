@@ -23,6 +23,16 @@
 - Not done (issue's "other optional features"): fused tray + lip (it would need support), interchangeable adapter
   rings, decorative patterns on the tray, printed gasket ring part, a lid for the printed container.
 
+## v1.1 (2026-11-29)
+- Tray style: outline `round`, `polygon` (flat side at the front) or `wavy`, and any of the 15 `lib/patterns.scad`
+  patterns on the tray's side wall, raised or recessed, with plain bands top and bottom (same `pattern_sized()` /
+  `container_walls()` path as custombox). The bowl and the rim follow the outline's smallest radius, so every outline
+  stays one piece (a triangle once fell apart when the bowl was wider than the outline).
+- Lug / twist-off jars (user's jar): `lib/thread.scad` `thread_solid(segment=)` draws each start as a piece covering
+  that share of a turn, with 12 degree run-outs. The connector keeps the continuous multi-start groove, which takes
+  the pieces. `thread_starts` up to 8.
+- Checked: 35 variants in `tests.txt` (+2 lug jars, +8 tray styles).
+
 ## Prints and feedback
 - (none yet) Print the mount first and screw it onto your jar to check `thread_d`, `thread_depth` and `thread_clr`.
 

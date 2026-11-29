@@ -5,6 +5,9 @@
 // Frame: z = 0 is the tabletop, the axis is the hole's axis; the table reaches down to z = -table_t.
 include <../../lib/core.scad>
 use <../../lib/thread.scad>
+use <../../lib/shell.scad>
+use <../../lib/patterns.scad>
+use <../../lib/container.scad>
 
 part = "all";                    // which part to export ("all" = assembly); set by the build tools
 
@@ -29,8 +32,10 @@ thread_pitch = 4.23; // [1:0.01:10]
 thread_profile = "round"; // [round, iso, trapezoid, buttress]
 // thread: depth from crest to root (mm; 0 = the profile's default)
 thread_depth = 1.4; // [0:0.1:5]
-// thread: number of starts (lug-style twist-off caps have 3 to 6)
-thread_starts = 1; // [1:1:6]
+// thread: number of starts (twist-off / lug jars: the number of separate thread pieces round the neck, often 4 or 6)
+thread_starts = 1; // [1:1:8]
+// thread: share of a turn each thread piece covers (1 = continuous; twist-off / lug jars: short pieces, about 0.3)
+thread_segment = 1; // [0.1:0.05:1]
 // thread: hand (nearly all jars are right-handed)
 thread_dir = "right"; // [right, left]
 // thread: play between the jar's thread and the connector's, per side (mm)
@@ -93,6 +98,32 @@ open_d = 0; // [0:1:300]
 tray_edge = "round"; // [flat, chamfer, round]
 // size of that edge (mm)
 tray_edge_r = 2; // [0.5:0.5:10]
+
+/* [Tray style] */
+// outline of the tray (the bowl stays round)
+tray_shape = "round"; // [round, polygon, wavy]
+// polygon: number of sides
+tray_sides = 8; // [3:1:16]
+// wavy: how far the outline swings in and out (mm)
+tray_wave = 2; // [0.5:0.25:8]
+// wavy: number of waves round the tray
+tray_wave_count = 12; // [3:1:40]
+// pattern on the outer wall of the tray (none = plain)
+tray_pattern = "none"; // [none, hex_honeycomb, square_grid, diamond_lattice, triangular_lattice, cube_rosette, basket_weave, tri_weave, voronoi, fish_scales, truchet_arcs, girih_star_cross, asanoha, flowing_waves, concentric_ripples, fluted]
+// how the pattern is applied (the wall is solid behind it: nothing is cut through)
+tray_mode = "raised"; // [raised, recessed]
+// pattern repeat size (mm; 0 = automatic, sized for the low wall)
+tray_cell = 0; // [0:0.5:40]
+// pattern rib / line width (mm; 0 = automatic)
+tray_strut = 0; // [0:0.1:6]
+// rotation of the pattern (degrees)
+tray_angle = 0; // [-90:5:90]
+// relief height (raised) or engraving depth (recessed) (mm)
+tray_relief = 0.8; // [0.3:0.1:2.5]
+// plain band above the lip and below the rim's edge (mm)
+tray_band = 2.5; // [0.5:0.5:10]
+// seed for Voronoi and Truchet
+tray_seed = 1; // [1:1:999]
 
 /* [Funnel] */
 // funnel that guides ash into the jar: none = straight drop, fixed = part of the mount, insert = removable
@@ -175,19 +206,19 @@ snuff_dir = 0; // [-90:5:90]
 /* [Hidden] */
 $fn = 96;
 cutaway = false;                                                 // README pictures: the front half cut away
-// jar presets: [jar_d, jar_h, mouth, neck_h, thread_d, pitch, profile, depth, starts]. Mason jars: 70-450 and 86-450
+// jar presets: [jar_d, jar_h, mouth, neck_h, thread_d, pitch, profile, depth, starts, segment]. Mason jars: 70-450 and 86-450
 // finishes (70 / 86 mm), 6 turns per inch; pint sizes. Measured jars differ by a few tenths: check with a caliper
 JARS = [
-  ["mason_regular", [78, 130, 60, 14, 70, 4.23, "round", 1.4, 1]],
-  ["mason_wide",    [92, 122, 75, 14, 86, 4.23, "round", 1.4, 1]]
+  ["mason_regular", [78, 130, 60, 14, 70, 4.23, "round", 1.4, 1, 1]],
+  ["mason_wide",    [92, 122, 75, 14, 86, 4.23, "round", 1.4, 1, 1]]
 ];
 // cigarette diameters (mm)
 CIGS = [["regular", 7.8], ["slim", 6.2], ["superslim", 5.4], ["cigarillo", 8.5], ["cigar", 18]];
 ji = search([jar_preset], JARS)[0];
-J = is_num(ji) ? JARS[ji][1] : [jar_d, jar_h, jar_mouth_d, neck_h, thread_d, thread_pitch, thread_profile, thread_depth, thread_starts];
+J = is_num(ji) ? JARS[ji][1] : [jar_d, jar_h, jar_mouth_d, neck_h, thread_d, thread_pitch, thread_profile, thread_depth, thread_starts, thread_segment];
 j_d = J[0]; j_h = J[1]; j_neck = J[3]; td = J[4]; tp = J[5]; tprof = J[6];
 th = J[7] > 0 ? J[7] : thread_profile_depth(tp, tprof);         // thread depth used
-tst = J[8]; tleft = thread_dir == "left";
+tst = J[8]; tseg = J[9]; tleft = thread_dir == "left";
 j_mouth = min(J[2], 2*(J[4]/2 - th - 1.5));                      // the jar's opening (inside its neck)
 ci = search([cig], CIGS)[0];
 c_d = is_num(ci) ? CIGS[ci][1] : cig_d;                          // cigarette diameter
@@ -234,11 +265,17 @@ z_s = z_rim + sh_t;
 // ---------- tray ----------
 tr_auto = lip_r - 3;
 tr_want = tray_d > 0 ? tray_d/2 : tr_auto;
-tr_max = lip_r;
+tr_max = lip_r - (tray_pattern != "none" && tray_mode == "raised" ? tray_relief : 0);   // raised relief stays on the lip
 tr_min = (funnel == "insert" ? r_cb : r_b) + (pins ? 4 + pin_d + funnel_t/sin(funnel_angle) : 4);   // it must lie on at least 4 mm of lip (and the pins)
 r_tr = max(tr_min, min(tr_want, tr_max));
 tr_note = abs(r_tr - tr_want) > 0.01 ? str("tray made ", 2*r_tr, " mm wide: ", r_tr < tr_want ? "it must fit in the lip" : "it must lie on the lip") : "";
 z_rt = z_p + tray_h;                                             // rim top
+// outline (outer face, at most r_tr from the axis) and its smallest radius
+tr_n = max(48, ceil(2*PI*r_tr/4/4)*4);                           // ~4 mm facets on curves
+tr_pts = tray_shape == "polygon" ? [for (j=[0:tray_sides - 1]) r_tr*[cos(-90 + 180/tray_sides + 360*j/tray_sides), sin(-90 + 180/tray_sides + 360*j/tray_sides)]]
+       : tray_shape == "wavy" ? shell_wavy_pts(shell_ellipse_pts([2*(r_tr - tray_wave), 2*(r_tr - tray_wave)], max(tr_n, 8*tray_wave_count)), tray_wave, tray_wave_count)
+       : shell_ellipse_pts([2*r_tr, 2*r_tr], tr_n);
+r_tmin = tray_shape == "polygon" ? r_tr*cos(180/tray_sides) : tray_shape == "wavy" ? r_tr - 2*tray_wave : r_tr;
 // funnel
 fa = funnel_angle; ft_h = funnel_t/sin(fa);                      // wall thickness measured level
 r_fm = funnel == "insert" ? r_b - 0.3 - ft_h : r_b;              // funnel mouth (inner)
@@ -263,12 +300,12 @@ z_fb = max(z_fb0, z_clip_jar, z_clip_stop, z_clip_floor);        // lower end us
 fc_note = f_ok && z_fb > z_fb0 + 0.01 ? str("funnel shortened to end ", round((z_ft - z_fb)*10)/10, " mm below its top: further down it would hit ",
           z_clip_floor >= max(z_clip_jar, z_clip_stop) ? "the floor (it stays 15 mm above it)" : z_clip_stop > z_clip_jar ? "the stop ring in the mount (insert)" : printed ? "the container's neck" : "the jar's mouth") : "";
 // tray opening
-r_o_max = f_ok ? r_fm : r_b;                                     // ash must fall into the funnel or the tube
+r_o_max = min(f_ok ? r_fm : r_b, r_tmin - 8);                    // into the funnel or the tube; a rim inside the outline
 r_o = open_d > 0 ? min(open_d/2, r_o_max) : min(r_o_max, max(r_th + 5, 0.55*r_tr));   // automatic: a bowl round it
-o_note = open_d > 0 && open_d/2 > r_o_max + 0.01 ? str("tray opening reduced to ", 2*r_o, " mm: ash must fall into the ", f_ok ? "funnel" : "tube") : "";
+o_note = open_d > 0 && open_d/2 > r_o_max + 0.01 ? str("tray opening reduced to ", 2*r_o, " mm: ash must fall into the ", f_ok ? "funnel" : "tube", " and the rim must fit inside the outline") : "";
 // bowl: from the rim's inner wall foot to the opening's edge
-rim_wu = max(2, min(rim_w, r_tr - r_o - 6));                     // rim width used
-r_wi = r_tr - rim_wu;                                            // rim's inner edge at the top
+rim_wu = max(2, min(rim_w, r_tmin - r_o - 6));                   // rim width used (at the outline's narrowest)
+r_wi = r_tmin - rim_wu;                                          // rim's inner edge at the top
 rw_note = rim_w > rim_wu + 0.01 ? str("rim made ", rim_wu, " mm wide: the tray is small for its opening") : "";
 z_bw = z_rt - min(tray_depth, tray_h - base_t);                  // bowl edge at the rim wall
 r_bw = max(r_o + 2, r_wi - (z_rt - z_bw)*tan(rim_slope));
@@ -308,12 +345,21 @@ rails_on = can_ok && rail_tu >= 0.4;
 c_ml = printed ? PI*r_ci*r_ci*((z_neck - sh_c) - z_cft)/1000 : 0;
 assert(!printed || c_h >= neck_c + sh_c + cont_floor + 10, str("the container is too short: make cont_h at least ", ceil(neck_c + sh_c + cont_floor + 10), " mm"));
 
+// pattern on the tray's outer wall
+function tray_opts(name) = name == "flowing_waves" ? [["amplitude", 1.5], ["wavelength", 16]] : name == "concentric_ripples" ? [["spokes", 6]] : [];
+want_pat = tray_pattern != "none";
+tp_spec = want_pat ? pattern_sized(tray_pattern, 0.6, tray_cell, tray_strut, tray_angle, tray_seed, tray_opts(tray_pattern), strut_min=0.8, min_strut=0.8, min_opening=1) : undef;
+tp_t = tray_mode == "recessed" ? tray_relief + 0.8 : 1.2;        // the patterned wall's thickness (the core fills the rest)
+te = min(tray_edge_r, rim_wu - 1, tray_h - 2);                   // top edge size
+tp_bands = [ch_e + tray_band, (tray_edge == "flat" ? 0 : te) + tray_band];
+tp_ok = want_pat && tray_h - tp_bands[0] - tp_bands[1] >= 3;
+tp_note = want_pat && !tp_ok ? "tray pattern left out: the wall is too low for it and its plain bands (tray_h, tray_band)" : "";
 // centring pins
 pin_a0 = rest_count > 0 ? rest_start + rest_step/2 : 90;          // between rests
-pin_r = (max(funnel == "insert" ? r_cb : f_ok ? r_b + ft_h : r_b, r_o) + 1.5 + pin_d/2 + min(r_tr, lip_r) - 2 - pin_d/2)/2;   // over the lip, under the tray
+pin_r = (max(funnel == "insert" ? r_cb : f_ok ? r_b + ft_h : r_b, r_o) + 1.5 + pin_d/2 + min(r_tmin, lip_r) - 2 - pin_d/2)/2;   // over the lip, under the tray
 pin_lt = min(pin_l, (pin_r >= r_bw ? z_bw - z_p : base_t) - 1);  // depth in the tray (thinner where the bowl is low)
 pin_len = pin_l + pin_lt - 0.6;                                  // cut the pins to this
-notes = [rim_note, rw_note, cd_note, tl_note, cw_note, lip_note, tr_note, f_note, fc_note, o_note, rd_note, can_note,
+notes = [tp_note, rim_note, rw_note, cd_note, tl_note, cw_note, lip_note, tr_note, f_note, fc_note, o_note, rd_note, can_note,
          f_ok && fa < 45 ? str("funnel angle ", fa, " degrees: under 45 the funnel needs support in print") : ""];
 for (n=notes) if (n != "") echo(str("WARNING: ", n));
 
@@ -354,8 +400,8 @@ function bowl_pts() = let(r_s = r_o + (z_bw - z_bo))
     bowl == "flat" && r_s < r_bw - 2 ? [[r_bw, z_bw], [r_s, z_bw], [r_o, z_bo]]   // flat floor, 45 degree step down to the opening
   : bowl == "curved" ? qbez([r_bw, z_bw], [r_o + (r_bw - r_o)*0.15, z_bo], [r_o, z_bo], 16)   // dish
   : [[r_bw, z_bw], [r_o, z_bo]];
-function tray_pts() = concat([[r_o, z_p], [r_tr - ch_e, z_p], [r_tr, z_p + ch_e]],
-    edge_pts(r_tr, z_rt, tray_edge, min(tray_edge_r, rim_wu - 1, tray_h - 2)), [[r_wi, z_rt]], bowl_pts());
+// the bowl and the rim's top, reaching past the outline (the outline and its edges come from tray_outer())
+function tray_pts() = concat([[r_o, z_p], [r_tr + 10, z_p], [r_tr + 10, z_rt], [r_wi, z_rt]], bowl_pts());
 // mount solid: lip, tube through the table, 45 degree taper down to the connector
 module mount_body() {
     k = max(0, tube_or - conn_or);
@@ -377,8 +423,9 @@ module mount_bore() {
     if (funnel == "insert") translate([0, 0, z_p - fl_w]) cylinder(r1=r_b, r2=r_cb + 0.01, h=fl_w + 0.01);   // countersink for the flange
 }
 // thread of the connector (cutter) and the jar or container (rod): z = 0 of both a whole number of pitches below the rim
-module jar_thread(len, grow=0, d=td, chamfer=true) {
-    thread_solid(d, tp, len, grow=grow, chamfer=chamfer, fn=fnt, profile=tprof, depth=th, starts=tst, left=tleft);
+// seg < 1 only for the glass jar: the connector's continuous grooves take the jar's thread pieces
+module jar_thread(len, grow=0, d=td, chamfer=true, seg=1) {
+    thread_solid(d, tp, len, grow=grow, chamfer=chamfer, fn=fnt, profile=tprof, depth=th, starts=tst, left=tleft, segment=seg);
 }
 module mount_thread_cut() {
     z0 = z_rim - tp*ceil(tl/tp + 1);
@@ -409,11 +456,37 @@ module pin_holes(z0, h) { for (k=[0:2]) rotate(pin_a0 + 120*k) translate([pin_r,
 module pins_ref() { for (k=[0:2]) rotate(pin_a0 + 120*k) translate([pin_r, 0, z_p - pin_l + 0.3]) cylinder(d=pin_d, h=pin_len, $fn=16); }
 
 // ---------- solids ----------
+// the outline as a solid with its bottom chamfer and top edge (chamfer, or a quarter round in steps); the
+// edges are scaled in toward the axis, which follows any outline that is star-shaped round it
+module tray_outer(grow=0) {
+    k = function(d) (r_tr - d)/r_tr;
+    e = tray_edge == "flat" ? 0 : te;
+    steps = tray_edge == "round" ? [for (i=[0:6]) let(a = 90*i/6) [e*sin(a), e - e*cos(a)]] : [[0, 0], [e, e]];   // [height above the edge's foot, inset]
+    translate([0, 0, z_p]) linear_extrude(ch_e, scale=1/k(ch_e)) scale(k(ch_e)) offset(delta=grow) polygon(tr_pts);
+    translate([0, 0, z_p + ch_e - 0.01]) linear_extrude(tray_h - ch_e - e + 0.02) offset(delta=grow) polygon(tr_pts);
+    if (e > 0) for (i=[0:len(steps) - 2]) translate([0, 0, z_rt - e + steps[i][0] - (i > 0 ? 0.01 : 0)])
+        linear_extrude(steps[i + 1][0] - steps[i][0] + (i > 0 ? 0.01 : 0), scale=k(steps[i + 1][1])/k(steps[i][1])) scale(k(steps[i][1])) polygon(tr_pts);
+}
+module tray_body() {
+    intersection() {
+        rotate_extrude($fn=fnt) polygon(tray_pts());
+        union() {
+            if (tp_ok) {
+                tray_outer(-(tray_mode == "recessed" ? tp_t - 0.05 : 0));   // core (recessed: behind the engraved wall)
+                intersection() {                                  // the patterned wall, kept off the bottom chamfer and top edge
+                    translate([0, 0, z_p]) container_walls(tr_pts, tp_t, tray_h, function(p) tray_h, tp_spec, tray_mode, bands=tp_bands, depth=tray_relief);
+                    union() { tray_outer(); translate([0, 0, z_p + tp_bands[0] - 0.5]) linear_extrude(tray_h - tp_bands[0] - tp_bands[1] + 1) offset(delta=tray_relief + 1) polygon(tr_pts); }
+                }
+            }
+            else tray_outer();
+        }
+    }
+}
 module tray() {
     difference() {
-        rotate_extrude($fn=fnt) polygon(tray_pts());
+        tray_body();
         if (rest_count > 0) for (i=[0:1:rest_count - 1]) rotate(rest_start + i*rest_step) translate([(r_wi + r_tr)/2, 0, z_rt - r_dep_u]) rotate(rest_turn)
-            rotate([90, 0, 90]) linear_extrude(r_tr - r_bw + 8, center=true) rest_2d();   // across the rim
+            rotate([90, 0, 90]) linear_extrude(2*(r_tr - r_bw) + 2*tray_relief + 16, center=true) rest_2d();   // across the rim
         if (pins) pin_holes(z_p - 0.01, pin_lt);
     }
     if (snuffer) {                                               // bar across the opening, cone in the middle
@@ -444,7 +517,7 @@ module mount() {
 }
 module lid_part() {                                              // disc on the rim, centring ring inside it, pull tab at the front
     translate([0, 0, z_rt]) {
-        cylinder(r=r_tr, h=lid_t);
+        linear_extrude(lid_t) polygon(tr_pts);
         translate([0, -r_tr + 2, 0]) hull() { cylinder(r=2, h=lid_t, $fn=24); translate([0, -10, 0]) cylinder(r=6, h=lid_t, $fn=32); }
         rr = r_wi - 0.4;                                         // follows the rim's sloped inner wall
         translate([0, 0, -2.5]) difference() { cylinder(r1=rr - 2.5*tan(rim_slope) - 0.2, r2=rr, h=2.51); translate([0, 0, -1]) cylinder(r=rr - 2.5*tan(rim_slope) - 2, h=5); }
@@ -490,7 +563,7 @@ module jar_ref() {
         difference() {
             union() {
                 rotate_extrude($fn=fnt) polygon([[0, zb], [rb - 3, zb], [rb, zb + 3], [rb, zn - sh], [r_root, zn], [r_root, z_rim - 0.5], [r_root - 0.5, z_rim], [0, z_rim]]);
-                translate([0, 0, zt0]) jar_thread(jt_len);
+                translate([0, 0, zt0]) jar_thread(jt_len, seg=tseg);
             }
             rotate_extrude($fn=fnt) polygon([[0, zb + 5], [rb - 3, zb + 5], [rb - 3, zn - sh], [j_mouth/2, zn - sh + rb - 3 - j_mouth/2], [j_mouth/2, z_rim + 1], [0, z_rim + 1]]);
         }

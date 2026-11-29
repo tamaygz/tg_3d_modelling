@@ -6,3 +6,6 @@ ashtray_tray.png | part = "tray" | 35,20
 ashtray_container.png | cutaway = true; reservoir = "printed"; jar_preset = "mason_wide"; hole_d = 105; can_d = 66; funnel = "insert"; chute_len = 40; rail_style = "tabs" | 80,0,render
 ashtray_snuffer.png | part = "tray"; snuffer = true; rest_profile = "V"; rest_count = 3; bowl = "straight" | 35,20
 ashtray_lid.png | lid = true; jar_preset = "mason_wide"; hole_d = 105; lip_edge = "round"; tray_edge = "chamfer" | 55,20
+ashtray_pattern.png | part = "tray"; tray_pattern = "hex_honeycomb"; tray_shape = "polygon"; tray_sides = 8; tray_edge = "chamfer" | 55,20
+ashtray_waves.png | part = "tray"; tray_pattern = "flowing_waves"; tray_shape = "wavy"; tray_mode = "recessed" | 55,20
+ashtray_lugs.png | part = "hw_jar"; jar_preset = "custom"; thread_d = 82; jar_d = 88; jar_mouth_d = 74; hole_d = 100; thread_starts = 4; thread_segment = 0.3; thread_pitch = 3; thread_depth = 1.2 | 75,200
