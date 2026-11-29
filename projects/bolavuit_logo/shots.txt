@@ -2,3 +2,4 @@
 # image | parameters | camera tilt,turn
 bolavuit_logo.png | | 30,0
 bolavuit_logo_rebuilt.png | source = "rebuilt"; banner_text = "CLUB 147" | 30,0
+bolavuit_logo_mount.png | attach_type = "keyhole" | 150,0

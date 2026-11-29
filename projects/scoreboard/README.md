@@ -65,7 +65,7 @@ The board's back has sockets for the shared attachment plates (see [`lib/README.
 
 | Setting | Default | Meaning |
 |---|---|---|
-| `attach_type` | keyhole | none, wall, keyhole, skadis, hook, magnet, stand, flat, roof |
+| `attach_type` | keyhole | none, wall, keyhole, skadis, hook, magnet, stand, flat, roof, slide, clamp, pipe; with `attach_joint` (none, ball, angle) and the per-type settings in the Customizer's Attachment section |
 | `roof_gap`, `roof_angle` | 10, 90 | roof: gap from the board's top edge to the ceiling; angle between board and ceiling |
 | `attach_size` | M | S 30×30, M 45×40, L 60×50 mm. The board must be tall enough (L needs 2 players' height) |
 | `attach_count` | 2 | 1–4 plates, spread over the back and kept clear of the split dowels. Skådis keeps them on the 40 mm grid |
