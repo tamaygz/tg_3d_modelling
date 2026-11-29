@@ -1034,6 +1034,8 @@ module _pat_w() {
     else offset(delta=-$pat_shrink) intersection() { pat_window_2d(); children(); }
 }
 // shrink only (for 2D that is already cut to the window)
+PAT_CLOSE = 0.02;    // mm: closing of stepped relief levels (see _pattern_3d)
+module _pat_close(c) { if (c > 0) offset(delta=-c) offset(delta=c) children(); else children(); }
 module _pat_s() { if (is_undef($pat_window) || is_undef($pat_shrink) || $pat_shrink == 0) children(); else offset(delta=-$pat_shrink) children(); }
 // clip only, no shrink: for shapes that are cut OUT of the material (their edges move with the material's)
 module _pat_wc() {
@@ -1093,7 +1095,9 @@ module _pattern_3d(s, size, h, profile="flat", steps=3) {
         for (i=[1:steps]) let(a = 90*i/steps, a0 = 90*(i - 1)/steps)
             linear_extrude(h - r + r*sin(a)) offset(delta=-r*(1 - cos(a0)) - (i == 1 ? 0 : PAT_EPS)) _pat_s() _pattern_2d(s, size) children();
     }
-    else for (k=[1:K]) linear_extrude(h*_pat_level_top(s, k, K)) _pat_s() _pattern_level(s, size, k, K) children();
+    // stepped levels: closed by a hair (grown and shrunk back), so shapes that meet in a single point join with a
+    // tiny bridge instead of touching edge to edge (not manifold; Manifold reports it, CGAL let it through)
+    else for (k=[1:K]) linear_extrude(h*_pat_level_top(s, k, K)) _pat_close(K > 1 ? PAT_CLOSE : 0) _pat_s() _pattern_level(s, size, k, K) children();
 }
 
 // ---------- layer 2: surface application ----------
@@ -1243,7 +1247,9 @@ module _pattern_panel(mode, s, size, t, depth, border, pad, profile, lining_t, l
 // bent round the fan's apex: see the section "tapered walls" below.
 
 SHELL_CORNERS = ["round", "chamfer", "square"];
-SHELL_LAP    = 0.1;     // mm a facet reaches past its joint, so neighbours overlap
+SHELL_LAP    = 0.12;    // mm a facet reaches past its joint, so neighbours overlap (not a round number: 0.1 met a Voronoi
+                        // cell's edge exactly and left a sheet of no thickness at a corner)
+SHELL_TAPER_LAP = 0.1;  // the same for tapered walls (shell_wrap_taper), whose joints were tuned with it
 SHELL_SHRINK = 0.04;    // mm every other facet is pulled in: identical cut-outs of two facets then cross cleanly
                         // at the joint instead of almost coinciding (which leaves slivers in the exported mesh)
 
@@ -1541,8 +1547,8 @@ module shell_wrap_taper(pts, s, ht, t, e0=0, e1, h=50, above=0, shrink=true, lap
         turn_a = acos(max(-1, min(1, dp*d/norm(dp)))); turn_b = acos(max(-1, min(1, dn*d/norm(dn))));
         alt = (i == n - 1 && n%2 == 1) ? 2 : i%2;                                // neighbouring facets differ
         sh = shrink ? SHELL_SHRINK*alt : 0;
-        ea = SHELL_LAP + lap + sh + (ta < 0 ? (t + above)*tan(turn_a/2) : 0);
-        eb = SHELL_LAP + lap + sh + (tb < 0 ? (t + above)*tan(turn_b/2) : 0);
+        ea = SHELL_TAPER_LAP + lap + sh + (ta < 0 ? (t + above)*tan(turn_a/2) : 0);
+        eb = SHELL_TAPER_LAP + lap + sh + (tb < 0 ? (t + above)*tan(turn_b/2) : 0);
         // the facet in the fan frame
         Da = shell_taper_edge_at(F, i, 0, 0); Db = shell_taper_edge_at(F, i, 1, 0);
         e = (Db - Da)/norm(Db - Da); e2 = [-e[1], e[0]];
