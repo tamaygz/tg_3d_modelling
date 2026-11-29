@@ -9,7 +9,7 @@ Read `README.md` (structure, tools, adding a project) and `lib/README.md` (libra
   old bundles, and checks every variant in `tests.txt`. Don't run those steps by hand.
   Run `python3 tools/setup_openscad.py` once per machine / container: the pinned OpenSCAD snapshot (Manifold) makes
   build.py many times faster (planter tests: ~1 h on CGAL → 2.5 min; cached re-runs ~20 s). Jobs run in parallel and
-  each test variant keeps its parts cache (`_test_<hash>_parts/`). `--engine cgal` = the installed OpenSCAD 2021,
+  each test variant keeps its parts cache (`projects/_test_<name>/`). `--engine cgal` = the installed OpenSCAD 2021,
   for a check of what desktop 2021 users get. Changes to the build must keep working on Linux, macOS, Windows
   (`setup_env.ps1` + `tools/openscad-windows.patch`), the GitHub workflow and Claude Code on the web.
 - **Commit what build.py writes** (print files, viewer, configurator) except what `.gitignore` excludes
