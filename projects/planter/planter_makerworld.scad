@@ -1637,22 +1637,28 @@ function _thr_t(f, profile) =
   : profile == "buttress" ? (f < 0.15 ? 1 : f < 0.75 ? 1 - (f - 0.15)/0.6 : f < 0.9 ? 0 : (f - 0.9)/0.1)
   : (f < 0.125 ? 1 : f < 0.5 ? 1 - (f - 0.125)/0.375 : f < 0.75 ? 0 : (f - 0.75)/0.25);
 // radius of the threaded surface at angle a (degrees) and height z: depth h (0 = the profile's default), `starts`
-// thread starts (the lead is starts * p), left = left-hand
-function _thr_r(d, p, a, z, h=0, profile="iso", starts=1, left=false) = let(
-    f = ((z/p - starts*(left ? -a : a)/360)%1 + 1)%1, hh = h > 0 ? h : thread_profile_depth(p, profile))
-    d/2 - hh + hh*_thr_t(f, profile);
+// thread starts (the lead is starts * p), left = left-hand. segment < 1: an interrupted (lug / twist-off) thread:
+// every start carries the thread only over that share of each turn, from 360*k/starts on, with 12 degree ramps
+function _thr_r(d, p, a, z, h=0, profile="iso", starts=1, left=false, segment=1) = let(
+    aa = left ? -a : a, v = z/p - starts*aa/360, m = floor(v), f = v - m,
+    hh = h > 0 ? h : thread_profile_depth(p, profile),
+    k = (m%starts + starts)%starts,                                   // which start this groove belongs to
+    pos = ((aa - 360*k/starts)%360 + 360)%360,                        // degrees along it from its segment's start
+    w = segment >= 1 ? 1 : max(0, min(1, pos/12, (360*segment - pos)/12)))
+    d/2 - hh + hh*_thr_t(f, profile)*w;
 // the threaded solid: rod of nominal diameter d (minus 2*clr), pitch p, length len; chamfer = 45 degree lead-in at
 // both ends (0 = none). grow > 0 makes a cutter for a threaded hole (the same surface, larger).
-// profile / depth / starts / left: see _thr_r (defaults = ISO metric). Two threads are in phase (they mate) when
+// profile / depth / starts / left / segment: see _thr_r (defaults = ISO metric). A continuous thread with the same
+// starts and lead takes an interrupted one (a printed cap on a lug jar). Two threads are in phase (they mate) when
 // their z = 0 lie a whole number of pitches apart. fn: points round the axis (use ~2 per mm of circumference for
 // large jar threads, and at least 24 per start)
-module thread_solid(d, p, len, grow=0, chamfer=true, fn=48, profile="iso", depth=0, starts=1, left=false) {
+module thread_solid(d, p, len, grow=0, chamfer=true, fn=48, profile="iso", depth=0, starts=1, left=false, segment=1) {
     n = fn; k = max(2, ceil(len/(p/8)));
     hh = depth > 0 ? depth : thread_profile_depth(p, profile);
     ch = chamfer ? hh : 0;
     pts = concat(
         [for (j=[0:k]) let(z = len*j/k) for (i=[0:n-1]) let(a = 360*i/n,
-            r = _thr_r(d, p, a, z, hh, profile, starts, left) + grow,
+            r = _thr_r(d, p, a, z, hh, profile, starts, left, segment) + grow,
             cut = d/2 + grow - (ch > 0 ? max(0, ch - min(z, len - z)) : 0))   // chamfered ends: the crest is cut down
             [min(r, cut)*cos(a), min(r, cut)*sin(a), z]],
         [[0, 0, 0], [0, 0, len]]);
