@@ -26,7 +26,9 @@
 use <patterns.scad>
 
 SHELL_CORNERS = ["round", "chamfer", "square"];
-SHELL_LAP    = 0.1;     // mm a facet reaches past its joint, so neighbours overlap
+SHELL_LAP    = 0.12;    // mm a facet reaches past its joint, so neighbours overlap (not a round number: 0.1 met a Voronoi
+                        // cell's edge exactly and left a sheet of no thickness at a corner)
+SHELL_TAPER_LAP = 0.1;  // the same for tapered walls (shell_wrap_taper), whose joints were tuned with it
 SHELL_SHRINK = 0.04;    // mm every other facet is pulled in: identical cut-outs of two facets then cross cleanly
                         // at the joint instead of almost coinciding (which leaves slivers in the exported mesh)
 
@@ -324,8 +326,8 @@ module shell_wrap_taper(pts, s, ht, t, e0=0, e1, h=50, above=0, shrink=true, lap
         turn_a = acos(max(-1, min(1, dp*d/norm(dp)))); turn_b = acos(max(-1, min(1, dn*d/norm(dn))));
         alt = (i == n - 1 && n%2 == 1) ? 2 : i%2;                                // neighbouring facets differ
         sh = shrink ? SHELL_SHRINK*alt : 0;
-        ea = SHELL_LAP + lap + sh + (ta < 0 ? (t + above)*tan(turn_a/2) : 0);
-        eb = SHELL_LAP + lap + sh + (tb < 0 ? (t + above)*tan(turn_b/2) : 0);
+        ea = SHELL_TAPER_LAP + lap + sh + (ta < 0 ? (t + above)*tan(turn_a/2) : 0);
+        eb = SHELL_TAPER_LAP + lap + sh + (tb < 0 ? (t + above)*tan(turn_b/2) : 0);
         // the facet in the fan frame
         Da = shell_taper_edge_at(F, i, 0, 0); Db = shell_taper_edge_at(F, i, 1, 0);
         e = (Db - Da)/norm(Db - Da); e2 = [-e[1], e[0]];
