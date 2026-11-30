@@ -456,11 +456,11 @@ slot parallel to the flank, carries a ramped bump just outside each end of the c
 the x ranges they take; keep screw holes out of them). The plate clicks in between the bumps and a soft push moves it
 on; `slide_detent_strain(depth, fit)` is the spring's bending (0.5% at 0.7 mm, 1.2% at the 1.2 mm maximum).
 `fit` makes the rail smaller per side (+ = looser) and moves the springs with the flank.
-`slide_stopper(len, fit)` is a low jaw for the +Y flank (mirror for the other): 0.3 mm below the rail top, hooked
-under the dovetail's overhang. A stopper is a pair of them at one of the rail's stopper holes (`stops` in
-`slide_rail()`, cross holes at `slide_stop_pin_z()`), held by a 1.75 mm filament pin (`SLIDE_PIN`: press in the
-jaws, play in the rail, `slide_stop_pin_len()` long). It sits in the carriage's path, so it stops the plate under the
-host. Helpers: `slide_dims()`,
+`slide_stopper(len, fit)` is a low jaw for the +Y flank (rotate 180° for the other): 0.3 mm below the rail top,
+hooked under the dovetail's overhang, with a split snap plug on its wall side (`SLIDE_CLIP`). It clips into one of
+the rail's stopper grooves (`stops` in `slide_rail()`: across the back, narrow in the middle, a catch step 3 mm from
+the centre on each side) and pulls off by hand; `slide_clip_strain()` is the legs' bending (0.3%). It sits in the
+carriage's path, so it stops the plate under the host. Helpers: `slide_dims()`,
 `slide_carriage_len(size)`, `slide_end_len()`, `slide_joint_len()`, `slide_stop_out()`.
 
 **Ball joint** (`attach_joint = "ball"`, with any type): the host's socket takes a plate with a ball on a neck

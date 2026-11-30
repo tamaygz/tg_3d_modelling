@@ -1966,7 +1966,7 @@ module slide_track_plain(L) {
 // (spacers reach down to z = -spacer_h, where the wall is).
 // Snap points: at each one a short spring in both flanks (cut free by a slot, parallel to the flank) carries a
 // ramped bump just outside each end of the plate's carriage, so the plate clicks into place between them and a
-// soft push takes it over. Stoppers: low jaws pinned through the rail's stopper holes (see slide_stopper).
+// soft push takes it over. Stoppers: low jaws that clip into grooves in the rail's back (see slide_stopper).
 SLIDE_JOINT  = [5, 4.5, 6.5, 0.15];   // puzzle tab: length, neck width, head width, play per side
 SLIDE_DET    = [16, 2.0, 0.6, 6];     // snap spring: length, thickness (across, horizontal), slot width, bump length
 SLIDE_STOP_T = 3;                     // stopper jaw beside the rail's top edge
@@ -1999,7 +1999,7 @@ module _slide_tab_2d(grow=0) {
 // closed; joints = [start, end] "none" | "tab" | "socket"; detents: plate centres of snap points (for a plate of
 // `size`; each side is drawn where its springs lie within 0..L, so pass a piece every snap point whose springs
 // reach it), depth = bump height; fit: extra play per side (+ = the rail is made smaller); stops: x of the
-// stopper holes (cross holes for slide_stopper's filament pin; keep them off screw holes and snap springs)
+// stopper grooves across the back (for slide_stopper's snap plug; keep them off screw holes and snap springs)
 module slide_rail(L, holes=[], screw_d=4.5, head_d=8.5, head="countersunk", head_h=2.6, ends=[false, false],
                   joints=["none", "none"], detents=[], size="M", depth=0.7, spacer_h=0, spacer_d=14, fit=0, stops=[]) {
     r = 2.5; H = SLIDE_H; D = SLIDE_DET; e = slide_carriage_len(size)/2;
@@ -2027,7 +2027,7 @@ module slide_rail(L, holes=[], screw_d=4.5, head_d=8.5, head="countersunk", head
             else translate([0, 0, H - (head_d - screw_d)/2]) cylinder(d1=screw_d, d2=head_d + 0.4, h=(head_d - screw_d)/2 + 0.01, $fn=48);
         }
         if (joints[0] == "socket") translate([0, 0, -1]) linear_extrude(H + 2) _slide_tab_2d(SLIDE_JOINT[3]);
-        for (x=stops) translate([x, SLIDE_W, slide_stop_pin_z()]) rotate([90, 0, 0]) cylinder(d=SLIDE_PIN[2], h=2*SLIDE_W, $fn=16);   // stopper holes
+        for (x=stops) translate([x, 0, 0]) _slide_clip_groove();   // stopper grooves in the back
         for (d=detents, side=[-1, 1], s=[-1, 1]) if (_slide_det_in(d, side, size, L)) mirror([0, s < 0 ? 1 : 0, 0]) {   // springs: slot + end cut
             xa = d + side*(e - D[2]); xb = d + side*(e + D[0]);
             _slide_along(min(xa, xb), max(xa, xb)) _slide_flank_band_2d(-D[1] - D[2], -D[1], fit=fit);
@@ -2035,23 +2035,34 @@ module slide_rail(L, holes=[], screw_d=4.5, head_d=8.5, head="countersunk", head
         }
     }
 }
-// stopper, centred on x = 0 on the rail's +Y flank (rail frame; mirror([0, 1, 0]) for the other flank): a low jaw
-// that hooks under the dovetail's overhang, 0.3 mm lower than the rail top (so it stays under the host). A stopper is
-// two jaws, one on each flank, put on from the side at one of the rail's stopper holes (slide_rail's stops) and held
-// by a piece of 1.75 mm filament pushed through jaw, rail and jaw: a press fit in the jaws, play in the rail. No
-// drilling, no screws. The plate's carriage runs into the jaws, not the host.
-SLIDE_PIN = [1.75, 1.8, 2.1];         // stopper pin: filament diameter, hole in the jaws (press), hole in the rail (play)
+// stopper, centred on x = 0 on the rail's +Y flank (rail frame; rotate 180 degrees for the other flank): a low jaw
+// that hooks under the dovetail's overhang, 0.3 mm lower than the rail top (so it stays under the host), with a split
+// snap plug on its wall side. The rail has a groove across its back at each stopper position (slide_rail's stops):
+// push the jaw on from the side, the plug runs through the groove and its barbs click behind the step at the far
+// side. Pull firmly to take it off (45 degree catch). No drilling, no screws, no tools; the plug lies on the bed, so
+// its legs bend along the layers. The plate's carriage runs into the jaw, not the host.
+SLIDE_CLIP = [2.4, 2.0, 0.6, 0.35, 3.0];   // plug: width, height, slot, barb per side, catch step from the rail's centre
 function slide_stop_out() = SLIDE_W/2 + SLIDE_STOP_T + 0.5;               // outer face (y)
-function slide_stop_pin_z() = SLIDE_H/2;                                  // pin axis height
-function slide_stop_pin_len() = 2*slide_stop_out();                      // filament piece: outer face to outer face
+function slide_clip_strain() = let(c=SLIDE_CLIP, t=(c[0] - c[2])/2, L=SLIDE_N/2 + 5)
+    1.5*t*(c[3] - 0.1)/(L*L);                                             // legs squeezed through the groove (0.1 play per side)
+// the groove across the rail's back: narrow in the middle, wider beyond the catch steps
+module _slide_clip_groove() {
+    c = SLIDE_CLIP; g = c[0] + 0.2; h = c[1] + 0.2;   // 0.1 play per side, whatever the dovetail's fit (the barbs need it)
+    translate([-g/2, -SLIDE_W, -1]) cube([g, 2*SLIDE_W, h + 1]);
+    for (s=[-1, 1]) translate([-(c[0] + 2*c[3] + 0.4)/2, s < 0 ? -SLIDE_W : c[4], -1]) cube([c[0] + 2*c[3] + 0.4, SLIDE_W - c[4], h + 1]);
+}
 module slide_stopper(len=14, fit=0) {
-    o = slide_stop_out();
+    o = slide_stop_out(); c = SLIDE_CLIP; tip = -SLIDE_N/2; root = SLIDE_N/2 + 5;
     difference() {
         translate([-len/2, 2, 0]) attach_chamfer_box([len, o - 2, SLIDE_H - 0.3], 0.8);   // 0.3 below the rail top
         _slide_along(-len/2 - 1, len/2 + 1) union() {
             slide_profile_2d(SLIDE_CLR - min(0, fit)); translate([-SLIDE_N/2 - 1, -1]) square([SLIDE_N + 2, 1 + SLIDE_R]);
         }
-        translate([0, o + 1, slide_stop_pin_z()]) rotate([90, 0, 0]) cylinder(d=SLIDE_PIN[1], h=o, $fn=16);
+    }
+    difference() {                                                       // the plug, flat on the wall side
+        linear_extrude(c[1]) polygon([[-c[0]/2, o - 1], [-c[0]/2, -c[4] - 0.1], [-c[0]/2 - c[3], -c[4] - 0.1 - c[3]],
+            [-c[0]/2 + 0.2, tip], [c[0]/2 - 0.2, tip], [c[0]/2 + c[3], -c[4] - 0.1 - c[3]], [c[0]/2, -c[4] - 0.1], [c[0]/2, o - 1]]);
+        translate([-c[2]/2, tip - 1, -1]) cube([c[2], root - tip + 1, c[1] + 2]);   // split: two legs
     }
 }
 
