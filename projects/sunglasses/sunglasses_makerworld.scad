@@ -1966,11 +1966,10 @@ module slide_track_plain(L) {
 // (spacers reach down to z = -spacer_h, where the wall is).
 // Snap points: at each one a short spring in both flanks (cut free by a slot, parallel to the flank) carries a
 // ramped bump just outside each end of the plate's carriage, so the plate clicks into place between them and a
-// soft push takes it over. Stoppers: a C-block slid on from an open end and locked anywhere with a printed thumb
-// screw onto the rail top; it stands out past the host's back face, so it stops the host's edge.
+// soft push takes it over. Stoppers: low jaws screwed to the rail's flank from the side (see slide_stopper).
 SLIDE_JOINT  = [5, 4.5, 6.5, 0.15];   // puzzle tab: length, neck width, head width, play per side
 SLIDE_DET    = [16, 2.0, 0.6, 6];     // snap spring: length, thickness (across, horizontal), slot width, bump length
-SLIDE_STOP_T = 3;                     // stopper side walls
+SLIDE_STOP_T = 3;                     // stopper jaw beside the rail's top edge
 SLIDE_END    = [6, 24];               // closed end block: length, width
 function slide_dims() = [SLIDE_W, SLIDE_N, SLIDE_H, SLIDE_CLR, SLIDE_GAP];   // for projects that `use` this file
 function slide_end_len() = SLIDE_END[0];
@@ -1984,7 +1983,6 @@ function slide_detent_zones(d, size) = let(e = slide_carriage_len(size)/2)
 function slide_detent_strain(depth, fit=0) = let(c = cos(slide_flank_angle()),
     dn = max(0, depth - (SLIDE_CLR + fit)/c)*c, tn = SLIDE_DET[1]*c, L = SLIDE_DET[0] - 0.2 - SLIDE_DET[3]/2)
     3*dn*(tn/2)/(L*L);
-function slide_stopper_h(roof=7) = SLIDE_H + SLIDE_CLR + roof;
 function _slide_det_in(d, side, size, L) = let(z = slide_detent_zones(d, size)[side < 0 ? 0 : 1]) z[0] >= -0.01 && z[1] <= L + 0.01;             // stopper height above the rail's back
 
 // sloped band parallel to the right flank, offsets a..b across (horizontal; + = outward), z -1..SLIDE_H+1
@@ -2035,28 +2033,22 @@ module slide_rail(L, holes=[], screw_d=4.5, head_d=8.5, head="countersunk", head
         }
     }
 }
-// stopper, centred on x = 0 on the rail (rail frame): C-block around the dovetail, M8 / M10 thumb screw hole in
-// its roof. Slid on from an open end, locked by the screw (slide_stopper_screw) pressing on the rail top.
-function slide_stopper_w() = SLIDE_W + 2*SLIDE_CLR + 2*SLIDE_STOP_T;
-function slide_screw_tip(fit=0) = SLIDE_H + max(0, -fit) + 0.05;          // seated screw tip (just clear of the rail)
-module slide_stopper(len=20, screw="M8", roof=7, fit=0) {
-    zt = slide_stopper_h(roof); w = slide_stopper_w(); p = thread_pitch(screw);
-    zc = slide_screw_tip(fit) - p + 0.01;                    // the hole's thread starts one turn below the seated tip: in phase
+// stopper, centred on x = 0 on the rail's +Y flank (rail frame; mirror([0, 1, 0]) for the other flank): a low jaw
+// that hooks under the dovetail's overhang, no taller than the rail (so it stays under the host). Put on from the
+// side at any point, even on a rail with closed ends; a small screw (M2.5 or a 2.5 mm self-tapper) goes through its
+// side into the rail and pulls it onto the flank, which presses it down against the wall: it cannot slide or lift.
+// The plate's carriage runs into it, not the host.
+SLIDE_STOP_SCREW = [2.8, 4.5];        // stopper screw: clearance hole, head diameter (M2.5 cap / pan head)
+function slide_stop_out() = SLIDE_W/2 + SLIDE_STOP_T + 0.5;               // outer face (y)
+function slide_stop_screw_z() = SLIDE_H/2;                                // screw axis height
+module slide_stopper(len=14, fit=0) {
+    o = slide_stop_out();
     difference() {
-        translate([-len/2, -w/2, 0.2]) attach_chamfer_box([len, w, zt - 0.2], 1);
+        translate([-len/2, 2, 0]) attach_chamfer_box([len, o - 2, SLIDE_H - 0.3], 0.8);   // 0.3 below the rail top
         _slide_along(-len/2 - 1, len/2 + 1) union() {
-            slide_profile_2d(SLIDE_CLR); translate([-SLIDE_N/2 - SLIDE_CLR, -1]) square([SLIDE_N + 2*SLIDE_CLR, 1 + SLIDE_R]);
+            slide_profile_2d(SLIDE_CLR - min(0, fit)); translate([-SLIDE_N/2 - 1, -1]) square([SLIDE_N + 2, 1 + SLIDE_R]);
         }
-        for (s=[-1, 1]) translate([s*len/2, 0, 0]) _slide_along(-0.8, 0.8) offset(delta=0.6) slide_profile_2d(SLIDE_CLR);   // lead-in at both mouths
-        translate([0, 0, zc]) thread_cutter(screw, zt - zc + 0.01);
-    }
-}
-// thumb screw in its seat (rail frame): tip at slide_screw_tip(), knurled knob above the stopper's roof
-module slide_stopper_screw(screw="M8", roof=7, fit=0) {
-    tip = slide_screw_tip(fit); tl = slide_stopper_h(roof) - tip + 1.5; d = thread_d(screw);
-    translate([0, 0, tip]) {
-        thread_rod(screw, tl);
-        translate([0, 0, tl - 0.01]) thread_knob(d + 10, 6, "knurl");
+        translate([0, o + 1, slide_stop_screw_z()]) rotate([90, 0, 0]) cylinder(d=SLIDE_STOP_SCREW[0], h=o, $fn=24);
     }
 }
 

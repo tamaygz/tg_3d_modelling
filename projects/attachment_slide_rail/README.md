@@ -1,7 +1,7 @@
 # Slide rail
 
 <table>
-<tr><td align="center"><img src="images/attachment_slide_rail.png" width="260" alt="rail with plate and stoppers"><br><sub>rail in two pieces, test plate, two stoppers, closed right end</sub></td><td align="center"><img src="images/attachment_slide_rail_snap.png" width="260" alt="snap point"><br><sub>a snap point: spring bumps in both flanks</sub></td><td align="center"><img src="images/attachment_slide_rail_stopper.png" width="260" alt="stopper"><br><sub>stopper with its thumb screw</sub></td></tr>
+<tr><td align="center"><img src="images/attachment_slide_rail.png" width="260" alt="rail with plate and stoppers"><br><sub>rail in two pieces, test plate, two stoppers (one jaw on each side), closed right end</sub></td><td align="center"><img src="images/attachment_slide_rail_snap.png" width="260" alt="snap point"><br><sub>a snap point: spring bumps in both flanks</sub></td><td align="center"><img src="images/attachment_slide_rail_stopper.png" width="260" alt="stopper"><br><sub>stopper: a jaw on each flank, side screw hole</sub></td></tr>
 <tr><td align="center"><img src="images/attachment_slide_rail_spacers.png" width="260" alt="wall spacers"><br><sub>8 mm wall spacers: room for cables behind</sub></td><td align="center"><img src="images/attachment_slide_rail_joint.png" width="260" alt="puzzle joint"><br><sub>first piece of a split rail with its joint tab</sub></td><td align="center"><img src="images/attachment_slide_rail_seated.png" width="260" alt="slide plate"><br><sub>the slide plate's channel (fit test part)</sub></td></tr>
 </table>
 
@@ -24,7 +24,7 @@ attachment and push its plates onto the rail.
 | | `hole_count`, `hole_spacing`, `hole_margin` | holes per piece (0 = automatic: at most `hole_spacing` apart), first and last hole `hole_margin` from each end of a piece. |
 | Wall spacers | `spacer_h`, `spacer_d` | off by default. A stand-off behind every screw hole (45° flare into the rail), so the rail stands clear of the wall: room for cables, skirting or an uneven wall. Keep the hole spacing short (≤ 60 mm) when the rail carries weight on spacers. |
 | Snap points | `detent_count`, `detent_spacing`, `detent_depth`, `plate_size` | positions where the plate clicks in (see below). `plate_size` = the slide plate on your host (S / M / L), it sets where the bumps go. |
-| Stoppers | `stopper_count`, `stopper_len`, `stopper_screw` | sliding stoppers locked by a printed M8 / M10 thumb screw (see below). |
+| Stoppers | `stopper_count`, `stopper_sides`, `stopper_len` | low jaws screwed to the rail from the side (see below). |
 | Test plate | `test_plate` | an M (or `plate_size`) slide plate to try the fit on your printer before printing a host. |
 
 The report (render log / configurator) lists the pieces, the holes per piece, the snap points made, the screw length
@@ -43,29 +43,33 @@ the bumps hold whichever plate sits between them.
 
 ## Stoppers
 
-A stopper is a C-block around the rail. Slide it on from an open end, move it where the host should stop, and turn
-its thumb screw down onto the rail top: it locks anywhere. It stands out past the host's back face (the host sits
-only 5 mm off the wall, too close for a stopper hidden under it), so the host's edge runs into it. On a vertical
-rail a stopper below the host is a height stop that carries it. Don't lock it over a screw hole.
+A stopper is a small jaw beside the rail, 4.2 mm high: lower than the rail top, so it stays under the host and
+out of sight. Put it on from the side at any point, even between two closed ends: its inner face hooks under the
+dovetail's overhang. Drill a 2 mm pilot through its side hole into the rail and drive an **M2.5 × 10 screw** (cap or
+pan head, or a 2.5 mm self-tapping screw) in from the side. The screw pulls the jaw onto the sloped flank, which presses
+it against the wall, so it can neither slide nor lift. `stopper_sides = both` puts a jaw on each flank, so the plate's
+carriage is stopped evenly on both sides. On a vertical rail a stopper below the host is a height stop that carries it.
 
-With both ends closed a stopper cannot get onto the rail (WARNING): leave one end open, or slide the stoppers on at a
-joint before pushing the next piece in.
+The design follows the common side set-screw lock of printed dovetail and linear-rail stops. Those usually clamp with a
+C-block over the rail, but there is no room for that here: the host's back sits only 0.5 mm above the rail top. So
+the jaw takes the space beside the rail that the plate's carriage runs in, and the carriage runs into it.
+Meant to be set once: to move it, take the screw out. Keep it 6 mm clear of a wall screw (the side screw would hit
+it) and off a snap point's springs.
 
 ## Mounting
 
-1. Print the rail pieces top down (the sliding face on the bed: smooth, no supports), stoppers roof down, screws knob down. PETG for a loaded rail, PLA is fine for light hosts.
+1. Print the rail pieces top down (the sliding face on the bed: smooth, no supports) and the stoppers wall side down. PETG for a loaded rail, PLA is fine for light hosts.
 2. Slide the test plate on and check it runs freely; change `fit` if it doesn't.
 3. Screw the rail to the wall (pieces: press the tab into the next piece's socket from the front).
 4. **Open end:** push the host's slide plates on from it. **Both ends closed:** slide the bare plate onto the rail first, screw the rail through the holes beside it, then press the host onto the plate (it snaps into the host's socket).
-5. Slide the stoppers on, set them, tighten the thumb screws.
+5. Put the stoppers on where the host should stop and screw them to the rail from the side.
 
 ## Parts
 
 | Part | Print | Notes |
 |---|---|---|
 | `rail1`, `rail2` … | top down | one per piece |
-| `stopper` | roof down | `stopper_count` pieces |
-| `stopper_screw` | knob down | one per stopper |
+| `stopper` | wall side down | `stopper_count` × 1 or 2 jaws |
 | `plate` | wall side up | slide plate for a fit test |
 
 Build and test: `python3 tools/build.py attachment_slide_rail --test` (variants in `tests.txt`).

@@ -1,8 +1,7 @@
 model attachment_slide_rail.scad
-rev efd0b57
-made 2026-11-30 04:47
+rev f46b03e
+made 2026-11-30 11:41
 Rail_piece_1.stl
 Rail_piece_2.stl
 Slide_plate_fit_test.stl
 Stopper.stl
-Stopper_thumb_screw.stl

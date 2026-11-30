@@ -52,12 +52,12 @@ detent_depth = 0.7; // [0.4:0.05:1.2]
 plate_size = "M"; // [S, M, L]
 
 /* [Stoppers] */
-// stoppers: slide onto the rail from an open end and lock anywhere with a printed thumb screw
+// stoppers: low jaws no taller than the rail, put on from the side anywhere and fixed with an M2.5 x 10 screw into the rail
 stopper_count = 2; // [0:1:10]
+// jaws per stopper: one flank, or both flanks (the plate is stopped on both sides)
+stopper_sides = "both"; // [one, both]
 // length of a stopper along the rail (mm)
-stopper_len = 20; // [14:1:60]
-// thumb screw size (printed thread)
-stopper_screw = "M8"; // [M8, M10]
+stopper_len = 14; // [8:1:40]
 
 /* [Test plate] */
 // also print a slide plate to check the fit (your own project exports its plate together with the host)
@@ -115,28 +115,26 @@ few_holes = [for (i=[0:n_pieces - 1]) if (len(holes[i]) < 2) i + 1];
 n_stop = stopper_count > 0 ? stopper_count : all ? 1 : 0;
 plate_on = test_plate == "yes" || all;
 plate_x = len(detents) > 0 ? detents[0] : tb < ta ? -Lc/2 - 10 : length/2;   // beside the rail if it does not fit
-blocked = concat(d_zones, plate_on ? [[plate_x - Lc/2 - 1, plate_x + Lc/2 + 1]] : [], [[-100, lo + 1], [hi - 1, length + 100]]);
+blocked = concat(d_zones, [for (h=holes, x=h) [x - s_hd/2 - 1, x + s_hd/2 + 1]], plate_on ? [[plate_x - Lc/2 - 1, plate_x + Lc/2 + 1]] : [], [[-100, lo + 1], [hi - 1, length + 100]]);
 function _s_free(x) = len([for (q=blocked) if (x - stopper_len/2 < q[1] && x + stopper_len/2 > q[0]) 1]) == 0;
 function _s_place(n, x, acc=[]) = n == 0 || x > length ? acc : _s_free(x) ? _s_place(n - 1, x + stopper_len + 4, concat(acc, [x])) : _s_place(n, x + 1, acc);
 s_on = _s_place(n_stop, stopper_len/2 + 3);
 stop_xs = concat(s_on, [for (k=[0:1:n_stop - len(s_on) - 1]) length + 15 + stopper_len/2 + k*(stopper_len + 5)]);
-stop_note = n_stop > 0 && closed[0] && closed[1] ? "both ends are closed: stoppers cannot be slid on; open one end" : "";
+n_jaws = stopper_sides == "both" ? 2 : 1;                           // jaws per stopper
 
 parts = concat(
   [for (i=[0:n_pieces - 1]) [str("rail", i + 1), n_pieces == 1 ? "Rail" : str("Rail piece ", i + 1), "PETG / PLA", [0, 0, -10], COL_BRASS, "pieces=1", "print=x180"]],
-  n_stop > 0 ? [["stopper", "Stopper", "PETG", [0, 0, 20], COL_SILVER, str("pieces=", n_stop), "print=x180"],
-                ["stopper_screw", "Stopper thumb screw", "PETG", [0, 0, 40], COL_GREY_DARK, str("pieces=", n_stop), "print=x180"]] : [],
+  n_stop > 0 ? [["stopper", "Stopper", "PETG", [0, 0, 20], COL_SILVER, str("pieces=", n_stop*n_jaws), "print=x0"]] : [],
   plate_on ? [["plate", "Slide plate (fit test)", "PLA", [0, 0, 30], COL_FIXTURE, "pieces=1", "print=x180"]] : []);
 checks = [];
 report = concat([["pieces", n_pieces], ["piece length", seg], ["holes per piece", [for (h=holes) len(h)]], ["screw", sc[0]],
     ["screw length at least", H + spacer_h + 25], ["snap points", detents], ["snap spring strain %", round(d_strain*1000)/10],
-    ["stand-off from the wall", spacer_h + H + dims[4]], ["room behind the rail", spacer_h]],
-    head_note != "" ? [["screw head", head_note]] : [], stop_note != "" ? [["stoppers", stop_note]] : [],
+    ["stand-off from the wall", spacer_h + H + dims[4]], ["room behind the rail", spacer_h], ["stopper screws", n_stop > 0 ? str(n_stop*n_jaws, " x M2.5 x 10 (or 2.5 mm self-tapping), 2 mm pilot into the rail") : "none"]],
+    head_note != "" ? [["screw head", head_note]] : [],
     len(detents) < detent_count ? [["snap points left out", detent_count - len(detents)]] : [],
     len(few_holes) > 0 ? [["pieces with fewer than 2 holes", few_holes]] : []);
 
 if (head_note != "") echo(str("WARNING: ", head_note));
-if (stop_note != "") echo(str("WARNING: ", stop_note));
 if (len(detents) < detent_count) echo(str("WARNING: ", detent_count - len(detents), " of ", detent_count, " snap points left out (they need room for their springs, off the ends, joints and each other)"));
 if (len(few_holes) > 0) echo(str("WARNING: rail pieces ", few_holes, " have fewer than 2 screw holes"));
 if (tb < ta) echo(str("WARNING: the rail is shorter than the plate (", Lc, " mm)"));
@@ -148,7 +146,6 @@ translate([0, 0, spacer_h]) {
     slide_rail(seg, [for (x=holes[i]) x - i*seg], s_d, s_hd, sc[3], s_hh,
                [i == 0 && closed[0], i == n_pieces - 1 && closed[1]], [i > 0 ? "socket" : "none", i < n_pieces - 1 ? "tab" : "none"],
                [for (d=detents) let(z = slide_detent_zones(d, plate_size)) if (z[1][1] > i*seg && z[0][0] < (i + 1)*seg) d - i*seg], plate_size, detent_depth, spacer_h, spacer_d, fit);
-  pick("stopper") for (x=stop_xs) translate([x, 0, 0]) slide_stopper(stopper_len, stopper_screw, fit=fit);
-  pick("stopper_screw") for (x=stop_xs) translate([x, 0, 0]) slide_stopper_screw(stopper_screw, fit=fit);
+  pick("stopper") for (x=stop_xs, s=[0:1:n_jaws - 1]) translate([x, 0, 0]) mirror([0, s, 0]) slide_stopper(stopper_len, fit);
   if (plate_on) pick("plate") translate([plate_x, 0, dims[2] + dims[4]]) attach_plate("slide", plate_size, slide_axis="horizontal");
 }

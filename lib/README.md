@@ -456,10 +456,11 @@ slot parallel to the flank, carries a ramped bump just outside each end of the c
 the x ranges they take; keep screw holes out of them). The plate clicks in between the bumps and a soft push moves it
 on; `slide_detent_strain(depth, fit)` is the spring's bending (0.5% at 0.7 mm, 1.2% at the 1.2 mm maximum).
 `fit` makes the rail smaller per side (+ = looser) and moves the springs with the flank.
-`slide_stopper(len, screw, roof, fit)` is a C-block slid on from an open end; `slide_stopper_screw()` its printed
-M8 / M10 thumb screw (seated in phase with the hole), which presses on the rail top and locks it anywhere. The stopper
-stands out past the host's back face, so it stops the host's edge, not the plate. Helpers: `slide_dims()`,
-`slide_carriage_len(size)`, `slide_end_len()`, `slide_joint_len()`, `slide_stopper_h()`.
+`slide_stopper(len, fit)` is a low jaw for the +Y flank (mirror for the other): 0.3 mm below the rail top, hooked
+under the dovetail's overhang, put on from the side anywhere and fixed by an M2.5 screw through its side into the rail
+(`SLIDE_STOP_SCREW`, axis at `slide_stop_screw_z()`), which pulls it onto the flank and so down onto the wall. It sits
+in the carriage's path, so it stops the plate under the host. Helpers: `slide_dims()`,
+`slide_carriage_len(size)`, `slide_end_len()`, `slide_joint_len()`, `slide_stop_out()`.
 
 **Ball joint** (`attach_joint = "ball"`, with any type): the host's socket takes a plate with a ball on a neck
 (`attach_ball`); the plate of the chosen type snaps into an adapter (`attach_joint`) whose slotted cup grips the

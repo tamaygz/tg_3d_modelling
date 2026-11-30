@@ -12,7 +12,7 @@ fit = -0.2; detent_depth = 1.2; detent_count = 1
 length = 40
 detent_count = 30
 end_start = "closed"; end_end = "closed"
-stopper_count = 10; stopper_screw = "M10"; length = 150
+stopper_count = 10; stopper_sides = "one"; length = 150
 hole_count = 1; length = 100
 screw = "custom"; screw_head = "pan"; screw_head_h = 3.5
 screw = "custom"; screw_d = 2; screw_head_d = 12

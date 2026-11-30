@@ -3,6 +3,6 @@
 attachment_slide_rail.png | | 60,20
 attachment_slide_rail_snap.png | length = 160; detent_count = 1; stopper_count = 0; end_end = "open"; test_plate = "no" | 45,15
 attachment_slide_rail_seated.png | length = 160; detent_count = 1; stopper_count = 0; end_end = "open"; plate_size = "S"; part = "plate" | 125,25
-attachment_slide_rail_stopper.png | length = 90; stopper_count = 1; test_plate = "no"; end_end = "open" | 65,30
+attachment_slide_rail_stopper.png | length = 90; stopper_count = 1; test_plate = "no"; end_end = "open" | 55,30
 attachment_slide_rail_spacers.png | length = 160; spacer_h = 8; stopper_count = 0; test_plate = "no" | 80,20
 attachment_slide_rail_joint.png | length = 300; max_piece = 160; stopper_count = 0; test_plate = "no"; part = "rail1" | 40,25

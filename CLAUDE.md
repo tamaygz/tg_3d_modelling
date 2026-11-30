@@ -162,7 +162,7 @@ Read `README.md` (structure, tools, adding a project) and `lib/README.md` (libra
 |---|---|---|
 | `projects/pattern_gallery` | v1.3, not printed yet | catalogue + test bench of the 15 `lib/patterns.scad` patterns; views: gallery, sample, modes, box |
 | `projects/attachments` | v5.4, not printed yet | test coupon (flat or curved: cylinder / sphere pad) + every attachment plate, slide track, fin, clamp, pipe claw, ball and angle joint; print first to check the fits |
-| `projects/attachment_slide_rail` | v1, not printed yet | configurable rail for the slide plate: length in joined pieces, screw presets, closed ends, snap points (spring bumps in the flanks), stoppers with printed thumb screw, wall spacers, fit test plate |
+| `projects/attachment_slide_rail` | v1, not printed yet | configurable rail for the slide plate: length in joined pieces, screw presets, closed ends, snap points (spring bumps in the flanks), low stopper jaws screwed to the rail from the side, wall spacers, fit test plate |
 | `projects/custombox` | v1.9, not printed yet | configurable box / basket / bin: outline, corners, rim raise / waves / notches per wall, patterned walls, compartments (grid or % layout), floor, inset lid, mounting zone in the back wall (pad on a curved back) |
 | `projects/earbuds` | v1.5, not printed yet | charging-case holder: presets (P31i …), poses, cable hole / dock / slot, grip cut-out, mounting zone |
 | `projects/sunglasses` | v1.6, not printed yet | folded-glasses tray: size presets, nose support, grip cut-out, mounting zone |
