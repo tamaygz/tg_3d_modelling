@@ -151,6 +151,19 @@ function shell_rim_dip(p, size, depth=10, width=30, center=0, side="front", fade
     shoulder = min(width, max(SHELL_DIP_RUN*d, 4)))
     d <= 0 ? 0 : d*_sh_ramp((abs(along - center) - (width - shoulder)/2)/shoulder)*_sh_ramp(away/fade - 0.5);
 
+// A rim that falls towards one side, e.g. the open side of a bin (a scoop or parts-bin front): `drop` mm lower at
+// that side's edge (side = "front" / "back" / "left" / "right"), starting `run` mm away from it (0 = right across the
+// box, from the opposite wall). Subtract it from a rim height; several add up. style (SHELL_SLOPES): straight;
+// concave = falls quickly and levels out at the low edge (a scooped bin); convex = stays high, then rounds down at
+// the edge (a shoulder); s_curve = level at both ends.
+SHELL_SLOPES = ["straight", "concave", "convex", "s_curve"];
+function shell_rim_slope(p, size, side="front", drop=10, run=0, style="straight") = let(
+    away = side == "front" ? p[1] + size[1]/2 : side == "back" ? size[1]/2 - p[1] : side == "left" ? p[0] + size[0]/2 : size[0]/2 - p[0],
+    span = side == "front" || side == "back" ? size[1] : size[0],
+    L = run > 0 ? min(run, span) : span,
+    t = max(0, min(1, 1 - away/L)))
+    drop <= 0 ? 0 : drop*(style == "concave" ? 1 - (1 - t)*(1 - t) : style == "convex" ? t*t : style == "s_curve" ? (1 - cos(180*t))/2 : t);
+
 // Periodic line shapes for rims and decorative lines: value -1 .. 1, one period per unit of x, crest (+1) at x = 0.
 //   wave = cosine, zigzag = straight flanks, scallop = round bumps meeting in sharp dips (a scalloped rim),
 //   petal = the reverse: round dips and pointed tips (a crown or tulip rim)

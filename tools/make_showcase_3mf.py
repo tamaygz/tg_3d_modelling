@@ -29,10 +29,14 @@ P = ROOT / "projects"
 BOX, EAR, SUN, ATT, GAL = (P/"custombox"/"custombox.scad", P/"earbuds"/"earbuds.scad", P/"sunglasses"/"sunglasses.scad",
                            P/"attachments"/"attachments.scad", P/"pattern_gallery"/"pattern_gallery.scad")
 
-# plates: (plate name, [(object name, scad, settings, part id, print orientation), ...])
+# plates: (plate name, [(object name, scad, settings, part id, print orientation), ...]); orientation "+" = registered
+# on the part before it (a second colour that sits on it)
 ORGANIZER = ['compart_layout="33,33,33 / 50,50 / 100"', 'height=50']
 DESK = ['compart_rows=2', 'compart_cols=3', 'rise_back=20', 'rim_wave_x_amp=5', 'rim_wave_x_count=1.5', 'divider_notch=14',
         'notch_front=14', 'wall_pattern="triangular_lattice"', 'width=160', 'depth=100']
+
+SCOOP = ['front_wall=false', 'corners="square"', 'open_drop=35', 'open_slope_style="concave"', 'height=70', 'depth=120', 'width=100',
+         'label_wall="left"', 'label_text="M4"', 'label_pt=30', 'label_pos="center"', 'label_icon_side="left"', 'label_icon="screws/screw-flat-top"']
 
 
 def att(t, part="plate", size="S", orient=None):
@@ -49,6 +53,8 @@ def sample(p, mode, more=()):
 PLATES = [
     ("Organizer 3 + 2 + 1", [("Organizer box 3+2+1", BOX, ORGANIZER, "box", "")]),
     ("Desk organizer 2 x 3", [("Desk organizer 2x3", BOX, DESK, "box", "")]),
+    ("Scoop bin + label plate with icon", [("Scoop bin", BOX, SCOOP, "box", ""), ("Label plate M4", BOX, SCOOP, "label", "auto"), ("Label text (2nd colour)", BOX, SCOOP, "label_text", "+"),
+                                           ("Label icon (2nd colour)", BOX, SCOOP, "label_icon", "+")]),
     ("Holders: sunglasses + earbuds", [("Sunglasses tray", SUN, [], "holder", ""),
                                        ("Earbuds holder (Soundcore P31i)", EAR, [], "holder", "")]),
     ("Attachment plates, angle adapter + test coupon", [att("wall", "coupon", orient="x180"), att("wall"), att("keyhole"), att("magnet"),
@@ -128,16 +134,27 @@ def esc(s):
 def main():
     objs, notes = [], []                                          # (plate index, name, tri placed in plate coords)
     for k, (pname, items) in enumerate(PLATES):
-        tris = []
+        groups = []                                               # [(tag, [(name, tri as modelled), ...])]
         for name, scad, defs, part, tag in items:
             t, warn = render(scad, defs, part)
             notes += [f"{name}: {w}" for w in warn]
-            t = to_print(t, tag)
-            tris.append((name, t))
-            print(f"  {pname}: {name} {np.round(t.reshape(-1, 3).max(0), 1)}", flush=True)
-        offs = pack([tuple(t.reshape(-1, 3).max(0)[:2]) for _, t in tris])
-        for (name, t), (ox, oy) in zip(tris, offs):
-            objs.append((k, name, t + np.array([ox, oy, 0])))
+            if tag == "+":                                        # registered on the previous part (a 2nd colour)
+                groups[-1][1].append((name, t))
+            else:
+                groups.append((tag, [(name, t)]))
+        tris = []
+        for tag, members in groups:                               # orient and pack a group as one, then split it
+            t = to_print(np.concatenate([m for _, m in members]), tag)
+            n0 = 0
+            names = []
+            for name, m in members:
+                names.append((name, t[n0:n0 + len(m)])); n0 += len(m)
+            tris.append(names)
+            print(f"  {pname}: {' + '.join(n for n, _ in members)} {np.round(t.reshape(-1, 3).max(0), 1)}", flush=True)
+        offs = pack([tuple(np.concatenate([t for _, t in g]).reshape(-1, 3).max(0)[:2]) for g in tris])
+        for g, (ox, oy) in zip(tris, offs):
+            for name, t in g:
+                objs.append((k, name, t + np.array([ox, oy, 0])))
     n = len(PLATES)
     res, build, cfg_obj, plates = [], [], [], {k: [] for k in range(n)}
     for i, (k, name, t) in enumerate(objs):

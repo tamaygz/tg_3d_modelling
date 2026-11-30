@@ -150,6 +150,11 @@ ATT = ROOT / "projects" / "attachments" / "attachments.scad"
 GAL = ROOT / "projects" / "pattern_gallery" / "pattern_gallery.scad"
 
 
+SCOOP = ['front_wall=false', 'corners="square"', 'open_drop=35', 'open_slope_style="concave"', 'height=70', 'depth=120', 'width=100']
+LABELLED = ['corners="square"', 'compart_cols=3', 'label_wall="front"', 'label_count=3', 'label_text="M3 ; M4 ; M5"',
+            'label_icon_side="left"', 'label_icon="screws/screw-flat-top"', 'wall_pattern="triangular_lattice"', 'width=180', 'height=60']
+
+
 def box(defs, cam=(58, 28)):
     return render(BOX, ['part="box"'] + list(defs), cam)
 
@@ -166,14 +171,16 @@ def page_cover():
         (['corner_fill="solid"', 'wall_pattern="basket_weave"', 'wall_mode="open_lattice"', 'corner_r=10'], "red"),
         (['compart_rows=2', 'compart_cols=3', 'rise_back=20', 'rim_wave_x_amp=5', 'rim_wave_x_count=1.5', 'divider_notch=14',
           'notch_front=14', 'wall_pattern="triangular_lattice"', 'width=160', 'depth=100'], "teal"),
-        (['shape="squircle"', 'squareness=3', 'wall_pattern="cube_rosette"', 'rise_back=20', 'width=110', 'depth=80'], "green")]
+        (SCOOP + ['label_wall="left"', 'label_text="M4"', 'label_pt=30', 'label_pos="center"', 'label_icon_side="left"',
+                  'label_icon="screws/screw-flat-top"', 'part="all"', 'cam=1'], "green")]
     d = ImageDraw.Draw(cv)
     text(d, (W/2, 70), "ONE BOX TO RULE THEM ALL", 30, "sans", ACCENT, "ma")
     text(d, (W/2, 112), "The Box Generator", 92, "serif", INK, "ma")
-    text(d, (W/2, 228), "Any size · 15 patterns · compartments · waves & notches · snap-in mounts", 32, "regular", MUTED, "ma")
+    text(d, (W/2, 228), "Any size · 15 patterns · compartments · scoop bins · labels · snap-in mounts", 32, "regular", MUTED, "ma")
     cells = grid(3, 2, top=290, bottom=H - 160, label_h=0)
     for (defs, col), c in zip(looks, cells):
-        place(cv, tint(box(defs), FIL[col]), (c[0] + 24, c[1] + 12, c[2] - 24, c[3] - 12))
+        cam = (62, -55) if 'cam=1' in defs else (58, 28)              # cam=1: look into the open front
+        place(cv, tint(box([x for x in defs if x != 'cam=1'], cam), FIL[col]), (c[0] + 24, c[1] + 12, c[2] - 24, c[3] - 12))
     d = ImageDraw.Draw(cv)
     pill(d, W/2, H - 148, "Customize it free in your browser  →  no install, no account", 28, fill=(*ACCENT, 255), ink=(24, 32, 42))
     footer(cv)
@@ -387,10 +394,10 @@ def page_showcase():
                [int(mi.find("metadata[@key='object_id']").get("value")) for mi in pl.findall("model_instance")]) for pl in cfg.findall("plate")]
     objs = {int(o.get("id")): o for o in model.find(ns + "resources")}
     cv = canvas()
-    header(cv, "A print-ready 3MF with 5 plates", "Organizers, holders, every attachment plate and pattern samples, laid out for a 256 mm bed",
+    header(cv, "A print-ready 3MF with 6 plates", "Organizers, a labelled scoop bin, holders, every attachment plate and pattern samples, for a 256 mm bed",
            "showcase.3mf")
-    cells = [(60, 250, 560, 680), (560, 250, 1060, 680), (1060, 250, 1560, 680), (310, 700, 810, 1110), (810, 700, 1310, 1110)]
-    cols = ["orange", "teal", "white", "blue", "yellow"]
+    cells = [(60, 250, 560, 680), (560, 250, 1060, 680), (1060, 250, 1560, 680), (60, 700, 560, 1110), (560, 700, 1060, 1110), (1060, 700, 1560, 1110)]
+    cols = ["orange", "teal", "green", "white", "blue", "yellow"]
     for (name, ids), c, col in zip(plates, cells, cols):
         with tempfile.TemporaryDirectory() as tmp:
             tri = []
@@ -411,6 +418,73 @@ def page_showcase():
         place(cv, im, (c[0] + 20, c[1], c[2] - 20, c[3] - 50))
         d = ImageDraw.Draw(cv)
         text(d, ((c[0] + c[2])/2, c[3] - 40), name, 28, "bold", INK, "ma")
+    footer(cv)
+    return cv
+
+
+def icon_image(name, size, colour):
+    """An icon of lib/icons/icons_data.scad drawn flat in one colour (RGBA, size px square)."""
+    import json
+    for line in (ROOT / "lib" / "icons" / "icons_data.scad").read_text().splitlines():
+        if line.startswith(f'  ["{name}",'):
+            regs = json.loads(line.strip().rstrip(","))[2]
+            break
+    else:
+        raise KeyError(name)
+    k = 4*size/24
+    m = Image.new("L", (4*size, 4*size), 0)
+    for pts, paths in regs:
+        r = Image.new("L", m.size, 0); dr = ImageDraw.Draw(r)
+        for n, path in enumerate(paths):
+            dr.polygon([(pts[i][0]*k, (24 - pts[i][1])*k) for i in path], fill=0 if n else 255)
+        m = Image.fromarray(np.maximum(np.asarray(m), np.asarray(r)))
+    im = Image.new("RGBA", m.size, (*colour, 255)); im.putalpha(m)
+    return im.resize((size, size), Image.LANCZOS)
+
+
+def page_bins():
+    """Open bins (walls switched off, rim sloping to the open side) and slide-in label plates with icons."""
+    cv = canvas()
+    header(cv, "Open bins & labels", "Leave out any wall, slope the rim down to it, and slide a label with an icon onto the front",
+           "Scoop bins · drawers · labels")
+    looks = [(SCOOP + ['wall_pattern="hex_honeycomb"'], (62, -55), "Scoop bin", "open front, concave slope", "orange"),
+             (LABELLED + ['part="all"'], (70, -20), "Labelled organizer", "one plate per compartment", "teal"),
+             (['left_wall=false', 'right_wall=false', 'open_drop=30', 'open_slope_style="s_curve"', 'corners="square"',
+               'wall_pattern="flowing_waves"', 'wall_mode="raised"', 'width=160', 'depth=90', 'height=70'], (62, 28),
+              "Open-ended tray", "both sides open, s-curve slope", "white")]
+    cells = grid(3, 1, top=250, bottom=700, label_h=90)
+    for (defs, cam, title, sub, col), c in zip(looks, cells):
+        im = render(BOX, (['part="box"'] if 'part="all"' not in defs else []) + defs, cam)
+        place(cv, tint(im, FIL[col]), (c[0] + 30, c[1] + 10, c[2] - 30, c[3] - 10))
+        d = ImageDraw.Draw(cv)
+        cx = (c[0] + c[2])/2
+        text(d, (cx, c[3] + 10), title, 30, "bold", INK, "ma")
+        text(d, (cx, c[3] + 50), sub, 23, "regular", MUTED, "ma")
+    # the label plate on its own, in its two colours: plate + raised text, and the icon
+    src = (f'use <{ROOT}/lib/label.scad>\nuse <{ROOT}/lib/fonts.scad>\nf = font_for("sans bold"); w = label_auto_w("SCREWS", 36, f, "left"); h = label_h(36);\n'
+           'color("#e6e2d8") { label_plate(w, h); label_text("SCREWS", w, h, 36, f, "left"); }\n'
+           'color("#303438") label_icon("screws/screw-flat-top", w, h, 36, "left");')
+    with tempfile.TemporaryDirectory() as tmp:
+        f = Path(tmp) / "l.scad"; f.write_text(src)
+        plate = render(f, (), (30, 0), px=900)
+    place(cv, plate, (80, 780, 640, 990))
+    d = ImageDraw.Draw(cv)
+    text(d, (360, 1010), "Slides in from the top · text in pt · icon as 2nd colour", 23, "regular", MUTED, "ma")
+    # a few of the 115 icons, one column per category, drawn from the library's polygon data
+    cats = [("tools", ["wrench", "hammer", "pliers"]), ("diy", ["brush", "scissors-cutting", "magnet"]),
+            ("electronics", ["chip", "resistor", "battery"]), ("arduino", ["developer-board", "usb", "led-outline"]),
+            ("3D printing", ["printer-3d-nozzle", "cube-outline", "layers-triple"]), ("screws", ["screw-flat-top", "nut", "bolt"]),
+            ("household", ["silverware-fork-knife", "spray-bottle", "pill"]), ("general", ["home", "star", "key"])]
+    folder = {"3D printing": "3dprint"}
+    x0, x1, y0, s_ = 700, W - 60, 770, 64
+    cw = (x1 - x0)/len(cats)
+    for i, (cat, names) in enumerate(cats):
+        for j, n in enumerate(names):
+            ic = icon_image(f"{folder.get(cat, cat)}/{n}", s_, FIL[["orange", "teal", "yellow", "blue", "purple", "white", "green", "red"][i]])
+            cv.alpha_composite(ic, (int(x0 + (i + 0.5)*cw - s_/2), y0 + j*80))
+        d = ImageDraw.Draw(cv)
+        text(d, (x0 + (i + 0.5)*cw, y0 + 3*80 + 4), cat, 20, "regular", MUTED, "ma")
+    text(d, ((x0 + x1)/2, 1060), "115 icons in 8 categories", 26, "bold", INK, "ma")
     footer(cv)
     return cv
 
@@ -539,8 +613,8 @@ def page_slide_rail():
 
 PAGES = {"cover": page_cover, "evolution": page_evolution, "patterns": page_patterns, "compartments": page_compartments,
          "attachments": page_attachments, "family": page_family, "configurator": page_configurator,
-         "showcase": page_showcase, "planter": page_planter, "slide_rail": page_slide_rail}
-ORDER = ["cover", "evolution", "compartments", "patterns", "attachments", "configurator", "family", "showcase", "planter", "slide_rail"]
+         "showcase": page_showcase, "planter": page_planter, "slide_rail": page_slide_rail, "bins": page_bins}
+ORDER = ["cover", "evolution", "compartments", "patterns", "attachments", "configurator", "family", "showcase", "planter", "slide_rail", "bins"]
 
 
 def main():
