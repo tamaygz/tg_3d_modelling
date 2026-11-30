@@ -1,6 +1,6 @@
 # Table ashtray on a jar
 
-<table><tr><td align="center"><img src="images/ashtray.png" width="250" alt="default: tray with four rests on the mounting lip, glass jar below the table (back half shown)"><br><sub>default: Mason regular jar under the table</sub></td><td align="center"><img src="images/ashtray_section.png" width="250" alt="cut-away: tray, lip, tube through the table, fixed funnel, threaded connector on the jar"><br><sub>cut-away: fixed funnel, thread on the jar</sub></td><td align="center"><img src="images/ashtray_container.png" width="250" alt="cut-away: printed screw container with a cut can as liner, funnel insert"><br><sub>printed container + cut can, funnel insert</sub></td></tr><tr><td align="center"><img src="images/ashtray_tray.png" width="250" alt="the tray: four U rests, curved bowl, opening"><br><sub>the tray (prints flat, no support)</sub></td><td align="center"><img src="images/ashtray_snuffer.png" width="250" alt="tray with three V rests, straight bowl and snuffer bar"><br><sub>V rests, snuffer bar</sub></td><td align="center"><img src="images/ashtray_lid.png" width="250" alt="with the lid on, Mason wide-mouth jar"><br><sub>lid, wide-mouth jar</sub></td></tr><tr><td align="center"><img src="images/ashtray_pattern.png" width="250" alt="octagonal tray with a honeycomb relief on its side"><br><sub>octagon, honeycomb relief</sub></td><td align="center"><img src="images/ashtray_waves.png" width="250" alt="wavy tray outline with recessed flowing waves"><br><sub>wavy outline, recessed waves</sub></td><td align="center"><img src="images/ashtray_lugs.png" width="250" alt="jar neck with four short interrupted thread pieces"><br><sub>lug / twist-off jar (4 pieces)</sub></td></tr></table>
+<table><tr><td align="center"><img src="images/ashtray.png" width="250" alt="default: tray with four rests on the mounting lip, glass jar below the table (back half shown)"><br><sub>default: Mason regular jar under the table</sub></td><td align="center"><img src="images/ashtray_section.png" width="250" alt="cut-away: tray, lip, tube through the table, fixed funnel, threaded connector on the jar"><br><sub>cut-away: fixed funnel, thread on the jar</sub></td><td align="center"><img src="images/ashtray_container.png" width="250" alt="cut-away: printed screw container with a cut can as liner, funnel insert"><br><sub>printed container + cut can, funnel insert</sub></td></tr><tr><td align="center"><img src="images/ashtray_tray.png" width="250" alt="the tray: four U rests, curved bowl, opening"><br><sub>the tray (prints flat, no support)</sub></td><td align="center"><img src="images/ashtray_snuffer.png" width="250" alt="tray with three V rests, straight bowl and snuffer bar"><br><sub>V rests, snuffer bar</sub></td><td align="center"><img src="images/ashtray_lid.png" width="250" alt="with the lid on, Mason wide-mouth jar"><br><sub>lid, wide-mouth jar</sub></td></tr><tr><td align="center"><img src="images/ashtray_pattern.png" width="250" alt="octagonal tray with a honeycomb relief on its side"><br><sub>octagon, honeycomb relief</sub></td><td align="center"><img src="images/ashtray_waves.png" width="250" alt="wavy tray outline with recessed flowing waves"><br><sub>wavy outline, recessed waves</sub></td><td align="center"><img src="images/ashtray_lugs.png" width="250" alt="jar neck with four short interrupted thread pieces"><br><sub>lug / twist-off jar (4 pieces)</sub></td></tr><tr><td align="center"><img src="images/ashtray_onepiece.png" width="250" alt="cut-away: one-piece top with honeycomb over wall, rim and inner wall, funnel insert in the opening"><br><sub>one piece, pattern over the rim, insert</sub></td><td align="center"><img src="images/ashtray_wrap.png" width="250" alt="wavy tray with recessed waves on the outer wall, the rim top and the inner wall"><br><sub>waves over wall, top and inner wall</sub></td><td></td></tr></table>
 
 **[Open the online configurator](https://tamaygz.github.io/tg_3d_modelling/ashtray)** · or open `ashtray_configurator.html` from this folder · [one-file model for MakerWorld](ashtray_makerworld.scad) · [model](ashtray.scad) · [print files](ashtray_print) · [design log](ashtray_log.md)
 
@@ -16,6 +16,7 @@ put a cut can inside it as a metal liner. Concept: [issue 9](https://github.com/
 |---|---|---|
 | Ashtray top (`tray`) | flat on its underside, no support | bowl, rests, opening; lies on the lip, centred by 3 pins |
 | Mounting lip + connector (`mount`) | upside down (lip on the bed), no support | lip, tube through the table, internal thread; the fixed funnel is part of it |
+| One-piece top (`tray` with `tray_lip = "one_piece"`) | upside down (rim on the bed), no support | tray, tube and connector in one part, no lip, no pins; see [One piece](#one-piece) |
 | Funnel insert (`funnel`) | upside down, no support | only with `funnel = "insert"`: lifts out for cleaning; its 45 degree flange sits in a countersink at the top of the tube |
 | Lid (`lid`) | upside down, no support | optional: disc on the rim with a pull tab at the front |
 | Screw container (`container`) | upright, no support | only with `reservoir = "printed"` |
@@ -28,9 +29,9 @@ The table, the jar and the can are shown as reference (`hw_*`), not printed.
 | Group | Settings |
 |---|---|
 | Jar and thread | `reservoir` (jar, printed), `jar_preset` (custom, mason_regular, mason_wide), `jar_d`, `jar_h`, `jar_mouth_d`, `neck_h`, `thread_d`, `thread_pitch`, `thread_profile` (round, iso, trapezoid, buttress), `thread_depth`, `thread_starts`, `thread_dir` (right, left), `thread_clr`, `thread_len` (engagement), `neck_clr`, `jar_drop`, `gasket`, `gasket_w`, `gasket_depth` |
-| Table and lip | `hole_d`, `table_t`, `hole_clr`, `lip_w` (visible rim), `lip_t`, `lip_edge` (flat, chamfer, round), `lip_edge_r`, `centring` (none, pins), `pin_d`, `tube_wall`, `conn_wall` |
+| Table and lip | `tray_lip` (separate, one_piece), `hole_d`, `table_t`, `hole_clr`, `lip_w` (visible rim), `lip_t`, `lip_edge` (flat, chamfer, round), `lip_edge_r`, `centring` (none, pins), `pin_d`, `tube_wall`, `conn_wall` |
 | Tray | `tray_d` (0 = automatic), `tray_h`, `tray_depth`, `rim_w`, `rim_slope`, `base_t`, `bowl` (straight, curved, flat), `open_d`, `tray_edge`, `tray_edge_r` |
-| Tray style | `tray_shape` (round, polygon, wavy), `tray_sides`, `tray_wave`, `tray_wave_count`, `tray_pattern` (none or any of the 15 library patterns: honeycomb, waves, scales, weaves, Voronoi, Girih, ...), `tray_mode` (raised, recessed), `tray_cell`, `tray_strut`, `tray_angle`, `tray_relief`, `tray_band` (plain band at top and bottom), `tray_seed` |
+| Tray style | `tray_shape` (round, polygon, wavy), `tray_sides`, `tray_wave`, `tray_wave_count`, `tray_pattern` (none or any of the 15 library patterns: honeycomb, waves, scales, weaves, Voronoi, Girih, ...), `tray_pattern_area` (wall, wall_top, wall_top_inner: also over the rim's top and down its inner wall), `tray_mode` (raised, recessed), `tray_cell`, `tray_strut`, `tray_angle`, `tray_relief`, `tray_band` (plain band at top and bottom), `tray_seed` |
 | Funnel | `funnel` (none, fixed, insert), `funnel_d` (lower opening), `funnel_angle`, `funnel_depth` (0 = from the angle), `funnel_t`, `chute_len` |
 | Cigarette rests | `cig` (regular, slim, superslim, cigarillo, cigar, custom) + `cig_d`, `rest_count`, `rest_spacing` (0 = even), `rest_start`, `rest_depth` (0 = automatic), `rest_profile` (U, V, flat), `rest_turn` |
 | Screw container | `cont_d`, `cont_h` (0 = automatic), `cont_wall`, `cont_floor`, `cont_clr`, `liner`, `can_d`, `can_h`, `rail_bottom`, `rail_top`, `rail_style` (ring, tabs), `rail_h`, `rail_t`, `rail_clr`, `rail_top_drop` |
@@ -59,6 +60,21 @@ Jars differ: **measure yours** with a caliper and use `jar_preset = "custom"`.
 - `gasket` adds a groove in the face the jar's rim presses on, for a ring cut from a rubber sheet or printed in TPU.
 - The jar's rim sits `jar_drop` mm below the table. The connector is `thread_len` long (10 mm) and stops
   `neck_clr` above the jar's shoulder; a shorter neck reduces the engagement (report + WARNING).
+
+## One piece
+
+`tray_lip = "one_piece"` makes the tray, the tube and the connector one part: no lip, no centring pins, nothing to
+line up. The tray then lies on the table itself, so its outline, edges and pattern are the whole visible top
+(`lip_w` sets how far an automatic tray reaches past the hole). It prints upside down with the rim on the bed,
+which keeps it free of support; for that:
+
+- the bowl never lies flatter than a 45 degree cone from the opening's edge, and the automatic opening is as wide as
+  the tube (the report says how deep the bowl became), and the rim's inner wall leans at most 40 degrees;
+- `funnel = "fixed"` stays part of it; `funnel = "insert"` drops into the tray's opening and hangs on that cone;
+- the snuffer is left out (its bar would bridge the opening in print), and a raised pattern on the rim's top makes
+  the part stand on its ribs: recessed prints cleaner there. A chamfered top edge prints better on the bed than a round one.
+
+The tray can no longer be lifted off to clean it: unscrew the jar and rinse the whole part.
 
 ## The table
 
