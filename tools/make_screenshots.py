@@ -10,7 +10,8 @@ Each project (and lib/examples) lists its pictures in a `shots.txt`, one per lin
   image.png   written to <folder>/images/
   assignments parameters for this picture (may be empty); passed to OpenSCAD with -D
   rx,rz       camera: tilt from above (0 = top view, 90 = from the side) and turn (default 60,25);
-              add `,ortho` for a view without perspective
+              add `,ortho` for a view without perspective, `,render` for a full render instead of the preview
+              (slower; shows cut faces of a cutaway as solid; in colour with the snapshot from setup_openscad.py)
   model.scad  optional; default is the project's own model (lib/examples: required)
 
 Uses OpenSCAD's preview renderer (fast) under xvfb, so it needs `openscad`, `xvfb-run` and ImageMagick's `convert`.
@@ -19,6 +20,9 @@ Pictures are cropped to the model and reduced to 96 colours to keep the reposito
 import subprocess, sys
 from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
+
+sys.path.insert(0, str(Path(__file__).parent))
+import setup_openscad
 
 ROOT = Path(__file__).resolve().parent.parent
 SIZE = "900,640"
@@ -50,6 +54,10 @@ def render(shot):
            f"--camera=0,0,0,{v[0]},0,{v[1]},0", "--colorscheme=Tomorrow"]
     if "ortho" in v:
         cmd.append("--projection=o")
+    if "render" in v:
+        cmd.append("--render")
+        if setup_openscad.installed():                  # the snapshot (Manifold) keeps the parts' colours, OpenSCAD 2021 does not
+            cmd[2:3] = [str(setup_openscad.bin_dir() / ("openscad.com" if sys.platform == "win32" else "openscad")), "--backend=manifold"]
     for a in assigns.split(";"):
         if a.strip():
             cmd += ["-D", a.strip().replace(" = ", "=")]

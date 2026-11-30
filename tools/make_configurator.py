@@ -162,6 +162,16 @@ def parse_parts(text):
     return parts
 
 
+def show_clashes(text, parts):
+    """Derived model variables named like the web page's per-part "Show parts" checkboxes (show_<part id>, added
+    by make_pages.py): the later assignment hides the checkbox and the web build fails with "Parameter metadata
+    'show_...' not found". A Customizer setting of that name is fine (snooker_guide's show_plate): the checkbox
+    and the setting become one parameter."""
+    params = {p["name"] for p in parse_params(text)}
+    return [f"show_{p['id']}" for p in parts if p["id"] != "all" and f"show_{p['id']}" not in params
+            and re.search(rf"^\s*show_{re.escape(p['id'])}\s*=", text, re.M)]
+
+
 def build(scad):
     scad = Path(scad)
     text = scad.read_text()
@@ -179,6 +189,9 @@ def build(scad):
     html = TEMPLATE.replace("__MODEL_JSON__", json.dumps(model).replace("</", "<\\/")) \
                    .replace("__SUMMARY_JS__", SUMMARY_JS).replace("__OPENSCAD_JS__", OPENSCAD_JS).replace("__THREE__", THREE) \
                    .replace("__PAGE_TITLE__", scad.stem.replace("_", " ").title() + " Configurator")
+    clash = show_clashes(text, model["parts"])
+    if clash:
+        raise SystemExit(f"{scad.name}: rename {', '.join(clash)}: the web configurator adds a variable of that name per part")
     out = scad.with_name(scad.stem + "_configurator.html")
     out.write_text(html)
     print(f"{out}: {len(model['params'])} parameters, {len(model['parts'])} parts, "

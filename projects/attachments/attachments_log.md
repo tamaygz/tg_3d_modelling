@@ -73,6 +73,21 @@
 - All host projects expose the full per-type option set (screw and head, magnet size, hook gap, stand, ceiling
   bracket, track length, ball size, clamp, pipe, angle) and pass it to `attach_opts()`.
 
+## v5.4 (2026-11-30) – curved host walls
+- Request: attachment sockets on curved walls (cylinders, spheres). A socket needs a flat face, so the host gets a
+  pad: the usual flat face, just behind the wall's highest point (gap = 5.2 mm minus the wall), and a skirt at 45°
+  on every side down to the curve, filling the space between the curve and the face plane.
+- Library (`lib/attach.scad`): `attach_pad(lo, hi, drop, deep, flat_bottom)` is generic: the wall is any function
+  `drop(x, y)` = depth behind the face. The skirt line is solved per point (s = drop(p + s·n)), so the skirt faces
+  are exact 45° planes and cones. `attach_curve_drop()` for cylinders (either axis) and spheres.
+  `attach_pad_reach()` ≥ 1000 = the wall falls away faster than 45° (no pad).
+- Decisions: 45° everywhere (prints in any orientation, chamfered like the rest of the system) instead of steeper
+  sides; this sets a minimum radius per plate size (S/M/L on a vertical cylinder: 55/75/90 mm). Concave walls are
+  not supported (the hull fills over them).
+- Coupon: `coupon_wall` (flat / cylinder_vertical / cylinder_horizontal / sphere), `coupon_radius`, `coupon_wall_t`;
+  the curved coupon is the wall patch inside the pad's footprint, printed face down. Too small a radius: the
+  smallest that works is used, with a WARNING.
+
 ## Prints and feedback
 - (none yet)
 

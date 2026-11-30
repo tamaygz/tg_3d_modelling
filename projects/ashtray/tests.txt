@@ -1,0 +1,66 @@
+# parameter variants checked by: python3 tools/build.py ashtray --test
+# one variant per line: name = value; name = value
+
+# --- jars and threads ---
+jar_preset = "mason_wide"; hole_d = 105
+jar_preset = "custom"; thread_d = 48; thread_pitch = 3; thread_profile = "trapezoid"; thread_depth = 0; jar_mouth_d = 38; jar_d = 60; hole_d = 70; funnel_d = 20
+jar_preset = "custom"; thread_profile = "iso"; thread_depth = 0; thread_pitch = 2; thread_starts = 2; thread_dir = "left"
+jar_preset = "custom"; thread_profile = "buttress"; thread_starts = 4; thread_pitch = 3; gasket = true
+jar_drop = -10; table_t = 40
+jar_drop = 30; thread_len = 30
+
+# --- tray and rests ---
+bowl = "straight"; rest_profile = "V"; rest_count = 3; tray_edge = "chamfer"; lip_edge = "chamfer"
+bowl = "flat"; rest_profile = "flat"; cig = "cigar"; rest_count = 2; rest_spacing = 180; rest_turn = 30
+cig = "superslim"; rest_count = 8; tray_d = 140; lip_w = 30; tray_edge = "flat"; lip_edge = "flat"
+rest_count = 0; centring = "none"; open_d = 200
+lid = true; snuffer = true; funnel = "none"
+tray_d = 60; rim_w = 30
+
+# --- funnel ---
+funnel = "insert"
+funnel = "insert"; chute_len = 80; funnel_angle = 45
+funnel = "fixed"; chute_len = 0; funnel_depth = 20; funnel_d = 50
+funnel = "fixed"; chute_len = 120
+
+# --- printed screw container with can liner ---
+reservoir = "printed"
+reservoir = "printed"; jar_preset = "mason_wide"; hole_d = 105; can_d = 66; can_h = 100; rail_style = "tabs"
+reservoir = "printed"; can_d = 66
+reservoir = "printed"; liner = false; cont_d = 120; cont_h = 80
+reservoir = "printed"; cont_d = 100; rail_top_drop = 10; rail_bottom = false; can_h = 300
+reservoir = "printed"; funnel = "insert"; chute_len = 60
+reservoir = "printed"; chute_len = 120
+reservoir = "printed"; chute_len = 120; cont_h = 90
+centring = "pins"; pin_d = 3; funnel = "insert"
+
+# --- lug (twist-off) jar thread ---
+jar_preset = "custom"; thread_d = 82; jar_d = 88; jar_mouth_d = 74; hole_d = 100; thread_starts = 4; thread_segment = 0.3; thread_pitch = 3; thread_depth = 1.2
+jar_preset = "custom"; thread_starts = 6; thread_segment = 0.2; thread_pitch = 2; reservoir = "printed"
+
+# --- tray style ---
+tray_pattern = "hex_honeycomb"
+tray_pattern = "flowing_waves"; tray_mode = "recessed"; tray_shape = "wavy"; lid = true
+tray_pattern = "fish_scales"; tray_shape = "polygon"; tray_sides = 6; tray_edge = "chamfer"
+tray_pattern = "voronoi"; tray_shape = "wavy"; tray_wave = 4; tray_wave_count = 7; tray_edge = "flat"
+tray_pattern = "basket_weave"; tray_relief = 1.5
+tray_pattern = "asanoha"; tray_mode = "recessed"; tray_shape = "polygon"; tray_sides = 3; rest_count = 3
+tray_pattern = "fluted"; tray_h = 9; tray_depth = 5
+tray_pattern = "girih_star_cross"; tray_band = 10
+tray_lip = "one_piece"
+tray_lip = "one_piece"; funnel = "insert"; tray_pattern = "hex_honeycomb"; tray_pattern_area = "wall_top_inner"; lid = true
+tray_lip = "one_piece"; open_d = 50; bowl = "straight"; rim_slope = 60; snuffer = true
+tray_lip = "one_piece"; tray_shape = "polygon"; tray_sides = 6; tray_pattern = "fish_scales"; tray_mode = "recessed"; tray_pattern_area = "wall_top"
+tray_lip = "one_piece"; reservoir = "printed"; jar_preset = "mason_wide"; hole_d = 105; funnel = "none"; bowl = "flat"
+tray_lip = "one_piece"; funnel = "insert"; bowl = "curved"; tray_d = 160; tray_edge = "chamfer"
+tray_pattern = "flowing_waves"; tray_pattern_area = "wall_top"; lid = true
+tray_pattern = "square_grid"; tray_pattern_area = "wall_top_inner"; tray_mode = "recessed"; tray_shape = "wavy"
+tray_pattern = "hex_honeycomb"; tray_pattern_area = "wall_top_inner"; rim_slope = 0; tray_relief = 2.5; lid = true
+tray_pattern = "voronoi"; tray_pattern_area = "wall_top_inner"; tray_depth = 4
+# --- mounting plates instead of a table hole ---
+attach_type = "wall"
+attach_type = "clamp"; reservoir = "printed"
+attach_type = "pipe"; pipe_d = 32; attach_size = "M"; hole_d = 110
+attach_type = "skadis"; attach_joint = "angle"; attach_angle = 20
+attach_type = "hook"; attach_count = 2; hole_d = 140; jar_preset = "mason_wide"
+attach_type = "wall"; tray_lip = "one_piece"; funnel = "insert"
