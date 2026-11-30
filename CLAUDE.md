@@ -119,7 +119,8 @@ Read `README.md` (structure, tools, adding a project) and `lib/README.md` (libra
   real OpenSCAD in the browser, so it must be rebuilt after every change. Page template:
   `tools/configurator_template.html`.
 - It reads parameters from the Customizer block and the evaluated `parts` table (generated tables work).
-  make_pages.py adds a "Show parts" checkbox per part (visible with part = all) and `$shown`; `pick()` and
+  make_pages.py adds a "Show parts" checkbox per part (visible with part = all) and `$shown`, as variables
+  `show_<part id>`: never name a model variable that way (the web build fails: "Parameter metadata not found"); `pick()` and
   `attach_all()` skip parts switched off there, so preview and export hold exactly the ticked parts.
   The tools evaluate the table with `$all_parts = true`, so optional parts (track, fin, ball joint) are always
   offered and drawn; a library function that adds part rows only for some settings must honour that flag.
