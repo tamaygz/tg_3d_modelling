@@ -10,10 +10,10 @@ part = "all";                    // which part to export ("all" = assembly); set
 length = 300; // [40:5:3000]
 // longest piece your printer takes (mm): longer rails are split into equal pieces with puzzle joints
 max_piece = 240; // [60:5:1000]
-// left end: open = plates and stoppers slide on here, closed = an end stop that keeps the plate on
-end_start = "open"; // [open, closed]
-// right end: open = plates and stoppers slide on here, closed = an end stop that keeps the plate on
-end_end = "closed"; // [open, closed]
+// left end: open = plates and stoppers slide on here, closed = an end stop that keeps the plate on, tab / socket = puzzle joint to another rail (a tab fits any socket)
+end_start = "open"; // [open, closed, tab, socket]
+// right end: open = plates and stoppers slide on here, closed = an end stop that keeps the plate on, tab / socket = puzzle joint to another rail (a tab fits any socket)
+end_end = "closed"; // [open, closed, tab, socket]
 // extra play per side for your printer (mm; + = plates and stoppers slide more easily)
 fit = 0; // [-0.2:0.05:0.4]
 
@@ -52,12 +52,16 @@ detent_depth = 0.7; // [0.4:0.05:1.2]
 plate_size = "M"; // [S, M, L]
 
 /* [Stoppers] */
-// stoppers: slide onto the rail from an open end and lock anywhere with a printed thumb screw
+// stoppers: a low jaw beside the rail that clips into a stopper groove in the rail's back
 stopper_count = 2; // [0:1:10]
+// distance between the stopper grooves along the rail (mm; 0 = no grooves, no stoppers)
+stop_pitch = 10; // [0:1:100]
+// grooves in a group: after this many comes a gap (0 = no gaps, grooves all along)
+stop_group = 0; // [0:1:50]
+// length of the gap between two groups (mm, from the last groove of a group to the first of the next)
+stop_gap = 40; // [0:1:500]
 // length of a stopper along the rail (mm)
-stopper_len = 20; // [14:1:60]
-// thumb screw size (printed thread)
-stopper_screw = "M8"; // [M8, M10]
+stopper_len = 14; // [8:1:40]
 
 /* [Test plate] */
 // also print a slide plate to check the fit (your own project exports its plate together with the host)
@@ -82,9 +86,11 @@ head_note = sc[3] == "pan" && sc[4] > H - 1.2 ? str("the pan head is ", sc[4], "
 
 e_len = slide_end_len(); j_len = slide_joint_len();
 closed = [end_start == "closed", end_end == "closed"];
-n_pieces = max(1, ceil(length/(max_piece - j_len)));                // the tab adds j_len to a piece
+outer = [for (e=[end_start, end_end]) e == "tab" || e == "socket" ? e : "none"];   // puzzle joints to other rails
+n_pieces = max(1, ceil(length/(max_piece - j_len*(outer[0] == "tab" ? 2 : 1))));   // a tab adds j_len to a piece
 seg = length/n_pieces;                                               // piece length between joints
 joint_xs = [for (i=[1:1:n_pieces - 1]) i*seg];
+joint_zones = concat(joint_xs, outer[0] == "socket" ? [0] : [], outer[1] == "socket" ? [length - j_len] : []);   // where a socket is cut in
 Lc = slide_carriage_len(plate_size);                                 // plate length along the rail
 lo = closed[0] ? e_len : 0; hi = length - (closed[1] ? e_len : 0);  // where the plate can go
 ta = lo + Lc/2; tb = hi - Lc/2;                                      // range of the plate's centre
@@ -94,7 +100,7 @@ d_step = detent_spacing > 0 ? detent_spacing : (tb - ta)/max(1, detent_count);
 d_want = [for (i=[0:1:detent_count - 1]) (ta + tb)/2 + (i - (detent_count - 1)/2)*d_step];
 function _d_ok(d, kept) = let(z = slide_detent_zones(d, plate_size))
     z[0][0] >= lo + 3 && z[1][1] <= hi - 3 && d >= ta - 0.01 && d <= tb + 0.01 &&
-    len([for (j=joint_xs, q=z) if (q[0] < j + j_len + 2 && q[1] > j - 2) 1]) == 0 &&
+    len([for (j=joint_zones, q=z) if (q[0] < j + j_len + 2 && q[1] > j - 2) 1]) == 0 &&
     len([for (k=kept) if (abs(d - k) < z[1][1] - z[0][0] + 1) 1]) == 0;     // no springs under a seated plate
 function _d_keep(w, i=0, kept=[]) = i >= len(w) ? kept : _d_keep(w, i + 1, _d_ok(w[i], kept) ? concat(kept, [w[i]]) : kept);
 detents = _d_keep(d_want);
@@ -110,6 +116,15 @@ function piece_holes(i) = let(x0 = i*seg, a = x0 + hole_margin, b = x0 + seg - h
 holes = [for (i=[0:n_pieces - 1]) piece_holes(i)];
 few_holes = [for (i=[0:n_pieces - 1]) if (len(holes[i]) < 2) i + 1];
 
+// stopper grooves: every stop_pitch mm (groups of stop_group, stop_gap apart) where a stopper fits, off the screw
+// holes, joints and snap springs
+function stop_ok(x) = x - stopper_len/2 >= lo + 1 && x + stopper_len/2 <= hi - 1 &&
+    len([for (h=holes, y=h) if (abs(x - y) < s_hd/2 + 2) 1]) == 0 &&
+    len([for (j=joint_zones) if (x > j - 3 && x < j + j_len + 3) 1]) == 0 &&
+    len([for (q=d_zones) if (x + stopper_len/2 > q[0] - 0.5 && x - stopper_len/2 < q[1] + 0.5) 1]) == 0;
+function stop_at(k) = stop_pitch + k*stop_pitch + (stop_group > 0 ? floor(k/stop_group)*max(0, stop_gap - stop_pitch) : 0);   // a gap shorter than the pitch = no gap
+stops = stop_pitch <= 0 ? [] : [for (k=[0:1:ceil(length/stop_pitch)]) let(x = stop_at(k)) if (x < length - 1 && stop_ok(x)) x];
+
 // where the plate and the stoppers are drawn: the plate on the first snap point (or the middle), stoppers in the
 // first free places from the left, the rest beside the rail
 n_stop = stopper_count > 0 ? stopper_count : all ? 1 : 0;
@@ -117,38 +132,37 @@ plate_on = test_plate == "yes" || all;
 plate_x = len(detents) > 0 ? detents[0] : tb < ta ? -Lc/2 - 10 : length/2;   // beside the rail if it does not fit
 blocked = concat(d_zones, plate_on ? [[plate_x - Lc/2 - 1, plate_x + Lc/2 + 1]] : [], [[-100, lo + 1], [hi - 1, length + 100]]);
 function _s_free(x) = len([for (q=blocked) if (x - stopper_len/2 < q[1] && x + stopper_len/2 > q[0]) 1]) == 0;
-function _s_place(n, x, acc=[]) = n == 0 || x > length ? acc : _s_free(x) ? _s_place(n - 1, x + stopper_len + 4, concat(acc, [x])) : _s_place(n, x + 1, acc);
-s_on = _s_place(n_stop, stopper_len/2 + 3);
+function _s_place(n, i=0, acc=[]) = n == 0 || i >= len(stops) ? acc :
+    _s_free(stops[i]) && (len(acc) == 0 || stops[i] - acc[len(acc) - 1] >= stopper_len + 4) ? _s_place(n - 1, i + 1, concat(acc, [stops[i]])) : _s_place(n, i + 1, acc);
+s_on = _s_place(n_stop);                                             // at stopper grooves
 stop_xs = concat(s_on, [for (k=[0:1:n_stop - len(s_on) - 1]) length + 15 + stopper_len/2 + k*(stopper_len + 5)]);
-stop_note = n_stop > 0 && closed[0] && closed[1] ? "both ends are closed: stoppers cannot be slid on; open one end" : "";
 
 parts = concat(
   [for (i=[0:n_pieces - 1]) [str("rail", i + 1), n_pieces == 1 ? "Rail" : str("Rail piece ", i + 1), "PETG / PLA", [0, 0, -10], COL_BRASS, "pieces=1", "print=x180"]],
-  n_stop > 0 ? [["stopper", "Stopper", "PETG", [0, 0, 20], COL_SILVER, str("pieces=", n_stop), "print=x180"],
-                ["stopper_screw", "Stopper thumb screw", "PETG", [0, 0, 40], COL_GREY_DARK, str("pieces=", n_stop), "print=x180"]] : [],
+  n_stop > 0 ? [["stopper", "Stopper", "PETG", [0, 0, 20], COL_SILVER, str("pieces=", n_stop), "print=x0"]] : [],
   plate_on ? [["plate", "Slide plate (fit test)", "PLA", [0, 0, 30], COL_FIXTURE, "pieces=1", "print=x180"]] : []);
 checks = [];
 report = concat([["pieces", n_pieces], ["piece length", seg], ["holes per piece", [for (h=holes) len(h)]], ["screw", sc[0]],
     ["screw length at least", H + spacer_h + 25], ["snap points", detents], ["snap spring strain %", round(d_strain*1000)/10],
-    ["stand-off from the wall", spacer_h + H + dims[4]], ["room behind the rail", spacer_h]],
-    head_note != "" ? [["screw head", head_note]] : [], stop_note != "" ? [["stoppers", stop_note]] : [],
+    ["stand-off from the wall", spacer_h + H + dims[4]], ["room behind the rail", spacer_h], ["stopper grooves", len(stops)], ["stopper clip strain %", round(slide_clip_strain()*1000)/10]],
+    head_note != "" ? [["screw head", head_note]] : [],
     len(detents) < detent_count ? [["snap points left out", detent_count - len(detents)]] : [],
     len(few_holes) > 0 ? [["pieces with fewer than 2 holes", few_holes]] : []);
 
 if (head_note != "") echo(str("WARNING: ", head_note));
-if (stop_note != "") echo(str("WARNING: ", stop_note));
 if (len(detents) < detent_count) echo(str("WARNING: ", detent_count - len(detents), " of ", detent_count, " snap points left out (they need room for their springs, off the ends, joints and each other)"));
 if (len(few_holes) > 0) echo(str("WARNING: rail pieces ", few_holes, " have fewer than 2 screw holes"));
 if (tb < ta) echo(str("WARNING: the rail is shorter than the plate (", Lc, " mm)"));
 assert(d_strain <= 0.02, "snap springs would bend more than 2%");
+assert(slide_clip_strain() <= 0.02, "stopper clips would bend more than 2%");
 
 // ---------- assembly: rail on the wall (z = 0), pieces joined left to right ----------
 translate([0, 0, spacer_h]) {
   for (i=[0:n_pieces - 1]) pick(str("rail", i + 1)) translate([i*seg, 0, 0])
     slide_rail(seg, [for (x=holes[i]) x - i*seg], s_d, s_hd, sc[3], s_hh,
-               [i == 0 && closed[0], i == n_pieces - 1 && closed[1]], [i > 0 ? "socket" : "none", i < n_pieces - 1 ? "tab" : "none"],
-               [for (d=detents) let(z = slide_detent_zones(d, plate_size)) if (z[1][1] > i*seg && z[0][0] < (i + 1)*seg) d - i*seg], plate_size, detent_depth, spacer_h, spacer_d, fit);
-  pick("stopper") for (x=stop_xs) translate([x, 0, 0]) slide_stopper(stopper_len, stopper_screw, fit=fit);
-  pick("stopper_screw") for (x=stop_xs) translate([x, 0, 0]) slide_stopper_screw(stopper_screw, fit=fit);
+               [i == 0 && closed[0], i == n_pieces - 1 && closed[1]], [i > 0 ? "socket" : outer[0], i < n_pieces - 1 ? "tab" : outer[1]],
+               [for (d=detents) let(z = slide_detent_zones(d, plate_size)) if (z[1][1] > i*seg && z[0][0] < (i + 1)*seg) d - i*seg], plate_size, detent_depth, spacer_h, spacer_d, fit,
+               [for (x=stops) if (x > i*seg && x < (i + 1)*seg) x - i*seg]);
+  pick("stopper") for (i=[0:1:len(stop_xs) - 1]) translate([stop_xs[i], 0, 0]) rotate(180*(i % 2)) slide_stopper(stopper_len, fit);   // either flank
   if (plate_on) pick("plate") translate([plate_x, 0, dims[2] + dims[4]]) attach_plate("slide", plate_size, slide_axis="horizontal");
 }
