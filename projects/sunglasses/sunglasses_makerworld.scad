@@ -1241,6 +1241,13 @@ function shell_wavy_pts(pts, amp=2, count=8, phase=0) = amp == 0 ? pts : let(u =
 function shell_inset_pts(pts, d) = let(n = len(pts))
     [for (i=[0:n-1]) let(a = shell_edge_normal(pts, (i + n - 1)%n), b = shell_edge_normal(pts, i), m = (a + b)/norm(a + b))
         pts[i] - m*d/max(0.2, m*a)];
+// the outline with runs of points closer than eps to their neighbour merged into one point (their mean): an inset
+// that shrinks a small corner radius to almost nothing leaves facets far shorter than a wall's laps at the joints
+// (non-manifold edges); merged, the corner is one sharp joint. Changes the point count: not for shell_loft levels.
+function shell_merge_close(pts, eps=0.8) = let(n = len(pts),
+    st = [for (i=[0:n-1]) if (norm(pts[i] - pts[(i + n - 1)%n]) >= eps) i], m = len(st))
+    m < 3 ? pts : [for (j=[0:m-1]) let(a = st[j], b = j < m - 1 ? st[j + 1] : st[0] + n)
+        [for (k=[a:1:b-1]) 1/(b - a)]*[for (k=[a:1:b-1]) pts[k%n]]];
 // regular polygon with k sides and circumradius r (k >= 24 reads as a circle), one corner pointing to `angle`
 function shell_ngon_pts(r, k, angle=90) = [for (i=[0:k-1]) let(a = angle + 360*i/k) [r*cos(a), r*sin(a)]];
 
@@ -1439,6 +1446,17 @@ function shell_dist_at_dir(pts, a) = let(n = len(pts), u = shell_dists(pts), d =
         if (abs(den) > 1e-12) let(t = (A[0]*d[1] - A[1]*d[0])/den, r = (A[0]*e[1] - A[1]*e[0])/den)   // A + t e = r d
             if (t >= -1e-9 && t <= 1 + 1e-9 && r > 0) u[i] + t*norm(e)])
     hit[0];
+// shortest distance from point c to the outline (to its nearest edge)
+function shell_pt_dist(pts, c) = let(n = len(pts)) min([for (i=[0:n-1]) let(A = pts[i], e = pts[(i+1)%n] - A,
+    t = max(0, min(1, (c - A)*e/max(1e-12, e*e)))) norm(c - A - e*t)]);
+// Placing a round part near the wall: how far from the origin in direction a (degrees) a point can go and stay
+// at least d from the outline (the outline must be star-shaped from the origin, like every shell outline).
+// Unlike subtracting d from the radius it keeps the distance to both sides of a corner. 0 when even the origin
+// is closer than d.
+function shell_fit_along(pts, a, d) = let(v = [cos(a), sin(a)], R = norm(shell_pt_at(pts, shell_dist_at_dir(pts, a))))
+    shell_pt_dist(pts, [0, 0]) < d ? 0 : _shell_fit(pts, v, d, 0, R, 40);
+function _shell_fit(pts, v, d, lo, hi, k) = k <= 0 || hi - lo < 1e-4 ? lo
+    : let(m = (lo + hi)/2) shell_pt_dist(pts, v*m) >= d ? _shell_fit(pts, v, d, m, hi, k - 1) : _shell_fit(pts, v, d, lo, m, k - 1);
 // [[distance along the outline, turn in degrees], ...] of every point of the outline (how sharply the wall bends there)
 // (third value: true where it bends inwards)
 function shell_joints(pts) = let(n = len(pts), u = shell_dists(pts))

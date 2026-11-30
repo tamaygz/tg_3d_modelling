@@ -22,6 +22,7 @@ from pathlib import Path
 OPENSCAD_JS = "https://cdn.jsdelivr.net/npm/openscad-wasm-prebuilt@1.2.0/dist/openscad.js"
 THREE = "https://cdn.jsdelivr.net/npm/three@0.160.0"
 TEMPLATE = (Path(__file__).parent / "configurator_template.html").read_text()
+SUMMARY_JS = (Path(__file__).parent / "section_summary.js").read_text()   # collapsed-section hints
 
 
 def repo_root(start: Path) -> Path:
@@ -176,7 +177,7 @@ def build(scad):
         "parts": eval_parts(scad) or parse_parts(text),
     }
     html = TEMPLATE.replace("__MODEL_JSON__", json.dumps(model).replace("</", "<\\/")) \
-                   .replace("__OPENSCAD_JS__", OPENSCAD_JS).replace("__THREE__", THREE) \
+                   .replace("__SUMMARY_JS__", SUMMARY_JS).replace("__OPENSCAD_JS__", OPENSCAD_JS).replace("__THREE__", THREE) \
                    .replace("__PAGE_TITLE__", scad.stem.replace("_", " ").title() + " Configurator")
     out = scad.with_name(scad.stem + "_configurator.html")
     out.write_text(html)

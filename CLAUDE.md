@@ -125,6 +125,9 @@ Read `README.md` (structure, tools, adding a project) and `lib/README.md` (libra
   deploys to GitHub Pages and creates a release (`tools/release_notes.py`). That generator only bundles files from
   bare `include <...>` / `use <...>` lines: no trailing comment on those lines (make_pages.py refuses them).
   pick() colours parts from the `parts` table, which gives the web preview its colours.
+- Both page kinds start with every Customizer section collapsed and show a live summary of its values next to its
+  name (`tools/section_summary.js`, inlined by make_configurator.py and by make_pages.py via `head-extra` + per-tab
+  `collapsed = true`).
 
 ## User preferences
 - Licence: CC BY-NC-SA 4.0 (`LICENSE`): no commercial use. Call the project "free" / "source on GitHub", not "open source".

@@ -37,8 +37,17 @@ button.primary { background: var(--accent); color: var(--accent-ink); border-col
 button:disabled { opacity: .5; cursor: default }
 button:focus-visible, input:focus-visible, select:focus-visible { outline: 2px solid var(--accent); outline-offset: 1px }
 form { padding: 4px 12px 12px; overflow: auto }
-fieldset { border: 0; padding: 0; margin: 12px 0 0 }
-legend { font: 600 11px var(--sans); letter-spacing: .08em; text-transform: uppercase; color: var(--muted); padding: 0 0 6px }
+details.sec { border-top: 1px solid var(--line); margin: 0 }
+details.sec:first-child { border-top: 0 }
+details.sec > summary { display: flex; align-items: baseline; gap: 8px; padding: 10px 0; cursor: pointer; list-style: none; min-width: 0 }
+details.sec > summary::-webkit-details-marker { display: none }
+details.sec > summary::before { content: "▸"; color: var(--muted); font-size: 11px; transition: rotate 120ms }
+details.sec[open] > summary::before { rotate: 90deg }
+details.sec > summary .name { font: 600 11px var(--sans); letter-spacing: .08em; text-transform: uppercase; color: var(--muted); white-space: nowrap }
+details.sec > summary .hint { font: 12px var(--mono); color: var(--muted); opacity: .8; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; min-width: 0; flex: 1 }
+details.sec[open] > summary .hint { visibility: hidden }
+details.sec.changed > summary .name::after { content: " •"; color: var(--accent) }
+details.sec > summary:focus-visible { outline: 2px solid var(--accent); outline-offset: 1px }
 .row { display: grid; grid-template-columns: minmax(0, 1fr) 118px; gap: 2px 10px; align-items: center; padding: 6px 0; border-top: 1px dashed var(--line) }
 .row label { font: 500 13px var(--mono); overflow-wrap: anywhere }
 .row .help { grid-column: 1 / -1; color: var(--muted); font-size: 12px }
@@ -120,6 +129,22 @@ const MODEL = {"name": "pattern_gallery", "main": "projects/pattern_gallery/patt
 const OPENSCAD_JS = "https://cdn.jsdelivr.net/npm/openscad-wasm-prebuilt@1.2.0/dist/openscad.js";
 const $ = (id) => document.getElementById(id);
 const STORE = "cfg:" + MODEL.name;
+// Section summary for the configurator pages: the short hint shown next to a collapsed section's name.
+// Inlined by tools/make_configurator.py (own page) and tools/make_pages.py (web-openscad-editor pages).
+// items: [{ name, value, changed }] for the visible parameters of one section, in page order.
+// Changed values come first (they are what the user set), then the first defaults; at most 3, then "+N".
+function sectionSummary(items, max = 3) {
+  const short = (s) => { s = String(s).replace(/_/g, " ").replace(/\s+/g, " ").trim(); return s.length > 18 ? s.slice(0, 17) + "…" : s };
+  const fmt = (it) => it.value === true ? short(it.name) : it.value === false ? "no " + short(it.name)
+                                        : short(it.name) + " " + (short(it.value) || "–");
+  const order = [...items.filter(i => i.changed), ...items.filter(i => !i.changed)];
+  const shown = order.slice(0, max).map(fmt);
+  const more = order.length - shown.length;
+  const nChanged = items.filter(i => i.changed).length;
+  return { text: shown.join(" · ") + (more > 0 ? ` +${more}` : ""),
+           title: (nChanged ? `${nChanged} changed. ` : "") + order.map(fmt).join(" · ") };
+}
+
 
 $("title").textContent = MODEL.name.replace(/_/g, " ").replace(/\b\w/g, c => c.toUpperCase());
 $("subtitle").textContent = MODEL.title;
@@ -135,9 +160,10 @@ try { saved = JSON.parse(localStorage.getItem(STORE) || "{}") } catch (e) {}
 const form = $("form");
 const sections = {};
 for (const p of MODEL.params) {
-  if (!sections[p.section]) {
-    const fs = document.createElement("fieldset");
-    fs.innerHTML = `<legend></legend>`; fs.firstChild.textContent = p.section;
+  if (!sections[p.section]) {   // collapsed on load; the summary line shows the section's current values
+    const fs = document.createElement("details"); fs.className = "sec";
+    fs.innerHTML = `<summary><span class="name"></span><span class="hint"></span></summary>`;
+    fs.querySelector(".name").textContent = p.section;
     form.appendChild(fs); sections[p.section] = fs;
   }
   const row = document.createElement("div");
@@ -179,6 +205,15 @@ function markChanged() {
     const inp = $("p_" + p.name);
     inp.closest(".row").classList.toggle("changed", v !== p.raw);
     inp.classList.toggle("bad", p.type === "number" && (!/^-?\d*\.?\d+$/.test(v) || (p.range && (+v < p.range[0] || +v > p.range[2]))));
+  }
+  for (const [name, fs] of Object.entries(sections)) {
+    const items = MODEL.params.filter(p => p.section === name).map(p => {
+      const inp = $("p_" + p.name);
+      return { name: p.name, value: p.type === "bool" ? inp.checked : inp.value, changed: cur[p.name] !== p.raw };
+    });
+    const s = sectionSummary(items), hint = fs.querySelector(".hint");
+    hint.textContent = s.text; hint.title = s.title;
+    fs.classList.toggle("changed", items.some(i => i.changed));
   }
   try { localStorage.setItem(STORE, JSON.stringify(cur)) } catch (e) {}
 }
