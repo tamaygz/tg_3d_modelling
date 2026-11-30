@@ -122,3 +122,4 @@ front_wall = false; open_drop = 500; notch_left = 10
 front_wall = false; right_wall = false; open_drop = 20; open_slope_style = "s_curve"; corner_fill = "solid"; label_wall = "back"
 left_wall = false; open_drop = 20; open_slope_style = "convex"; label_wall = "front"; label_pos = "top"; wall_pattern = "voronoi"
 open_drop = 20
+left_wall = false; right_wall = false; open_drop = 30; open_slope_style = "s_curve"; corners = "square"; wall_pattern = "flowing_waves"; wall_mode = "raised"; width = 160

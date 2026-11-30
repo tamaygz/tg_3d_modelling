@@ -125,3 +125,6 @@
 - `open_drop`, `open_slope_len`, `open_slope_style`: the rim falls towards each open side (`shell_rim_slope()` in
   lib/shell.scad: straight, concave, convex, s_curve), added to raises, waves and notches. Limited so every wall keeps
   floor + bands (WARNING); notches get what is left. 6 test variants.
+- Two opposite open sides each slope over half the box (full-length slopes from both ends added up to a flat rim).
+- Marketing: page `10_bins.png` (open bins, labels, icon sampler), a labelled scoop bin on the cover, plate 3 of
+  showcase.3mf (bin + label + icon registered on it as a second colour; make_showcase_3mf.py orientation "+").

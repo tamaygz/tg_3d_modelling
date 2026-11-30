@@ -3620,7 +3620,10 @@ slope_room = len(open_sides) == 0 ? 0 : max(0, rng0[0] - min_wall_h)/len(open_si
 slope_drop = min(open_drop, slope_room);
 slope_note = open_drop > 0 && len(open_sides) == 0 ? "open_drop needs an open wall (box shape): no slope"
     : open_drop > slope_room + 0.01 ? str("open-side slope limited to ", round(slope_drop*10)/10, " mm: deeper would cut into the floor and bands") : "";
-function rim_slope(p) = len(open_sides) == 0 || slope_drop <= 0 ? 0 : [for (s=open_sides) shell_rim_slope(p, size, s, slope_drop, open_slope_len, open_slope_style)]*[for (s=open_sides) 1];
+function opposite(s) = s == "front" ? "back" : s == "back" ? "front" : s == "left" ? "right" : "left";
+// two opposite open sides each slope over half the box (full-length slopes from both ends would add up to a flat rim)
+function slope_run(s) = open_slope_len > 0 || side_on(opposite(s)) ? open_slope_len : (s == "front" || s == "back" ? bd : bw)/2;
+function rim_slope(p) = len(open_sides) == 0 || slope_drop <= 0 ? 0 : [for (s=open_sides) shell_rim_slope(p, size, s, slope_drop, slope_run(s), open_slope_style)]*[for (s=open_sides) 1];
 notch_max = max(0, rng0[0] - slope_drop*len(open_sides) - min_wall_h);                                            // deepest notch that still leaves a wall
 notch_ask = [["front", notch_front, notch_front_w], ["back", notch_back, notch_back_w],
              ["left", notch_left, notch_left_w], ["right", notch_right, notch_right_w]];
