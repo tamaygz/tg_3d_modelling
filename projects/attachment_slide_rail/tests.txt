@@ -27,3 +27,15 @@ stop_group = 1; stop_gap = 5; stop_pitch = 20
 end_start = "socket"; end_end = "tab"; detent_count = 2
 end_start = "tab"; end_end = "socket"; length = 400; max_piece = 160
 end_start = "tab"; end_end = "tab"; length = 60; stop_pitch = 7
+
+# --- runner (a rail that slides on the rail) ---
+runner = "yes"
+runner = "yes"; end_start = "closed"; end_end = "open"; runner_detent_count = 2
+runner = "yes"; length = 600; runner_len = 200; runner_travel = 150; plate_size = "L"; end_start = "closed"; end_end = "open"
+runner = "yes"; runner_len = 500; runner_travel = 400
+runner = "yes"; end_start = "closed"; end_end = "closed"
+runner = "yes"; runner_clicks = "none"; runner_end_end = "closed"; plate_size = "S"; fit = 0.3
+runner = "yes"; runner_clicks = "open"; runner_end_start = "open"; detent_count = 2; fit = -0.2
+runner = "yes"; length = 120; max_piece = 60
+runner = "yes"; end_start = "tab"; end_end = "socket"; length = 400; max_piece = 160
+runner = "yes"; spacer_h = 8; test_plate = "no"; screw = "wood 4.5 mm"
