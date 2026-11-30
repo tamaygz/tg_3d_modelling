@@ -515,10 +515,77 @@ def page_planter():
     return cv
 
 
+RAIL_SCENE = """include <{lib}/core.scad>
+use <{lib}/attach.scad>
+// three rails joined by puzzle tabs, on a wall at y = 0 (rail frame: along x, wall z = 0 -> scene: wall y = 0, up z)
+function grooves(holes, a, b) = [for (x=[a:10:b]) if (len([for (h=holes) if (abs(x - h) < 9) 1]) == 0) x];
+module on_wall(x) translate([x, 0, 0]) rotate([90, 0, 0]) children();
+color("#d9a93a") {{
+  on_wall(0) slide_rail(220, [20, 110, 200], ends=[true, false], joints=["none", "tab"], stops=grooves([20, 110, 200], 20, 210));
+  on_wall(220) slide_rail(220, [20, 110, 200], joints=["socket", "tab"], detents=[110], size="S", stops=[]);
+  on_wall(440) slide_rail(220, [20, 110, 200], ends=[false, true], joints=["socket", "none"], stops=grooves([20, 110, 200], 10, 200));
+}}
+color("#c9ced3") {{ on_wall(160) slide_stopper(14); on_wall(470) slide_stopper(14); }}
+{boxes}
+"""
+
+
+def page_slide_rail():
+    """The slide rail: three rails joined by their puzzle tabs, boxes on slide plates, a snap point, stoppers."""
+    import re
+    def bounds(stl):
+        v = np.array([list(map(float, m.groups())) for m in re.finditer(r"vertex\s+(\S+)\s+(\S+)\s+(\S+)", Path(stl).read_text())])
+        return v.min(0), v.max(0)
+    looks = [(['compart_layout="50,50 / 100"', 'height=50', 'width=100', 'depth=70'], 80, "orange"),
+             (['wall_pattern="hex_honeycomb"', 'height=70', 'width=90', 'depth=60', 'rise_back=15'], 330, "teal"),
+             (['corner_fill="solid"', 'wall_pattern="basket_weave"', 'wall_mode="open_lattice"', 'corner_r=10', 'width=100',
+               'depth=70', 'height=55'], 580, "blue")]
+    with tempfile.TemporaryDirectory() as tmp:
+        tmp = Path(tmp); boxes = []
+        for i, (defs, x, col) in enumerate(looks):
+            f = {}
+            for p in ("box", "attach", "attach_track"):
+                f[p] = tmp / f"{p}{i}.stl"
+                subprocess.run(["openscad", "-o", str(f[p]), "--export-format=asciistl", "-D", 'attach_type="slide"', "-D", 'attach_size="S"',
+                                "-D", f'part="{p}"'] + sum([["-D", d] for d in defs], []) + [str(BOX)], cwd=BOX.parent, capture_output=True)
+            lo, hi = bounds(f["attach_track"])          # the track's wall face and axis = where our rail is
+            dx, dy, dz = x - (lo[0] + hi[0])/2, -hi[1], -(lo[2] + hi[2])/2
+            c = "#%02x%02x%02x" % FIL[col]
+            boxes.append(f'translate([{dx}, {dy}, {dz}]) {{ color("{c}") import("{f["box"]}"); color("#3a434c") import("{f["attach"]}"); }}')
+        scene = tmp / "rail.scad"
+        scene.write_text(RAIL_SCENE.format(lib=ROOT / "lib", boxes="\n".join(boxes)))
+        im = render(scene, (), (58, 352), px=1500)
+        head = f'include <{ROOT / "lib"}/core.scad>\nuse <{ROOT / "lib"}/attach.scad>\n'
+        details = [  # close-ups in the rail frame
+            ('color("#d9a93a") { slide_rail(40, [12], joints=["none", "tab"]); translate([46, 0, 0]) slide_rail(40, [28], joints=["socket", "none"]); }',
+             (50, 20), "Puzzle tabs", "join rails to any length"),
+            ('color("#d9a93a") slide_rail(70, [35], detents=[35], size="S");', (35, 15), "Snap points", "springs click the box in place"),
+            ('color("#d9a93a") slide_rail(40, stops=[20]); color("#c9ced3") translate([20, 0, 0]) slide_stopper(14);',
+             (55, 200), "Clip-on stoppers", "low, hidden under the box"),
+            ('color("#d9a93a") slide_rail(40, [15], ends=[false, true]);', (50, 30), "Closed ends", "or wall spacers, any screw")]
+        tiles = []
+        for i, (src, cam, *_rest) in enumerate(details):
+            f = tmp / f"detail{i}.scad"; f.write_text(head + src + "\n")
+            tiles.append(render(f, (), cam, px=700))
+    cv = canvas()
+    header(cv, "Slide rail", "Push boxes on, click them into snap points, stop them with clip-on stoppers, join rails to any length",
+           "Configurable rail")
+    place(cv, im, (40, 230, W - 40, 700))
+    cells = grid(4, 1, top=740, bottom=H - 90, label_h=90)
+    for (src, cam, title, sub), t, c in zip(details, tiles, cells):
+        place(cv, t, (c[0] + 30, c[1] + 10, c[2] - 30, c[3] - 10))
+        d = ImageDraw.Draw(cv)
+        cx = (c[0] + c[2])/2
+        text(d, (cx, c[3] + 10), title, 30, "bold", INK, "ma")
+        text(d, (cx, c[3] + 50), sub, 23, "regular", MUTED, "ma")
+    footer(cv)
+    return cv
+
+
 PAGES = {"cover": page_cover, "evolution": page_evolution, "patterns": page_patterns, "compartments": page_compartments,
          "attachments": page_attachments, "family": page_family, "configurator": page_configurator,
-         "showcase": page_showcase, "planter": page_planter, "bins": page_bins}
-ORDER = ["cover", "evolution", "compartments", "patterns", "attachments", "configurator", "family", "showcase", "planter", "bins"]
+         "showcase": page_showcase, "planter": page_planter, "slide_rail": page_slide_rail, "bins": page_bins}
+ORDER = ["cover", "evolution", "compartments", "patterns", "attachments", "configurator", "family", "showcase", "planter", "slide_rail", "bins"]
 
 
 def main():

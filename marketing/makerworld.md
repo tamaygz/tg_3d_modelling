@@ -71,7 +71,7 @@ Category: the closest storage / organization category under Household (whatever 
 | 6 | [`05_attachments.png`](images/05_attachments.png) | One socket, swappable plates: twelve plate types (wall, Skådis, magnet, clamp, pipe…), ball and angle joints, test coupon |
 | 7 | [`06_configurator.png`](images/06_configurator.png) | Customize in your browser: no install, no account |
 | 8 | [`07_family.png`](images/07_family.png) | More models built on the same library |
-| 9 | [`10_bins.png`](images/10_bins.png) | Open bins & labels: leave out a wall, slope the rim to it, slide in a label with an icon |
+| 9 | [`11_bins.png`](images/11_bins.png) | Open bins & labels: leave out a wall, slope the rim to it, slide in a label with an icon |
 | 10 | [`08_showcase.png`](images/08_showcase.png) | The six plates of the included 3MF |
 | 10+ | more print photos | a filled organizer on a desk; a basket on a Skådis board; a row of labelled scoop bins |
 
@@ -81,7 +81,7 @@ Mark renders as renders in their captions if MakerWorld asks for it; never prese
 <img src="images/01_cover.png" width="49%" alt="cover"> <img src="images/02_evolution.png" width="49%" alt="evolution">
 <img src="images/03_compartments.png" width="49%" alt="compartments"> <img src="images/04_patterns.png" width="49%" alt="patterns">
 <img src="images/05_attachments.png" width="49%" alt="attachments"> <img src="images/06_configurator.png" width="49%" alt="configurator">
-<img src="images/10_bins.png" width="49%" alt="open bins and labels">
+<img src="images/11_bins.png" width="49%" alt="open bins and labels">
 </p>
 
 ## 5. Description (ready to paste)
@@ -203,6 +203,6 @@ their SIL OFL licence; the Bola Vuit logo belongs to its owner (do not publish t
 
 ```bash
 python3 tools/make_showcase_3mf.py            # showcase.3mf (before the showcase picture)
-python3 tools/make_marketing.py              # all 10 pictures
-python3 tools/make_marketing.py cover        # one: cover, evolution, compartments, patterns, attachments, configurator, family, showcase, planter, bins
+python3 tools/make_marketing.py              # all 11 pictures
+python3 tools/make_marketing.py cover        # one: cover, evolution, compartments, patterns, attachments, configurator, family, showcase, planter, slide_rail, bins
 ```

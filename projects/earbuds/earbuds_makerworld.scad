@@ -1963,11 +1963,10 @@ module slide_track_plain(L) {
 // (spacers reach down to z = -spacer_h, where the wall is).
 // Snap points: at each one a short spring in both flanks (cut free by a slot, parallel to the flank) carries a
 // ramped bump just outside each end of the plate's carriage, so the plate clicks into place between them and a
-// soft push takes it over. Stoppers: a C-block slid on from an open end and locked anywhere with a printed thumb
-// screw onto the rail top; it stands out past the host's back face, so it stops the host's edge.
+// soft push takes it over. Stoppers: low jaws that clip into grooves in the rail's back (see slide_stopper).
 SLIDE_JOINT  = [5, 4.5, 6.5, 0.15];   // puzzle tab: length, neck width, head width, play per side
 SLIDE_DET    = [16, 2.0, 0.6, 6];     // snap spring: length, thickness (across, horizontal), slot width, bump length
-SLIDE_STOP_T = 3;                     // stopper side walls
+SLIDE_STOP_T = 3;                     // stopper jaw beside the rail's top edge
 SLIDE_END    = [6, 24];               // closed end block: length, width
 function slide_dims() = [SLIDE_W, SLIDE_N, SLIDE_H, SLIDE_CLR, SLIDE_GAP];   // for projects that `use` this file
 function slide_end_len() = SLIDE_END[0];
@@ -1981,7 +1980,6 @@ function slide_detent_zones(d, size) = let(e = slide_carriage_len(size)/2)
 function slide_detent_strain(depth, fit=0) = let(c = cos(slide_flank_angle()),
     dn = max(0, depth - (SLIDE_CLR + fit)/c)*c, tn = SLIDE_DET[1]*c, L = SLIDE_DET[0] - 0.2 - SLIDE_DET[3]/2)
     3*dn*(tn/2)/(L*L);
-function slide_stopper_h(roof=7) = SLIDE_H + SLIDE_CLR + roof;
 function _slide_det_in(d, side, size, L) = let(z = slide_detent_zones(d, size)[side < 0 ? 0 : 1]) z[0] >= -0.01 && z[1] <= L + 0.01;             // stopper height above the rail's back
 
 // sloped band parallel to the right flank, offsets a..b across (horizontal; + = outward), z -1..SLIDE_H+1
@@ -1995,11 +1993,12 @@ module _slide_tab_2d(grow=0) {
     offset(delta=grow) polygon([[-1, -j[1]/2], [0, -j[1]/2], [j[0], -j[2]/2], [j[0], j[2]/2], [0, j[1]/2], [-1, j[1]/2]]);
 }
 // L: length; holes: x positions; head "countersunk" | "pan" (head_h = counterbore depth); ends = [start, end]
-// closed; joints = [start, end] "none" | "tab" | "socket"; detents: plate centres of snap points (for a plate of
+// closed; joints = [start, end] "none" | "tab" | "socket" (puzzle joint, at either end: a tab fits any socket); detents: plate centres of snap points (for a plate of
 // `size`; each side is drawn where its springs lie within 0..L, so pass a piece every snap point whose springs
-// reach it), depth = bump height; fit: extra play per side (+ = the rail is made smaller)
+// reach it), depth = bump height; fit: extra play per side (+ = the rail is made smaller); stops: x of the
+// stopper grooves across the back (for slide_stopper's snap plug; keep them off screw holes and snap springs)
 module slide_rail(L, holes=[], screw_d=4.5, head_d=8.5, head="countersunk", head_h=2.6, ends=[false, false],
-                  joints=["none", "none"], detents=[], size="M", depth=0.7, spacer_h=0, spacer_d=14, fit=0) {
+                  joints=["none", "none"], detents=[], size="M", depth=0.7, spacer_h=0, spacer_d=14, fit=0, stops=[]) {
     r = 2.5; H = SLIDE_H; D = SLIDE_DET; e = slide_carriage_len(size)/2;
     sq = [for (i=[0, 1]) ends[i] || joints[i] != "none"];             // square end (closed or joined), else rounded
     difference() {
@@ -2010,7 +2009,7 @@ module slide_rail(L, holes=[], screw_d=4.5, head_d=8.5, head="countersunk", head
                     if (sq[i]) translate([-i*2*r, -r]) square(2*r); else translate([(1 - 2*i)*r, 0]) circle(r=r, $fn=24);
             }
             for (i=[0, 1]) if (ends[i]) translate([i*(L - SLIDE_END[0]), -SLIDE_END[1]/2, 0]) attach_chamfer_box([SLIDE_END[0], SLIDE_END[1], H], 0.8);
-            if (joints[1] == "tab") translate([L, 0, 0]) linear_extrude(H - SLIDE_R) _slide_tab_2d();
+            for (i=[0, 1]) if (joints[i] == "tab") translate([i*L, 0, 0]) mirror([1 - i, 0, 0]) linear_extrude(H - SLIDE_R) _slide_tab_2d();
             for (d=detents, side=[-1, 1], s=[-1, 1]) if (_slide_det_in(d, side, size, L)) let(x0 = d + side*(e + 0.2), xm = x0 + side*D[3]/2, x1 = x0 + side*D[3])
                 mirror([0, s < 0 ? 1 : 0, 0]) hull() for (x=[x0, xm, x1])                       // ramped bumps
                     _slide_along(x - 0.005, x + 0.005) _slide_flank_band_2d(-0.3, x == xm ? depth : 0.01, 0.4, H - 0.6, fit);
@@ -2024,7 +2023,8 @@ module slide_rail(L, holes=[], screw_d=4.5, head_d=8.5, head="countersunk", head
             if (head == "pan") translate([0, 0, H - head_h]) cylinder(d=head_d + 0.4, h=head_h + 1, $fn=48);
             else translate([0, 0, H - (head_d - screw_d)/2]) cylinder(d1=screw_d, d2=head_d + 0.4, h=(head_d - screw_d)/2 + 0.01, $fn=48);
         }
-        if (joints[0] == "socket") translate([0, 0, -1]) linear_extrude(H + 2) _slide_tab_2d(SLIDE_JOINT[3]);
+        for (i=[0, 1]) if (joints[i] == "socket") translate([i*L, 0, -1]) mirror([i, 0, 0]) linear_extrude(H + 2) _slide_tab_2d(SLIDE_JOINT[3]);
+        for (x=stops) translate([x, 0, 0]) _slide_clip_groove();   // stopper grooves in the back
         for (d=detents, side=[-1, 1], s=[-1, 1]) if (_slide_det_in(d, side, size, L)) mirror([0, s < 0 ? 1 : 0, 0]) {   // springs: slot + end cut
             xa = d + side*(e - D[2]); xb = d + side*(e + D[0]);
             _slide_along(min(xa, xb), max(xa, xb)) _slide_flank_band_2d(-D[1] - D[2], -D[1], fit=fit);
@@ -2032,28 +2032,34 @@ module slide_rail(L, holes=[], screw_d=4.5, head_d=8.5, head="countersunk", head
         }
     }
 }
-// stopper, centred on x = 0 on the rail (rail frame): C-block around the dovetail, M8 / M10 thumb screw hole in
-// its roof. Slid on from an open end, locked by the screw (slide_stopper_screw) pressing on the rail top.
-function slide_stopper_w() = SLIDE_W + 2*SLIDE_CLR + 2*SLIDE_STOP_T;
-function slide_screw_tip(fit=0) = SLIDE_H + max(0, -fit) + 0.05;          // seated screw tip (just clear of the rail)
-module slide_stopper(len=20, screw="M8", roof=7, fit=0) {
-    zt = slide_stopper_h(roof); w = slide_stopper_w(); p = thread_pitch(screw);
-    zc = slide_screw_tip(fit) - p + 0.01;                    // the hole's thread starts one turn below the seated tip: in phase
-    difference() {
-        translate([-len/2, -w/2, 0.2]) attach_chamfer_box([len, w, zt - 0.2], 1);
-        _slide_along(-len/2 - 1, len/2 + 1) union() {
-            slide_profile_2d(SLIDE_CLR); translate([-SLIDE_N/2 - SLIDE_CLR, -1]) square([SLIDE_N + 2*SLIDE_CLR, 1 + SLIDE_R]);
-        }
-        for (s=[-1, 1]) translate([s*len/2, 0, 0]) _slide_along(-0.8, 0.8) offset(delta=0.6) slide_profile_2d(SLIDE_CLR);   // lead-in at both mouths
-        translate([0, 0, zc]) thread_cutter(screw, zt - zc + 0.01);
-    }
+// stopper, centred on x = 0 on the rail's +Y flank (rail frame; rotate 180 degrees for the other flank): a low jaw
+// that hooks under the dovetail's overhang, 0.3 mm lower than the rail top (so it stays under the host), with a split
+// snap plug on its wall side. The rail has a groove across its back at each stopper position (slide_rail's stops):
+// push the jaw on from the side, the plug runs through the groove and its barbs click behind the step at the far
+// side. Pull firmly to take it off (45 degree catch). No drilling, no screws, no tools; the plug lies on the bed, so
+// its legs bend along the layers. The plate's carriage runs into the jaw, not the host.
+SLIDE_CLIP = [2.4, 2.0, 0.6, 0.35, 3.0];   // plug: width, height, slot, barb per side, catch step from the rail's centre
+function slide_stop_out() = SLIDE_W/2 + SLIDE_STOP_T + 0.5;               // outer face (y)
+function slide_clip_strain() = let(c=SLIDE_CLIP, t=(c[0] - c[2])/2, L=SLIDE_N/2 + 5)
+    1.5*t*(c[3] - 0.1)/(L*L);                                             // legs squeezed through the groove (0.1 play per side)
+// the groove across the rail's back: narrow in the middle, wider beyond the catch steps
+module _slide_clip_groove() {
+    c = SLIDE_CLIP; g = c[0] + 0.2; h = c[1] + 0.2;   // 0.1 play per side, whatever the dovetail's fit (the barbs need it)
+    translate([-g/2, -SLIDE_W, -1]) cube([g, 2*SLIDE_W, h + 1]);
+    for (s=[-1, 1]) translate([-(c[0] + 2*c[3] + 0.4)/2, s < 0 ? -SLIDE_W : c[4], -1]) cube([c[0] + 2*c[3] + 0.4, SLIDE_W - c[4], h + 1]);
 }
-// thumb screw in its seat (rail frame): tip at slide_screw_tip(), knurled knob above the stopper's roof
-module slide_stopper_screw(screw="M8", roof=7, fit=0) {
-    tip = slide_screw_tip(fit); tl = slide_stopper_h(roof) - tip + 1.5; d = thread_d(screw);
-    translate([0, 0, tip]) {
-        thread_rod(screw, tl);
-        translate([0, 0, tl - 0.01]) thread_knob(d + 10, 6, "knurl");
+module slide_stopper(len=14, fit=0) {
+    o = slide_stop_out(); c = SLIDE_CLIP; tip = -SLIDE_N/2; root = SLIDE_N/2 + 5;
+    difference() {
+        translate([-len/2, 2, 0]) attach_chamfer_box([len, o - 2, SLIDE_H - 0.3], 0.8);   // 0.3 below the rail top
+        _slide_along(-len/2 - 1, len/2 + 1) union() {
+            slide_profile_2d(SLIDE_CLR - min(0, fit)); translate([-SLIDE_N/2 - 1, -1]) square([SLIDE_N + 2, 1 + SLIDE_R]);
+        }
+    }
+    difference() {                                                       // the plug, flat on the wall side
+        linear_extrude(c[1]) polygon([[-c[0]/2, o - 1], [-c[0]/2, -c[4] - 0.1], [-c[0]/2 - c[3], -c[4] - 0.1 - c[3]],
+            [-c[0]/2 + 0.2, tip], [c[0]/2 - 0.2, tip], [c[0]/2 + c[3], -c[4] - 0.1 - c[3]], [c[0]/2, -c[4] - 0.1], [c[0]/2, o - 1]]);
+        translate([-c[2]/2, tip - 1, -1]) cube([c[2], root - tip + 1, c[1] + 2]);   // split: two legs
     }
 }
 
