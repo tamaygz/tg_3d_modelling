@@ -2078,7 +2078,7 @@ module slide_track_plain(L) {
 // (spacers reach down to z = -spacer_h, where the wall is).
 // Snap points: at each one a short spring in both flanks (cut free by a slot, parallel to the flank) carries a
 // ramped bump just outside each end of the plate's carriage, so the plate clicks into place between them and a
-// soft push takes it over. Stoppers: low jaws screwed to the rail's flank from the side (see slide_stopper).
+// soft push takes it over. Stoppers: low jaws pinned through the rail's stopper holes (see slide_stopper).
 SLIDE_JOINT  = [5, 4.5, 6.5, 0.15];   // puzzle tab: length, neck width, head width, play per side
 SLIDE_DET    = [16, 2.0, 0.6, 6];     // snap spring: length, thickness (across, horizontal), slot width, bump length
 SLIDE_STOP_T = 3;                     // stopper jaw beside the rail's top edge
@@ -2110,9 +2110,10 @@ module _slide_tab_2d(grow=0) {
 // L: length; holes: x positions; head "countersunk" | "pan" (head_h = counterbore depth); ends = [start, end]
 // closed; joints = [start, end] "none" | "tab" | "socket"; detents: plate centres of snap points (for a plate of
 // `size`; each side is drawn where its springs lie within 0..L, so pass a piece every snap point whose springs
-// reach it), depth = bump height; fit: extra play per side (+ = the rail is made smaller)
+// reach it), depth = bump height; fit: extra play per side (+ = the rail is made smaller); stops: x of the
+// stopper holes (cross holes for slide_stopper's filament pin; keep them off screw holes and snap springs)
 module slide_rail(L, holes=[], screw_d=4.5, head_d=8.5, head="countersunk", head_h=2.6, ends=[false, false],
-                  joints=["none", "none"], detents=[], size="M", depth=0.7, spacer_h=0, spacer_d=14, fit=0) {
+                  joints=["none", "none"], detents=[], size="M", depth=0.7, spacer_h=0, spacer_d=14, fit=0, stops=[]) {
     r = 2.5; H = SLIDE_H; D = SLIDE_DET; e = slide_carriage_len(size)/2;
     sq = [for (i=[0, 1]) ends[i] || joints[i] != "none"];             // square end (closed or joined), else rounded
     difference() {
@@ -2138,6 +2139,7 @@ module slide_rail(L, holes=[], screw_d=4.5, head_d=8.5, head="countersunk", head
             else translate([0, 0, H - (head_d - screw_d)/2]) cylinder(d1=screw_d, d2=head_d + 0.4, h=(head_d - screw_d)/2 + 0.01, $fn=48);
         }
         if (joints[0] == "socket") translate([0, 0, -1]) linear_extrude(H + 2) _slide_tab_2d(SLIDE_JOINT[3]);
+        for (x=stops) translate([x, SLIDE_W, slide_stop_pin_z()]) rotate([90, 0, 0]) cylinder(d=SLIDE_PIN[2], h=2*SLIDE_W, $fn=16);   // stopper holes
         for (d=detents, side=[-1, 1], s=[-1, 1]) if (_slide_det_in(d, side, size, L)) mirror([0, s < 0 ? 1 : 0, 0]) {   // springs: slot + end cut
             xa = d + side*(e - D[2]); xb = d + side*(e + D[0]);
             _slide_along(min(xa, xb), max(xa, xb)) _slide_flank_band_2d(-D[1] - D[2], -D[1], fit=fit);
@@ -2146,13 +2148,14 @@ module slide_rail(L, holes=[], screw_d=4.5, head_d=8.5, head="countersunk", head
     }
 }
 // stopper, centred on x = 0 on the rail's +Y flank (rail frame; mirror([0, 1, 0]) for the other flank): a low jaw
-// that hooks under the dovetail's overhang, no taller than the rail (so it stays under the host). Put on from the
-// side at any point, even on a rail with closed ends; a small screw (M2.5 or a 2.5 mm self-tapper) goes through its
-// side into the rail and pulls it onto the flank, which presses it down against the wall: it cannot slide or lift.
-// The plate's carriage runs into it, not the host.
-SLIDE_STOP_SCREW = [2.8, 4.5];        // stopper screw: clearance hole, head diameter (M2.5 cap / pan head)
+// that hooks under the dovetail's overhang, 0.3 mm lower than the rail top (so it stays under the host). A stopper is
+// two jaws, one on each flank, put on from the side at one of the rail's stopper holes (slide_rail's stops) and held
+// by a piece of 1.75 mm filament pushed through jaw, rail and jaw: a press fit in the jaws, play in the rail. No
+// drilling, no screws. The plate's carriage runs into the jaws, not the host.
+SLIDE_PIN = [1.75, 1.8, 2.1];         // stopper pin: filament diameter, hole in the jaws (press), hole in the rail (play)
 function slide_stop_out() = SLIDE_W/2 + SLIDE_STOP_T + 0.5;               // outer face (y)
-function slide_stop_screw_z() = SLIDE_H/2;                                // screw axis height
+function slide_stop_pin_z() = SLIDE_H/2;                                  // pin axis height
+function slide_stop_pin_len() = 2*slide_stop_out();                      // filament piece: outer face to outer face
 module slide_stopper(len=14, fit=0) {
     o = slide_stop_out();
     difference() {
@@ -2160,7 +2163,7 @@ module slide_stopper(len=14, fit=0) {
         _slide_along(-len/2 - 1, len/2 + 1) union() {
             slide_profile_2d(SLIDE_CLR - min(0, fit)); translate([-SLIDE_N/2 - 1, -1]) square([SLIDE_N + 2, 1 + SLIDE_R]);
         }
-        translate([0, o + 1, slide_stop_screw_z()]) rotate([90, 0, 0]) cylinder(d=SLIDE_STOP_SCREW[0], h=o, $fn=24);
+        translate([0, o + 1, slide_stop_pin_z()]) rotate([90, 0, 0]) cylinder(d=SLIDE_PIN[1], h=o, $fn=16);
     }
 }
 
