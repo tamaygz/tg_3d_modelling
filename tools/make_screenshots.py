@@ -17,7 +17,7 @@ Each project (and lib/examples) lists its pictures in a `shots.txt`, one per lin
 Uses OpenSCAD's preview renderer (fast) under xvfb, so it needs `openscad`, `xvfb-run` and ImageMagick's `convert`.
 Pictures are cropped to the model and reduced to 96 colours to keep the repository small. Re-run it after a visible change to a model.
 """
-import subprocess, sys
+import re, subprocess, sys
 from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 
@@ -57,7 +57,7 @@ def render(shot):
     if "render" in v:
         cmd.append("--render")
         cmd[2:3] = setup_openscad.cmd()                 # the snapshot (Manifold) keeps the parts' colours, OpenSCAD 2021 does not
-    for a in assigns.split(";"):
+    for a in re.split(r';(?=(?:[^"]*"[^"]*")*[^"]*$)', assigns):      # ";" inside a quoted value stays
         if a.strip():
             cmd += ["-D", a.strip().replace(" = ", "=")]
     r = subprocess.run(cmd + [scad.name], cwd=scad.parent, capture_output=True, text=True)

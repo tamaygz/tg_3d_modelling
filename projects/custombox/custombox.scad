@@ -7,6 +7,9 @@ use <../../lib/patterns.scad>
 use <../../lib/attach.scad>
 use <../../lib/container.scad>
 use <../../lib/strings.scad>
+use <../../lib/fonts.scad>
+use <../../lib/label.scad>
+use <../../lib/icons.scad>
 
 part = "all";                    // which part to export ("all" = assembly); set by the build tools
 
@@ -187,6 +190,36 @@ lid_grip = "hole"; // [none, hole, knob]
 lid_drop = 1; // [0:0.5:20]
 // lid play in the box per side (mm)
 lid_clearance = 0.3; // [0.1:0.05:1]
+
+/* [Label] */
+// slide-in label plate: the wall that gets the holder (none = no label). The plate slides in from the top
+label_wall = "none"; // [none, front, back, left, right]
+// height on that wall: bottom, center or top (the offset below moves it from there)
+label_pos = "top"; // [bottom, center, top]
+// move the label up (+) or down (-) from that position (mm)
+label_offset = 0; // [-500:0.5:500]
+// move the label along the wall: + = right as seen from outside (mm; one label only)
+label_shift = 0; // [-500:0.5:500]
+// text on the plate (several labels: one text each, separated by ";")
+label_text = "SCREWS";
+// text size in points (sets the plate height: one line of text plus the lips and a margin)
+label_pt = 24; // [6:1:200]
+// plate width (mm; 0 = as wide as the text and icon need)
+label_width = 0; // [0:1:1000]
+// number of labels side by side along the wall, e.g. one per compartment
+label_count = 1; // [1:1:12]
+// font of the text
+label_font = "sans bold"; // [serif, serif bold, sans, sans bold, book serif bold, round sans bold]
+// icon at one end of the plate: none, left or right (it is printed as a separate object, e.g. in another colour)
+label_icon_side = "none"; // [none, left, right]
+// the icon (category/name)
+label_icon = "screws/screw-flat-top"; // [none, tools/wrench, tools/hammer, tools/screwdriver, tools/pliers, tools/hammer-wrench, tools/tools, tools/toolbox, tools/hand-saw, tools/saw-blade, tools/axe, tools/tape-measure, tools/ruler, tools/ruler-square-compass, tools/knife, diy/brush, diy/format-paint, diy/spray, diy/pencil, diy/scissors-cutting, diy/paperclip, diy/pin, diy/magnet, diy/shovel, diy/bucket, diy/layers, diy/shape, diy/flower, diy/sprout, electronics/chip, electronics/memory, electronics/integrated-circuit-chip, electronics/resistor, electronics/fuse, electronics/led-on, electronics/led-strip-variant, electronics/electric-switch, electronics/battery, electronics/battery-charging, electronics/power-plug, electronics/lightning-bolt, electronics/sine-wave, electronics/soldering-iron, electronics/cable-data, electronics/sd, electronics/micro-sd, electronics/antenna, electronics/wifi, electronics/bluetooth, electronics/fan, electronics/speaker, electronics/thermometer, electronics/gauge, arduino/developer-board, arduino/expansion-card, arduino/led-outline, arduino/usb, arduino/usb-port, 3dprint/printer-3d, 3dprint/printer-3d-nozzle, 3dprint/cube-outline, 3dprint/cube, 3dprint/layers-triple, 3dprint/hexagon-multiple, screws/screw-flat-top, screws/screw-round-top, screws/screw-lag, screws/screw-machine-flat-top, screws/screw-machine-round-top, screws/bolt, screws/nut, screws/nail, general/home, general/tag, general/star, general/heart, general/flag, general/key, general/lock, general/lightbulb, general/gift, general/map-marker, general/clock, general/timer, general/book-open-variant, general/camera, general/headphones, general/glasses, general/paw, general/archive, general/package-variant-closed, general/grid, general/dots-grid, general/puzzle, general/music-note, general/gamepad-variant, household/silverware-fork-knife, household/coffee, household/cup, household/pot-steam, household/spray-bottle, household/broom, household/bucket-outline, household/washing-machine, household/tshirt-crew, household/toothbrush, household/pill, household/bandage, household/medical-bag, household/needle, household/water, household/candle, household/lamp, household/lightbulb-on, household/bottle-tonic, screws/washer]
+// plate thickness (mm)
+label_t = 1.6; // [1:0.2:4]
+// height of the raised text and icon (mm)
+label_relief = 0.6; // [0.2:0.1:2]
+// play of the plate in its holder, per side (mm)
+label_clearance = 0.3; // [0.1:0.05:1]
 
 /* [Mounting] */
 // mount the box: snap-in plates in a solid zone of the back wall (on a curved back: a pad with a flat face) or under the floor (see
@@ -393,14 +426,70 @@ mount = want_att || (attach_type != "none" && !on_back) ? container_mount(pts, a
 has_att = !is_undef(mount);
 mount_note = container_mount_note(mount, attach_type, attach_size, attach_count, m_face);    // "" or what had to be reduced / left out
 
+// ---------- label: a holder on a straight wall, the plate slides in from the top ----------
+lb_font = font_for(label_font);
+lb_split = str_split(label_text, ";");
+lb_n = label_count;
+lb_txt = [for (i=[0:1:lb_n - 1]) i < len(lb_split) ? str_trim(lb_split[i]) : ""];
+lb_side = label_icon == "none" ? "none" : label_icon_side;
+lb_want = label_wall != "none";
+lb_wall_ok = lb_want && boxy && side_wave == 0 && side_on(label_wall);
+lb_run = [for (r=runs0) if (r[0] == label_wall) r];
+lb_run_len = len(lb_run) > 0 ? norm(lb_run[0][1][len(lb_run[0][1]) - 1] - lb_run[0][1][0]) : 0;   // straight part of the wall
+lb_along_x = label_wall == "front" || label_wall == "back";
+lb_inner = min((lb_along_x ? bw : bd) - 2*wall_t, lb_run_len);      // over equal compartments (square corners), else the straight part
+// u = along the wall, right as seen from outside -> plan point on the wall's outer face
+function lb_plan(u) = label_wall == "front" ? [u, -bd/2] : label_wall == "back" ? [-u, bd/2] : label_wall == "left" ? [-bw/2, -u] : [bw/2, u];
+lb_cs = [for (i=[0:1:lb_n - 1]) lb_n == 1 ? label_shift : -lb_inner/2 + (i + 0.5)*lb_inner/lb_n];
+lb_extra = label_holder_size(0, 0, label_t, label_clearance)[0];   // rails and play beside the plate
+lb_below = label_holder_below(label_t, label_clearance);
+lb_wmax = min([for (c=lb_cs) 2*(lb_run_len/2 - abs(c)) - lb_extra - 1]);
+lb_wmax2 = lb_n > 1 ? min(lb_wmax, lb_inner/lb_n - lb_extra - 2) : lb_wmax;   // a gap between neighbours
+lb_hspan = function(c, w) min([for (k=[0:8]) rim(lb_plan(c + (k/8 - 0.5)*(w + lb_extra)))]);   // lowest rim over a holder
+lb_wlim = label_width > 0 ? min(label_width, lb_wmax2) : lb_wmax2;
+lb_zhi0 = lb_wall_ok ? min([for (c=lb_cs) lb_hspan(c, max(10, lb_wlim))]) - 0.5 : 0;
+lb_zlo = 0.3;
+lb_pt = lb_wall_ok && lb_wlim > 0 ? min([for (t=lb_txt) label_fit_pt(t, label_pt, lb_font, lb_side, lb_wlim, lb_zhi0 - lb_zlo - lb_below)]) : 0;
+lb_w = label_width > 0 ? lb_wlim : min(lb_wlim, max([for (t=lb_txt) label_auto_w(t, lb_pt, lb_font, lb_side)]));
+lb_h = label_h(lb_pt);
+lb_zhi = lb_wall_ok ? min([for (c=lb_cs) lb_hspan(c, lb_w)]) - 0.5 : 0;
+lb_y_lo = lb_zlo + lb_below; lb_y_hi = lb_zhi - lb_h;
+lb_y_ask = (label_pos == "bottom" ? lb_y_lo : label_pos == "top" ? lb_y_hi : (lb_y_lo + lb_y_hi)/2) + label_offset;
+lb_y0 = max(lb_y_lo, min(lb_y_hi, lb_y_ask));
+// a mounting zone in the same wall wins
+lb_mount_hit = lb_wall_ok && has_att && mount[16] == "back" && label_wall == "back" && len([for (c=lb_cs) let(
+    x0 = -c - (lb_w + lb_extra)/2, x1 = -c + (lb_w + lb_extra)/2, mx = mount[3][0] + mount[11])
+    if (x1 > mx - mount[5]/2 && x0 < mx + mount[5]/2 && lb_y0 + lb_h > mount[4] && lb_y0 - lb_below < mount[4] + mount[6]) 1]) > 0;
+has_label = lb_wall_ok && lb_pt >= 4 && lb_w >= 10 && !lb_mount_hit;
+has_label_icon = has_label && lb_side != "none" && icon_exists(label_icon);
+label_note = !lb_want ? "" :
+    !boxy || side_wave > 0 ? "label left out: it needs a straight wall (shape = box, side_wave = 0)" :
+    !side_on(label_wall) ? str("label left out: the ", label_wall, " wall is open") :
+    lb_mount_hit ? "label left out: the mounting zone takes that part of the back wall (move it with label_pos / label_offset or use another wall)" :
+    !has_label ? str("label left out: the ", label_wall, " wall has no room for a plate (", round(lb_wlim), " mm wide, ", round(lb_zhi0 - lb_zlo - lb_below), " mm high)") :
+    str(lb_pt < label_pt - 0.01 ? str("label text reduced from ", label_pt, " to ", round(lb_pt*10)/10, " pt to fit the wall") : "",
+        label_width > lb_wlim + 0.01 ? str(lb_pt < label_pt - 0.01 ? "; " : "", "label width reduced from ", label_width, " to ", round(lb_wlim), " mm") : "",
+        abs(lb_y0 - lb_y_ask) > 0.01 ? str(lb_pt < label_pt - 0.01 || label_width > lb_wlim + 0.01 ? "; " : "", "label_offset limited: the holder stays on the wall") : "",
+        lb_side != "none" && !icon_exists(label_icon) ? "; unknown label_icon, no icon" : "");
+// the holders need solid wall behind them (no pattern openings)
+lb_plain = has_label ? [for (c=lb_cs) [container_u(pts, lb_plan(c)), lb_y0 - lb_below - 1, lb_w + lb_extra + 3, lb_h + lb_below + 2]] : [];
+wall_plain = concat(div_plain, lb_plain);
+module lb_frame(c) {
+    p = lb_plan(c);
+    translate([p[0], p[1], 0]) rotate([90, 0, label_wall == "front" ? 0 : label_wall == "back" ? 180 : label_wall == "left" ? -90 : 90])
+        translate([0, lb_y0, 0]) children();
+}
+
 // tables read by the tools
 feat = pattern_features(split ? side_spec(wall_pattern) : wall_spec);
 parts = [
   ["box", "Box", "PLA / PETG", [0,0,0], COL_TAN],
   ["lid", "Lid", "PLA / PETG", [0,0,30], COL_BRASS],
-  each container_attach_rows(attach_type, mount, attach_joint, opts=a_opts)
+  each container_attach_rows(attach_type, mount, attach_joint, opts=a_opts),
+  if (has_label) ["label", "Label plate", "PLA / PETG", [0,0,0], COL_WHITE, str("pieces=", lb_n), "plate=label", "print=auto"],
+  if (has_label_icon) ["label_icon", "Label icon", "PLA / PETG, 2nd colour", [0,0,0], COL_INK, str("pieces=", lb_n*icon_pieces(label_icon)), "plate=label", "print=auto"]
 ];
-checks = concat(has_lid ? [["lid", "box", "clear"]] : [], has_att ? [["attach", "box", "clear"]] : []);
+checks = concat(has_lid ? [["lid", "box", "clear"]] : [], has_att ? [["attach", "box", "clear"]] : [], has_label ? [["label", "box", "clear"]] : []);
 report = [["perimeter", perimeter], ["wall cell used", is_list(wall_spec[1]) ? wall_spec[1][0] : wall_spec[1]],
           ["wall rib width", feat[0]], ["wall opening", feat[1]], ["lowest rim", h_low], ["highest rim", h_ref],
           ["lid fitted", has_lid ? 1 : 0],
@@ -408,7 +497,8 @@ report = [["perimeter", perimeter], ["wall cell used", is_list(wall_spec[1]) ? w
           ["mounting plates fitted", container_mount_count(mount)], ["mounting as asked", mount_note == "" ? 1 : 0],
           ["compartments", len(grid[0])], ["smallest compartment x", grid[3][0]], ["smallest compartment y", grid[3][1]],
           ["divider drop", drop], ["compartments as asked", div_note == "" ? 1 : 0], ["rim notches as asked", notch_note == "" ? 1 : 0],
-          ["open walls", open_n], ["outer width", bw], ["outer depth", bd], ["fits the bed", bed_note == "" ? 1 : 0]];
+          ["open walls", open_n], ["labels fitted", has_label ? lb_n : 0], ["label size pt", has_label ? round(lb_pt*10)/10 : 0],
+          ["label plate", has_label ? str(round(lb_w*10)/10, " x ", round(lb_h*10)/10) : "-"], ["label as asked", label_note == "" ? 1 : 0], ["outer width", bw], ["outer depth", bd], ["fits the bed", bed_note == "" ? 1 : 0]];
 
 // ---------- 2D shapes ----------
 module plan_2d() { polygon(pts); }
@@ -422,7 +512,7 @@ module lid_2d() {
 module wall_run(e0, e1, spec, m, side_border) {
     mode = safe_mode(m, spec);
     container_wall(pts, e0, e1, wall_t, h_ref, rim, spec, mode, [side_border, base_band + floor_t, rim_band],
-                   mode == "overlay" ? min(wall_relief, 0.4) : wall_relief, wall_relief, mount=mount, fit=fit_cells, plain=div_plain,
+                   mode == "overlay" ? min(wall_relief, 0.4) : wall_relief, wall_relief, mount=mount, fit=fit_cells, plain=wall_plain,
                    anchor=!split && !any_open && want_att ? [0, -bd/2] : undef);
 }
 module walls() {
@@ -441,6 +531,7 @@ module box_body() {
     floor_plate();
     walls();
     if (has_lid) container_ledge(pts, wall_t, lid_z - 0.03, ledge_w);
+    if (has_label) for (c=lb_cs) lb_frame(c) label_holder(lb_w, lb_h, label_t, label_clearance);
     if (has_div) container_dividers(pts, grid, dt, h_ref, div_hf, [div_style("front"), div_style("left")],
         [base_band + floor_t, rim_band], post_w, wall_relief, wall_relief, [divider_notch, divider_notch_w], floor_t, mount);
 }
@@ -462,6 +553,13 @@ attach_note(div_note);
 attach_note(size_note);
 attach_note(bed_note);
 attach_note(open_note);
+attach_note(label_note);
 pick("box") box_body();
 if (has_lid) pick("lid") box_lid();
+if (has_label) pick("label") for (i=[0:1:lb_n - 1]) lb_frame(lb_cs[i]) translate([0, 0.15, label_clearance/2]) {
+    label_plate(lb_w, lb_h, label_t);
+    label_text(lb_txt[i], lb_w, lb_h, lb_pt, lb_font, lb_side, label_t, label_relief);
+}
+if (has_label_icon) pick("label_icon") for (c=lb_cs) lb_frame(c) translate([0, 0.15, label_clearance/2])
+    label_icon(label_icon, lb_w, lb_h, lb_pt, lb_side, label_t, label_relief);
 container_attach(part, mount, a_opts, 0, h_ref, attach_joint);

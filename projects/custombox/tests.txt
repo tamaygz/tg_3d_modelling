@@ -104,3 +104,14 @@ back_wall = false; attach_type = "skadis"; height = 80
 front_wall = false; attach_type = "wall"; attach_size = "M"; height = 90; side_wave = 2
 front_wall = false; back_wall = false; left_wall = false; right_wall = false; compart_rows = 2
 front_wall = false; shape = "ellipse"
+# --- slide-in label plate (holder on a straight wall, plate + raised text, icon as its own part) ---
+label_wall = "front"
+label_wall = "front"; label_icon_side = "left"; label_icon = "screws/bolt"; compart_cols = 3; label_count = 3; corners = "square"; label_text = "M3"
+label_wall = "left"; label_pos = "center"; label_offset = 300; wall_pattern = "voronoi"; label_icon_side = "right"; label_icon = "electronics/chip"
+label_wall = "right"; label_pt = 72; label_width = 500; height = 40; label_icon_side = "left"; label_icon = "screws/washer"
+label_wall = "front"; notch_front = 20; rise_back = 20; corner_fill = "solid"; front_pattern = "voronoi"; front_mode = "through_cut"; label_pos = "bottom"
+label_wall = "back"; attach_type = "wall"; height = 90; label_pos = "bottom"; label_icon_side = "left"; label_icon = "3dprint/printer-3d-nozzle"
+label_wall = "back"; attach_type = "skadis"; label_pos = "center"
+label_wall = "front"; front_wall = false
+label_wall = "front"; shape = "ellipse"
+label_wall = "back"; width = 40; depth = 40; height = 25; label_text = "A VERY LONG LABEL TEXT"

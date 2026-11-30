@@ -110,3 +110,13 @@
   (solid corners: every side its own panel as before). A corner stays while one of its walls does.
 - Skipped on a missing wall: its rim notch, the lid (nothing to rest on), and a back mount, which moves under the
   floor. Round shapes keep their wall (WARNING). Report line `open walls`. The width range was already 30–1000.
+
+## v2.1 (2026-11-30) – slide-in label plates
+- New `lib/label.scad` (holder + plate + raised text + icon) and `lib/icons.scad` (115 icons from Pictogrammers MDI,
+  Apache 2.0, converted by `tools/make_icons.py`; no brand logos, so "arduino" holds boards and ports).
+- Custombox `/* [Label] */`: wall, bottom / center / top + offset, shift along the wall, text size in pt (sets the
+  plate height), width (0 = auto), count side by side, font, icon left / right. The holder gets a plain zone in the
+  wall (solid behind it). Plate + text = part `label`; the icon = part `label_icon` (same `plate=label`, own colour).
+- Fit, not fail: smaller text / narrower plate / limited offset, or left out on round shapes, open walls and where
+  the back wall's mounting zone sits. 10 test variants.
+- Tools: build.py's tests and make_screenshots.py no longer split a line at a `;` inside a quoted value.
