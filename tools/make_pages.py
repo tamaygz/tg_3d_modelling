@@ -123,6 +123,9 @@ def main():
         src = ROOT / "projects" / name / f"{name}.scad"
         parts = make_configurator.eval_parts(src) or make_configurator.parse_parts(src.read_text())
         ids = [p["id"] for p in parts if p["id"] != "all"]
+        clash = make_configurator.show_clashes(src.read_text(), parts)
+        if clash:
+            sys.exit(f"{name}: rename {', '.join(clash)}: the page adds a \"Show parts\" variable of that name per part")
         # "Show parts": one checkbox per part (shown while part = all); pick() and attach_all() skip parts switched
         # off through $shown, so the preview and the exported STL hold exactly the ticked parts
         label = {p["id"]: p.get("label") or p["id"] for p in parts}
