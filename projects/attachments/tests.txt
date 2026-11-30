@@ -41,3 +41,10 @@ attach_type = "keyhole"; attach_joint = "angle"; attach_angle = 0
 # --- coupon margin ---
 attach_type = "wall"; coupon_margin = 1
 attach_type = "magnet"; attach_size = "L"; coupon_margin = 12
+# --- curved coupon (pad on a curved wall) ---
+attach_type = "wall"; attach_size = "S"; coupon_wall = "cylinder_vertical"; coupon_radius = 60
+attach_type = "wall"; coupon_wall = "cylinder_horizontal"; coupon_radius = 80
+attach_type = "magnet"; attach_size = "S"; coupon_wall = "sphere"; coupon_radius = 90; coupon_wall_t = 3
+attach_type = "skadis"; attach_size = "L"; coupon_wall = "cylinder_vertical"; coupon_radius = 150; coupon_wall_t = 1.2
+attach_type = "wall"; coupon_wall = "sphere"; coupon_radius = 30
+attach_type = "wall"; coupon_wall = "cylinder_vertical"; coupon_radius = 100; attach_joint = "ball"

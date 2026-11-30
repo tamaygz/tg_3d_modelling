@@ -8,6 +8,7 @@ use <../../lib/thread.scad>
 use <../../lib/shell.scad>
 use <../../lib/patterns.scad>
 use <../../lib/container.scad>
+use <../../lib/attach.scad>
 
 part = "all";                    // which part to export ("all" = assembly); set by the build tools
 
@@ -58,7 +59,7 @@ gasket_depth = 1.2; // [0.4:0.2:3]
 tray_lip = "separate"; // [separate, one_piece]
 // diameter of the hole in the tabletop (mm)
 hole_d = 90; // [30:0.5:300]
-// thickness of the tabletop (mm)
+// thickness of the tabletop (mm). With mounting plates: the tube's length below the lip (made as long as the pad needs)
 table_t = 25; // [5:1:120]
 // play between the mount's tube and the hole, per side (mm)
 hole_clr = 0.5; // [0:0.1:3]
@@ -207,6 +208,49 @@ snuff_h = 12; // [4:1:40]
 // snuffer: direction of the bar (degrees)
 snuff_dir = 0; // [-90:5:90]
 
+/* [Mounting] */
+// instead of a table hole: snap-in plates on a pad on the tube below the lip, so the ashtray hangs on a wall, a
+// railing (pipe), a desk edge (clamp) or a pegboard; none = it hangs in the table hole
+attach_type = "none"; // [none, wall, keyhole, skadis, hook, magnet, flat, slide, clamp, pipe]
+// plate size: S 30 x 30, M 45 x 40, L 60 x 50 mm (a smaller one is used if it does not fit)
+attach_size = "S"; // [S, M, L]
+// number of plates side by side (fewer are used if they do not fit)
+attach_count = 1; // [1:1:2]
+// direction the plates face (degrees; 90 = back)
+attach_dir = 90; // [-180:15:180]
+// solid face round the sockets (mm)
+mount_margin = 4; // [1:0.5:30]
+// ball joint between the ashtray and the plate: turn and tilt it freely, the lock ring clamps it
+attach_joint = "none"; // [none, ball, angle]
+// angle joint: how far the ashtray is angled (degrees; + = leans back and faces up, or faces left)
+attach_angle = 0; // [-75:5:75]
+// angle joint: tilt = it faces up or down, turn = it faces left or right
+attach_angle_axis = "tilt"; // [tilt, turn]
+// slide: the track runs horizontally (slide the ashtray along it) or vertically (drop it onto the track)
+slide_axis = "horizontal"; // [horizontal, vertical]
+// wall, keyhole, slide track: screw shank diameter (mm)
+screw_d = 4.5; // [2.5:0.5:6]
+// wall, slide track: countersunk screw head diameter (mm)
+screw_head_d = 8.5; // [5:0.5:12]
+// magnet: diameter and height of the round magnets glued into the plate (mm)
+magnet = [8, 2];
+// hook: thickness of the rod, rail or door the hook goes over (mm)
+hook_gap = 6; // [2:0.5:40]
+// slide: length of the track (mm; 0 = automatic)
+track_len = 0; // [0:5:250]
+// ball joint: ball diameter (mm)
+ball_d = 16; // [12:1:24]
+// clamp: opening between the jaws = the thickest desk, shelf or bar it grips (mm)
+clamp_gap = 40; // [10:1:120]
+// clamp: reach from the clamp's back to the edge of the screw hole (mm)
+clamp_reach = 25; // [5:1:120]
+// clamp: printed screw size
+clamp_screw = "M16"; // [M10, M12, M16, M20]
+// pipe: outer diameter of the railing, pipe or tube the claw snaps onto (mm)
+pipe_d = 20; // [6:0.5:60]
+// pipe: which way the pipe runs
+pipe_axis = "horizontal"; // [horizontal, vertical]
+
 /* [Hidden] */
 $fn = 96;
 cutaway = false;                                                 // README pictures: the front half cut away
@@ -245,6 +289,17 @@ assert(conn_or <= tube_or + 0.01, str("the connector (", 2*(td/2 + thread_clr + 
        hole_d, " mm): make hole_d at least ", ceil(td + 2*thread_clr + 2.4 + 2*hole_clr), " mm or use a jar with a smaller thread"));
 cw_note = cw < conn_wall - 0.01 ? str("connector wall reduced to ", cw, " mm so the connector passes through the table opening") : "";
 r_b = tube_or - tube_wall;                                       // bore of the tube
+// mounting plates: a pad on the tube right under the lip; the tube grows long enough for it (no table hole then)
+a_opts = attach_opts(screw_d=screw_d, head_d=screw_head_d, magnet=magnet, hook_gap=hook_gap, slide_axis=slide_axis, track_len=track_len,
+                     ball_d=ball_d, clamp_gap=clamp_gap, clamp_reach=clamp_reach, clamp_screw=clamp_screw, pipe_d=pipe_d, pipe_axis=pipe_axis,
+                     angle=attach_angle, angle_axis=attach_angle_axis);
+plated = attach_type != "none";
+outer_t = function(z) shell_ellipse_pts([2*tube_or, 2*tube_or], 96);
+inner_t = function(z) shell_ellipse_pts([2*r_b, 2*r_b], 96);
+mount_m = plated ? container_round_mount(outer_t, inner_t, attach_dir, attach_type, attach_size, attach_count, -1000, 0, mount_margin, side=75, align="top") : undef;
+has_att = !is_undef(mount_m);
+tt = has_att ? max(table_t, ceil(-mount_m[10][0] + 2)) : table_t;   // tube length below the lip
+att_note = plated ? container_round_note(mount_m, attach_type, attach_size, attach_count) : "";
 r_stop = r_minor - 3;                                            // the jar rim presses on the ring from r_stop to r_minor
 sh_t = 2;                                                        // thickness of that ring
 lip_r = hole_d/2 + lip_w;
@@ -265,9 +320,9 @@ seat_z = one ? z_bo + fl_w : z_p;
 z_ft = seat_z - (fmode == "insert" ? cs_dz : 0);                 // funnel top
 // the jar's rim: its shoulder stays below the table, the stop ring below the tray
 neck_up = reservoir == "printed" ? tl + neck_clr : j_neck;
-z_rim_ask = -table_t - jar_drop;
-z_rim = min(z_rim_ask, -table_t + neck_up, z_ft - sh_t - max(0, r_b - r_stop) - 2);
-rim_note = z_rim < z_rim_ask - 0.01 ? str("jar rim set ", -z_rim - table_t, " mm below the table instead of ", jar_drop, ": its shoulder must stay below the table") : "";
+z_rim_ask = -tt - jar_drop;
+z_rim = min(z_rim_ask, -tt + neck_up, z_ft - sh_t - max(0, r_b - r_stop) - 2);
+rim_note = z_rim < z_rim_ask - 0.01 ? str("jar rim set ", -z_rim - tt, " mm below the table instead of ", jar_drop, ": its shoulder must stay below the table") : "";
 z_bot = z_rim - tl;                                              // connector's lower end
 z_s = z_rim + sh_t;
 
@@ -390,7 +445,7 @@ pin_a0 = rest_count > 0 ? rest_start + rest_step/2 : 90;          // between res
 pin_r = (max(fmode == "insert" ? r_cb : f_ok ? r_b + ft_h : r_b, r_o) + 1.5 + pin_d/2 + min(r_tmin, lip_r) - 2 - pin_d/2)/2;   // over the lip, under the tray
 pin_lt = min(pin_l, (pin_r >= r_bw ? z_bw - z_p : base_t) - 1);  // depth in the tray (thinner where the bowl is low)
 pin_len = pin_l + pin_lt - 0.6;                                  // cut the pins to this
-notes = [tp_note, pa_note, rs_note, cone_note, sn_note, top_note, rim_note, rw_note, cd_note, tl_note, cw_note, lip_note, tr_note, f_note, fc_note, o_note, rd_note, can_note,
+notes = [att_note, tp_note, pa_note, rs_note, cone_note, sn_note, top_note, rim_note, rw_note, cd_note, tl_note, cw_note, lip_note, tr_note, f_note, fc_note, o_note, rd_note, can_note,
          f_ok && fa < 45 ? str("funnel angle ", fa, " degrees: under 45 the funnel needs support in print") : ""];
 for (n=notes) if (n != "") echo(str("WARNING: ", n));
 
@@ -404,11 +459,13 @@ parts = [
   ["hw_jar", "Glass jar (reference, back half)", "your jar", [0, 0, -40], COL_CLEAR],
   ["hw_can", "Cut can liner (reference)", "your can", [0, 0, -40], COL_SILVER],
   ["hw_table", "Tabletop (reference, back half)", "your table", [0, 0, 0], COL_WOOD],
-  ["hw_pins", str("Centring pins, ", pin_d, " x ", pin_len, " mm (filament)"), "", [0, 0, 50], COL_WHITE, "pieces=3"]
+  ["hw_pins", str("Centring pins, ", pin_d, " x ", pin_len, " mm (filament)"), "", [0, 0, 50], COL_WHITE, "pieces=3"],
+  each container_round_rows(attach_type, mount_m, attach_joint, opts=a_opts)
 ];
 mt = one ? "tray" : "mount";                                    // the part with the connector
 checks = concat(
-  one ? [] : [["tray", "mount", ">=", 0], ["tray", "mount", "<=", 0.05]], [[mt, "hw_table", ">=", 0], [mt, "hw_table", "<=", 0.05]],
+  one ? [] : [["tray", "mount", ">=", 0], ["tray", "mount", "<=", 0.05]], plated ? [] : [[mt, "hw_table", ">=", 0], [mt, "hw_table", "<=", 0.05]],
+  has_att ? [["attach", mt, "clear"], ["attach", printed ? "container" : "hw_jar", "clear"]] : [],
   [[printed ? "container" : "hw_jar", mt, ">=", 0]],
   f_ok && fmode == "insert" ? [["funnel", mt, ">=", 0], ["funnel", mt, "<=", 0.05]] : [], f_ok && fmode == "insert" && !one ? [["funnel", "tray", ">=", 0]] : [],
   f_ok && fmode == "insert" ? [["funnel", printed ? "container" : "hw_jar", "clear"]] : [],
@@ -420,7 +477,8 @@ report = [["one piece", one ? 1 : 0], ["thread (mm)", td], ["pitch", tp], ["enga
           ["jar rim below the tabletop", -z_rim], ["rest width", rest_w], ["rest depth", r_dep_u],
           ["container outer diameter", printed ? 2*r_c : 0], ["container height", printed ? c_h : 0],
           ["container (ml)", c_ml], ["can liner fits", can_ok ? 1 : 0], ["max can height", printed ? floor(can_hmax) : 0],
-          ["rail thickness", rails_on ? rail_tu : 0], ["pin length", pins ? pin_len : 0], ["settings used as asked", len([for (n=notes) if (n != "") n]) == 0 ? 1 : 0]];
+          ["rail thickness", rails_on ? rail_tu : 0], ["pin length", pins ? pin_len : 0], ["settings used as asked", len([for (n=notes) if (n != "") n]) == 0 ? 1 : 0],
+          ["mounting plates fitted", has_att ? len(mount_m[2]) : 0], ["tube length below the lip", tt]];
 
 // ---------- profiles (r, z) for rotate_extrude ----------
 // a top outer corner at (r, z): flat, chamfer or round of size e, as points from the side up to the top
@@ -440,18 +498,18 @@ function tray_pts() = concat([[r_o, z_p], [r_tr + 10, z_p], [r_tr + 10, z_rt], [
 // mount solid: lip, tube through the table, 45 degree taper down to the connector
 module mount_body() {
     k = max(0, tube_or - conn_or);
-    zt1 = -table_t - k;                                          // the taper starts here
-    r_bot = max(conn_or, tube_or - max(0, -table_t - z_bot));
+    zt1 = -tt - k;                                          // the taper starts here
+    r_bot = max(conn_or, tube_or - max(0, -tt - z_bot));
     rotate_extrude($fn=fnt) polygon(concat(
         [[0, z_bot], [r_bot - ch_e, z_bot], [r_bot, z_bot + ch_e]],
-        z_bot + ch_e < zt1 ? [[conn_or, zt1]] : [], z_bot + ch_e < -table_t ? [[tube_or, -table_t]] : [],
+        z_bot + ch_e < zt1 ? [[conn_or, zt1]] : [], z_bot + ch_e < -table_t ? [[tube_or, -tt]] : [],
         one ? [[tube_or, 0.5], [0, 0.5]]                         // one piece: the tray sits on the table and overlaps the tube
             : concat([[tube_or, 0], [lip_r, 0]], edge_pts(lip_r, lip_tu, lip_edge, min(lip_edge_r, lip_w - 1, lip_tu - 1)), [[0, lip_tu]])));
 }
 // mount bore above the jar's rim: stop ring, then 45 degrees out to the tube's bore (or a step in)
 module mount_bore() {
     // the 45 degree cone keeps tube_wall from the outside: up the connector's wall, then along the taper to the tube
-    rc = conn_or - tube_wall; zt1 = -table_t - max(0, tube_or - conn_or);
+    rc = conn_or - tube_wall; zt1 = -tt - max(0, tube_or - conn_or);
     hits = z_s < zt1 && r_stop + (zt1 - z_s) > rc;
     rotate_extrude($fn=fnt) polygon(concat([[0, z_rim - 0.01], [r_stop, z_rim - 0.01], [r_stop, z_s]],
         r_b <= r_stop ? [[r_b, z_s]] : hits ? [[rc, z_s + rc - r_stop], [rc, zt1], [r_b, zt1 + r_b - rc]] : [[r_b, z_s + r_b - r_stop]],
@@ -576,7 +634,11 @@ module rest_2d() {
 }
 module mount() {
     difference() {
-        mount_body();
+        union() {
+            mount_body();
+            if (has_att) container_round_pad(mount_m, outer_t, deep=tube_wall + 1) translate([0, 0, -tt - 1]) cylinder(r=r_b, h=tt + 2, $fn=fnt);   // not into the bore
+        }
+        if (has_att) container_round_sockets(mount_m);
         mount_bore();
         mount_thread_cut();
         if (gasket) gasket_groove();
@@ -659,5 +721,6 @@ if (lid) pick("lid") cut() lid_part();
 if (printed) pick("container") cut() container();
 if (!printed) pick("hw_jar") jar_ref();
 if (can_ok) pick("hw_can") can_ref();
-pick("hw_table") table_ref();
+if (!plated) pick("hw_table") table_ref();
+container_round_attach(part, mount_m, a_opts, z_rim - j_h, lip_tu, attach_joint);
 if (pins) pick("hw_pins") pins_ref();
