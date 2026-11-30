@@ -523,7 +523,7 @@ def page_slide_rail():
             f = tmp / f"detail{i}.scad"; f.write_text(head + src + "\n")
             tiles.append(render(f, (), cam, px=700))
     cv = canvas()
-    header(cv, "Slide rail", "Hang boxes, planters, ashtrays and scoreboards; snap points, clip-on stoppers, rails joined to any length",
+    header(cv, "Slide rail", "Anything with an attachment plate hangs on it: mix and move freely, click into snap points, extend at will",
            "Configurable rail")
     place(cv, im, (40, 230, W - 40, 700))
     cells = grid(4, 1, top=740, bottom=H - 90, label_h=90)
