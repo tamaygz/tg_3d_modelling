@@ -16,3 +16,5 @@ attachments_clamp.png | attach_type = "clamp" | 80,60
 attachments_pipe.png | attach_type = "pipe"; pipe_d = 25 | 80,60
 attachments_ball.png | attach_type = "skadis"; attach_joint = "ball" | 115,40
 attachments_angle.png | attach_type = "wall"; attach_joint = "angle"; attach_angle = 30 | 110,120
+attachments_curved.png | coupon_wall = "cylinder_vertical"; coupon_radius = 100 | 115,30
+attachments_sphere.png | coupon_wall = "sphere"; coupon_radius = 110; part = "coupon" | 125,25

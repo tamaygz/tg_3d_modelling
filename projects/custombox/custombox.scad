@@ -181,7 +181,7 @@ lid_drop = 1; // [0:0.5:20]
 lid_clearance = 0.3; // [0.1:0.05:1]
 
 /* [Mounting] */
-// mount the box: snap-in plates in a solid zone of the back wall (box shape only) or under the floor (see
+// mount the box: snap-in plates in a solid zone of the back wall (on a curved back: a pad with a flat face) or under the floor (see
 // mount_face); fin = a blade under the floor (any shape); none = free-standing
 attach_type = "none"; // [none, wall, keyhole, skadis, hook, magnet, flat, roof, slide, fin, clamp, pipe]
 // plate size: S 30 x 30, M 45 x 40, L 60 x 50 mm (a smaller one is used if it does not fit)
@@ -278,14 +278,15 @@ boxy = shape == "box";
 split = boxy && corner_fill == "solid";               // every wall its own panel, plain corners
 round_fn = max(3, ceil(corner_r*PI/2/facet));         // facets per round corner
 on_back = container_face(attach_type, m_face) == "back";
-want_att = attach_type != "none" && boxy && on_back && side_wave == 0;  // mounting on the back needs one straight back facet
-side_n = side_wave > 0 ? max(2, ceil(max(bw, bd)/facet)) : (split || want_att ? 1 : 2);
+want_att = attach_type != "none" && on_back;          // on the back: a straight back wall, or a pad on a curved one
+side_n = side_wave > 0 ? max(2, ceil(max(bw, bd)/facet)) : (split || want_att ? 1 : 2);   // one facet per side: a straight back holds the mount
 n_curve = max(24, ceil(PI*(bw + bd)/2/facet/4)*4);
 
 // ---------- outline ----------
 runs = shell_rect_runs(size, corners, corner_r, round_fn, side_n);
 run_edges = shell_runs_edges(runs);
-base_pts = !boxy ? (shape == "ellipse" ? shell_ellipse_pts(size, n_curve) : shell_squircle_pts(size, squareness, n_curve))
+curve_pts = shape == "ellipse" ? shell_ellipse_pts(size, n_curve) : shell_squircle_pts(size, squareness, n_curve);   // starts at the back
+base_pts = !boxy ? (want_att ? shell_start_at(curve_pts, n_curve/2) : curve_pts)                       // mounted: seam at the front
          : split ? shell_runs_pts(runs)
          : want_att ? container_box_pts(runs)                                                        // mounted: seam in the back left corner
          : shell_start_at(shell_runs_pts(runs), shell_run(run_edges, "back")[1] + floor(side_n/2));   // seam in the middle of the back
@@ -364,8 +365,7 @@ a_opts = attach_opts(screw_d=screw_d, head_d=screw_head_d, magnet=magnet, hook_g
                      pipe_d=pipe_d, pipe_axis=pipe_axis, angle=attach_angle, angle_axis=attach_angle_axis);
 mount = want_att || (attach_type != "none" && !on_back) ? container_mount(pts, attach_type, attach_size, attach_count, rim, wall_t, [base_band + floor_t, rim_band], floor_t, m_face, mount_margin) : undef;   // solid zone + sockets in the back wall
 has_att = !is_undef(mount);
-mount_note = attach_type != "none" && on_back && !boxy ? "mounting left out: plates on the back need the box shape (use fin, or shape = box)"
-           : container_mount_note(mount, attach_type, attach_size, attach_count, m_face);    // "" or what had to be reduced / left out
+mount_note = container_mount_note(mount, attach_type, attach_size, attach_count, m_face);    // "" or what had to be reduced / left out
 
 // tables read by the tools
 feat = pattern_features(split ? side_spec(wall_pattern) : wall_spec);

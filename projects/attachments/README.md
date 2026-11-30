@@ -5,6 +5,7 @@
 <tr><td align="center"><img src="images/attachments_skadis.png" width="200" alt="Skådis plate"><br><sub>Skådis: IKEA pegboard</sub></td><td align="center"><img src="images/attachments_hook.png" width="200" alt="hook plate"><br><sub>hook: over a rail or door</sub></td><td align="center"><img src="images/attachments_magnet.png" width="200" alt="magnet plate"><br><sub>magnet: 8 × 2 mm magnets</sub></td><td align="center"><img src="images/attachments_stand.png" width="200" alt="stand plate"><br><sub>stand: leans on a desk</sub></td></tr>
 <tr><td align="center"><img src="images/attachments_flat.png" width="200" alt="flat plate"><br><sub>flat: glue or tape</sub></td><td align="center"><img src="images/attachments_roof.png" width="200" alt="ceiling plate"><br><sub>roof: hangs from the ceiling</sub></td><td align="center"><img src="images/attachments_slide.png" width="200" alt="slide plate on its track"><br><sub>slide: plate on its track</sub></td><td align="center"><img src="images/attachments_fin.png" width="200" alt="fin"><br><sub>fin: blade between cushions</sub></td></tr>
 <tr><td align="center"><img src="images/attachments_clamp.png" width="200" alt="clamp"><br><sub>clamp with its printed screw</sub></td><td align="center"><img src="images/attachments_pipe.png" width="200" alt="pipe claw"><br><sub>pipe claw (Ø25)</sub></td><td align="center"><img src="images/attachments_ball.png" width="200" alt="ball joint"><br><sub>ball joint with a Skådis plate</sub></td><td align="center"><img src="images/attachments_angle.png" width="200" alt="angle joint"><br><sub>wall plate on a 30° angle joint</sub></td></tr>
+<tr><td align="center"><img src="images/attachments_curved.png" width="200" alt="curved coupon"><br><sub>curved wall: pad on a Ø200 tube</sub></td><td align="center"><img src="images/attachments_sphere.png" width="200" alt="coupon on a sphere"><br><sub>curved wall: pad on a Ø220 ball</sub></td></tr>
 </table>
 
 **[Open the online configurator](https://tamaygz.github.io/tg_3d_modelling/attachments)** · or open `attachments_configurator.html` from this folder · [model](attachments.scad) · [print files](attachments_print) · [design log](attachments_log.md)
@@ -26,6 +27,29 @@ size, then download the STLs.
 or standing cannot unsnap it. To remove it, put a flat screwdriver in the notch below the plate and lever it out.
 If it is too stiff or too loose on your printer, change `SNAP_B` (bump height, default 0.8 mm) or `ATTACH_CLR`
 (clearance per face, default 0.2 mm) at the top of `lib/attach.scad`.
+
+## Curved walls
+
+A socket needs a flat face, so a host with a curved wall (a round or oval box, a pot, a dome) gets a **pad**: the
+same flat face as on a flat wall, placed just far enough behind the wall's highest point for the socket and its
+1.2 mm closed back, with a skirt that runs down to the curve at 45° on every side. The skirt meets the wall further out
+where the wall falls away more, so the pad's footprint follows the curve; the wall under it stays solid. Every face
+is at 45° or steeper, so the pad prints without support, and the socket is the usual one, so every plate fits.
+
+Try it with the coupon: `coupon_wall` = `cylinder_vertical` (the axis runs up and down, like a round pot on a wall),
+`cylinder_horizontal` or `sphere`, `coupon_radius` = the wall's outer radius, `coupon_wall_t` its thickness. The
+curved coupon is a patch of that wall cut along the pad's footprint; print it face down. A wall that falls away faster
+than 45° under the pad cannot hold it, so each plate size needs a minimum radius (with a 2 mm wall):
+
+| Plate | vertical cylinder | horizontal cylinder | sphere |
+|---|---|---|---|
+| S | 55 mm | 60 mm | 80 mm |
+| M | 75 mm | 70 mm | 100 mm |
+| L | 90 mm | 85 mm | 120 mm |
+
+A smaller radius uses the smallest that works and says so in the log. The report shows the radius used and how deep
+the pad reaches at its edge. In the hosts, [`custombox`](../custombox/README.md) puts the pad on an oval, squircle or
+round-cornered back on its own (see `lib/container.scad`); concave walls (the inside of a ring) are not supported.
 
 ## Plate types
 
@@ -77,6 +101,8 @@ felt or rubber pad on the upper jaw and on the screw pad to protect furniture.
 | `attach_angle`, `attach_angle_axis` | 30, tilt | angle joint only |
 | `ball_d` | 16 | ball joint only |
 | `coupon_margin` | 4 | solid rim around the coupon's socket (1–30 mm); the corners are rounded by the same |
+| `coupon_wall` | flat | flat, cylinder_vertical, cylinder_horizontal, sphere: the wall the coupon is cut from |
+| `coupon_radius`, `coupon_wall_t` | 50, 2 | curved coupon: outer radius and thickness of that wall |
 | per type | | `screw_d`, `head_d`, `magnet`, `hook_gap`, `stand_*`, `roof_*`, `slide_axis`, `track_len`, `fin_*`, `clamp_*`, `pipe_*` (table above) |
 
 Hosts expose the same settings (as `attach_type`, `attach_size`, `attach_count`, `attach_joint`, `slide_axis` and the
@@ -86,7 +112,7 @@ per-type options), so what you test here carries over unchanged.
 
 | Part | When | Print |
 |---|---|---|
-| Test coupon (`coupon`) | always | upside down, socket up |
+| Test coupon (`coupon`) | always | upside down, socket up (curved: face down) |
 | Attachment plate (`plate`) | always | flat, as exported |
 | Track (`attach_track`) | slide, fin | flat |
 | Clamp screw (`attach_screw`) | clamp | standing, knob down, PETG |
@@ -94,7 +120,7 @@ per-type options), so what you test here carries over unchanged.
 | Angle adapter (`attach_angle`) | angle joint | least overhang, chosen automatically |
 
 The render log reports the plate size, the socket length, the ball joint's cup strain, tilt and stand-off, the slide's
-stand-off, the pipe claw's strain and opening, and the angle joint's angle and wedge ends. The checks confirm that
+stand-off, the pipe claw's strain and opening, the angle joint's angle and wedge ends, and the curved coupon's radius and pad depth. The checks confirm that
 the plate is clear of the coupon and every extra part is clear of the parts it meets.
 
 ## Files
@@ -103,10 +129,10 @@ the plate is clear of the coupon and every extra part is clear of the parts it m
 - `attachments_print/`: print-ready STLs (coupon upside down, plate) of the default build
 - `attachments_configurator.html`: change the settings in your browser and download STLs (internet needed for the OpenSCAD engine)
 - `attachments.html`: interactive 3D viewer of the default build; `attachments_bom.csv`: parts list
-- `attachments_log.md`: design log (v5.3)
+- `attachments_log.md`: design log (v5.4)
 
-Rebuild and check with `python3 tools/build.py attachments --test` (36 variants in `tests.txt`: every type in S and L,
-slide, fin, clamp, pipe, both joints, coupon margins). Re-render the pictures with
+Rebuild and check with `python3 tools/build.py attachments --test` (42 variants in `tests.txt`: every type in S and L,
+slide, fin, clamp, pipe, both joints, coupon margins, curved coupons). Re-render the pictures with
 `python3 tools/make_screenshots.py attachments`.
 
 Skådis sizes (5 × 15 mm slots, 40 mm pitch, 5 mm board) are community measurements, not published by IKEA.
