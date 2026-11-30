@@ -9,4 +9,6 @@ ashtray_lid.png | lid = true; jar_preset = "mason_wide"; hole_d = 105; lip_edge 
 ashtray_pattern.png | part = "tray"; tray_pattern = "hex_honeycomb"; tray_shape = "polygon"; tray_sides = 8; tray_edge = "chamfer" | 55,20
 ashtray_waves.png | part = "tray"; tray_pattern = "flowing_waves"; tray_shape = "wavy"; tray_mode = "recessed" | 55,20
 ashtray_lugs.png | part = "hw_jar"; jar_preset = "custom"; thread_d = 82; jar_d = 88; jar_mouth_d = 74; hole_d = 100; thread_starts = 4; thread_segment = 0.3; thread_pitch = 3; thread_depth = 1.2 | 75,200
+ashtray_onepiece.png | cutaway = true; tray_lip = "one_piece"; funnel = "insert"; tray_pattern = "hex_honeycomb"; tray_pattern_area = "wall_top_inner" | 50,0,render
+ashtray_wrap.png | part = "tray"; tray_pattern = "flowing_waves"; tray_pattern_area = "wall_top_inner"; tray_mode = "recessed"; tray_shape = "wavy" | 45,20
 ashtray_mount.png | attach_type = "clamp" | 60,200,render

@@ -33,6 +33,19 @@
   the pieces. `thread_starts` up to 8.
 - Checked: 35 variants in `tests.txt` (+2 lug jars, +8 tray styles).
 
+## v1.2 (2026-11-30)
+- `tray_lip = "one_piece"` (user request): tray, tube and connector in one part, printed upside down (rim on the bed).
+  Upright was ruled out: the tray's underside would be a flat overhang all round the tube, and the fixed funnel's
+  lower end would start in the air. Upside down the only surfaces facing the bed are the bowl and the rim's inner
+  wall, so the bowl is raised to at least a 45 degree cone from the opening's edge and the rim's wall leans at most
+  40 degrees; the automatic opening is the tube's bore (a small opening would leave a shallow cone). The insert
+  funnel then drops into the opening and hangs on that cone. No pins, no lip; the snuffer is left out (it would bridge).
+- `tray_pattern_area`: the pattern can also run over the rim's top (flat 2D relief or engraving, inside the top edge)
+  and down the rim's inner wall: `container_wall_taper()` with the circle's points in reverse order builds a leaning
+  wall whose pattern faces the axis (the wall's body goes into the rim). Facets of that wall are fine enough that
+  no plain posts appear at its joints (`n_in`). Recessed: the rim's material behind it is replaced by the wall.
+- Checked: 45 variants in `tests.txt` (+6 one piece, +4 pattern areas).
+
 ## Prints and feedback
 - (none yet) Print the mount first and screw it onto your jar to check `thread_d`, `thread_depth` and `thread_clr`.
 
@@ -40,8 +53,8 @@
 - Mason preset sizes are from the 70-450 / 86-450 finish names and common 6 TPI; measured jars may need 0.2 to 0.5 mm
   changes to `thread_d` or `thread_clr`.
 
-## v1.2 (2026-11-30)
+## v1.3 (2026-11-30)
 - Attachment plates (user request): `/* [Mounting] */`; with a type set, the tube below the lip gets a pad with the
   standard socket and grows as long as the pad needs (`tt`), so the ashtray hangs on a wall, railing, desk edge or
   pegboard without a table hole. The table reference and its checks are left out then. No roof / stand / fin.
-- Checked: 5 new test variants (wall, clamp + printed container, pipe M, skadis with angle joint, two hooks).
+- Checked: 6 new test variants (wall, clamp + printed container, pipe M, skadis with angle joint, two hooks, one-piece top with a wall plate).

@@ -47,9 +47,20 @@ tray_pattern = "basket_weave"; tray_relief = 1.5
 tray_pattern = "asanoha"; tray_mode = "recessed"; tray_shape = "polygon"; tray_sides = 3; rest_count = 3
 tray_pattern = "fluted"; tray_h = 9; tray_depth = 5
 tray_pattern = "girih_star_cross"; tray_band = 10
+tray_lip = "one_piece"
+tray_lip = "one_piece"; funnel = "insert"; tray_pattern = "hex_honeycomb"; tray_pattern_area = "wall_top_inner"; lid = true
+tray_lip = "one_piece"; open_d = 50; bowl = "straight"; rim_slope = 60; snuffer = true
+tray_lip = "one_piece"; tray_shape = "polygon"; tray_sides = 6; tray_pattern = "fish_scales"; tray_mode = "recessed"; tray_pattern_area = "wall_top"
+tray_lip = "one_piece"; reservoir = "printed"; jar_preset = "mason_wide"; hole_d = 105; funnel = "none"; bowl = "flat"
+tray_lip = "one_piece"; funnel = "insert"; bowl = "curved"; tray_d = 160; tray_edge = "chamfer"
+tray_pattern = "flowing_waves"; tray_pattern_area = "wall_top"; lid = true
+tray_pattern = "square_grid"; tray_pattern_area = "wall_top_inner"; tray_mode = "recessed"; tray_shape = "wavy"
+tray_pattern = "hex_honeycomb"; tray_pattern_area = "wall_top_inner"; rim_slope = 0; tray_relief = 2.5; lid = true
+tray_pattern = "voronoi"; tray_pattern_area = "wall_top_inner"; tray_depth = 4
 # --- mounting plates instead of a table hole ---
 attach_type = "wall"
 attach_type = "clamp"; reservoir = "printed"
 attach_type = "pipe"; pipe_d = 32; attach_size = "M"; hole_d = 110
 attach_type = "skadis"; attach_joint = "angle"; attach_angle = 20
 attach_type = "hook"; attach_count = 2; hole_d = 140; jar_preset = "mason_wide"
+attach_type = "wall"; tray_lip = "one_piece"; funnel = "insert"
