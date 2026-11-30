@@ -18,7 +18,7 @@ attachment and push its plates onto the rail.
 | Section | Setting | What it does |
 |---|---|---|
 | Rail | `length` | total length. Longer than `max_piece` → equal pieces joined by a puzzle tab (pushed together from the front, then screwed). |
-| | `end_start`, `end_end` | `open`: plates and stoppers slide on here. `closed`: a 6 mm end block stops the plate's carriage, so the host cannot slide off. |
+| | `end_start`, `end_end` | `open`: plates and stoppers slide on here. `closed`: a 6 mm end block stops the plate's carriage, so the host cannot slide off. `tab` / `socket`: a puzzle joint to another rail (the same joint as between pieces; any tab fits any socket), so several rails, each configured on its own, make one long one. |
 | | `fit` | extra play per side for your printer (+ = looser). Moves the rail's flanks and the snap springs with them. |
 | Screws | `screw` | presets: wood 3.5 / 4 / 4.5 mm, M3 / M4 countersunk, M3 / M4 pan head, #6 / #8 wood, or `custom` (`screw_d`, `screw_head_d`, `screw_head`, `screw_head_h`). Countersinks are 90° and flush; pan heads sit in a counterbore. A head that does not fit the 4.5 mm rail is reduced and reported. |
 | | `hole_count`, `hole_spacing`, `hole_margin` | holes per piece (0 = automatic: at most `hole_spacing` apart), first and last hole `hole_margin` from each end of a piece. |
@@ -70,7 +70,7 @@ Options looked at:
 
 1. Print the rail pieces top down (the sliding face on the bed: smooth, no supports) and the stoppers wall side down. PETG for a loaded rail, PLA is fine for light hosts.
 2. Slide the test plate on and check it runs freely; change `fit` if it doesn't.
-3. Screw the rail to the wall (pieces: press the tab into the next piece's socket from the front).
+3. Screw the rail to the wall (pieces, or rails with `tab` / `socket` ends: press the tab into the next one's socket from the front).
 4. **Open end:** push the host's slide plates on from it. **Both ends closed:** slide the bare plate onto the rail first, screw the rail through the holes beside it, then press the host onto the plate (it snaps into the host's socket).
 5. Clip a stopper on at the groove where the host should stop: push it onto the rail from the side until the plug clicks.
 

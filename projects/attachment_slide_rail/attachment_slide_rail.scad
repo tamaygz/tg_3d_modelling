@@ -10,10 +10,10 @@ part = "all";                    // which part to export ("all" = assembly); set
 length = 300; // [40:5:3000]
 // longest piece your printer takes (mm): longer rails are split into equal pieces with puzzle joints
 max_piece = 240; // [60:5:1000]
-// left end: open = plates and stoppers slide on here, closed = an end stop that keeps the plate on
-end_start = "open"; // [open, closed]
-// right end: open = plates and stoppers slide on here, closed = an end stop that keeps the plate on
-end_end = "closed"; // [open, closed]
+// left end: open = plates and stoppers slide on here, closed = an end stop that keeps the plate on, tab / socket = puzzle joint to another rail (a tab fits any socket)
+end_start = "open"; // [open, closed, tab, socket]
+// right end: open = plates and stoppers slide on here, closed = an end stop that keeps the plate on, tab / socket = puzzle joint to another rail (a tab fits any socket)
+end_end = "closed"; // [open, closed, tab, socket]
 // extra play per side for your printer (mm; + = plates and stoppers slide more easily)
 fit = 0; // [-0.2:0.05:0.4]
 
@@ -86,9 +86,11 @@ head_note = sc[3] == "pan" && sc[4] > H - 1.2 ? str("the pan head is ", sc[4], "
 
 e_len = slide_end_len(); j_len = slide_joint_len();
 closed = [end_start == "closed", end_end == "closed"];
-n_pieces = max(1, ceil(length/(max_piece - j_len)));                // the tab adds j_len to a piece
+outer = [for (e=[end_start, end_end]) e == "tab" || e == "socket" ? e : "none"];   // puzzle joints to other rails
+n_pieces = max(1, ceil(length/(max_piece - j_len*(outer[0] == "tab" ? 2 : 1))));   // a tab adds j_len to a piece
 seg = length/n_pieces;                                               // piece length between joints
 joint_xs = [for (i=[1:1:n_pieces - 1]) i*seg];
+joint_zones = concat(joint_xs, outer[0] == "socket" ? [0] : [], outer[1] == "socket" ? [length - j_len] : []);   // where a socket is cut in
 Lc = slide_carriage_len(plate_size);                                 // plate length along the rail
 lo = closed[0] ? e_len : 0; hi = length - (closed[1] ? e_len : 0);  // where the plate can go
 ta = lo + Lc/2; tb = hi - Lc/2;                                      // range of the plate's centre
@@ -98,7 +100,7 @@ d_step = detent_spacing > 0 ? detent_spacing : (tb - ta)/max(1, detent_count);
 d_want = [for (i=[0:1:detent_count - 1]) (ta + tb)/2 + (i - (detent_count - 1)/2)*d_step];
 function _d_ok(d, kept) = let(z = slide_detent_zones(d, plate_size))
     z[0][0] >= lo + 3 && z[1][1] <= hi - 3 && d >= ta - 0.01 && d <= tb + 0.01 &&
-    len([for (j=joint_xs, q=z) if (q[0] < j + j_len + 2 && q[1] > j - 2) 1]) == 0 &&
+    len([for (j=joint_zones, q=z) if (q[0] < j + j_len + 2 && q[1] > j - 2) 1]) == 0 &&
     len([for (k=kept) if (abs(d - k) < z[1][1] - z[0][0] + 1) 1]) == 0;     // no springs under a seated plate
 function _d_keep(w, i=0, kept=[]) = i >= len(w) ? kept : _d_keep(w, i + 1, _d_ok(w[i], kept) ? concat(kept, [w[i]]) : kept);
 detents = _d_keep(d_want);
@@ -118,7 +120,7 @@ few_holes = [for (i=[0:n_pieces - 1]) if (len(holes[i]) < 2) i + 1];
 // holes, joints and snap springs
 function stop_ok(x) = x - stopper_len/2 >= lo + 1 && x + stopper_len/2 <= hi - 1 &&
     len([for (h=holes, y=h) if (abs(x - y) < s_hd/2 + 2) 1]) == 0 &&
-    len([for (j=joint_xs) if (x > j - 3 && x < j + j_len + 3) 1]) == 0 &&
+    len([for (j=joint_zones) if (x > j - 3 && x < j + j_len + 3) 1]) == 0 &&
     len([for (q=d_zones) if (x + stopper_len/2 > q[0] - 0.5 && x - stopper_len/2 < q[1] + 0.5) 1]) == 0;
 function stop_at(k) = stop_pitch + k*stop_pitch + (stop_group > 0 ? floor(k/stop_group)*max(0, stop_gap - stop_pitch) : 0);   // a gap shorter than the pitch = no gap
 stops = stop_pitch <= 0 ? [] : [for (k=[0:1:ceil(length/stop_pitch)]) let(x = stop_at(k)) if (x < length - 1 && stop_ok(x)) x];
@@ -158,7 +160,7 @@ assert(slide_clip_strain() <= 0.02, "stopper clips would bend more than 2%");
 translate([0, 0, spacer_h]) {
   for (i=[0:n_pieces - 1]) pick(str("rail", i + 1)) translate([i*seg, 0, 0])
     slide_rail(seg, [for (x=holes[i]) x - i*seg], s_d, s_hd, sc[3], s_hh,
-               [i == 0 && closed[0], i == n_pieces - 1 && closed[1]], [i > 0 ? "socket" : "none", i < n_pieces - 1 ? "tab" : "none"],
+               [i == 0 && closed[0], i == n_pieces - 1 && closed[1]], [i > 0 ? "socket" : outer[0], i < n_pieces - 1 ? "tab" : outer[1]],
                [for (d=detents) let(z = slide_detent_zones(d, plate_size)) if (z[1][1] > i*seg && z[0][0] < (i + 1)*seg) d - i*seg], plate_size, detent_depth, spacer_h, spacer_d, fit,
                [for (x=stops) if (x > i*seg && x < (i + 1)*seg) x - i*seg]);
   pick("stopper") for (i=[0:1:len(stop_xs) - 1]) translate([stop_xs[i], 0, 0]) rotate(180*(i % 2)) slide_stopper(stopper_len, fit);   // either flank

@@ -2109,7 +2109,7 @@ module _slide_tab_2d(grow=0) {
     offset(delta=grow) polygon([[-1, -j[1]/2], [0, -j[1]/2], [j[0], -j[2]/2], [j[0], j[2]/2], [0, j[1]/2], [-1, j[1]/2]]);
 }
 // L: length; holes: x positions; head "countersunk" | "pan" (head_h = counterbore depth); ends = [start, end]
-// closed; joints = [start, end] "none" | "tab" | "socket"; detents: plate centres of snap points (for a plate of
+// closed; joints = [start, end] "none" | "tab" | "socket" (puzzle joint, at either end: a tab fits any socket); detents: plate centres of snap points (for a plate of
 // `size`; each side is drawn where its springs lie within 0..L, so pass a piece every snap point whose springs
 // reach it), depth = bump height; fit: extra play per side (+ = the rail is made smaller); stops: x of the
 // stopper grooves across the back (for slide_stopper's snap plug; keep them off screw holes and snap springs)
@@ -2125,7 +2125,7 @@ module slide_rail(L, holes=[], screw_d=4.5, head_d=8.5, head="countersunk", head
                     if (sq[i]) translate([-i*2*r, -r]) square(2*r); else translate([(1 - 2*i)*r, 0]) circle(r=r, $fn=24);
             }
             for (i=[0, 1]) if (ends[i]) translate([i*(L - SLIDE_END[0]), -SLIDE_END[1]/2, 0]) attach_chamfer_box([SLIDE_END[0], SLIDE_END[1], H], 0.8);
-            if (joints[1] == "tab") translate([L, 0, 0]) linear_extrude(H - SLIDE_R) _slide_tab_2d();
+            for (i=[0, 1]) if (joints[i] == "tab") translate([i*L, 0, 0]) mirror([1 - i, 0, 0]) linear_extrude(H - SLIDE_R) _slide_tab_2d();
             for (d=detents, side=[-1, 1], s=[-1, 1]) if (_slide_det_in(d, side, size, L)) let(x0 = d + side*(e + 0.2), xm = x0 + side*D[3]/2, x1 = x0 + side*D[3])
                 mirror([0, s < 0 ? 1 : 0, 0]) hull() for (x=[x0, xm, x1])                       // ramped bumps
                     _slide_along(x - 0.005, x + 0.005) _slide_flank_band_2d(-0.3, x == xm ? depth : 0.01, 0.4, H - 0.6, fit);
@@ -2139,7 +2139,7 @@ module slide_rail(L, holes=[], screw_d=4.5, head_d=8.5, head="countersunk", head
             if (head == "pan") translate([0, 0, H - head_h]) cylinder(d=head_d + 0.4, h=head_h + 1, $fn=48);
             else translate([0, 0, H - (head_d - screw_d)/2]) cylinder(d1=screw_d, d2=head_d + 0.4, h=(head_d - screw_d)/2 + 0.01, $fn=48);
         }
-        if (joints[0] == "socket") translate([0, 0, -1]) linear_extrude(H + 2) _slide_tab_2d(SLIDE_JOINT[3]);
+        for (i=[0, 1]) if (joints[i] == "socket") translate([i*L, 0, -1]) mirror([i, 0, 0]) linear_extrude(H + 2) _slide_tab_2d(SLIDE_JOINT[3]);
         for (x=stops) translate([x, 0, 0]) _slide_clip_groove();   // stopper grooves in the back
         for (d=detents, side=[-1, 1], s=[-1, 1]) if (_slide_det_in(d, side, size, L)) mirror([0, s < 0 ? 1 : 0, 0]) {   // springs: slot + end cut
             xa = d + side*(e - D[2]); xb = d + side*(e + D[0]);

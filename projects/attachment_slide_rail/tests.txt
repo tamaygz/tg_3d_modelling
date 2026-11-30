@@ -24,3 +24,6 @@ stopper_count = 0; test_plate = "no"; stop_pitch = 0
 hole_count = 6; hole_margin = 8; screw = "M3 countersunk"
 stop_group = 3; stop_gap = 50; stop_pitch = 12; length = 400
 stop_group = 1; stop_gap = 5; stop_pitch = 20
+end_start = "socket"; end_end = "tab"; detent_count = 2
+end_start = "tab"; end_end = "socket"; length = 400; max_piece = 160
+end_start = "tab"; end_end = "tab"; length = 60; stop_pitch = 7

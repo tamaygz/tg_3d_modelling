@@ -11,10 +11,10 @@ part = "all";                    // which part to export ("all" = assembly); set
 length = 300; // [40:5:3000]
 // longest piece your printer takes (mm): longer rails are split into equal pieces with puzzle joints
 max_piece = 240; // [60:5:1000]
-// left end: open = plates and stoppers slide on here, closed = an end stop that keeps the plate on
-end_start = "open"; // [open, closed]
-// right end: open = plates and stoppers slide on here, closed = an end stop that keeps the plate on
-end_end = "closed"; // [open, closed]
+// left end: open = plates and stoppers slide on here, closed = an end stop that keeps the plate on, tab / socket = puzzle joint to another rail (a tab fits any socket)
+end_start = "open"; // [open, closed, tab, socket]
+// right end: open = plates and stoppers slide on here, closed = an end stop that keeps the plate on, tab / socket = puzzle joint to another rail (a tab fits any socket)
+end_end = "closed"; // [open, closed, tab, socket]
 // extra play per side for your printer (mm; + = plates and stoppers slide more easily)
 fit = 0; // [-0.2:0.05:0.4]
 
@@ -612,7 +612,7 @@ module _slide_tab_2d(grow=0) {
     offset(delta=grow) polygon([[-1, -j[1]/2], [0, -j[1]/2], [j[0], -j[2]/2], [j[0], j[2]/2], [0, j[1]/2], [-1, j[1]/2]]);
 }
 // L: length; holes: x positions; head "countersunk" | "pan" (head_h = counterbore depth); ends = [start, end]
-// closed; joints = [start, end] "none" | "tab" | "socket"; detents: plate centres of snap points (for a plate of
+// closed; joints = [start, end] "none" | "tab" | "socket" (puzzle joint, at either end: a tab fits any socket); detents: plate centres of snap points (for a plate of
 // `size`; each side is drawn where its springs lie within 0..L, so pass a piece every snap point whose springs
 // reach it), depth = bump height; fit: extra play per side (+ = the rail is made smaller); stops: x of the
 // stopper grooves across the back (for slide_stopper's snap plug; keep them off screw holes and snap springs)
@@ -628,7 +628,7 @@ module slide_rail(L, holes=[], screw_d=4.5, head_d=8.5, head="countersunk", head
                     if (sq[i]) translate([-i*2*r, -r]) square(2*r); else translate([(1 - 2*i)*r, 0]) circle(r=r, $fn=24);
             }
             for (i=[0, 1]) if (ends[i]) translate([i*(L - SLIDE_END[0]), -SLIDE_END[1]/2, 0]) attach_chamfer_box([SLIDE_END[0], SLIDE_END[1], H], 0.8);
-            if (joints[1] == "tab") translate([L, 0, 0]) linear_extrude(H - SLIDE_R) _slide_tab_2d();
+            for (i=[0, 1]) if (joints[i] == "tab") translate([i*L, 0, 0]) mirror([1 - i, 0, 0]) linear_extrude(H - SLIDE_R) _slide_tab_2d();
             for (d=detents, side=[-1, 1], s=[-1, 1]) if (_slide_det_in(d, side, size, L)) let(x0 = d + side*(e + 0.2), xm = x0 + side*D[3]/2, x1 = x0 + side*D[3])
                 mirror([0, s < 0 ? 1 : 0, 0]) hull() for (x=[x0, xm, x1])                       // ramped bumps
                     _slide_along(x - 0.005, x + 0.005) _slide_flank_band_2d(-0.3, x == xm ? depth : 0.01, 0.4, H - 0.6, fit);
@@ -642,7 +642,7 @@ module slide_rail(L, holes=[], screw_d=4.5, head_d=8.5, head="countersunk", head
             if (head == "pan") translate([0, 0, H - head_h]) cylinder(d=head_d + 0.4, h=head_h + 1, $fn=48);
             else translate([0, 0, H - (head_d - screw_d)/2]) cylinder(d1=screw_d, d2=head_d + 0.4, h=(head_d - screw_d)/2 + 0.01, $fn=48);
         }
-        if (joints[0] == "socket") translate([0, 0, -1]) linear_extrude(H + 2) _slide_tab_2d(SLIDE_JOINT[3]);
+        for (i=[0, 1]) if (joints[i] == "socket") translate([i*L, 0, -1]) mirror([i, 0, 0]) linear_extrude(H + 2) _slide_tab_2d(SLIDE_JOINT[3]);
         for (x=stops) translate([x, 0, 0]) _slide_clip_groove();   // stopper grooves in the back
         for (d=detents, side=[-1, 1], s=[-1, 1]) if (_slide_det_in(d, side, size, L)) mirror([0, s < 0 ? 1 : 0, 0]) {   // springs: slot + end cut
             xa = d + side*(e - D[2]); xb = d + side*(e + D[0]);
@@ -992,9 +992,11 @@ head_note = sc[3] == "pan" && sc[4] > H - 1.2 ? str("the pan head is ", sc[4], "
 
 e_len = slide_end_len(); j_len = slide_joint_len();
 closed = [end_start == "closed", end_end == "closed"];
-n_pieces = max(1, ceil(length/(max_piece - j_len)));                // the tab adds j_len to a piece
+outer = [for (e=[end_start, end_end]) e == "tab" || e == "socket" ? e : "none"];   // puzzle joints to other rails
+n_pieces = max(1, ceil(length/(max_piece - j_len*(outer[0] == "tab" ? 2 : 1))));   // a tab adds j_len to a piece
 seg = length/n_pieces;                                               // piece length between joints
 joint_xs = [for (i=[1:1:n_pieces - 1]) i*seg];
+joint_zones = concat(joint_xs, outer[0] == "socket" ? [0] : [], outer[1] == "socket" ? [length - j_len] : []);   // where a socket is cut in
 Lc = slide_carriage_len(plate_size);                                 // plate length along the rail
 lo = closed[0] ? e_len : 0; hi = length - (closed[1] ? e_len : 0);  // where the plate can go
 ta = lo + Lc/2; tb = hi - Lc/2;                                      // range of the plate's centre
@@ -1004,7 +1006,7 @@ d_step = detent_spacing > 0 ? detent_spacing : (tb - ta)/max(1, detent_count);
 d_want = [for (i=[0:1:detent_count - 1]) (ta + tb)/2 + (i - (detent_count - 1)/2)*d_step];
 function _d_ok(d, kept) = let(z = slide_detent_zones(d, plate_size))
     z[0][0] >= lo + 3 && z[1][1] <= hi - 3 && d >= ta - 0.01 && d <= tb + 0.01 &&
-    len([for (j=joint_xs, q=z) if (q[0] < j + j_len + 2 && q[1] > j - 2) 1]) == 0 &&
+    len([for (j=joint_zones, q=z) if (q[0] < j + j_len + 2 && q[1] > j - 2) 1]) == 0 &&
     len([for (k=kept) if (abs(d - k) < z[1][1] - z[0][0] + 1) 1]) == 0;     // no springs under a seated plate
 function _d_keep(w, i=0, kept=[]) = i >= len(w) ? kept : _d_keep(w, i + 1, _d_ok(w[i], kept) ? concat(kept, [w[i]]) : kept);
 detents = _d_keep(d_want);
@@ -1024,7 +1026,7 @@ few_holes = [for (i=[0:n_pieces - 1]) if (len(holes[i]) < 2) i + 1];
 // holes, joints and snap springs
 function stop_ok(x) = x - stopper_len/2 >= lo + 1 && x + stopper_len/2 <= hi - 1 &&
     len([for (h=holes, y=h) if (abs(x - y) < s_hd/2 + 2) 1]) == 0 &&
-    len([for (j=joint_xs) if (x > j - 3 && x < j + j_len + 3) 1]) == 0 &&
+    len([for (j=joint_zones) if (x > j - 3 && x < j + j_len + 3) 1]) == 0 &&
     len([for (q=d_zones) if (x + stopper_len/2 > q[0] - 0.5 && x - stopper_len/2 < q[1] + 0.5) 1]) == 0;
 function stop_at(k) = stop_pitch + k*stop_pitch + (stop_group > 0 ? floor(k/stop_group)*max(0, stop_gap - stop_pitch) : 0);   // a gap shorter than the pitch = no gap
 stops = stop_pitch <= 0 ? [] : [for (k=[0:1:ceil(length/stop_pitch)]) let(x = stop_at(k)) if (x < length - 1 && stop_ok(x)) x];
@@ -1064,7 +1066,7 @@ assert(slide_clip_strain() <= 0.02, "stopper clips would bend more than 2%");
 translate([0, 0, spacer_h]) {
   for (i=[0:n_pieces - 1]) pick(str("rail", i + 1)) translate([i*seg, 0, 0])
     slide_rail(seg, [for (x=holes[i]) x - i*seg], s_d, s_hd, sc[3], s_hh,
-               [i == 0 && closed[0], i == n_pieces - 1 && closed[1]], [i > 0 ? "socket" : "none", i < n_pieces - 1 ? "tab" : "none"],
+               [i == 0 && closed[0], i == n_pieces - 1 && closed[1]], [i > 0 ? "socket" : outer[0], i < n_pieces - 1 ? "tab" : outer[1]],
                [for (d=detents) let(z = slide_detent_zones(d, plate_size)) if (z[1][1] > i*seg && z[0][0] < (i + 1)*seg) d - i*seg], plate_size, detent_depth, spacer_h, spacer_d, fit,
                [for (x=stops) if (x > i*seg && x < (i + 1)*seg) x - i*seg]);
   pick("stopper") for (i=[0:1:len(stop_xs) - 1]) translate([stop_xs[i], 0, 0]) rotate(180*(i % 2)) slide_stopper(stopper_len, fit);   // either flank
