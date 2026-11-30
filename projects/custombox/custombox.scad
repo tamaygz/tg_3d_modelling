@@ -117,6 +117,13 @@ back_wall = true;
 left_wall = true;
 // build the right wall (off = open right side)
 right_wall = true;
+// slope the rim down towards the open side(s): how much lower it gets at the open edge (mm; 0 = no slope)
+open_drop = 0; // [0:1:500]
+// where the slope starts: its length from the open edge (mm; 0 = right from the opposite wall)
+open_slope_len = 0; // [0:1:1000]
+// shape of the slope: straight, concave (a scooped bin: falls quickly, levels out at the edge), convex (stays high,
+// rounds down at the edge), s_curve (level at both ends). Waves, raises and notches of the rim add to it
+open_slope_style = "concave"; // [straight, concave, convex, s_curve]
 // wall thickness (woven open lattice: total height of the weave)
 wall_t = 2.4; // [1.2:0.2:8]
 // pattern on the walls
@@ -357,16 +364,22 @@ raise = [rise_front, rise_back, rise_left, rise_right];
 waves = [[rim_wave_x_amp, rim_wave_x_count], [rim_wave_y_amp, rim_wave_y_count]];
 min_wall_h = floor_t + base_band + rim_band + 3;                                     // lowest a wall or divider may get
 rng0 = shell_rim_range(size, height, raise, waves);                                 // without notches
-notch_max = max(0, rng0[0] - min_wall_h);                                            // deepest notch that still leaves a wall
+open_sides = any_open ? [for (n=["front", "back", "left", "right"]) if (!side_on(n)) n] : [];
+slope_room = len(open_sides) == 0 ? 0 : max(0, rng0[0] - min_wall_h)/len(open_sides);   // every wall keeps its bands
+slope_drop = min(open_drop, slope_room);
+slope_note = open_drop > 0 && len(open_sides) == 0 ? "open_drop needs an open wall (box shape): no slope"
+    : open_drop > slope_room + 0.01 ? str("open-side slope limited to ", round(slope_drop*10)/10, " mm: deeper would cut into the floor and bands") : "";
+function rim_slope(p) = len(open_sides) == 0 || slope_drop <= 0 ? 0 : [for (s=open_sides) shell_rim_slope(p, size, s, slope_drop, open_slope_len, open_slope_style)]*[for (s=open_sides) 1];
+notch_max = max(0, rng0[0] - slope_drop*len(open_sides) - min_wall_h);                                            // deepest notch that still leaves a wall
 notch_ask = [["front", notch_front, notch_front_w], ["back", notch_back, notch_back_w],
              ["left", notch_left, notch_left_w], ["right", notch_right, notch_right_w]];
 notches = [for (n=notch_ask) if (n[1] > 0 && side_on(n[0])) [n[0], min(n[1], notch_max), n[2]]];
 notch_note = len([for (n=notch_ask) if (n[1] > notch_max + 0.01) 1]) > 0 ? str("rim notches limited to ", notch_max, " mm deep: deeper ones would cut into the floor and bands") : "";
-rim = function(p) shell_rim(p, size, height, raise, waves, rim_wave_phase, notches);
+rim = function(p) shell_rim(p, size, height, raise, waves, rim_wave_phase, notches) - rim_slope(p);
 rng = shell_rim_range(size, height, raise, waves, notches);
 h_ref = rng[1];                                     // nothing is higher than this
-h_low = rng[0];                                     // nothing is lower than this
-rim_flat = rng[0] == rng[1];
+h_low = rng[0] - slope_drop*len(open_sides);        // nothing is lower than this
+rim_flat = rng[0] == rng[1] && slope_drop <= 0;
 assert(h_low >= floor_t + base_band + rim_band + 3, str("the rim dips to ", h_low, " mm: too low for the floor (", floor_t,
     ") plus the bands (", base_band, " + ", rim_band, "). Raise the height or reduce the slope / waves."));
 
@@ -497,7 +510,7 @@ report = [["perimeter", perimeter], ["wall cell used", is_list(wall_spec[1]) ? w
           ["mounting plates fitted", container_mount_count(mount)], ["mounting as asked", mount_note == "" ? 1 : 0],
           ["compartments", len(grid[0])], ["smallest compartment x", grid[3][0]], ["smallest compartment y", grid[3][1]],
           ["divider drop", drop], ["compartments as asked", div_note == "" ? 1 : 0], ["rim notches as asked", notch_note == "" ? 1 : 0],
-          ["open walls", open_n], ["labels fitted", has_label ? lb_n : 0], ["label size pt", has_label ? round(lb_pt*10)/10 : 0],
+          ["open walls", open_n], ["open-side slope", slope_drop], ["labels fitted", has_label ? lb_n : 0], ["label size pt", has_label ? round(lb_pt*10)/10 : 0],
           ["label plate", has_label ? str(round(lb_w*10)/10, " x ", round(lb_h*10)/10) : "-"], ["label as asked", label_note == "" ? 1 : 0], ["outer width", bw], ["outer depth", bd], ["fits the bed", bed_note == "" ? 1 : 0]];
 
 // ---------- 2D shapes ----------
@@ -554,6 +567,7 @@ attach_note(size_note);
 attach_note(bed_note);
 attach_note(open_note);
 attach_note(label_note);
+attach_note(slope_note);
 pick("box") box_body();
 if (has_lid) pick("lid") box_lid();
 if (has_label) pick("label") for (i=[0:1:lb_n - 1]) lb_frame(lb_cs[i]) translate([0, 0.15, label_clearance/2]) {

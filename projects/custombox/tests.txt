@@ -115,3 +115,10 @@ label_wall = "back"; attach_type = "skadis"; label_pos = "center"
 label_wall = "front"; front_wall = false
 label_wall = "front"; shape = "ellipse"
 label_wall = "back"; width = 40; depth = 40; height = 25; label_text = "A VERY LONG LABEL TEXT"
+# --- rim sloping down towards the open side ---
+front_wall = false; open_drop = 30
+front_wall = false; open_drop = 25; open_slope_style = "straight"; open_slope_len = 50; rim_wave_y_amp = 4; compart_rows = 2
+front_wall = false; open_drop = 500; notch_left = 10
+front_wall = false; right_wall = false; open_drop = 20; open_slope_style = "s_curve"; corner_fill = "solid"; label_wall = "back"
+left_wall = false; open_drop = 20; open_slope_style = "convex"; label_wall = "front"; label_pos = "top"; wall_pattern = "voronoi"
+open_drop = 20

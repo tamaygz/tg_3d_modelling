@@ -120,3 +120,8 @@
 - Fit, not fail: smaller text / narrower plate / limited offset, or left out on round shapes, open walls and where
   the back wall's mounting zone sits. 10 test variants.
 - Tools: build.py's tests and make_screenshots.py no longer split a line at a `;` inside a quoted value.
+
+## v2.2 (2026-11-30) – rim slope towards the open side
+- `open_drop`, `open_slope_len`, `open_slope_style`: the rim falls towards each open side (`shell_rim_slope()` in
+  lib/shell.scad: straight, concave, convex, s_curve), added to raises, waves and notches. Limited so every wall keeps
+  floor + bands (WARNING); notches get what is left. 6 test variants.
