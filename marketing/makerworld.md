@@ -68,7 +68,7 @@ Category: the closest storage / organization category under Household (whatever 
 | 3 | [`02_evolution.png`](images/02_evolution.png) | From plain box to organizer: every step is a setting |
 | 4 | [`03_compartments.png`](images/03_compartments.png) | Compartments: a grid, or type the sizes in % per row |
 | 5 | [`04_patterns.png`](images/04_patterns.png) | 15 patterns, cut through, as a lattice, raised, recessed or as a lining |
-| 6 | [`05_attachments.png`](images/05_attachments.png) | One socket, swappable plates: wall, Skådis, magnet, clamp, pipe… |
+| 6 | [`05_attachments.png`](images/05_attachments.png) | One socket, swappable plates: twelve plate types (wall, Skådis, magnet, clamp, pipe…), ball and angle joints, test coupon |
 | 7 | [`06_configurator.png`](images/06_configurator.png) | Customize in your browser: no install, no account |
 | 8 | [`07_family.png`](images/07_family.png) | More models built on the same library |
 | 9 | [`08_showcase.png`](images/08_showcase.png) | The five plates of the included 3MF |

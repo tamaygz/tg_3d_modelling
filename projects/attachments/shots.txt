@@ -1,9 +1,18 @@
 # pictures for README.md: python3 tools/make_screenshots.py attachments
 # image | parameters | camera tilt,turn
 attachments.png | | 125,20
+attachments_coupon.png | part = "coupon" | 125,25
+attachments_wall.png | part = "plate" | 60,25
+attachments_keyhole.png | attach_type = "keyhole"; part = "plate" | 125,25
+attachments_skadis.png | attach_type = "skadis"; part = "plate" | 70,35
+attachments_hook.png | attach_type = "hook"; part = "plate" | 70,35
+attachments_magnet.png | attach_type = "magnet"; part = "plate" | 125,25
+attachments_stand.png | attach_type = "stand"; part = "plate" | 70,35
+attachments_flat.png | attach_type = "flat"; part = "plate" | 125,25
+attachments_roof.png | attach_type = "roof"; part = "plate" | 70,35
 attachments_slide.png | attach_type = "slide" | 125,25
 attachments_fin.png | attach_type = "fin" | 80,30
-attachments_ball.png | attach_type = "skadis"; attach_joint = "ball" | 115,40
 attachments_clamp.png | attach_type = "clamp" | 80,60
 attachments_pipe.png | attach_type = "pipe"; pipe_d = 25 | 80,60
+attachments_ball.png | attach_type = "skadis"; attach_joint = "ball" | 115,40
 attachments_angle.png | attach_type = "wall"; attach_joint = "angle"; attach_angle = 30 | 110,120

@@ -263,21 +263,34 @@ ATT_TYPES = [("wall", "Wall", "2 countersunk screws"), ("keyhole", "Keyhole", "h
              ("clamp", "Clamp", "desk edge, printed screw"), ("pipe", "Pipe claw", "snaps onto tubes")]
 
 
+JOINTS = [(['attach_type="wall"', 'attach_joint="ball"'], "Ball joint", "turn, tilt, lock with a ring", (60, 35)),
+          (['attach_type="wall"', 'attach_joint="angle"', 'attach_angle=30'], "Angle joint", "fixed wedge, ±75°", (110, 120))]
+
+
 def page_attachments():
     cv = canvas()
     header(cv, "One socket. Twelve ways to mount.", "The same snap-in socket in every host, back or floor: swap plates any time, add a ball or angle joint",
            "Attachment system")
-    cells = grid(4, 3, top=250, label_h=78)
-    cols = ["grey", "grey", "white", "orange", "red", "teal", "yellow", "blue", "purple", "green", "black", "orange"]
+    cells = grid(5, 3, top=250, label_h=78)
+    cols = ["grey", "grey", "white", "orange", "red", "teal", "yellow", "blue", "purple", "green", "black", "orange",
+            "teal", "red", "wood"]
     extra = 'plate(); attach_all("all", attach_type, attach_size, [0], 0, a_opts, joint=attach_joint, skip_plates=true);'
-    for (t, name, sub), c, col in zip(ATT_TYPES, cells, cols):
-        cam = (125, 35) if t in ("magnet", "keyhole", "flat") else (60, 35)       # their features face the wall: show that side
-        im = render(ATT, [f'attach_type="{t}"', 'part="none"', 'attach_size="M"'], cam, extra=extra)
-        place(cv, tint(im, FIL[col]), (c[0] + 30, c[1] + 6, c[2] - 30, c[3] - 4))
+    tiles = [([f'attach_type="{t}"'], name, sub, (125, 35) if t in ("magnet", "keyhole", "flat") else (60, 35))  # their features face the wall: show that side
+             for t, name, sub in ATT_TYPES] + JOINTS
+    for (defs, name, sub, cam), c, col in zip(tiles, cells, cols):
+        im = render(ATT, defs + ['part="none"', 'attach_size="M"'], cam, extra=extra)
+        place(cv, tint(im, FIL[col]), (c[0] + 22, c[1] + 6, c[2] - 22, c[3] - 4))
         d = ImageDraw.Draw(cv)
         cx = (c[0] + c[2])/2
-        text(d, (cx, c[3] + 6), name, 28, "bold", INK, "ma")
-        text(d, (cx, c[3] + 42), sub, 22, "regular", MUTED, "ma")
+        text(d, (cx, c[3] + 6), name, 26, "bold", INK, "ma")
+        text(d, (cx, c[3] + 40), sub, 20, "regular", MUTED, "ma")
+    c = cells[14]                                          # the test coupon: print it first
+    im = render(ATT, ['part="coupon"', 'attach_size="M"'], (125, 35))   # socket side up
+    place(cv, tint(im, FIL["wood"]), (c[0] + 40, c[1] + 30, c[2] - 40, c[3] - 20))
+    d = ImageDraw.Draw(cv)
+    cx = (c[0] + c[2])/2
+    text(d, (cx, c[3] + 6), "Test coupon", 26, "bold", ACCENT, "ma")
+    text(d, (cx, c[3] + 40), "print first: check the snap", 20, "regular", MUTED, "ma")
     footer(cv)
     return cv
 
