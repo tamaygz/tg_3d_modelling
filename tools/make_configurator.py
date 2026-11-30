@@ -163,9 +163,13 @@ def parse_parts(text):
 
 
 def show_clashes(text, parts):
-    """Model variables named like the web page's per-part "Show parts" checkboxes (show_<part id>, added by
-    make_pages.py): the web build then fails with "Parameter metadata 'show_...' not found"."""
-    return [f"show_{p['id']}" for p in parts if p["id"] != "all" and re.search(rf"^\s*show_{re.escape(p['id'])}\s*=", text, re.M)]
+    """Derived model variables named like the web page's per-part "Show parts" checkboxes (show_<part id>, added
+    by make_pages.py): the later assignment hides the checkbox and the web build fails with "Parameter metadata
+    'show_...' not found". A Customizer setting of that name is fine (snooker_guide's show_plate): the checkbox
+    and the setting become one parameter."""
+    params = {p["name"] for p in parse_params(text)}
+    return [f"show_{p['id']}" for p in parts if p["id"] != "all" and f"show_{p['id']}" not in params
+            and re.search(rf"^\s*show_{re.escape(p['id'])}\s*=", text, re.M)]
 
 
 def build(scad):
