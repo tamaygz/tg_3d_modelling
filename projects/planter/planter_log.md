@@ -116,3 +116,10 @@
 
 ## How the user works
 - Wants generalised, configurable solutions; library first; commit and push between steps.
+
+## v1.4 (2026-11-30)
+- Attachment plates (user request): `/* [Mounting] */` with the full per-type option set. The pot's back gets a pad
+  between the water line and the rim (`container_round_mount()` in `lib/container.scad`, new for upright round
+  hosts); a side tank or fill tower in the plate direction turns it round. Side skirts at 75 degrees (`attach_pad(side=)`)
+  so an S plate fits a 90 mm pot; the pad is subtracted from the inside so the soil space is unchanged. Not in liner mode.
+- Checked: 9 new test variants (every type family, joints, polygon, small pot, liner = no plates).

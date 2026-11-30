@@ -30,9 +30,12 @@ Read `README.md` (structure, tools, adding a project) and `lib/README.md` (libra
   (blade under the host: `attach_face(type) == "bottom"`, containers only), `clamp` (C-clamp + printed screw,
   threads from `lib/thread.scad`) and `pipe` (snap-on claw, strain ≤ 2%). Joints between host and plate: `ball`
   (free, lockable) and `angle` (fixed wedge, `attach_angle` / `attach_angle_axis` tilt|turn, ±75°). New plate types or joints go into
-  `lib/attach.scad` so every project gets them; add them to each project's option list and tests. Every host exposes the
+  `lib/attach.scad` so every project gets them; add them to each project's option list and tests. Curved host walls
+  (cylinder, sphere, oval or round box) get a pad: `attach_pad(lo, hi, drop)` = the usual flat face plus a 45° skirt
+  down to the curve (`attach_curve_drop()` for cylinders / spheres; containers do it on their own when the back has
+  no straight edge long enough; minimum radius per plate size, concave walls unsupported). Every host exposes the
   same per-type option set (screw_d, screw_head_d, magnet, hook_gap, [stand_*], roof_*, track_len, ball_d, [fin_*], clamp_*,
-  pipe_*, attach_angle*) and passes all of it to attach_opts(); the planter has no sockets (round tapered pot, tank floor).
+  pipe_*, attach_angle*) and passes all of it to attach_opts(); upright round hosts (planter pot, ashtray tube) use `container_round_mount()` + `container_round_pad/sockets/attach/rows` (pad side skirts 75°, top / bottom 45°).
 - **Fit, do not fail** (user request): a setting that does not fit is reduced or left out and reported
   (WARNING echo + a `report` line). `assert` only when no printable part can result. Compare lengths with a
   0.01 tolerance (a mount needing exactly the available 122.8 mm was once rejected).
@@ -116,7 +119,8 @@ Read `README.md` (structure, tools, adding a project) and `lib/README.md` (libra
   real OpenSCAD in the browser, so it must be rebuilt after every change. Page template:
   `tools/configurator_template.html`.
 - It reads parameters from the Customizer block and the evaluated `parts` table (generated tables work).
-  make_pages.py adds a "Show parts" checkbox per part (visible with part = all) and `$shown`; `pick()` and
+  make_pages.py adds a "Show parts" checkbox per part (visible with part = all) and `$shown`, as variables
+  `show_<part id>`: never name a model variable that way (the web build fails: "Parameter metadata not found"); `pick()` and
   `attach_all()` skip parts switched off there, so preview and export hold exactly the ticked parts.
   The tools evaluate the table with `$all_parts = true`, so optional parts (track, fin, ball joint) are always
   offered and drawn; a library function that adds part rows only for some settings must honour that flag.
@@ -161,14 +165,16 @@ compartment follow-ups #25 (and #9, #10 from the planter work). Run the web work
 ## Projects
 | Project | Status | Notes |
 |---|---|---|
-| `projects/scoreboard` | v3.2, not printed yet | sliding-pin scoreboard; styles, presets, attachment plates |
-| `projects/snooker_guide` | v1, not printed yet | multi-colour relief plaque of the snooker setup with points |
-| `projects/bolavuit_logo` | v2.1, not printed yet | logo plaque: exact (from SVG) or rebuilt from lib/emblem (0.90 overlap); attachment sockets behind the ball |
-| `projects/led_kit` | v1, not printed yet | LED tracks, diffusers, corners, cable parts |
-| `projects/attachments` | v5.3, not printed yet | test coupon + every attachment plate, slide track, fin, clamp, pipe claw, ball and angle joint; print first to check the fits |
 | `projects/pattern_gallery` | v1.3, not printed yet | catalogue + test bench of the 15 `lib/patterns.scad` patterns; views: gallery, sample, modes, box |
-| `projects/custombox` | v1.8, not printed yet | configurable box / basket / bin: outline, corners, rim raise / waves / notches per wall, patterned walls, compartments (grid or % layout), floor, inset lid, mounting zone in the back wall |
+| `projects/attachments` | v5.4, not printed yet | test coupon (flat or curved: cylinder / sphere pad) + every attachment plate, slide track, fin, clamp, pipe claw, ball and angle joint; print first to check the fits |
+| `projects/attachment_slide_rail` | v1, not printed yet | configurable rail for the slide plate: length in joined pieces, screw presets, closed ends, snap points (spring bumps in the flanks), stoppers with printed thumb screw, wall spacers, fit test plate |
+| `projects/custombox` | v1.9, not printed yet | configurable box / basket / bin: outline, corners, rim raise / waves / notches per wall, patterned walls, compartments (grid or % layout), floor, inset lid, mounting zone in the back wall (pad on a curved back) |
 | `projects/earbuds` | v1.5, not printed yet | charging-case holder: presets (P31i …), poses, cable hole / dock / slot, grip cut-out, mounting zone |
 | `projects/sunglasses` | v1.6, not printed yet | folded-glasses tray: size presets, nose support, grip cut-out, mounting zone |
-| `projects/planter` | v1.3, not printed yet | self-watering pot: tapered outline, reservoir below / side tower / sealed side tank, soil insert + wick basket, float with toppers, styled band and rim, sensor / drip / hanger / saucer; liner mode for a container the user already has (stacked tub + insert or full liner, rim collar, floor ribs, riser) |
+| `projects/planter` | v1.4, not printed yet | self-watering pot: tapered outline, reservoir below / side tower / sealed side tank, soil insert + wick basket, float with toppers, styled band and rim, sensor / drip / hanger / saucer; liner mode for a container the user already has (stacked tub + insert or full liner, rim collar, floor ribs, riser); attachment plates on a pad on the pot back above the water |
+| `projects/ashtray` | v1.3, not printed yet | table ashtray in a tabletop hole (issue 9): tray + rests on a mounting lip, threaded connector onto a glass jar (Mason presets, any thread from lib/thread.scad, lug / twist-off via thread_segment) or a printed screw container with rails for a cut-can liner; tray outline (round, polygon, wavy) + library patterns on the wall, over the rim and down its inner wall; one-piece option (tray + connector, printed upside down); fixed / insert funnel, snuffer, lid, centring pins of filament. hangs in the table hole, or (attach_type) on attachment plates from a pad on the tube, then the tube grows and no hole is needed |
+| `projects/scoreboard` | v3.2, not printed yet | sliding-pin scoreboard; styles, presets, attachment plates |
+| `projects/led_kit` | v1, not printed yet | LED tracks, diffusers, corners, cable parts |
+| `projects/snooker_guide` | v1, not printed yet | multi-colour relief plaque of the snooker setup with points |
+| `projects/bolavuit_logo` | v2.1, not printed yet | logo plaque: exact (from SVG) or rebuilt from lib/emblem (0.90 overlap); attachment sockets behind the ball |
 | `projects/_template` | – | starting point for new projects |
