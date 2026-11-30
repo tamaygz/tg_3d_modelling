@@ -369,7 +369,13 @@ container_walls(pts, t, H, rim, p, "through_cut", bands=[5, 3])             // w
   its flat face stands just far enough behind the wall's highest point for the socket and its closed back, a 45°
   skirt runs down to the curve, the wall under it stays solid and the pattern stops round its footprint. Nothing
   enters the container. `container_mount_curved(m)` tells which kind it is; the spec has the same layout plus
-  `m[19]`. Put the outline's seam away from the back (`shell_start_at`). **Face:** `container_mount(..., face, margin)` with `face = "back"`, `"bottom"` (under the
+  `m[19]`. Put the outline's seam away from the back (`shell_start_at`). **Upright round host** (a pot, a tube: an
+  outline function of z instead of a wall): `m = container_round_mount(outer, inner, dir, type, size, count, z_lo,
+  z_hi, margin, side, align)` fits the plates between z_lo and z_hi facing `dir` (fewer, smaller, none;
+  `container_round_note()`); `container_round_pad(m, outer, deep) { inside }` builds the pad (side skirts at `side`
+  degrees, 75 lets small radii fit since those sides stand upright in print; the child is subtracted so the pad
+  never enters the host), `container_round_sockets(m)` cuts the sockets, `container_round_attach()` and
+  `each container_round_rows()` draw and list the parts. Used by the planter and the ashtray. **Face:** `container_mount(..., face, margin)` with `face = "back"`, `"bottom"` (under the
   floor, any type) or `"auto"` (the type's own face: the fin under the floor, the rest on the back; the fin always
   goes under the floor); `container_face(type, face)` resolves it. Under the floor: pass `mount=m` to
   `container_floor()` too; `container_mount_floor(type, floor_t, face)` is the floor thickness that needs (the whole

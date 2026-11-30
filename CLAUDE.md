@@ -35,7 +35,7 @@ Read `README.md` (structure, tools, adding a project) and `lib/README.md` (libra
   down to the curve (`attach_curve_drop()` for cylinders / spheres; containers do it on their own when the back has
   no straight edge long enough; minimum radius per plate size, concave walls unsupported). Every host exposes the
   same per-type option set (screw_d, screw_head_d, magnet, hook_gap, [stand_*], roof_*, track_len, ball_d, [fin_*], clamp_*,
-  pipe_*, attach_angle*) and passes all of it to attach_opts(); the planter has no sockets (round tapered pot, tank floor).
+  pipe_*, attach_angle*) and passes all of it to attach_opts(); upright round hosts (planter pot, ashtray tube) use `container_round_mount()` + `container_round_pad/sockets/attach/rows` (pad side skirts 75°, top / bottom 45°).
 - **Fit, do not fail** (user request): a setting that does not fit is reduced or left out and reported
   (WARNING echo + a `report` line). `assert` only when no printable part can result. Compare lengths with a
   0.01 tolerance (a mount needing exactly the available 122.8 mm was once rejected).
@@ -164,8 +164,8 @@ Read `README.md` (structure, tools, adding a project) and `lib/README.md` (libra
 | `projects/custombox` | v1.9, not printed yet | configurable box / basket / bin: outline, corners, rim raise / waves / notches per wall, patterned walls, compartments (grid or % layout), floor, inset lid, mounting zone in the back wall (pad on a curved back) |
 | `projects/earbuds` | v1.5, not printed yet | charging-case holder: presets (P31i …), poses, cable hole / dock / slot, grip cut-out, mounting zone |
 | `projects/sunglasses` | v1.6, not printed yet | folded-glasses tray: size presets, nose support, grip cut-out, mounting zone |
-| `projects/planter` | v1.3, not printed yet | self-watering pot: tapered outline, reservoir below / side tower / sealed side tank, soil insert + wick basket, float with toppers, styled band and rim, sensor / drip / hanger / saucer; liner mode for a container the user already has (stacked tub + insert or full liner, rim collar, floor ribs, riser) |
-| `projects/ashtray` | v1.1, not printed yet | table ashtray in a tabletop hole (issue 9): tray + rests on a mounting lip, threaded connector onto a glass jar (Mason presets, any thread from lib/thread.scad, lug / twist-off via thread_segment) or a printed screw container with rails for a cut-can liner; tray outline (round, polygon, wavy) + library patterns on its side; fixed / insert funnel, snuffer, lid, centring pins of filament. No attachment plates: it hangs in the hole |
+| `projects/planter` | v1.4, not printed yet | self-watering pot: tapered outline, reservoir below / side tower / sealed side tank, soil insert + wick basket, float with toppers, styled band and rim, sensor / drip / hanger / saucer; liner mode for a container the user already has (stacked tub + insert or full liner, rim collar, floor ribs, riser); attachment plates on a pad on the pot back above the water |
+| `projects/ashtray` | v1.2, not printed yet | table ashtray in a tabletop hole (issue 9): tray + rests on a mounting lip, threaded connector onto a glass jar (Mason presets, any thread from lib/thread.scad, lug / twist-off via thread_segment) or a printed screw container with rails for a cut-can liner; tray outline (round, polygon, wavy) + library patterns on its side; fixed / insert funnel, snuffer, lid, centring pins of filament. hangs in the table hole, or (attach_type) on attachment plates from a pad on the tube, then the tube grows and no hole is needed |
 | `projects/scoreboard` | v3.2, not printed yet | sliding-pin scoreboard; styles, presets, attachment plates |
 | `projects/led_kit` | v1, not printed yet | LED tracks, diffusers, corners, cable parts |
 | `projects/snooker_guide` | v1, not printed yet | multi-colour relief plaque of the snooker setup with points |

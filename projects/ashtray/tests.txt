@@ -47,3 +47,9 @@ tray_pattern = "basket_weave"; tray_relief = 1.5
 tray_pattern = "asanoha"; tray_mode = "recessed"; tray_shape = "polygon"; tray_sides = 3; rest_count = 3
 tray_pattern = "fluted"; tray_h = 9; tray_depth = 5
 tray_pattern = "girih_star_cross"; tray_band = 10
+# --- mounting plates instead of a table hole ---
+attach_type = "wall"
+attach_type = "clamp"; reservoir = "printed"
+attach_type = "pipe"; pipe_d = 32; attach_size = "M"; hole_d = 110
+attach_type = "skadis"; attach_joint = "angle"; attach_angle = 20
+attach_type = "hook"; attach_count = 2; hole_d = 140; jar_preset = "mason_wide"

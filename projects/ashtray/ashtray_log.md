@@ -39,3 +39,9 @@
 ## Open questions
 - Mason preset sizes are from the 70-450 / 86-450 finish names and common 6 TPI; measured jars may need 0.2 to 0.5 mm
   changes to `thread_d` or `thread_clr`.
+
+## v1.2 (2026-11-30)
+- Attachment plates (user request): `/* [Mounting] */`; with a type set, the tube below the lip gets a pad with the
+  standard socket and grows as long as the pad needs (`tt`), so the ashtray hangs on a wall, railing, desk edge or
+  pegboard without a table hole. The table reference and its checks are left out then. No roof / stand / fin.
+- Checked: 5 new test variants (wall, clamp + printed container, pipe M, skadis with angle joint, two hooks).
