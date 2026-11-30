@@ -57,9 +57,19 @@ def bin_dir():
     return root() / "bin"
 
 
+def exe():
+    return bin_dir() / ("openscad.com" if os.name == "nt" else "openscad")
+
+
 def installed():
-    b = bin_dir()
-    return (b / "openscad.com").exists() if os.name == "nt" else (b / "openscad").exists()
+    return exe().exists()
+
+
+def cmd(render=True):
+    """OpenSCAD command line: the snapshot with Manifold when installed (fast, keeps colours), else `openscad`"""
+    if not installed():
+        return ["openscad"]
+    return [str(exe())] + (["--backend=manifold"] if render else [])
 
 
 def download(name, sha, dest: Path):
@@ -116,8 +126,7 @@ def install():
             w = b / "openscad"
             w.write_text(f'#!/bin/sh\nexec "{app}/Contents/MacOS/OpenSCAD" "$@"\n')
             w.chmod(0o755)
-    exe = b / ("openscad.com" if os.name == "nt" else "openscad")
-    v = subprocess.run([str(exe), "--version"], capture_output=True, text=True)
+    v = subprocess.run([str(exe()), "--version"], capture_output=True, text=True)
     print((v.stdout + v.stderr).strip().splitlines()[-1] if (v.stdout + v.stderr).strip() else "installed", file=sys.stderr)
 
 
