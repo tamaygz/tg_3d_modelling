@@ -56,7 +56,7 @@ gasket_depth = 1.2; // [0.4:0.2:3]
 tray_lip = "separate"; // [separate, one_piece]
 // diameter of the hole in the tabletop (mm)
 hole_d = 90; // [30:0.5:300]
-// thickness of the tabletop (mm)
+// thickness of the tabletop (mm). With mounting plates: the tube's length below the lip (made as long as the pad needs)
 table_t = 25; // [5:1:120]
 // play between the mount's tube and the hole, per side (mm)
 hole_clr = 0.5; // [0:0.1:3]
@@ -204,6 +204,49 @@ snuff_d = 14; // [6:1:40]
 snuff_h = 12; // [4:1:40]
 // snuffer: direction of the bar (degrees)
 snuff_dir = 0; // [-90:5:90]
+
+/* [Mounting] */
+// instead of a table hole: snap-in plates on a pad on the tube below the lip, so the ashtray hangs on a wall, a
+// railing (pipe), a desk edge (clamp) or a pegboard; none = it hangs in the table hole
+attach_type = "none"; // [none, wall, keyhole, skadis, hook, magnet, flat, slide, clamp, pipe]
+// plate size: S 30 x 30, M 45 x 40, L 60 x 50 mm (a smaller one is used if it does not fit)
+attach_size = "S"; // [S, M, L]
+// number of plates side by side (fewer are used if they do not fit)
+attach_count = 1; // [1:1:2]
+// direction the plates face (degrees; 90 = back)
+attach_dir = 90; // [-180:15:180]
+// solid face round the sockets (mm)
+mount_margin = 4; // [1:0.5:30]
+// ball joint between the ashtray and the plate: turn and tilt it freely, the lock ring clamps it
+attach_joint = "none"; // [none, ball, angle]
+// angle joint: how far the ashtray is angled (degrees; + = leans back and faces up, or faces left)
+attach_angle = 0; // [-75:5:75]
+// angle joint: tilt = it faces up or down, turn = it faces left or right
+attach_angle_axis = "tilt"; // [tilt, turn]
+// slide: the track runs horizontally (slide the ashtray along it) or vertically (drop it onto the track)
+slide_axis = "horizontal"; // [horizontal, vertical]
+// wall, keyhole, slide track: screw shank diameter (mm)
+screw_d = 4.5; // [2.5:0.5:6]
+// wall, slide track: countersunk screw head diameter (mm)
+screw_head_d = 8.5; // [5:0.5:12]
+// magnet: diameter and height of the round magnets glued into the plate (mm)
+magnet = [8, 2];
+// hook: thickness of the rod, rail or door the hook goes over (mm)
+hook_gap = 6; // [2:0.5:40]
+// slide: length of the track (mm; 0 = automatic)
+track_len = 0; // [0:5:250]
+// ball joint: ball diameter (mm)
+ball_d = 16; // [12:1:24]
+// clamp: opening between the jaws = the thickest desk, shelf or bar it grips (mm)
+clamp_gap = 40; // [10:1:120]
+// clamp: reach from the clamp's back to the edge of the screw hole (mm)
+clamp_reach = 25; // [5:1:120]
+// clamp: printed screw size
+clamp_screw = "M16"; // [M10, M12, M16, M20]
+// pipe: outer diameter of the railing, pipe or tube the claw snaps onto (mm)
+pipe_d = 20; // [6:0.5:60]
+// pipe: which way the pipe runs
+pipe_axis = "horizontal"; // [horizontal, vertical]
 
 /* [Hidden] */
 
@@ -2113,6 +2156,55 @@ module angle_adapter(size="M", a=30, axis="tilt") {
     }
 }
 
+// ---------- curved host walls ----------
+// A socket needs a flat face. On a curved host wall (a round pot, an oval box, a dome) the host gets a pad: the
+// same flat face as on a flat wall, at the wall's highest point plus what the socket still needs, and below it a
+// skirt that runs down to the curved wall at 45 degrees all round, filling the gap between the face and the curve.
+// The skirt meets the wall further out where the wall falls away more, so the pad's footprint follows the curve.
+// It prints without support in any direction the host is printed (45 degree faces only) and every plate fits it,
+// because the socket in it is the usual one. Works on any convex wall that falls away by less than 45 degrees
+// under the skirt (the fit functions say when it does not); concave walls are not supported.
+// Host frame as everywhere: face plane z = 0, host body z > 0, +Y up when the host hangs.
+// drop = function(x, y): how far the host's outer surface lies behind the face plane at face point (x, y) (>= 0).
+ATTACH_CURVES = ["flat", "cylinder_vertical", "cylinder_horizontal", "sphere"];   // vertical = the axis runs along +Y
+// drop of a wall with radius R whose highest point lies `gap` behind the face (curve: see ATTACH_CURVES)
+function attach_curve_drop(curve, R, gap=0) = function(x, y) let(
+    u2 = curve == "cylinder_vertical" ? x*x : curve == "cylinder_horizontal" ? y*y : curve == "sphere" ? x*x + y*y : 0)
+    curve == "flat" ? gap : u2 >= R*R ? 1e4 : gap + R - sqrt(R*R - u2);
+// gap between the face and the wall's highest point so that the socket keeps ATTACH_BACK of closed wall in front
+// of the host's inside, for a wall t thick (the inside of a convex wall only falls away from there)
+function attach_curve_gap(t) = max(0, attach_host_t() - t);
+// distance s at which a 45 degree line from face point p in direction n meets the wall: s = drop(p + s n)
+function _attach_pad_s(drop, p, n, s=0, k=0) = k >= 80 ? s : let(s1 = min(1e4, drop(p[0] + s*n[0], p[1] + s*n[1])))
+    abs(s1 - s) < 0.001 ? s1 : _attach_pad_s(drop, p, n, s1, k + 1);
+// the line where the skirt meets the wall: [[x, y, depth], ...] round the face lo..hi (corners [x, y]).
+// flat_bottom = the pad stands on the host's floor: no skirt below the face, its underside is the plane y = lo.y.
+// side = the skirt's angle to the face on the left and right (45 .. 85 degrees): steeper sides fit a tighter curve,
+// for hosts whose curve axis is upright when printed (a round pot), where those sides are vertical in print anyway.
+function attach_pad_ring(lo, hi, drop, flat_bottom=false, step=3, side=45) = let(
+    cx = 1/tan(max(45, min(85, side))),                                 // offset per mm of depth on the left and right
+    nx = max(1, ceil((hi[0] - lo[0])/step)), ny = max(1, ceil((hi[1] - lo[1])/step)),
+    base = concat(
+        [for (i=[0:nx]) [[lo[0] + (hi[0] - lo[0])*i/nx, hi[1]], [0, 1]]],
+        flat_bottom ? [for (i=[0:nx]) [[lo[0] + (hi[0] - lo[0])*i/nx, lo[1]], [0, 0]]]
+                    : [for (i=[0:nx]) [[lo[0] + (hi[0] - lo[0])*i/nx, lo[1]], [0, -1]]],
+        [for (j=[0:ny], sx=[-1, 1]) [[sx < 0 ? lo[0] : hi[0], lo[1] + (hi[1] - lo[1])*j/ny], [sx, 0]]],
+        [for (k=[1:5], c=[[hi[0], hi[1], 0], [lo[0], hi[1], 90], [lo[0], lo[1], 180], [hi[0], lo[1], 270]])
+            if (!flat_bottom || c[2] < 180) [[c[0], c[1]], [cos(c[2] + 15*k), sin(c[2] + 15*k)]]]))
+    [for (b=base) let(n = [b[1][0]*cx, b[1][1]], s = _attach_pad_s(drop, b[0], n), q = b[0] + s*n) [q[0], q[1], drop(q[0], q[1])]];
+// how far the skirt reaches (the largest depth on the ring; >= 1e3 = the wall falls away too fast: no pad possible)
+function attach_pad_reach(lo, hi, drop, flat_bottom=false, side=45) = max([for (q=attach_pad_ring(lo, hi, drop, flat_bottom, side=side)) q[2]]);
+// the pad: face lo..hi on z = 0, skirt down to the wall and on `deep` mm into it, so it joins the wall's solid.
+// Subtract the host's inside afterwards (the pad's back may reach through a strongly curved wall) and cut the
+// sockets from the pad and the wall together.
+module attach_pad(lo, hi, drop, deep=1, flat_bottom=false, side=45) {
+    ring = attach_pad_ring(lo, hi, drop, flat_bottom, side=side);
+    hull() {
+        translate([lo[0], lo[1], 0]) cube([hi[0] - lo[0], hi[1] - lo[1], 0.01]);
+        for (q=ring) for (z=[q[2], q[2] + deep]) translate([q[0], q[1], z]) cube(0.01, center=true);
+    }
+}
+
 // ---------- plate features ----------
 // ceiling bracket: a stem rises behind the host from the plate to a ceiling flange (4 countersunk screws, room
 // side). The stem joins only the plate's middle, with 0.6 mm clearance over the snap arms so they can flex.
@@ -2386,9 +2478,13 @@ module _container_wall(pts, e0, e1, t, h, hf, p, mode, border, depth, lining_t, 
         difference() {
             intersection() { polygon(strip); plain_area(); }
             if (holes) translate([dx, 0]) children();
-            if (has_m) offset(delta=-0.3) _container_plain_2d(_container_mount_zones(mount, mx), h);
+            if (has_m && !container_mount_curved(mount)) offset(delta=-0.3) _container_plain_2d(_container_mount_zones(mount, mx), h);
         }
     }
+    curved = container_mount_curved(mount);
+    difference() {                                              // a curved back's sockets cut into the wall too
+    union() {
+    if (has_m && curved) _container_mount_pad(mount, pts, t);
     shell_wrap(pts, t, e0, e1, h=h, above=depth) {
         if (flat) linear_extrude(t) offset(delta=0.29) offset(delta=-0.29) union() {    // the opening drops slivers thinner than 0.6 mm
             difference() { pattern_panel_2d(pp, [L + 1, h], border=border) region() children(); mount_area(); }
@@ -2408,7 +2504,10 @@ module _container_wall(pts, e0, e1, t, h, hf, p, mode, border, depth, lining_t, 
             polygon(strip);
             difference() { offset(delta=frame) translate([dx, 0]) children(); translate([dx, 0]) children(); }
         }
-        if (has_m) _container_mount_block(mount, mx, t, h);
+        if (has_m && !curved) _container_mount_block(mount, mx, t, h);
+    }
+    }
+    if (curved) _container_mount_sockets(mount);
     }
 }
 // All walls of a container. runs = undef: one panel all the way round (the pattern runs through the corners).
@@ -2820,8 +2919,44 @@ function _container_mount_try(pts, type, size, count, hf, t, bands, floor_t, fac
     gw = sw + 2*mg,
     apart = len(xs) > 1 && xs[1] - xs[0] - gw >= CONTAINER_MERGE,
     groups = apart ? [for (x=xs) [x, gw, [x]]] : [[xm, zw, xs]])
+    zw > len + 0.01 ? _container_mount_curved(pts, type, size, count, hf, t, bands, margin) :   // no straight back for it: a pad on the curve
     [type, size, xs, [cx, yb], z0, zw, zh, floating, prot, t, len, xm, hmin,
      hmin - bands[1] - (z0 + zh) < CONTAINER_MERGE, floating && z0 - bands[0] < CONTAINER_MERGE, groups, "back", mg, margin];
+// A back wall that is curved (an oval or round box, corners rounder than the plates are wide): the sockets go into
+// a pad (attach_pad in attach.scad) whose flat face stands just far enough behind the wall's highest point for the
+// socket and its closed back, with a 45 degree skirt down to the curve. The wall under it stays solid; the pattern
+// stops round its footprint. Same layout as above, with [5] = footprint width, [10] = room in x, [17] = margin
+// round the sockets on the face, and [19] = [plate centre z, face plane y, face lo, face hi (pad frame), pad reach,
+// flat bottom].
+function container_top_y(pts, x) = let(n = len(pts), ys = [for (i=[0:n-1]) let(a = pts[i], b = pts[(i+1)%n])
+    if ((a[0] - x)*(b[0] - x) <= 0 && a[0] != b[0]) a[1] + (b[1] - a[1])*(x - a[0])/(b[0] - a[0])]) len(ys) == 0 ? -1e4 : max(ys);
+function container_pad_drop(pts, cx, P) = function(x, y) P - container_top_y(pts, cx + x);
+function _container_mount_curved(pts, type, size, count, hf, t, bands, margin) = let(
+    bb = shell_bounds(pts), yb = bb[1][1],
+    bx = [for (q=pts) if (q[1] > yb - 0.01) q[0]], cx = (max(bx) + min(bx))/2,
+    ins = shell_inset_pts(pts, t),
+    fm = max(1, margin - max(0, CONTAINER_BOSS_T - t)),                 // margin round the sockets on the face
+    sw = attach_socket_w(size), sl = attach_socket_len(size), l = attach_dims(size)[1],
+    xs = attach_xs(count, (count*(sw + 6) + 6)/0.6, type, size=size),   // close together: the curve falls away fast
+    xm = (max(xs) + min(xs))/2, F = max(xs) - min(xs) + sw + 2*fm,
+    P = max(max([for (i=[0:8]) container_top_y(pts, cx + xm + (i/8 - 0.5)*F)]),
+            max([for (i=[0:8]) container_top_y(ins, cx + xm + (i/8 - 0.5)*(F - 2*fm))]) + CONTAINER_BOSS_T),
+    drop = container_pad_drop(pts, cx, P),
+    lo = [xm - F/2, -l/2 - ATTACH_NOTCH_ - fm], hi = [xm + F/2, l/2 + fm],   // face, plate centre at y = 0
+    D = attach_pad_reach(lo, hi, drop),
+    ring = attach_pad_ring(lo, hi, drop),
+    rx = [for (q=ring) q[0]], fw = max(rx) - min(rx),
+    hmin = min([for (i=[0:8]) hf([cx + min(rx) + i/8*fw, yb - 0.01])]),
+    Fh = sl + 2*fm,
+    z_mid = max(0, (hmin - Fh - 2*D)/2),                               // footprint centred on the wall ...
+    floating = z_mid > bands[0] + 1,                                   // ... unless that leaves it close to the floor
+    z0 = floating ? z_mid : 0, zh = Fh + (floating ? 2*D : D),
+    mz = z0 + (floating ? D : 0) + fm + ATTACH_NOTCH_ + l/2,
+    uw = abs(container_u(pts, [cx + max(rx), container_top_y(pts, cx + max(rx))]) - container_u(pts, [cx + min(rx), container_top_y(pts, cx + min(rx))])))
+    [type, size, xs, [cx, yb], z0, D >= 1e3 ? 1e4 : fw, zh, floating, P - yb, t, bb[1][0] - bb[0][0] - 2*t, xm, hmin,
+     hmin - bands[1] - (z0 + zh) < CONTAINER_MERGE, floating && z0 - bands[0] < CONTAINER_MERGE, [[xm, uw + 2, xs]], "back", fm, margin,
+     [mz, P, lo, hi, D, !floating]];
+function container_mount_curved(m) = !is_undef(m) && len(m) > 19;
 // The same under the floor (face = "bottom"): the zone is in the floor, in the middle of the plan, the floor is
 // as thick as the sockets need (container_mount_floor) and the sockets open downwards.
 // Same layout; [3] = plan centre, [9] = floor thickness, [10] / [12] = room inside the walls in x / y.
@@ -2844,7 +2979,7 @@ function container_mount_problem(m) = is_undef(m) ? "" :
     m[12] < m[6] - 0.01 ? str("mounting: the back wall is ", m[12], " mm high at its lowest point, the ", m[1], " plate needs ", m[6], " mm. Use a smaller plate or a higher back.") :
     m[5] > m[10] + 0.01 ? str("mounting: ", len(m[2]), " plate(s) of size ", m[1], " need ", m[5], " mm of straight back wall, there is ", m[10], " mm.") : "";
 // height of the plate centres above the floor plane
-function container_mount_z(m) = m[4] + (m[7] ? m[8] : 0) + m[17] + ATTACH_NOTCH_ + attach_dims(m[1])[1]/2;
+function container_mount_z(m) = container_mount_curved(m) ? m[19][0] : m[4] + (m[7] ? m[8] : 0) + m[17] + ATTACH_NOTCH_ + attach_dims(m[1])[1]/2;
 ATTACH_NOTCH_ = attach_socket_len("S") - attach_dims("S")[1];          // pry notch below a plate
 // the zones and the plain (pattern-free) areas of the wall, in the strip frame (mx = strip x of the mount's middle;
 // along the back wall the strip's x runs against the plates' x)
@@ -2875,6 +3010,85 @@ module _container_mount_block(m, mx, t, h) {
         }
     }
 }
+// The pad of a curved back mount with its sockets cut through it and into the wall (world frame). pad = false:
+// only the sockets (to cut them from the wall). The pad keeps out of the container's inside.
+module _container_mount_pad(m, pts, t) {
+    c = m[19]; cx = m[3][0];
+    difference() {
+        translate([cx, c[1], c[0]]) rotate([90, 0, 0])
+            attach_pad(c[2], c[3], container_pad_drop(pts, cx, c[1]), deep=t + 1, flat_bottom=c[5]);
+        translate([0, 0, -1]) linear_extrude(1e3) offset(delta=-t) polygon(pts);
+        _container_mount_sockets(m);
+    }
+}
+module _container_mount_sockets(m) {
+    translate([m[3][0], m[19][1], 0]) rotate([90, 0, 0]) attach_sockets(m[0], m[1], m[2], m[19][0]);
+}
+// ---------- mounting on an upright round host ----------
+// For a host that is round (or any convex outline) all the way up, with no back wall: a pot, a tube, a jar holder.
+// The sockets go into a pad (attach_pad) on the host's side, facing direction `a` (degrees, 90 = +Y), between the
+// heights z_lo and z_hi. outer / inner = function(z) -> the host's outer / inner outline (points) at height z, so a
+// tapered host works too. The face stands just behind the outline's furthest point plus what the socket needs,
+// side = the skirt angle on the left and right (steeper fits a narrower host). align = "centre" or "top" of the
+// room. Fitted like container_mount(): fewer plates, then a smaller size, then undef.
+// spec: [type, size, xs, a, face plane P (from the axis), plate centre z, face lo, face hi (pad frame), reach,
+//        footprint width, footprint z range [bottom, top], side]
+function _cr_rot(pts, a) = [for (p=pts) [p[0]*sin(a) - p[1]*cos(a), p[0]*cos(a) + p[1]*sin(a)]];   // direction a -> +Y
+function container_round_drop(outer, a, P, mz) = function(x, y) P - container_top_y(_cr_rot(outer(mz + y), a), x);
+function container_round_mount(outer, inner, a, type, size, count, z_lo, z_hi, margin=CONTAINER_ZONE_M, side=45, align="centre") =
+    type == "none" ? undef : _cr_fit(outer, inner, a, type, size, count, count, z_lo, z_hi, margin, side, align);
+function _cr_fit(outer, inner, a, type, size, count, count0, z_lo, z_hi, margin, side, align) =
+    let(m = _cr_try(outer, inner, a, type, size, count, z_lo, z_hi, margin, side, align))
+    !is_undef(m) ? m :
+    count > 1 ? _cr_fit(outer, inner, a, type, size, count - 1, count0, z_lo, z_hi, margin, side, align) :
+    attach_smaller(size) != "" ? _cr_fit(outer, inner, a, type, attach_smaller(size), count0, count0, z_lo, z_hi, margin, side, align) : undef;
+function _cr_try(outer, inner, a, type, size, count, z_lo, z_hi, margin, side, align) = let(
+    t = norm(outer(z_lo)[0]) - norm(inner(z_lo)[0]),                    // wall thickness (about)
+    fm = max(1, margin - max(0, CONTAINER_BOSS_T - t)),                 // margin round the sockets on the face
+    sw = attach_socket_w(size), l = attach_dims(size)[1],
+    xs = attach_xs(count, (count*(sw + 6) + 6)/0.6, type, size=size),
+    xm = (max(xs) + min(xs))/2, F = max(xs) - min(xs) + sw + 2*fm,
+    lo = [xm - F/2, -l/2 - ATTACH_NOTCH_ - fm], hi = [xm + F/2, l/2 + fm],
+    mz0 = align == "top" ? z_hi - hi[1] - 1 : (z_lo + z_hi)/2 - (lo[1] + hi[1])/2,
+    mz = _cr_settle(outer, a, lo, hi, side, align, z_lo, z_hi, mz0, 3),
+    zs = [mz + lo[1], mz, mz + hi[1]],
+    P = max(max([for (z=zs, i=[0:8]) container_top_y(_cr_rot(outer(z), a), lo[0] + i/8*F)]),
+            max([for (z=zs, i=[0:8]) container_top_y(_cr_rot(inner(z), a), lo[0] + fm + i/8*(F - 2*fm))]) + CONTAINER_BOSS_T),
+    drop = container_round_drop(outer, a, P, mz),
+    ring = attach_pad_ring(lo, hi, drop, side=side),
+    D = max([for (q=ring) q[2]]), ry = [for (q=ring) q[1]], rx = [for (q=ring) q[0]],
+    fz = [mz + min(ry), mz + max(ry)])
+    D >= 1e3 || fz[0] < z_lo - 0.01 || fz[1] > z_hi + 0.01 ? undef :
+    [type, size, xs, a, P, mz, lo, hi, D, max(rx) - min(rx), fz, side];
+// the skirt's reach depends on the height for a tapered host: place, measure, place again
+function _cr_settle(outer, a, lo, hi, side, align, z_lo, z_hi, mz, k) = k <= 0 ? mz : let(
+    P = max([for (z=[mz + lo[1], mz + hi[1]], i=[0:8]) container_top_y(_cr_rot(outer(z), a), lo[0] + i/8*(hi[0] - lo[0]))]) + 3,
+    ry = [for (q=attach_pad_ring(lo, hi, container_round_drop(outer, a, P, mz), side=side)) q[1]],
+    mz1 = align == "top" ? z_hi - max(ry) - 0.5 : (z_lo + z_hi)/2 - (min(ry) + max(ry))/2)
+    _cr_settle(outer, a, lo, hi, side, align, z_lo, z_hi, mz1, k - 1);
+function container_round_note(m, type, size, count) = type == "none" ? "" :
+    is_undef(m) ? "mounting left out: not even one S plate fits this side of the host (too low, or curved too tightly)" :
+    m[1] != size ? str("mounting: plate size reduced from ", size, " to ", m[1], ", ", len(m[2]), " plate(s), to fit") :
+    len(m[2]) < count ? str("mounting: ", len(m[2]), " plate(s) instead of ", count, " fit") : "";
+// the frame of the plates (attach host frame) in the world
+module container_round_frame(m) { rotate(m[3] - 90) translate([0, m[4], m[5]]) rotate([90, 0, 0]) children(); }
+// the pad, cut back to the host's outside (child: the host's inside, world frame) and with its sockets
+module container_round_pad(m, outer, deep=3) {
+    difference() {
+        container_round_frame(m) attach_pad(m[6], m[7], container_round_drop(outer, m[3], m[4], m[5]), deep=deep, side=m[11]);
+        children();
+        container_round_sockets(m);
+    }
+}
+// the sockets alone, to cut them from the host's wall as well
+module container_round_sockets(m) { container_round_frame(m) attach_sockets(m[0], m[1], m[2], 0); }
+// plates, track, joints: like container_attach()
+module container_round_attach(part, m, opts, z_bottom=0, z_top=100, joint="none") {
+    if (!is_undef(m)) container_round_frame(m) attach_all(part, m[0], m[1], m[2], 0, opts, z_bottom - m[5], z_top - m[5], joint);
+}
+function container_round_rows(type, m, joint="none", opts=undef) =
+    attach_rows(is_undef(m) ? "none" : type, is_undef(m) ? 0 : len(m[2]), joint, is_undef(m) ? [0, 40, 0] : 40*[cos(m[3]), sin(m[3]), 0], frame="back", opts=opts);
+
 // How thick a container's floor must be for a mount underneath (attach_face(type) == "bottom"): the whole floor
 // gets that thickness, so it stays flat inside and the container still stands flat outside.
 // How much deeper a container must be inside so that the pad of a back mount does not take room from its
@@ -2935,6 +3149,17 @@ assert(conn_or <= tube_or + 0.01, str("the connector (", 2*(td/2 + thread_clr + 
        hole_d, " mm): make hole_d at least ", ceil(td + 2*thread_clr + 2.4 + 2*hole_clr), " mm or use a jar with a smaller thread"));
 cw_note = cw < conn_wall - 0.01 ? str("connector wall reduced to ", cw, " mm so the connector passes through the table opening") : "";
 r_b = tube_or - tube_wall;                                       // bore of the tube
+// mounting plates: a pad on the tube right under the lip; the tube grows long enough for it (no table hole then)
+a_opts = attach_opts(screw_d=screw_d, head_d=screw_head_d, magnet=magnet, hook_gap=hook_gap, slide_axis=slide_axis, track_len=track_len,
+                     ball_d=ball_d, clamp_gap=clamp_gap, clamp_reach=clamp_reach, clamp_screw=clamp_screw, pipe_d=pipe_d, pipe_axis=pipe_axis,
+                     angle=attach_angle, angle_axis=attach_angle_axis);
+plated = attach_type != "none";
+outer_t = function(z) shell_ellipse_pts([2*tube_or, 2*tube_or], 96);
+inner_t = function(z) shell_ellipse_pts([2*r_b, 2*r_b], 96);
+mount_m = plated ? container_round_mount(outer_t, inner_t, attach_dir, attach_type, attach_size, attach_count, -1000, 0, mount_margin, side=75, align="top") : undef;
+has_att = !is_undef(mount_m);
+tt = has_att ? max(table_t, ceil(-mount_m[10][0] + 2)) : table_t;   // tube length below the lip
+att_note = plated ? container_round_note(mount_m, attach_type, attach_size, attach_count) : "";
 r_stop = r_minor - 3;                                            // the jar rim presses on the ring from r_stop to r_minor
 sh_t = 2;                                                        // thickness of that ring
 lip_r = hole_d/2 + lip_w;
@@ -2955,9 +3180,9 @@ seat_z = one ? z_bo + fl_w : z_p;
 z_ft = seat_z - (fmode == "insert" ? cs_dz : 0);                 // funnel top
 // the jar's rim: its shoulder stays below the table, the stop ring below the tray
 neck_up = reservoir == "printed" ? tl + neck_clr : j_neck;
-z_rim_ask = -table_t - jar_drop;
-z_rim = min(z_rim_ask, -table_t + neck_up, z_ft - sh_t - max(0, r_b - r_stop) - 2);
-rim_note = z_rim < z_rim_ask - 0.01 ? str("jar rim set ", -z_rim - table_t, " mm below the table instead of ", jar_drop, ": its shoulder must stay below the table") : "";
+z_rim_ask = -tt - jar_drop;
+z_rim = min(z_rim_ask, -tt + neck_up, z_ft - sh_t - max(0, r_b - r_stop) - 2);
+rim_note = z_rim < z_rim_ask - 0.01 ? str("jar rim set ", -z_rim - tt, " mm below the table instead of ", jar_drop, ": its shoulder must stay below the table") : "";
 z_bot = z_rim - tl;                                              // connector's lower end
 z_s = z_rim + sh_t;
 
@@ -3080,7 +3305,7 @@ pin_a0 = rest_count > 0 ? rest_start + rest_step/2 : 90;          // between res
 pin_r = (max(fmode == "insert" ? r_cb : f_ok ? r_b + ft_h : r_b, r_o) + 1.5 + pin_d/2 + min(r_tmin, lip_r) - 2 - pin_d/2)/2;   // over the lip, under the tray
 pin_lt = min(pin_l, (pin_r >= r_bw ? z_bw - z_p : base_t) - 1);  // depth in the tray (thinner where the bowl is low)
 pin_len = pin_l + pin_lt - 0.6;                                  // cut the pins to this
-notes = [tp_note, pa_note, rs_note, cone_note, sn_note, top_note, rim_note, rw_note, cd_note, tl_note, cw_note, lip_note, tr_note, f_note, fc_note, o_note, rd_note, can_note,
+notes = [att_note, tp_note, pa_note, rs_note, cone_note, sn_note, top_note, rim_note, rw_note, cd_note, tl_note, cw_note, lip_note, tr_note, f_note, fc_note, o_note, rd_note, can_note,
          f_ok && fa < 45 ? str("funnel angle ", fa, " degrees: under 45 the funnel needs support in print") : ""];
 for (n=notes) if (n != "") echo(str("WARNING: ", n));
 
@@ -3094,11 +3319,13 @@ parts = [
   ["hw_jar", "Glass jar (reference, back half)", "your jar", [0, 0, -40], COL_CLEAR],
   ["hw_can", "Cut can liner (reference)", "your can", [0, 0, -40], COL_SILVER],
   ["hw_table", "Tabletop (reference, back half)", "your table", [0, 0, 0], COL_WOOD],
-  ["hw_pins", str("Centring pins, ", pin_d, " x ", pin_len, " mm (filament)"), "", [0, 0, 50], COL_WHITE, "pieces=3"]
+  ["hw_pins", str("Centring pins, ", pin_d, " x ", pin_len, " mm (filament)"), "", [0, 0, 50], COL_WHITE, "pieces=3"],
+  each container_round_rows(attach_type, mount_m, attach_joint, opts=a_opts)
 ];
 mt = one ? "tray" : "mount";                                    // the part with the connector
 checks = concat(
-  one ? [] : [["tray", "mount", ">=", 0], ["tray", "mount", "<=", 0.05]], [[mt, "hw_table", ">=", 0], [mt, "hw_table", "<=", 0.05]],
+  one ? [] : [["tray", "mount", ">=", 0], ["tray", "mount", "<=", 0.05]], plated ? [] : [[mt, "hw_table", ">=", 0], [mt, "hw_table", "<=", 0.05]],
+  has_att ? [["attach", mt, "clear"], ["attach", printed ? "container" : "hw_jar", "clear"]] : [],
   [[printed ? "container" : "hw_jar", mt, ">=", 0]],
   f_ok && fmode == "insert" ? [["funnel", mt, ">=", 0], ["funnel", mt, "<=", 0.05]] : [], f_ok && fmode == "insert" && !one ? [["funnel", "tray", ">=", 0]] : [],
   f_ok && fmode == "insert" ? [["funnel", printed ? "container" : "hw_jar", "clear"]] : [],
@@ -3110,7 +3337,8 @@ report = [["one piece", one ? 1 : 0], ["thread (mm)", td], ["pitch", tp], ["enga
           ["jar rim below the tabletop", -z_rim], ["rest width", rest_w], ["rest depth", r_dep_u],
           ["container outer diameter", printed ? 2*r_c : 0], ["container height", printed ? c_h : 0],
           ["container (ml)", c_ml], ["can liner fits", can_ok ? 1 : 0], ["max can height", printed ? floor(can_hmax) : 0],
-          ["rail thickness", rails_on ? rail_tu : 0], ["pin length", pins ? pin_len : 0], ["settings used as asked", len([for (n=notes) if (n != "") n]) == 0 ? 1 : 0]];
+          ["rail thickness", rails_on ? rail_tu : 0], ["pin length", pins ? pin_len : 0], ["settings used as asked", len([for (n=notes) if (n != "") n]) == 0 ? 1 : 0],
+          ["mounting plates fitted", has_att ? len(mount_m[2]) : 0], ["tube length below the lip", tt]];
 
 // ---------- profiles (r, z) for rotate_extrude ----------
 // a top outer corner at (r, z): flat, chamfer or round of size e, as points from the side up to the top
@@ -3130,18 +3358,18 @@ function tray_pts() = concat([[r_o, z_p], [r_tr + 10, z_p], [r_tr + 10, z_rt], [
 // mount solid: lip, tube through the table, 45 degree taper down to the connector
 module mount_body() {
     k = max(0, tube_or - conn_or);
-    zt1 = -table_t - k;                                          // the taper starts here
-    r_bot = max(conn_or, tube_or - max(0, -table_t - z_bot));
+    zt1 = -tt - k;                                          // the taper starts here
+    r_bot = max(conn_or, tube_or - max(0, -tt - z_bot));
     rotate_extrude($fn=fnt) polygon(concat(
         [[0, z_bot], [r_bot - ch_e, z_bot], [r_bot, z_bot + ch_e]],
-        z_bot + ch_e < zt1 ? [[conn_or, zt1]] : [], z_bot + ch_e < -table_t ? [[tube_or, -table_t]] : [],
+        z_bot + ch_e < zt1 ? [[conn_or, zt1]] : [], z_bot + ch_e < -table_t ? [[tube_or, -tt]] : [],
         one ? [[tube_or, 0.5], [0, 0.5]]                         // one piece: the tray sits on the table and overlaps the tube
             : concat([[tube_or, 0], [lip_r, 0]], edge_pts(lip_r, lip_tu, lip_edge, min(lip_edge_r, lip_w - 1, lip_tu - 1)), [[0, lip_tu]])));
 }
 // mount bore above the jar's rim: stop ring, then 45 degrees out to the tube's bore (or a step in)
 module mount_bore() {
     // the 45 degree cone keeps tube_wall from the outside: up the connector's wall, then along the taper to the tube
-    rc = conn_or - tube_wall; zt1 = -table_t - max(0, tube_or - conn_or);
+    rc = conn_or - tube_wall; zt1 = -tt - max(0, tube_or - conn_or);
     hits = z_s < zt1 && r_stop + (zt1 - z_s) > rc;
     rotate_extrude($fn=fnt) polygon(concat([[0, z_rim - 0.01], [r_stop, z_rim - 0.01], [r_stop, z_s]],
         r_b <= r_stop ? [[r_b, z_s]] : hits ? [[rc, z_s + rc - r_stop], [rc, zt1], [r_b, zt1 + r_b - rc]] : [[r_b, z_s + r_b - r_stop]],
@@ -3266,7 +3494,11 @@ module rest_2d() {
 }
 module mount() {
     difference() {
-        mount_body();
+        union() {
+            mount_body();
+            if (has_att) container_round_pad(mount_m, outer_t, deep=tube_wall + 1) translate([0, 0, -tt - 1]) cylinder(r=r_b, h=tt + 2, $fn=fnt);   // not into the bore
+        }
+        if (has_att) container_round_sockets(mount_m);
         mount_bore();
         mount_thread_cut();
         if (gasket) gasket_groove();
@@ -3349,6 +3581,7 @@ if (lid) pick("lid") cut() lid_part();
 if (printed) pick("container") cut() container();
 if (!printed) pick("hw_jar") jar_ref();
 if (can_ok) pick("hw_can") can_ref();
-pick("hw_table") table_ref();
+if (!plated) pick("hw_table") table_ref();
+container_round_attach(part, mount_m, a_opts, z_rim - j_h, lip_tu, attach_joint);
 if (pins) pick("hw_pins") pins_ref();
 

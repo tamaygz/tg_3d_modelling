@@ -13,3 +13,4 @@ custombox_fluted.png | part = "box"; wall_pattern = "fluted"; wall_mode = "raise
 custombox_compartments.png | part = "box"; compart_layout = "33,33,33 / 50,50 / 100"; height = 50 | 55,25
 custombox_organizer.png | part = "box"; compart_rows = 2; compart_cols = 3; rise_back = 20; rim_wave_x_amp = 5; rim_wave_x_count = 1.5; divider_notch = 14; notch_front = 14; wall_pattern = "triangular_lattice"; width = 160; depth = 100 | 55,25
 custombox_floor_mount.png | part = "box"; attach_type = "magnet"; mount_face = "floor"; floor_mode = "through_cut"; floor_pattern = "hex_honeycomb" | 150,20
+custombox_mount_curved.png | part = "all"; shape = "ellipse"; attach_type = "skadis"; attach_size = "M"; width = 140; depth = 110; height = 100 | 65,150

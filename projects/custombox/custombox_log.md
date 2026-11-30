@@ -88,6 +88,13 @@
   over the whole wall / floor and the zone cut out of it, so the bands' frame no longer follows the zone's edge.
 - Web configurator: "Show parts" checkboxes (with part = all) to show and export any set of parts.
 
+## v1.9 (2026-11-30) – mounting on a curved back
+- Any outline can carry plates on its back now: when the back has no straight edge long enough (ellipse, squircle,
+  `side_wave`, large corner radius), `container_mount()` builds a pad (`attach_pad()`) whose flat face holds the
+  sockets; the wall under it stays solid, the pattern stops round the pad's footprint, nothing enters the box.
+  Straight backs build exactly as before. A mounted ellipse / squircle starts its outline at the front, so the
+  seam is away from the pad.
+
 ## Prints and feedback
 - (none yet)
 

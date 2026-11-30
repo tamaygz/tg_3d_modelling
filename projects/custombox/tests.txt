@@ -84,3 +84,14 @@ attach_type = "wall"; height = 90; wall_pattern = "triangular_lattice"; corner_f
 attach_type = "fin"; mount_face = "back"
 attach_type = "keyhole"; mount_face = "floor"; shape = "ellipse"; attach_joint = "angle"; attach_angle = 20
 attach_type = "wall"; attach_count = 2; width = 180; height = 80; wall_pattern = "asanoha"; wall_cell = 12; mount_margin = 6
+# --- mounting on a curved back (pad with a flat face) ---
+shape = "ellipse"; attach_type = "wall"
+shape = "ellipse"; attach_type = "wall"; attach_size = "M"; width = 180; depth = 140; height = 120
+shape = "squircle"; attach_type = "wall"; attach_size = "M"; attach_count = 2; width = 220; depth = 120; height = 90
+shape = "ellipse"; attach_type = "slide"; attach_joint = "ball"; height = 90
+shape = "ellipse"; attach_type = "wall"; attach_joint = "angle"; attach_angle = 20; height = 90
+corner_r = 50; width = 110; attach_type = "magnet"; height = 80
+shape = "ellipse"; side_wave = 2; side_wave_count = 10; attach_type = "hook"; height = 80
+shape = "ellipse"; width = 60; depth = 45; attach_type = "wall"
+shape = "ellipse"; attach_type = "clamp"; wall_mode = "solid"; height = 80; lid = "inset"
+shape = "squircle"; attach_type = "skadis"; attach_size = "M"; attach_count = 2; width = 220; depth = 120; height = 90

@@ -425,6 +425,55 @@ module angle_adapter(size="M", a=30, axis="tilt") {
     }
 }
 
+// ---------- curved host walls ----------
+// A socket needs a flat face. On a curved host wall (a round pot, an oval box, a dome) the host gets a pad: the
+// same flat face as on a flat wall, at the wall's highest point plus what the socket still needs, and below it a
+// skirt that runs down to the curved wall at 45 degrees all round, filling the gap between the face and the curve.
+// The skirt meets the wall further out where the wall falls away more, so the pad's footprint follows the curve.
+// It prints without support in any direction the host is printed (45 degree faces only) and every plate fits it,
+// because the socket in it is the usual one. Works on any convex wall that falls away by less than 45 degrees
+// under the skirt (the fit functions say when it does not); concave walls are not supported.
+// Host frame as everywhere: face plane z = 0, host body z > 0, +Y up when the host hangs.
+// drop = function(x, y): how far the host's outer surface lies behind the face plane at face point (x, y) (>= 0).
+ATTACH_CURVES = ["flat", "cylinder_vertical", "cylinder_horizontal", "sphere"];   // vertical = the axis runs along +Y
+// drop of a wall with radius R whose highest point lies `gap` behind the face (curve: see ATTACH_CURVES)
+function attach_curve_drop(curve, R, gap=0) = function(x, y) let(
+    u2 = curve == "cylinder_vertical" ? x*x : curve == "cylinder_horizontal" ? y*y : curve == "sphere" ? x*x + y*y : 0)
+    curve == "flat" ? gap : u2 >= R*R ? 1e4 : gap + R - sqrt(R*R - u2);
+// gap between the face and the wall's highest point so that the socket keeps ATTACH_BACK of closed wall in front
+// of the host's inside, for a wall t thick (the inside of a convex wall only falls away from there)
+function attach_curve_gap(t) = max(0, attach_host_t() - t);
+// distance s at which a 45 degree line from face point p in direction n meets the wall: s = drop(p + s n)
+function _attach_pad_s(drop, p, n, s=0, k=0) = k >= 80 ? s : let(s1 = min(1e4, drop(p[0] + s*n[0], p[1] + s*n[1])))
+    abs(s1 - s) < 0.001 ? s1 : _attach_pad_s(drop, p, n, s1, k + 1);
+// the line where the skirt meets the wall: [[x, y, depth], ...] round the face lo..hi (corners [x, y]).
+// flat_bottom = the pad stands on the host's floor: no skirt below the face, its underside is the plane y = lo.y.
+// side = the skirt's angle to the face on the left and right (45 .. 85 degrees): steeper sides fit a tighter curve,
+// for hosts whose curve axis is upright when printed (a round pot), where those sides are vertical in print anyway.
+function attach_pad_ring(lo, hi, drop, flat_bottom=false, step=3, side=45) = let(
+    cx = 1/tan(max(45, min(85, side))),                                 // offset per mm of depth on the left and right
+    nx = max(1, ceil((hi[0] - lo[0])/step)), ny = max(1, ceil((hi[1] - lo[1])/step)),
+    base = concat(
+        [for (i=[0:nx]) [[lo[0] + (hi[0] - lo[0])*i/nx, hi[1]], [0, 1]]],
+        flat_bottom ? [for (i=[0:nx]) [[lo[0] + (hi[0] - lo[0])*i/nx, lo[1]], [0, 0]]]
+                    : [for (i=[0:nx]) [[lo[0] + (hi[0] - lo[0])*i/nx, lo[1]], [0, -1]]],
+        [for (j=[0:ny], sx=[-1, 1]) [[sx < 0 ? lo[0] : hi[0], lo[1] + (hi[1] - lo[1])*j/ny], [sx, 0]]],
+        [for (k=[1:5], c=[[hi[0], hi[1], 0], [lo[0], hi[1], 90], [lo[0], lo[1], 180], [hi[0], lo[1], 270]])
+            if (!flat_bottom || c[2] < 180) [[c[0], c[1]], [cos(c[2] + 15*k), sin(c[2] + 15*k)]]]))
+    [for (b=base) let(n = [b[1][0]*cx, b[1][1]], s = _attach_pad_s(drop, b[0], n), q = b[0] + s*n) [q[0], q[1], drop(q[0], q[1])]];
+// how far the skirt reaches (the largest depth on the ring; >= 1e3 = the wall falls away too fast: no pad possible)
+function attach_pad_reach(lo, hi, drop, flat_bottom=false, side=45) = max([for (q=attach_pad_ring(lo, hi, drop, flat_bottom, side=side)) q[2]]);
+// the pad: face lo..hi on z = 0, skirt down to the wall and on `deep` mm into it, so it joins the wall's solid.
+// Subtract the host's inside afterwards (the pad's back may reach through a strongly curved wall) and cut the
+// sockets from the pad and the wall together.
+module attach_pad(lo, hi, drop, deep=1, flat_bottom=false, side=45) {
+    ring = attach_pad_ring(lo, hi, drop, flat_bottom, side=side);
+    hull() {
+        translate([lo[0], lo[1], 0]) cube([hi[0] - lo[0], hi[1] - lo[1], 0.01]);
+        for (q=ring) for (z=[q[2], q[2] + deep]) translate([q[0], q[1], z]) cube(0.01, center=true);
+    }
+}
+
 // ---------- plate features ----------
 // ceiling bracket: a stem rises behind the host from the plate to a ceiling flange (4 countersunk screws, room
 // side). The stem joins only the plate's middle, with 0.6 mm clearance over the snap arms so they can flex.
