@@ -1,6 +1,6 @@
 # Slide rail
 
-<img src="../../marketing/images/10_slide_rail.png" alt="three joined slide rails with boxes, snap points, clip-on stoppers and closed ends">
+<img src="../../marketing/images/10_slide_rail.png" alt="a labelled box, a planter, an ashtray and a scoreboard hanging on three joined slide rails, with close-ups of the rail features">
 
 <table>
 <tr><td align="center"><img src="images/attachment_slide_rail.png" width="260" alt="rail with plate and stoppers"><br><sub>rail in two pieces, test plate, two clip-on stoppers, closed right end</sub></td><td align="center"><img src="images/attachment_slide_rail_snap.png" width="260" alt="snap point"><br><sub>a snap point: spring bumps in both flanks</sub></td><td align="center"><img src="images/attachment_slide_rail_ends.png" width="260" alt="tab and socket ends"><br><sub>rail ends set to <code>tab</code> / <code>socket</code>: separate rails join into one</sub></td></tr>
