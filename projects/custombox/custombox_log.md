@@ -134,3 +134,17 @@
   same code as the mounting zone (now shared), so the label holder's solid area ends on ribs, without sharp stubs.
 - The label text is its own part (`label_text`, COL_INK like the icon): readable in the configurator, own colour.
 - The bottom stop is two corner pieces (at most 12 mm each) instead of a full-width bar.
+
+## v2.4 (2026-11-30) – stacking
+- Asked for on r/openscad ("any way to stack the boxes?"); the three ideas from that thread (recess, post-and-socket,
+  lip) are the three styles of the new `lib/stack.scad`, set with `stack` (none / foot / collar / pegs), `stack_h`,
+  `stack_clearance` (0.3 mm per side; Gridfinity uses 0.25), `collar_t`, `peg_d`, `peg_h`, `stack_pegs`.
+- foot: the lowest `stack_h` step in at 45° (hollow, the wall runs round the step), the rim's inner edge is chamfered
+  into a seat for it. collar: 45° flare + collar round the outside of the rim. pegs: corner posts, pegs up, sockets
+  below. 45° faces in 0.2 mm slices (robust on any outline); the seat is one step deeper so the steps never overlap.
+- Checked with an intersection of two copies: touching at `stack_pitch()`, a clash 0.25 mm lower and 0.6 mm sideways.
+- Dividers and the inset lid go below the foot of the box above; labels keep off the foot and the collar; open walls:
+  foot wall and collar follow the standing walls, posts at open corners are left out; a collar leaves the back out
+  when the box hangs on back plates; a foot is left out (WARNING) when a mounting zone reaches the floor, and every
+  style when the rim is not flat or the box is too low. `stack_show` draws boxes stacked on top in the preview.
+- 19 test variants; pictures custombox_stack*.png, lib/examples/stack_styles.png, marketing/images/12_stacking.png.
