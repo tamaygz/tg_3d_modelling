@@ -102,3 +102,35 @@
 - Lid clearance 0.3 mm and ledge width 1.6 mm: confirm on a print.
 - Thin lattice walls printed upright: check stringing and the bridges of wide cells.
 - Wanted next? Two-colour export (frame and pattern as separate parts), tapered (leaning) walls, dividers, handles.
+
+## v2.0 (2026-11-30) – open walls
+- `front_wall`, `back_wall`, `left_wall`, `right_wall`: each side of the box shape can be left out for open,
+  drawer-like bins and open-ended trays. The outline is rotated to start at a missing side, so the walls that stand
+  form stretches that never wrap the seam; each stretch is one panel with plain posts (`post_w`) at its free ends
+  (solid corners: every side its own panel as before). A corner stays while one of its walls does.
+- Skipped on a missing wall: its rim notch, the lid (nothing to rest on), and a back mount, which moves under the
+  floor. Round shapes keep their wall (WARNING). Report line `open walls`. The width range was already 30–1000.
+
+## v2.1 (2026-11-30) – slide-in label plates
+- New `lib/label.scad` (holder + plate + raised text + icon) and `lib/icons.scad` (115 icons from Pictogrammers MDI,
+  Apache 2.0, converted by `tools/make_icons.py`; no brand logos, so "arduino" holds boards and ports).
+- Custombox `/* [Label] */`: wall, bottom / center / top + offset, shift along the wall, text size in pt (sets the
+  plate height), width (0 = auto), count side by side, font, icon left / right. The holder gets a plain zone in the
+  wall (solid behind it). Plate + text = part `label`; the icon = part `label_icon` (same `plate=label`, own colour).
+- Fit, not fail: smaller text / narrower plate / limited offset, or left out on round shapes, open walls and where
+  the back wall's mounting zone sits. 10 test variants.
+- Tools: build.py's tests and make_screenshots.py no longer split a line at a `;` inside a quoted value.
+
+## v2.2 (2026-11-30) – rim slope towards the open side
+- `open_drop`, `open_slope_len`, `open_slope_style`: the rim falls towards each open side (`shell_rim_slope()` in
+  lib/shell.scad: straight, concave, convex, s_curve), added to raises, waves and notches. Limited so every wall keeps
+  floor + bands (WARNING); notches get what is left. 6 test variants.
+- Two opposite open sides each slope over half the box (full-length slopes from both ends added up to a flat rim).
+- Marketing: page `10_bins.png` (open bins, labels, icon sampler), a labelled scoop bin on the cover, plate 3 of
+  showcase.3mf (bin + label + icon registered on it as a second colour; make_showcase_3mf.py orientation "+").
+
+## v2.3 (2026-11-30) – label holder blends into the pattern
+- `container_wall` plain areas take `snap = true` (6th field): they grow to the pattern openings they touch, with the
+  same code as the mounting zone (now shared), so the label holder's solid area ends on ribs, without sharp stubs.
+- The label text is its own part (`label_text`, COL_INK like the icon): readable in the configurator, own colour.
+- The bottom stop is two corner pieces (at most 12 mm each) instead of a full-width bar.

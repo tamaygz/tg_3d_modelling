@@ -256,7 +256,7 @@ def test_variants(name):
         head, *directives = [d.strip() for d in line.split("|")]
         ignore = " ".join(d[len("ignore"):] for d in directives if d.startswith("ignore"))
         inside = [d[len("inside"):] for d in directives if d.startswith("inside")]
-        assigns = [tuple(s.strip() for s in a.split("=", 1)) for a in head.split(";") if a.strip()]
+        assigns = [tuple(s.strip() for s in a.split("=", 1)) for a in re.split(r';(?=(?:[^"]*"[^"]*")*[^"]*$)', head) if a.strip()]   # not at ";" inside quotes
         out.append((head or "(defaults)", assigns, ignore, inside))
     return out
 
