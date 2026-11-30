@@ -3,7 +3,8 @@
 <img src="../../marketing/images/10_slide_rail.png" alt="three joined slide rails with boxes, snap points, clip-on stoppers and closed ends">
 
 <table>
-<tr><td align="center"><img src="images/attachment_slide_rail.png" width="260" alt="rail with plate and stoppers"><br><sub>rail in two pieces, test plate, two clip-on stoppers, closed right end</sub></td><td align="center"><img src="images/attachment_slide_rail_snap.png" width="260" alt="snap point"><br><sub>a snap point: spring bumps in both flanks</sub></td><td align="center"><img src="images/attachment_slide_rail_stopper.png" width="260" alt="stopper"><br><sub>stopper: a low jaw, clipped into a groove in the rail's back</sub></td></tr>
+<tr><td align="center"><img src="images/attachment_slide_rail.png" width="260" alt="rail with plate and stoppers"><br><sub>rail in two pieces, test plate, two clip-on stoppers, closed right end</sub></td><td align="center"><img src="images/attachment_slide_rail_snap.png" width="260" alt="snap point"><br><sub>a snap point: spring bumps in both flanks</sub></td><td align="center"><img src="images/attachment_slide_rail_ends.png" width="260" alt="tab and socket ends"><br><sub>rail ends set to <code>tab</code> / <code>socket</code>: separate rails join into one</sub></td></tr>
+<tr><td align="center"><img src="images/attachment_slide_rail_clip.png" width="260" alt="stopper clipped on, wall side"><br><sub>a stopper clipped on, seen from the wall: its plug runs through a groove in the rail's back</sub></td><td align="center"><img src="images/attachment_slide_rail_plug.png" width="260" alt="stopper"><br><sub>the stopper: low jaw and split snap plug, printed flat</sub></td><td align="center"><img src="images/attachment_slide_rail_groups.png" width="260" alt="grooves in groups"><br><sub>stopper grooves in groups of 3, with gaps between the groups (rail's back)</sub></td></tr>
 <tr><td align="center"><img src="images/attachment_slide_rail_spacers.png" width="260" alt="wall spacers"><br><sub>8 mm wall spacers: room for cables behind</sub></td><td align="center"><img src="images/attachment_slide_rail_joint.png" width="260" alt="puzzle joint"><br><sub>first piece of a split rail with its joint tab</sub></td><td align="center"><img src="images/attachment_slide_rail_seated.png" width="260" alt="slide plate"><br><sub>the slide plate's channel (fit test part)</sub></td></tr>
 </table>
 
@@ -30,7 +31,15 @@ attachment and push its plates onto the rail.
 | Test plate | `test_plate` | an M (or `plate_size`) slide plate to try the fit on your printer before printing a host. |
 
 The report (render log / configurator) lists the pieces, the holes per piece, the snap points made, the screw length
-you need (rail + spacer + 25 mm into the wall) and the snap springs' bending.
+you need (rail + spacer + 25 mm into the wall), the number of stopper grooves, and how far the snap springs and
+the stopper clips bend.
+
+## Joining rails
+
+A long rail is split into pieces on its own (`max_piece`), each joined by a puzzle tab. To build a rail from parts
+you configure separately (one with snap points, one with stoppers, a short one to fill a gap), set its ends to `tab`
+or `socket`: any tab fits any socket, so the rails press together on the wall into one. Snap points and stopper
+grooves stay clear of a socket end.
 
 ## Snap points
 
