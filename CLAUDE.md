@@ -1,7 +1,7 @@
 # 3DModelling – working notes for Claude
 
 Home for all 3D-modelling tasks (repo `tamaygz/tg_3d_modelling`, cloud environment "3DModelling").
-Read `README.md` (structure, tools, adding a project) and `lib/README.md` (library reference and conventions) first.
+Read `docs/README.md` (index: quickstart, building and tools, project layout, adding a project) and `lib/README.md` (library reference and conventions) first.
 
 ## Rules
 - **One command:** after any change to a model or the library run `python3 tools/build.py <project> --test`
