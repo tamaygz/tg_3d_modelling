@@ -290,7 +290,7 @@ parts = [
   ["slider",    "Marker slider",      "PLA silk gold",    [0,0,32],  COL_GOLD, str("pieces=",(has_steps ? 2 : 1)*players), "print=x180"],
   ["stop_end",  "End stopper",        "PLA silver",       [0,0,45],  COL_SILVER, str("pieces=",2*players), "print=x180"],
   ["stop_div",  "Column divider",     "PLA silver",       [0,0,45],  COL_SILVER, str("pieces=",players), "print=x180"],
-  ["dowel",     "Alignment dowel",    "PLA",              [0,0,-30], "#555555", str("pieces=",nStrip), "print=x90"],
+  ["dowel",     "Alignment dowel",    "PLA",              [0,0,-30], COL_GREY_DARK, str("pieces=",nStrip), "print=x90"],
   each attach_rows(a_type, len(a_x), attach_joint, [0,0,-55], opts=a_opts)
 ];
 // only check parts this variant has (no step rail or divider without steps, no right half when unsplit)

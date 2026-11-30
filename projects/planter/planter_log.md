@@ -123,3 +123,8 @@
   hosts); a side tank or fill tower in the plate direction turns it round. Side skirts at 75 degrees (`attach_pad(side=)`)
   so an S plate fits a 90 mm pot; the pad is subtracted from the inside so the soil space is unchanged. Not in liner mode.
 - Checked: 9 new test variants (every type family, joints, polygon, small pot, liner = no plates).
+
+## v1.4.1 (2026-11-30)
+- Fill shaft on narrow pots (issue 10): `fill_d` is reduced to the widest guide whose shaft fits at the pot floor
+  and at the insert's floor and top (`shaft_fits()`), with a WARNING and the report lines "fill shaft diameter" /
+  "fill shaft as asked". Example: square pot, `aspect = 0.6`, `fill_dir = 45`: 30 → 24 mm. Test variant added.

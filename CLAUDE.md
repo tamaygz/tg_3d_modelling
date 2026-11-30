@@ -1,7 +1,7 @@
 # 3DModelling – working notes for Claude
 
 Home for all 3D-modelling tasks (repo `tamaygz/tg_3d_modelling`, cloud environment "3DModelling").
-Read `README.md` (structure, tools, adding a project) and `lib/README.md` (library reference and conventions) first.
+Read `docs/README.md` (index: quickstart, building and tools, project layout, adding a project) and `lib/README.md` (library reference and conventions) first.
 
 ## Rules
 - **One command:** after any change to a model or the library run `python3 tools/build.py <project> --test`
@@ -160,7 +160,7 @@ Read `README.md` (structure, tools, adding a project) and `lib/README.md` (libra
 ## Open work
 Tracked as GitHub issues (`gh api repos/tamaygz/tg_3d_modelling/issues`): planter fragments #20, publish + check the
 web configurators #21, print tests #22, MakerWorld launch #23, older earbuds / sunglasses geometry faults #24,
-compartment follow-ups #25 (and #9, #10 from the planter work). Run the web workflow after model changes.
+compartment follow-ups #25. Run the web workflow after model changes.
 
 ## Projects
 | Project | Status | Notes |
@@ -171,7 +171,7 @@ compartment follow-ups #25 (and #9, #10 from the planter work). Run the web work
 | `projects/custombox` | v1.9, not printed yet | configurable box / basket / bin: outline, corners, rim raise / waves / notches per wall, patterned walls, compartments (grid or % layout), floor, inset lid, mounting zone in the back wall (pad on a curved back) |
 | `projects/earbuds` | v1.5, not printed yet | charging-case holder: presets (P31i …), poses, cable hole / dock / slot, grip cut-out, mounting zone |
 | `projects/sunglasses` | v1.6, not printed yet | folded-glasses tray: size presets, nose support, grip cut-out, mounting zone |
-| `projects/planter` | v1.4, not printed yet | self-watering pot: tapered outline, reservoir below / side tower / sealed side tank, soil insert + wick basket, float with toppers, styled band and rim, sensor / drip / hanger / saucer; liner mode for a container the user already has (stacked tub + insert or full liner, rim collar, floor ribs, riser); attachment plates on a pad on the pot back above the water |
+| `projects/planter` | v1.4.1, not printed yet | self-watering pot: tapered outline, reservoir below / side tower / sealed side tank (fill shaft narrows itself on narrow pots), soil insert + wick basket, float with toppers, styled band and rim, sensor / drip / hanger / saucer; liner mode for a container the user already has (stacked tub + insert or full liner, rim collar, floor ribs, riser); attachment plates on a pad on the pot back above the water |
 | `projects/ashtray` | v1.3, not printed yet | table ashtray in a tabletop hole (issue 9): tray + rests on a mounting lip, threaded connector onto a glass jar (Mason presets, any thread from lib/thread.scad, lug / twist-off via thread_segment) or a printed screw container with rails for a cut-can liner; tray outline (round, polygon, wavy) + library patterns on the wall, over the rim and down its inner wall; one-piece option (tray + connector, printed upside down); fixed / insert funnel, snuffer, lid, centring pins of filament. hangs in the table hole, or (attach_type) on attachment plates from a pad on the tube, then the tube grows and no hole is needed |
 | `projects/scoreboard` | v3.2, not printed yet | sliding-pin scoreboard; styles, presets, attachment plates |
 | `projects/led_kit` | v1, not printed yet | LED tracks, diffusers, corners, cable parts |

@@ -1,6 +1,6 @@
 model scoreboard.scad
-rev 119ec3a
-made 2026-11-30 03:55
+rev 11cac5a
+made 2026-11-30 06:32
 Alignment_dowel.stl
 Attachment_plate.stl
 Board_left.stl

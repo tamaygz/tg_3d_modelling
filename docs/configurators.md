@@ -1,0 +1,37 @@
+# Configurators and releases
+
+Every project has two configurators. Both run the real OpenSCAD in the browser, with the model, every library
+file it includes and the fonts embedded: change the settings, look at the result in 3D, download the STL.
+
+- **Online:** [tamaygz.github.io/tg_3d_modelling](https://tamaygz.github.io/tg_3d_modelling/), one page per project.
+- **Offline:** `projects/<name>/<name>_configurator.html`, a single file that build.py rebuilds; open it in a browser.
+
+## Using them
+
+- Every Customizer section starts collapsed and shows a summary of its values next to its name.
+- Pick a **part** to show and export one printable piece. With `part = all`, the **Show parts** checkboxes pick
+  any set of parts to show and export together.
+- The web OpenSCAD clamps every number to its Customizer range (`// [min:step:max]`). If a value seems stuck, the
+  range is too small: the models give sizes generous ranges and warn about the printer bed instead.
+
+## Publishing the site
+
+The manual workflow **Web configurators and release** (`.github/workflows/configurators.yml`; Actions → Run
+workflow) builds one page per project with [web-openscad-editor](https://github.com/yawkat/web-openscad-editor)
+(pinned commit), publishes them on GitHub Pages and creates a
+[release](https://github.com/tamaygz/tg_3d_modelling/releases) whose notes link every configurator and its sources,
+with an offline copy of the site attached. The live site only changes when the workflow runs, so run it again after
+model changes. One-time setup: Settings → Pages → Source = **GitHub Actions**.
+
+The page generator only bundles files reached through bare `include <...>` / `use <...>` lines: no trailing
+comment on those lines (`make_pages.py` refuses them). It adds a `show_<part id>` variable per part, so no model
+variable may have such a name (build.py checks).
+
+## Trying the site locally
+
+```bash
+python3 tools/make_pages.py
+# in a web-openscad-editor checkout:
+uv run python src/generate.py --config <repo>/build/pages-src/editor.toml --clean-urls --output site
+python3 -m http.server -d site
+```
