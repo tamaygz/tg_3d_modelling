@@ -56,13 +56,14 @@ walls, floor and lid are all settings, and every surface takes any of the 15 pat
 ## How it works
 
 - **Label plates.** `label_wall` puts a holder on a straight wall: two rails with lips over the plate's edges and a
-  bottom stop with a 45° underside (prints upright without support) and a gap to push the plate up and out. The wall
-  is solid behind it, whatever its pattern. The plate's height follows from `label_pt` (one line of text in points
+  bottom stop at each corner (at most 12 mm each) with a 45° underside, so it prints upright without support; the gap
+  between them lets you push the plate up and out. The wall behind it is solid, and that solid area grows along the
+  pattern's ribs to the nearest openings (like the mounting zone), so no sharp rib stubs are left. The plate's height follows from `label_pt` (one line of text in points
   plus the lips and a margin), its width from the text and icon (`label_width = 0`). `label_count` sets several plates
   side by side, over equal compartments when the corners are square. What does not fit is reduced (smaller text,
   narrower plate, offset limited) or left out (round shapes, an open wall, a mounting zone in the way), with a WARNING.
-  Print the plate flat, text up; with an icon the `label_icon` part is a separate object on the same plate, so a
-  multi-colour printer gives it its own colour. Icons come from `lib/icons.scad` (Pictogrammers MDI, Apache 2.0).
+  Print the plate flat, text up; text (`label_text`) and icon (`label_icon`) are separate objects registered on it
+  (same `plate=label` 3MF), so a multi-colour printer gives them their own colour. Icons come from `lib/icons.scad` (Pictogrammers MDI, Apache 2.0).
 
 - **Open walls.** `front_wall`, `back_wall`, `left_wall`, `right_wall` switch each side of the box shape off. The
   remaining walls end in a plain post (`post_w`) at their free ends; a round or chamfered corner stays while one of

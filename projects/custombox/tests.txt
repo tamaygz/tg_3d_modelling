@@ -123,3 +123,4 @@ front_wall = false; right_wall = false; open_drop = 20; open_slope_style = "s_cu
 left_wall = false; open_drop = 20; open_slope_style = "convex"; label_wall = "front"; label_pos = "top"; wall_pattern = "voronoi"
 open_drop = 20
 left_wall = false; right_wall = false; open_drop = 30; open_slope_style = "s_curve"; corners = "square"; wall_pattern = "flowing_waves"; wall_mode = "raised"; width = 160
+label_wall = "front"; label_text = ""; label_icon_side = "left"; label_icon = "arduino/usb-port"; wall_pattern = "flowing_waves"

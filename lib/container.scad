@@ -32,7 +32,9 @@ function container_box_pts(runs, split=false) = let(e = shell_runs_edges(runs), 
 // t = wall thickness, h = reference height (the highest point of the rim), hf = function (p) -> rim height,
 // p / mode = pattern spec and how it is applied (PATTERN_MODES), border = [sides, bottom, top] plain bands,
 // depth = relief height / engraving depth, lining_t = lining thickness in overlay mode.
-// plain  = areas without pattern (solid wall): [[x, z, w, h], ...] centre x in the loop frame, bottom z, size
+// plain  = areas without pattern (solid wall): [[x, z, w, h, r, snap], ...] centre x in the loop frame, bottom z, size,
+//          optional corner radius r and snap = true: the area grows to the pattern openings it touches (like the
+//          mounting zone), so its edge runs along the ribs and leaves no sharp stubs (label holders, fixtures)
 // mount  = a container_mount() spec: its solid zone and sockets are built into the wall where they belong
 // anchor = plan point the pattern is centred on (default: the middle of the strip)
 // The optional child cuts openings (loop frame, see the top of this file).
@@ -74,16 +76,18 @@ module _container_wall(pts, e0, e1, t, h, hf, p, mode, border, depth, lining_t, 
     // the mount belongs to the strip that holds the middle of its zone
     mx = is_undef(mount) || mount[16] != "back" ? undef : container_u(pts, mount[3] + [mount[11], 0]) + dx;
     has_m = !is_undef(mx) && mount[16] == "back" && abs(mx) < L/2;
-    zones = [for (z=plain) [z[0] + dx, z[1], z[2], z[3]]];
-    mzones = has_m ? _container_mount_plain(mount, mx, h) : [];
+    zones = [for (z=plain) [z[0] + dx, z[1], z[2], z[3], len(z) > 4 ? z[4] : 0]];
+    szones = [for (z=plain) if (len(z) > 5 && z[5]) [z[0] + dx, z[1], z[2], z[3], z[4]]];   // grown to the pattern
+    mzones = concat(has_m ? _container_mount_plain(mount, mx, h) : [], szones);
+    has_s = len(mzones) > 0;
     pp = is_undef(anchor) ? p : pattern_shift(p, [container_u(pts, anchor) + dx, 0]);
-    // the mounting zone's solid area, grown to the pattern openings it touches
+    // the solid areas that snap (mounting zone, snap = true plain areas), grown to the pattern openings they touch
     module mount_area() { _container_snap_2d(pp, mode, [L + 1, h], border) { polygon(strip); _container_plain_2d(mzones, h); } }
-    module plain_area() { _container_plain_2d(zones, h); if (has_m) offset(delta=0.15) mount_area(); }   // overlaps the ribs a hair (facets are pulled in by SHELL_SHRINK)
+    module plain_area() { _container_plain_2d(zones, h); if (has_s) offset(delta=0.15) mount_area(); }   // overlaps the ribs a hair (facets are pulled in by SHELL_SHRINK)
     // with openings in the wall, the pattern is laid over the whole wall (its bands follow the wall's edges only)
     // and the snapped zone is cut out of it in 2D: cutting the zone out of the pattern's outline instead would put
     // the bands' frame along the zone's zig-zag edge
-    flat = has_m && (mode == "through_cut" || (mode == "open_lattice" && !pattern_is_3d(pp)));
+    flat = has_s && (mode == "through_cut" || (mode == "open_lattice" && !pattern_is_3d(pp)));
     module region() { difference() { polygon(strip); if (holes) translate([dx, 0]) children(); offset(delta=-0.3) _container_plain_2d(zones, h); } }
     module fill_2d() {
         difference() {
@@ -109,7 +113,7 @@ module _container_wall(pts, e0, e1, t, h, hf, p, mode, border, depth, lining_t, 
                     offset(delta=-0.3) plain_area();                   // the pattern stops at the plain areas ...
                 }
             // ... which are filled with solid wall (minus the mount's own block, which is thicker)
-            if (len(zones) > 0 || has_m) linear_extrude(t) shell_window_2d() fill_2d() children();
+            if (len(zones) > 0 || has_s) linear_extrude(t) shell_window_2d() fill_2d() children();
         }
         if (holes && frame > 0) linear_extrude(t) shell_window_2d() intersection() {
             polygon(strip);

@@ -128,3 +128,9 @@
 - Two opposite open sides each slope over half the box (full-length slopes from both ends added up to a flat rim).
 - Marketing: page `10_bins.png` (open bins, labels, icon sampler), a labelled scoop bin on the cover, plate 3 of
   showcase.3mf (bin + label + icon registered on it as a second colour; make_showcase_3mf.py orientation "+").
+
+## v2.3 (2026-11-30) – label holder blends into the pattern
+- `container_wall` plain areas take `snap = true` (6th field): they grow to the pattern openings they touch, with the
+  same code as the mounting zone (now shared), so the label holder's solid area ends on ribs, without sharp stubs.
+- The label text is its own part (`label_text`, COL_INK like the icon): readable in the configurator, own colour.
+- The bottom stop is two corner pieces (at most 12 mm each) instead of a full-width bar.

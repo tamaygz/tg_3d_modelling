@@ -211,7 +211,7 @@ label_width = 0; // [0:1:1000]
 label_count = 1; // [1:1:12]
 // font of the text
 label_font = "sans bold"; // [serif, serif bold, sans, sans bold, book serif bold, round sans bold]
-// icon at one end of the plate: none, left or right (it is printed as a separate object, e.g. in another colour)
+// icon at one end of the plate: none, left or right (text and icon are separate objects on the plate, e.g. in another colour)
 label_icon_side = "none"; // [none, left, right]
 // the icon (category/name)
 label_icon = "screws/screw-flat-top"; // [none, tools/wrench, tools/hammer, tools/screwdriver, tools/pliers, tools/hammer-wrench, tools/tools, tools/toolbox, tools/hand-saw, tools/saw-blade, tools/axe, tools/tape-measure, tools/ruler, tools/ruler-square-compass, tools/knife, diy/brush, diy/format-paint, diy/spray, diy/pencil, diy/scissors-cutting, diy/paperclip, diy/pin, diy/magnet, diy/shovel, diy/bucket, diy/layers, diy/shape, diy/flower, diy/sprout, electronics/chip, electronics/memory, electronics/integrated-circuit-chip, electronics/resistor, electronics/fuse, electronics/led-on, electronics/led-strip-variant, electronics/electric-switch, electronics/battery, electronics/battery-charging, electronics/power-plug, electronics/lightning-bolt, electronics/sine-wave, electronics/soldering-iron, electronics/cable-data, electronics/sd, electronics/micro-sd, electronics/antenna, electronics/wifi, electronics/bluetooth, electronics/fan, electronics/speaker, electronics/thermometer, electronics/gauge, arduino/developer-board, arduino/expansion-card, arduino/led-outline, arduino/usb, arduino/usb-port, 3dprint/printer-3d, 3dprint/printer-3d-nozzle, 3dprint/cube-outline, 3dprint/cube, 3dprint/layers-triple, 3dprint/hexagon-multiple, screws/screw-flat-top, screws/screw-round-top, screws/screw-lag, screws/screw-machine-flat-top, screws/screw-machine-round-top, screws/bolt, screws/nut, screws/nail, general/home, general/tag, general/star, general/heart, general/flag, general/key, general/lock, general/lightbulb, general/gift, general/map-marker, general/clock, general/timer, general/book-open-variant, general/camera, general/headphones, general/glasses, general/paw, general/archive, general/package-variant-closed, general/grid, general/dots-grid, general/puzzle, general/music-note, general/gamepad-variant, household/silverware-fork-knife, household/coffee, household/cup, household/pot-steam, household/spray-bottle, household/broom, household/bucket-outline, household/washing-machine, household/tshirt-crew, household/toothbrush, household/pill, household/bandage, household/medical-bag, household/needle, household/water, household/candle, household/lamp, household/lightbulb-on, household/bottle-tonic, screws/washer]
@@ -2597,7 +2597,9 @@ function container_box_pts(runs, split=false) = let(e = shell_runs_edges(runs), 
 // t = wall thickness, h = reference height (the highest point of the rim), hf = function (p) -> rim height,
 // p / mode = pattern spec and how it is applied (PATTERN_MODES), border = [sides, bottom, top] plain bands,
 // depth = relief height / engraving depth, lining_t = lining thickness in overlay mode.
-// plain  = areas without pattern (solid wall): [[x, z, w, h], ...] centre x in the loop frame, bottom z, size
+// plain  = areas without pattern (solid wall): [[x, z, w, h, r, snap], ...] centre x in the loop frame, bottom z, size,
+//          optional corner radius r and snap = true: the area grows to the pattern openings it touches (like the
+//          mounting zone), so its edge runs along the ribs and leaves no sharp stubs (label holders, fixtures)
 // mount  = a container_mount() spec: its solid zone and sockets are built into the wall where they belong
 // anchor = plan point the pattern is centred on (default: the middle of the strip)
 // The optional child cuts openings (loop frame, see the top of this file).
@@ -2639,16 +2641,18 @@ module _container_wall(pts, e0, e1, t, h, hf, p, mode, border, depth, lining_t, 
     // the mount belongs to the strip that holds the middle of its zone
     mx = is_undef(mount) || mount[16] != "back" ? undef : container_u(pts, mount[3] + [mount[11], 0]) + dx;
     has_m = !is_undef(mx) && mount[16] == "back" && abs(mx) < L/2;
-    zones = [for (z=plain) [z[0] + dx, z[1], z[2], z[3]]];
-    mzones = has_m ? _container_mount_plain(mount, mx, h) : [];
+    zones = [for (z=plain) [z[0] + dx, z[1], z[2], z[3], len(z) > 4 ? z[4] : 0]];
+    szones = [for (z=plain) if (len(z) > 5 && z[5]) [z[0] + dx, z[1], z[2], z[3], z[4]]];   // grown to the pattern
+    mzones = concat(has_m ? _container_mount_plain(mount, mx, h) : [], szones);
+    has_s = len(mzones) > 0;
     pp = is_undef(anchor) ? p : pattern_shift(p, [container_u(pts, anchor) + dx, 0]);
-    // the mounting zone's solid area, grown to the pattern openings it touches
+    // the solid areas that snap (mounting zone, snap = true plain areas), grown to the pattern openings they touch
     module mount_area() { _container_snap_2d(pp, mode, [L + 1, h], border) { polygon(strip); _container_plain_2d(mzones, h); } }
-    module plain_area() { _container_plain_2d(zones, h); if (has_m) offset(delta=0.15) mount_area(); }   // overlaps the ribs a hair (facets are pulled in by SHELL_SHRINK)
+    module plain_area() { _container_plain_2d(zones, h); if (has_s) offset(delta=0.15) mount_area(); }   // overlaps the ribs a hair (facets are pulled in by SHELL_SHRINK)
     // with openings in the wall, the pattern is laid over the whole wall (its bands follow the wall's edges only)
     // and the snapped zone is cut out of it in 2D: cutting the zone out of the pattern's outline instead would put
     // the bands' frame along the zone's zig-zag edge
-    flat = has_m && (mode == "through_cut" || (mode == "open_lattice" && !pattern_is_3d(pp)));
+    flat = has_s && (mode == "through_cut" || (mode == "open_lattice" && !pattern_is_3d(pp)));
     module region() { difference() { polygon(strip); if (holes) translate([dx, 0]) children(); offset(delta=-0.3) _container_plain_2d(zones, h); } }
     module fill_2d() {
         difference() {
@@ -2674,7 +2678,7 @@ module _container_wall(pts, e0, e1, t, h, hf, p, mode, border, depth, lining_t, 
                     offset(delta=-0.3) plain_area();                   // the pattern stops at the plain areas ...
                 }
             // ... which are filled with solid wall (minus the mount's own block, which is thicker)
-            if (len(zones) > 0 || has_m) linear_extrude(t) shell_window_2d() fill_2d() children();
+            if (len(zones) > 0 || has_s) linear_extrude(t) shell_window_2d() fill_2d() children();
         }
         if (holes && frame > 0) linear_extrude(t) shell_window_2d() intersection() {
             polygon(strip);
@@ -3487,7 +3491,7 @@ module icon_2d(name, size=10) {
 //   label_holder(w, h)                     the holder for a w x h plate (add it to the host; give the host a solid
 //                                          area of label_holder_size() behind it, e.g. a container plain zone)
 //   label_plate(w, h)                      the plate alone
-//   label_text(txt, w, h, pt, font, icon_side)   raised text on the plate (one solid with the plate when unioned)
+//   label_text(txt, w, h, pt, font, icon_side)   raised text on the plate (its own part for a 2nd colour, or union it)
 //   label_icon(name, w, h, pt, icon_side)        raised icon (a separate part, e.g. for a second colour)
 // font = a font string (font_for("sans bold") from fonts.scad). icon_side: "none", "left" or "right"; the icon is as tall as one line of text and reserves its square at that end.
 
@@ -3501,20 +3505,25 @@ LABEL_RAIL = 2.4;       // rail width beside the plate
 LABEL_STOP = 2;         // height of the bottom stop
 LABEL_PAD = 1.2;        // plain margin round the text, inside the lips
 LABEL_RELIEF = 0.6;     // raised text / icon height
-LABEL_PUSH = 12;        // gap in the bottom stop: push the plate up from below to take it out
+LABEL_CORNER = 12;      // the bottom stop is two corner pieces, each at most this long under the plate; the gap
+                        // between them saves material and lets you push the plate up and out
 
 function label_em(pt) = pt*25.4/72;                                     // 1 pt = 1/72 inch: the em in mm
 function label_h(pt) = LABEL_LIP + 2*LABEL_PAD + label_em(pt);          // plate height for one line of text
 function label_pt_for_h(h) = max(0, (h - LABEL_LIP - 2*LABEL_PAD))*72/25.4;
 function label_size(pt, font) = label_em(pt)/font_em(font);             // OpenSCAD text size
 function label_text_w(txt, pt, font) = len(txt) == 0 ? 0 : text_len(txt, label_size(pt, font), font);
-function label_icon_w(pt, icon_side) = icon_side == "none" ? 0 : label_em(pt) + LABEL_PAD;
+// separate solids of the raised text (for a parts table's pieces=): one per glyph, two for i j ! ? : = ", three for %
+function label_text_pieces(txt) = len([for (c=txt) if (c != " ") c]) + len([for (c=txt) if (len(search(c, "ij!?:=\"")) > 0) c])
+                                  + 2*len([for (c=txt) if (c == "%") c]);
+function label_icon_w(pt, icon_side, txt="x") = icon_side == "none" ? 0 : label_em(pt) + (len(txt) > 0 ? LABEL_PAD : 0);
 // width of a plate that just holds the text (and the icon)
 function label_auto_w(txt, pt, font, icon_side="none") =
-    label_text_w(txt, pt, font) + label_icon_w(pt, icon_side) + 2*(LABEL_LIP + LABEL_PAD) + 1;
+    label_text_w(txt, pt, font) + label_icon_w(pt, icon_side, txt) + 2*(LABEL_LIP + LABEL_PAD) + (len(txt) > 0 ? 1 : 0);
 // largest text size <= pt whose plate fits into width w (0 = no limit) and height h (0 = no limit)
 function label_fit_pt(txt, pt, font, icon_side, w=0, h=0) = let(
-    aw = label_auto_w(txt, pt, font, icon_side), fixed = 2*(LABEL_LIP + LABEL_PAD) + 1 + (icon_side == "none" ? 0 : LABEL_PAD),
+    aw = label_auto_w(txt, pt, font, icon_side),
+    fixed = aw - label_text_w(txt, pt, font) - (icon_side == "none" ? 0 : label_em(pt)),       // the part that does not scale with pt
     kw = w <= 0 || aw <= w + 0.01 ? 1 : max(0, w - fixed)/max(0.01, aw - fixed),
     ph = h <= 0 ? pt : label_pt_for_h(h))
     min(pt*kw, ph);
@@ -3531,8 +3540,9 @@ module label_holder(w, h, t=LABEL_T, clear=LABEL_CLEAR, sink=0.2) {
             [sw/2 + LABEL_RAIL, d - c], [sw/2 + LABEL_RAIL, -sink], [sw/2, -sink], [sw/2, st]];
     for (s=[-1, 1]) translate([0, -LABEL_STOP, 0]) rotate([-90, 0, 0]) linear_extrude(h + LABEL_STOP)
         polygon([for (p=prof) [s*p[0], -p[1]]]);
-    // bottom stop with a 45 degree underside and a lip over the plate's lower edge; gap in the middle to push it out
-    pw = min(LABEL_PUSH, sw - 2*LABEL_LIP - 4);
+    // bottom stop with a 45 degree underside and a lip over the plate's lower edge, only at the two corners
+    cl = min(LABEL_CORNER, max(LABEL_LIP + 2, sw/4));             // stop length under the plate at each corner
+    pw = sw - 2*cl;
     difference() {
         rotate([90, 0, 90]) translate([0, 0, -(sw/2 + LABEL_RAIL)]) linear_extrude(sw + 2*LABEL_RAIL)
             polygon([[-LABEL_STOP - d, -sink], [-LABEL_STOP, d], [LABEL_LIP, d], [LABEL_LIP, st], [0, st], [0, -sink]]);
@@ -3553,16 +3563,17 @@ module label_text_2d(txt, w, h, pt, font, icon_side="none") {
     if (len(txt) > 0) translate([(x0 + x1)/2, (win[1][0] + win[1][1])/2 - cap/2])
         text(txt, size=sz, font=font, halign="center", valign="baseline", $fn=24);
 }
-module label_icon_2d(name, w, h, pt, icon_side="left") {
+// txt = the plate's text: without text the icon sits in the middle of the plate
+module label_icon_2d(name, w, h, pt, icon_side="left", txt="x") {
     win = _label_win(w, h); s = label_em(pt);
     if (icon_side != "none" && name != "none")
-        translate([icon_side == "left" ? win[0][0] + s/2 : win[0][1] - s/2, (win[1][0] + win[1][1])/2]) icon_2d(name, s);
+        translate([len(txt) == 0 ? 0 : icon_side == "left" ? win[0][0] + s/2 : win[0][1] - s/2, (win[1][0] + win[1][1])/2]) icon_2d(name, s);
 }
 module label_text(txt, w, h, pt, font, icon_side="none", t=LABEL_T, relief=LABEL_RELIEF) {
     translate([0, 0, t - 0.01]) linear_extrude(relief + 0.01) label_text_2d(txt, w, h, pt, font, icon_side);
 }
-module label_icon(name, w, h, pt, icon_side="left", t=LABEL_T, relief=LABEL_RELIEF) {
-    translate([0, 0, t]) linear_extrude(relief) label_icon_2d(name, w, h, pt, icon_side);
+module label_icon(name, w, h, pt, icon_side="left", t=LABEL_T, relief=LABEL_RELIEF, txt="x") {
+    translate([0, 0, t]) linear_extrude(relief) label_icon_2d(name, w, h, pt, icon_side, txt);
 }
 
 
@@ -3734,6 +3745,7 @@ lb_mount_hit = lb_wall_ok && has_att && mount[16] == "back" && label_wall == "ba
     x0 = -c - (lb_w + lb_extra)/2, x1 = -c + (lb_w + lb_extra)/2, mx = mount[3][0] + mount[11])
     if (x1 > mx - mount[5]/2 && x0 < mx + mount[5]/2 && lb_y0 + lb_h > mount[4] && lb_y0 - lb_below < mount[4] + mount[6]) 1]) > 0;
 has_label = lb_wall_ok && lb_pt >= 4 && lb_w >= 10 && !lb_mount_hit;
+lb_text_n = sum([for (t=lb_txt) label_text_pieces(t)]);
 has_label_icon = has_label && lb_side != "none" && icon_exists(label_icon);
 label_note = !lb_want ? "" :
     !boxy || side_wave > 0 ? "label left out: it needs a straight wall (shape = box, side_wave = 0)" :
@@ -3745,7 +3757,7 @@ label_note = !lb_want ? "" :
         abs(lb_y0 - lb_y_ask) > 0.01 ? str(lb_pt < label_pt - 0.01 || label_width > lb_wlim + 0.01 ? "; " : "", "label_offset limited: the holder stays on the wall") : "",
         lb_side != "none" && !icon_exists(label_icon) ? "; unknown label_icon, no icon" : "");
 // the holders need solid wall behind them (no pattern openings)
-lb_plain = has_label ? [for (c=lb_cs) [container_u(pts, lb_plan(c)), lb_y0 - lb_below - 1, lb_w + lb_extra + 3, lb_h + lb_below + 2]] : [];
+lb_plain = has_label ? [for (c=lb_cs) [container_u(pts, lb_plan(c)), lb_y0 - lb_below - 1, lb_w + lb_extra + 3, lb_h + lb_below + 2, 2, true]] : [];   // snaps to the ribs
 wall_plain = concat(div_plain, lb_plain);
 module lb_frame(c) {
     p = lb_plan(c);
@@ -3760,6 +3772,7 @@ parts = [
   ["lid", "Lid", "PLA / PETG", [0,0,30], COL_BRASS],
   each container_attach_rows(attach_type, mount, attach_joint, opts=a_opts),
   if (has_label) ["label", "Label plate", "PLA / PETG", [0,0,0], COL_WHITE, str("pieces=", lb_n), "plate=label", "print=auto"],
+  if (has_label && lb_text_n > 0) ["label_text", "Label text", "PLA / PETG, 2nd colour", [0,0,0], COL_INK, str("pieces=", lb_text_n), "plate=label", "print=auto"],
   if (has_label_icon) ["label_icon", "Label icon", "PLA / PETG, 2nd colour", [0,0,0], COL_INK, str("pieces=", lb_n*icon_pieces(label_icon)), "plate=label", "print=auto"]
 ];
 checks = concat(has_lid ? [["lid", "box", "clear"]] : [], has_att ? [["attach", "box", "clear"]] : [], has_label ? [["label", "box", "clear"]] : []);
@@ -3830,11 +3843,10 @@ attach_note(label_note);
 attach_note(slope_note);
 pick("box") box_body();
 if (has_lid) pick("lid") box_lid();
-if (has_label) pick("label") for (i=[0:1:lb_n - 1]) lb_frame(lb_cs[i]) translate([0, 0.15, label_clearance/2]) {
-    label_plate(lb_w, lb_h, label_t);
+if (has_label) pick("label") for (c=lb_cs) lb_frame(c) translate([0, 0.15, label_clearance/2]) label_plate(lb_w, lb_h, label_t);
+if (has_label && lb_text_n > 0) pick("label_text") for (i=[0:1:lb_n - 1]) lb_frame(lb_cs[i]) translate([0, 0.15, label_clearance/2])
     label_text(lb_txt[i], lb_w, lb_h, lb_pt, lb_font, lb_side, label_t, label_relief);
-}
-if (has_label_icon) pick("label_icon") for (c=lb_cs) lb_frame(c) translate([0, 0.15, label_clearance/2])
-    label_icon(label_icon, lb_w, lb_h, lb_pt, lb_side, label_t, label_relief);
+if (has_label_icon) pick("label_icon") for (i=[0:1:lb_n - 1]) lb_frame(lb_cs[i]) translate([0, 0.15, label_clearance/2])
+    label_icon(label_icon, lb_w, lb_h, lb_pt, lb_side, label_t, label_relief, lb_txt[i]);
 container_attach(part, mount, a_opts, 0, h_ref, attach_joint);
 

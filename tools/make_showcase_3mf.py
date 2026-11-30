@@ -53,7 +53,7 @@ def sample(p, mode, more=()):
 PLATES = [
     ("Organizer 3 + 2 + 1", [("Organizer box 3+2+1", BOX, ORGANIZER, "box", "")]),
     ("Desk organizer 2 x 3", [("Desk organizer 2x3", BOX, DESK, "box", "")]),
-    ("Scoop bin + label plate with icon", [("Scoop bin", BOX, SCOOP, "box", ""), ("Label plate M4", BOX, SCOOP, "label", "auto"),
+    ("Scoop bin + label plate with icon", [("Scoop bin", BOX, SCOOP, "box", ""), ("Label plate M4", BOX, SCOOP, "label", "auto"), ("Label text (2nd colour)", BOX, SCOOP, "label_text", "+"),
                                            ("Label icon (2nd colour)", BOX, SCOOP, "label_icon", "+")]),
     ("Holders: sunglasses + earbuds", [("Sunglasses tray", SUN, [], "holder", ""),
                                        ("Earbuds holder (Soundcore P31i)", EAR, [], "holder", "")]),

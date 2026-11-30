@@ -217,7 +217,7 @@ label_width = 0; // [0:1:1000]
 label_count = 1; // [1:1:12]
 // font of the text
 label_font = "sans bold"; // [serif, serif bold, sans, sans bold, book serif bold, round sans bold]
-// icon at one end of the plate: none, left or right (it is printed as a separate object, e.g. in another colour)
+// icon at one end of the plate: none, left or right (text and icon are separate objects on the plate, e.g. in another colour)
 label_icon_side = "none"; // [none, left, right]
 // the icon (category/name)
 label_icon = "screws/screw-flat-top"; // [none, tools/wrench, tools/hammer, tools/screwdriver, tools/pliers, tools/hammer-wrench, tools/tools, tools/toolbox, tools/hand-saw, tools/saw-blade, tools/axe, tools/tape-measure, tools/ruler, tools/ruler-square-compass, tools/knife, diy/brush, diy/format-paint, diy/spray, diy/pencil, diy/scissors-cutting, diy/paperclip, diy/pin, diy/magnet, diy/shovel, diy/bucket, diy/layers, diy/shape, diy/flower, diy/sprout, electronics/chip, electronics/memory, electronics/integrated-circuit-chip, electronics/resistor, electronics/fuse, electronics/led-on, electronics/led-strip-variant, electronics/electric-switch, electronics/battery, electronics/battery-charging, electronics/power-plug, electronics/lightning-bolt, electronics/sine-wave, electronics/soldering-iron, electronics/cable-data, electronics/sd, electronics/micro-sd, electronics/antenna, electronics/wifi, electronics/bluetooth, electronics/fan, electronics/speaker, electronics/thermometer, electronics/gauge, arduino/developer-board, arduino/expansion-card, arduino/led-outline, arduino/usb, arduino/usb-port, 3dprint/printer-3d, 3dprint/printer-3d-nozzle, 3dprint/cube-outline, 3dprint/cube, 3dprint/layers-triple, 3dprint/hexagon-multiple, screws/screw-flat-top, screws/screw-round-top, screws/screw-lag, screws/screw-machine-flat-top, screws/screw-machine-round-top, screws/bolt, screws/nut, screws/nail, general/home, general/tag, general/star, general/heart, general/flag, general/key, general/lock, general/lightbulb, general/gift, general/map-marker, general/clock, general/timer, general/book-open-variant, general/camera, general/headphones, general/glasses, general/paw, general/archive, general/package-variant-closed, general/grid, general/dots-grid, general/puzzle, general/music-note, general/gamepad-variant, household/silverware-fork-knife, household/coffee, household/cup, household/pot-steam, household/spray-bottle, household/broom, household/bucket-outline, household/washing-machine, household/tshirt-crew, household/toothbrush, household/pill, household/bandage, household/medical-bag, household/needle, household/water, household/candle, household/lamp, household/lightbulb-on, household/bottle-tonic, screws/washer]
@@ -477,6 +477,7 @@ lb_mount_hit = lb_wall_ok && has_att && mount[16] == "back" && label_wall == "ba
     x0 = -c - (lb_w + lb_extra)/2, x1 = -c + (lb_w + lb_extra)/2, mx = mount[3][0] + mount[11])
     if (x1 > mx - mount[5]/2 && x0 < mx + mount[5]/2 && lb_y0 + lb_h > mount[4] && lb_y0 - lb_below < mount[4] + mount[6]) 1]) > 0;
 has_label = lb_wall_ok && lb_pt >= 4 && lb_w >= 10 && !lb_mount_hit;
+lb_text_n = sum([for (t=lb_txt) label_text_pieces(t)]);
 has_label_icon = has_label && lb_side != "none" && icon_exists(label_icon);
 label_note = !lb_want ? "" :
     !boxy || side_wave > 0 ? "label left out: it needs a straight wall (shape = box, side_wave = 0)" :
@@ -488,7 +489,7 @@ label_note = !lb_want ? "" :
         abs(lb_y0 - lb_y_ask) > 0.01 ? str(lb_pt < label_pt - 0.01 || label_width > lb_wlim + 0.01 ? "; " : "", "label_offset limited: the holder stays on the wall") : "",
         lb_side != "none" && !icon_exists(label_icon) ? "; unknown label_icon, no icon" : "");
 // the holders need solid wall behind them (no pattern openings)
-lb_plain = has_label ? [for (c=lb_cs) [container_u(pts, lb_plan(c)), lb_y0 - lb_below - 1, lb_w + lb_extra + 3, lb_h + lb_below + 2]] : [];
+lb_plain = has_label ? [for (c=lb_cs) [container_u(pts, lb_plan(c)), lb_y0 - lb_below - 1, lb_w + lb_extra + 3, lb_h + lb_below + 2, 2, true]] : [];   // snaps to the ribs
 wall_plain = concat(div_plain, lb_plain);
 module lb_frame(c) {
     p = lb_plan(c);
@@ -503,6 +504,7 @@ parts = [
   ["lid", "Lid", "PLA / PETG", [0,0,30], COL_BRASS],
   each container_attach_rows(attach_type, mount, attach_joint, opts=a_opts),
   if (has_label) ["label", "Label plate", "PLA / PETG", [0,0,0], COL_WHITE, str("pieces=", lb_n), "plate=label", "print=auto"],
+  if (has_label && lb_text_n > 0) ["label_text", "Label text", "PLA / PETG, 2nd colour", [0,0,0], COL_INK, str("pieces=", lb_text_n), "plate=label", "print=auto"],
   if (has_label_icon) ["label_icon", "Label icon", "PLA / PETG, 2nd colour", [0,0,0], COL_INK, str("pieces=", lb_n*icon_pieces(label_icon)), "plate=label", "print=auto"]
 ];
 checks = concat(has_lid ? [["lid", "box", "clear"]] : [], has_att ? [["attach", "box", "clear"]] : [], has_label ? [["label", "box", "clear"]] : []);
@@ -573,10 +575,9 @@ attach_note(label_note);
 attach_note(slope_note);
 pick("box") box_body();
 if (has_lid) pick("lid") box_lid();
-if (has_label) pick("label") for (i=[0:1:lb_n - 1]) lb_frame(lb_cs[i]) translate([0, 0.15, label_clearance/2]) {
-    label_plate(lb_w, lb_h, label_t);
+if (has_label) pick("label") for (c=lb_cs) lb_frame(c) translate([0, 0.15, label_clearance/2]) label_plate(lb_w, lb_h, label_t);
+if (has_label && lb_text_n > 0) pick("label_text") for (i=[0:1:lb_n - 1]) lb_frame(lb_cs[i]) translate([0, 0.15, label_clearance/2])
     label_text(lb_txt[i], lb_w, lb_h, lb_pt, lb_font, lb_side, label_t, label_relief);
-}
-if (has_label_icon) pick("label_icon") for (c=lb_cs) lb_frame(c) translate([0, 0.15, label_clearance/2])
-    label_icon(label_icon, lb_w, lb_h, lb_pt, lb_side, label_t, label_relief);
+if (has_label_icon) pick("label_icon") for (i=[0:1:lb_n - 1]) lb_frame(lb_cs[i]) translate([0, 0.15, label_clearance/2])
+    label_icon(label_icon, lb_w, lb_h, lb_pt, lb_side, label_t, label_relief, lb_txt[i]);
 container_attach(part, mount, a_opts, 0, h_ref, attach_joint);
