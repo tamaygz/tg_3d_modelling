@@ -1,4 +1,4 @@
 model earbuds.scad
-rev 12b6eb3
-made 2026-11-30 01:58
+rev cde9c5f
+made 2026-11-30 03:55
 Earbuds_holder.stl

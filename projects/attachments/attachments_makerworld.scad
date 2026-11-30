@@ -799,7 +799,10 @@ function _attach_pad_s(drop, p, n, s=0, k=0) = k >= 80 ? s : let(s1 = min(1e4, d
     abs(s1 - s) < 0.001 ? s1 : _attach_pad_s(drop, p, n, s1, k + 1);
 // the line where the skirt meets the wall: [[x, y, depth], ...] round the face lo..hi (corners [x, y]).
 // flat_bottom = the pad stands on the host's floor: no skirt below the face, its underside is the plane y = lo.y.
-function attach_pad_ring(lo, hi, drop, flat_bottom=false, step=3) = let(
+// side = the skirt's angle to the face on the left and right (45 .. 85 degrees): steeper sides fit a tighter curve,
+// for hosts whose curve axis is upright when printed (a round pot), where those sides are vertical in print anyway.
+function attach_pad_ring(lo, hi, drop, flat_bottom=false, step=3, side=45) = let(
+    cx = 1/tan(max(45, min(85, side))),                                 // offset per mm of depth on the left and right
     nx = max(1, ceil((hi[0] - lo[0])/step)), ny = max(1, ceil((hi[1] - lo[1])/step)),
     base = concat(
         [for (i=[0:nx]) [[lo[0] + (hi[0] - lo[0])*i/nx, hi[1]], [0, 1]]],
@@ -808,14 +811,14 @@ function attach_pad_ring(lo, hi, drop, flat_bottom=false, step=3) = let(
         [for (j=[0:ny], sx=[-1, 1]) [[sx < 0 ? lo[0] : hi[0], lo[1] + (hi[1] - lo[1])*j/ny], [sx, 0]]],
         [for (k=[1:5], c=[[hi[0], hi[1], 0], [lo[0], hi[1], 90], [lo[0], lo[1], 180], [hi[0], lo[1], 270]])
             if (!flat_bottom || c[2] < 180) [[c[0], c[1]], [cos(c[2] + 15*k), sin(c[2] + 15*k)]]]))
-    [for (b=base) let(s = _attach_pad_s(drop, b[0], b[1]), q = b[0] + s*b[1]) [q[0], q[1], drop(q[0], q[1])]];
+    [for (b=base) let(n = [b[1][0]*cx, b[1][1]], s = _attach_pad_s(drop, b[0], n), q = b[0] + s*n) [q[0], q[1], drop(q[0], q[1])]];
 // how far the skirt reaches (the largest depth on the ring; >= 1e3 = the wall falls away too fast: no pad possible)
-function attach_pad_reach(lo, hi, drop, flat_bottom=false) = max([for (q=attach_pad_ring(lo, hi, drop, flat_bottom)) q[2]]);
+function attach_pad_reach(lo, hi, drop, flat_bottom=false, side=45) = max([for (q=attach_pad_ring(lo, hi, drop, flat_bottom, side=side)) q[2]]);
 // the pad: face lo..hi on z = 0, skirt down to the wall and on `deep` mm into it, so it joins the wall's solid.
 // Subtract the host's inside afterwards (the pad's back may reach through a strongly curved wall) and cut the
 // sockets from the pad and the wall together.
-module attach_pad(lo, hi, drop, deep=1, flat_bottom=false) {
-    ring = attach_pad_ring(lo, hi, drop, flat_bottom);
+module attach_pad(lo, hi, drop, deep=1, flat_bottom=false, side=45) {
+    ring = attach_pad_ring(lo, hi, drop, flat_bottom, side=side);
     hull() {
         translate([lo[0], lo[1], 0]) cube([hi[0] - lo[0], hi[1] - lo[1], 0.01]);
         for (q=ring) for (z=[q[2], q[2] + deep]) translate([q[0], q[1], z]) cube(0.01, center=true);

@@ -635,6 +635,71 @@ module _container_mount_pad(m, pts, t) {
 module _container_mount_sockets(m) {
     translate([m[3][0], m[19][1], 0]) rotate([90, 0, 0]) attach_sockets(m[0], m[1], m[2], m[19][0]);
 }
+// ---------- mounting on an upright round host ----------
+// For a host that is round (or any convex outline) all the way up, with no back wall: a pot, a tube, a jar holder.
+// The sockets go into a pad (attach_pad) on the host's side, facing direction `a` (degrees, 90 = +Y), between the
+// heights z_lo and z_hi. outer / inner = function(z) -> the host's outer / inner outline (points) at height z, so a
+// tapered host works too. The face stands just behind the outline's furthest point plus what the socket needs,
+// side = the skirt angle on the left and right (steeper fits a narrower host). align = "centre" or "top" of the
+// room. Fitted like container_mount(): fewer plates, then a smaller size, then undef.
+// spec: [type, size, xs, a, face plane P (from the axis), plate centre z, face lo, face hi (pad frame), reach,
+//        footprint width, footprint z range [bottom, top], side]
+function _cr_rot(pts, a) = [for (p=pts) [p[0]*sin(a) - p[1]*cos(a), p[0]*cos(a) + p[1]*sin(a)]];   // direction a -> +Y
+function container_round_drop(outer, a, P, mz) = function(x, y) P - container_top_y(_cr_rot(outer(mz + y), a), x);
+function container_round_mount(outer, inner, a, type, size, count, z_lo, z_hi, margin=CONTAINER_ZONE_M, side=45, align="centre") =
+    type == "none" ? undef : _cr_fit(outer, inner, a, type, size, count, count, z_lo, z_hi, margin, side, align);
+function _cr_fit(outer, inner, a, type, size, count, count0, z_lo, z_hi, margin, side, align) =
+    let(m = _cr_try(outer, inner, a, type, size, count, z_lo, z_hi, margin, side, align))
+    !is_undef(m) ? m :
+    count > 1 ? _cr_fit(outer, inner, a, type, size, count - 1, count0, z_lo, z_hi, margin, side, align) :
+    attach_smaller(size) != "" ? _cr_fit(outer, inner, a, type, attach_smaller(size), count0, count0, z_lo, z_hi, margin, side, align) : undef;
+function _cr_try(outer, inner, a, type, size, count, z_lo, z_hi, margin, side, align) = let(
+    t = norm(outer(z_lo)[0]) - norm(inner(z_lo)[0]),                    // wall thickness (about)
+    fm = max(1, margin - max(0, CONTAINER_BOSS_T - t)),                 // margin round the sockets on the face
+    sw = attach_socket_w(size), l = attach_dims(size)[1],
+    xs = attach_xs(count, (count*(sw + 6) + 6)/0.6, type, size=size),
+    xm = (max(xs) + min(xs))/2, F = max(xs) - min(xs) + sw + 2*fm,
+    lo = [xm - F/2, -l/2 - ATTACH_NOTCH_ - fm], hi = [xm + F/2, l/2 + fm],
+    mz0 = align == "top" ? z_hi - hi[1] - 1 : (z_lo + z_hi)/2 - (lo[1] + hi[1])/2,
+    mz = _cr_settle(outer, a, lo, hi, side, align, z_lo, z_hi, mz0, 3),
+    zs = [mz + lo[1], mz, mz + hi[1]],
+    P = max(max([for (z=zs, i=[0:8]) container_top_y(_cr_rot(outer(z), a), lo[0] + i/8*F)]),
+            max([for (z=zs, i=[0:8]) container_top_y(_cr_rot(inner(z), a), lo[0] + fm + i/8*(F - 2*fm))]) + CONTAINER_BOSS_T),
+    drop = container_round_drop(outer, a, P, mz),
+    ring = attach_pad_ring(lo, hi, drop, side=side),
+    D = max([for (q=ring) q[2]]), ry = [for (q=ring) q[1]], rx = [for (q=ring) q[0]],
+    fz = [mz + min(ry), mz + max(ry)])
+    D >= 1e3 || fz[0] < z_lo - 0.01 || fz[1] > z_hi + 0.01 ? undef :
+    [type, size, xs, a, P, mz, lo, hi, D, max(rx) - min(rx), fz, side];
+// the skirt's reach depends on the height for a tapered host: place, measure, place again
+function _cr_settle(outer, a, lo, hi, side, align, z_lo, z_hi, mz, k) = k <= 0 ? mz : let(
+    P = max([for (z=[mz + lo[1], mz + hi[1]], i=[0:8]) container_top_y(_cr_rot(outer(z), a), lo[0] + i/8*(hi[0] - lo[0]))]) + 3,
+    ry = [for (q=attach_pad_ring(lo, hi, container_round_drop(outer, a, P, mz), side=side)) q[1]],
+    mz1 = align == "top" ? z_hi - max(ry) - 0.5 : (z_lo + z_hi)/2 - (min(ry) + max(ry))/2)
+    _cr_settle(outer, a, lo, hi, side, align, z_lo, z_hi, mz1, k - 1);
+function container_round_note(m, type, size, count) = type == "none" ? "" :
+    is_undef(m) ? "mounting left out: not even one S plate fits this side of the host (too low, or curved too tightly)" :
+    m[1] != size ? str("mounting: plate size reduced from ", size, " to ", m[1], ", ", len(m[2]), " plate(s), to fit") :
+    len(m[2]) < count ? str("mounting: ", len(m[2]), " plate(s) instead of ", count, " fit") : "";
+// the frame of the plates (attach host frame) in the world
+module container_round_frame(m) { rotate(m[3] - 90) translate([0, m[4], m[5]]) rotate([90, 0, 0]) children(); }
+// the pad, cut back to the host's outside (child: the host's inside, world frame) and with its sockets
+module container_round_pad(m, outer, deep=3) {
+    difference() {
+        container_round_frame(m) attach_pad(m[6], m[7], container_round_drop(outer, m[3], m[4], m[5]), deep=deep, side=m[11]);
+        children();
+        container_round_sockets(m);
+    }
+}
+// the sockets alone, to cut them from the host's wall as well
+module container_round_sockets(m) { container_round_frame(m) attach_sockets(m[0], m[1], m[2], 0); }
+// plates, track, joints: like container_attach()
+module container_round_attach(part, m, opts, z_bottom=0, z_top=100, joint="none") {
+    if (!is_undef(m)) container_round_frame(m) attach_all(part, m[0], m[1], m[2], 0, opts, z_bottom - m[5], z_top - m[5], joint);
+}
+function container_round_rows(type, m, joint="none", opts=undef) =
+    attach_rows(is_undef(m) ? "none" : type, is_undef(m) ? 0 : len(m[2]), joint, is_undef(m) ? [0, 40, 0] : 40*[cos(m[3]), sin(m[3]), 0], frame="back", opts=opts);
+
 // How thick a container's floor must be for a mount underneath (attach_face(type) == "bottom"): the whole floor
 // gets that thickness, so it stays flat inside and the container still stands flat outside.
 // How much deeper a container must be inside so that the pad of a back mount does not take room from its

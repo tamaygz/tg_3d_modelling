@@ -11,3 +11,4 @@ planter_inside.png | part = "insert"; sensor = "capacitive"; drip_d = 7 | 50,20
 planter_leaves.png | topper = "leaf"; leaf_form = "sprig"; topper_size = 30; style_preset = "terracotta" | 70,10
 planter_liner.png | outer_pot = "liner" | 62,28
 planter_liner_tank.png | outer_pot = "liner"; reservoir = "side"; topper = "drop" | 62,200
+planter_mount.png | attach_type = "wall"; attach_size = "M" | 62,200,render

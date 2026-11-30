@@ -52,3 +52,13 @@ shape = "polygon"; sides = 3; wick = "both"
 shape = "polygon"; sides = 4; fill_dir = 45
 outer_pot = "liner"; shape = "polygon"; sides = 4; fill_dir = 45
 shape = "rounded_square"; corner_r = 2
+# --- mounting plates on a pad on the pot's side ---
+attach_type = "wall"
+attach_type = "skadis"; attach_size = "M"; r_bottom = 60; r_top = 75; pot_height = 160
+attach_type = "hook"; reservoir = "side"; attach_dir = 0
+attach_type = "slide"; shape = "polygon"; sides = 8
+attach_type = "magnet"; attach_joint = "ball"; style_preset = "honeycomb"
+attach_type = "clamp"; attach_count = 2; r_bottom = 70; r_top = 80; pot_height = 150
+attach_type = "pipe"; style_preset = "terracotta"; attach_joint = "angle"; attach_angle = 20
+attach_type = "wall"; outer_pot = "liner"
+attach_type = "wall"; attach_size = "L"; pot_height = 80
