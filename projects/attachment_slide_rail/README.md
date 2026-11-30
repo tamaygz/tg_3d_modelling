@@ -5,6 +5,7 @@
 <table>
 <tr><td align="center"><img src="images/attachment_slide_rail.png" width="260" alt="rail with plate and stoppers"><br><sub>rail in two pieces, test plate, two clip-on stoppers, closed right end</sub></td><td align="center"><img src="images/attachment_slide_rail_snap.png" width="260" alt="snap point"><br><sub>a snap point: spring bumps in both flanks</sub></td><td align="center"><img src="images/attachment_slide_rail_ends.png" width="260" alt="tab and socket ends"><br><sub>rail ends set to <code>tab</code> / <code>socket</code>: separate rails join into one</sub></td></tr>
 <tr><td align="center"><img src="images/attachment_slide_rail_clip.png" width="260" alt="stopper clipped on, wall side"><br><sub>a stopper clipped on, seen from the wall: its plug runs through a groove in the rail's back</sub></td><td align="center"><img src="images/attachment_slide_rail_plug.png" width="260" alt="stopper"><br><sub>the stopper: low jaw and split snap plug, printed flat</sub></td><td align="center"><img src="images/attachment_slide_rail_groups.png" width="260" alt="grooves in groups"><br><sub>stopper grooves in groups of 3, with gaps between the groups (rail's back)</sub></td></tr>
+<tr><td align="center"><img src="images/attachment_slide_rail_runner.png" width="260" alt="runner on the rail"><br><sub>a runner pulled out on the rail, the plate rides on the runner</sub></td><td align="center"><img src="images/attachment_slide_rail_latch.png" width="260" alt="runner end stop"><br><sub>the runner's end stop: a tooth on a spring tongue in the rail, in the groove under the runner (see-through)</sub></td><td align="center"><img src="images/attachment_slide_rail_runner_end.png" width="260" alt="runner end on"><br><sub>end on: the runner's channel over the rail, its own rail below</sub></td></tr>
 <tr><td align="center"><img src="images/attachment_slide_rail_spacers.png" width="260" alt="wall spacers"><br><sub>8 mm wall spacers: room for cables behind</sub></td><td align="center"><img src="images/attachment_slide_rail_joint.png" width="260" alt="puzzle joint"><br><sub>first piece of a split rail with its joint tab</sub></td><td align="center"><img src="images/attachment_slide_rail_seated.png" width="260" alt="slide plate"><br><sub>the slide plate's channel (fit test part)</sub></td></tr>
 </table>
 
@@ -28,6 +29,9 @@ attachment and push its plates onto the rail.
 | Wall spacers | `spacer_h`, `spacer_d` | off by default. A stand-off behind every screw hole (45° flare into the rail), so the rail stands clear of the wall: room for cables, skirting or an uneven wall. Keep the hole spacing short (≤ 60 mm) when the rail carries weight on spacers. |
 | Snap points | `detent_count`, `detent_spacing`, `detent_depth`, `plate_size` | positions where the plate clicks in (see below). `plate_size` = the slide plate on your host (S / M / L), it sets where the bumps go. |
 | Stoppers | `stopper_count`, `stop_pitch`, `stop_group`, `stop_gap`, `stopper_len` | low jaws that clip into stopper grooves in the rail's back: grooves every `stop_pitch` mm, optionally in groups of `stop_group` with a `stop_gap` between groups (see below). |
+| Runner | `runner`, `runner_len`, `runner_travel` | a second rail that slides out on this one (telescopic, see below). Length 0 = as long as the rail (one piece, at most `max_piece`); travel 0 = half its length. |
+| | `runner_clicks` | snap points made on the rail where the runner clicks in: pushed in, pulled out, both or none. It also clicks at the snap points set above. |
+| | `runner_end_start`, `runner_end_end`, `runner_detent_count`, `runner_detent_spacing` | ends and snap points of the runner's own rail, for the plate riding on it. |
 | Test plate | `test_plate` | an M (or `plate_size`) slide plate to try the fit on your printer before printing a host. |
 
 The report (render log / configurator) lists the pieces, the holes per piece, the snap points made, the screw length
@@ -77,6 +81,28 @@ Options looked at:
 | Spring plunger / push-button release | needs a spring and more height than the 4.2 mm jaw has |
 | **Long split plug through a groove in the rail's back** | one part, clips on and pulls off by hand, 0.3% bend, prints without supports |
 
+## Runner
+
+With `runner = "yes"` a **runner** rides on the rail: on its wall side it has the slide plate's channel, on its
+other side the same rail (snap points, closed ends), so the host's slide plate rides on the runner and the host
+comes out by the rail's travel plus the plate's. That is how full-extension drawer slides work, for example a drawer
+hung under a desk on two rails. The host stands 12.5 mm off the wall instead of 5 mm.
+
+- **Direction:** the runner pulls out towards the rail's open end and stops against the closed one when pushed in
+  (with both ends open or both closed you get a WARNING: open the end it slides on from, close the other).
+- **End stop:** a tooth on a 19 mm spring tongue in the rail's top face runs in a groove in the runner's roof and
+  stops it at `runner_travel`. Slide the runner on from the open end: the tooth's ramp lets the runner's solid back
+  over it, then it springs into the groove (tongue bends 0.7%). To take the runner off, push the tooth down through
+  the release hole in the runner (a 2–3 mm pin or hex key) and pull. Screw holes move off the tongue.
+- **Soft stops:** the runner has pockets in its channel for the spring bumps of the rail's snap points, so it clicks in
+  at each snap point it passes over, like a plate. `runner_clicks` adds the snap points for "pushed in" and "pulled
+  out"; the travel moves a little (reported) when the tongue or those springs would sit on a joint.
+- **Stoppers** are left out: the runner covers the rail.
+- **Print:** the rail back down (the tooth stands on its top face; spacers then need supports), the runner as drawn,
+  channel side down (the channel is a 16.5 mm bridge).
+- The report lists the runner's length and travel, how far it overhangs when pushed in, its overlap with the rail
+  when pulled out, where it clicks in, and the host's stand-off.
+
 ## Mounting
 
 1. Print the rail pieces top down (the sliding face on the bed: smooth, no supports) and the stoppers wall side down. PETG for a loaded rail, PLA is fine for light hosts.
@@ -90,7 +116,8 @@ Options looked at:
 | Part | Print | Notes |
 |---|---|---|
 | `rail1`, `rail2` … | top down | one per piece |
-| `stopper` | wall side down | one per stopper |
+| `stopper` | wall side down | one per stopper (none with a runner) |
+| `runner` | channel side down | with `runner = "yes"`; the rail pieces are then printed back down |
 | `plate` | wall side up | slide plate for a fit test |
 
 Build and test: `python3 tools/build.py attachment_slide_rail --test` (variants in `tests.txt`).
