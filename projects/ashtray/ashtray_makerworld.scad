@@ -2113,6 +2113,52 @@ module angle_adapter(size="M", a=30, axis="tilt") {
     }
 }
 
+// ---------- curved host walls ----------
+// A socket needs a flat face. On a curved host wall (a round pot, an oval box, a dome) the host gets a pad: the
+// same flat face as on a flat wall, at the wall's highest point plus what the socket still needs, and below it a
+// skirt that runs down to the curved wall at 45 degrees all round, filling the gap between the face and the curve.
+// The skirt meets the wall further out where the wall falls away more, so the pad's footprint follows the curve.
+// It prints without support in any direction the host is printed (45 degree faces only) and every plate fits it,
+// because the socket in it is the usual one. Works on any convex wall that falls away by less than 45 degrees
+// under the skirt (the fit functions say when it does not); concave walls are not supported.
+// Host frame as everywhere: face plane z = 0, host body z > 0, +Y up when the host hangs.
+// drop = function(x, y): how far the host's outer surface lies behind the face plane at face point (x, y) (>= 0).
+ATTACH_CURVES = ["flat", "cylinder_vertical", "cylinder_horizontal", "sphere"];   // vertical = the axis runs along +Y
+// drop of a wall with radius R whose highest point lies `gap` behind the face (curve: see ATTACH_CURVES)
+function attach_curve_drop(curve, R, gap=0) = function(x, y) let(
+    u2 = curve == "cylinder_vertical" ? x*x : curve == "cylinder_horizontal" ? y*y : curve == "sphere" ? x*x + y*y : 0)
+    curve == "flat" ? gap : u2 >= R*R ? 1e4 : gap + R - sqrt(R*R - u2);
+// gap between the face and the wall's highest point so that the socket keeps ATTACH_BACK of closed wall in front
+// of the host's inside, for a wall t thick (the inside of a convex wall only falls away from there)
+function attach_curve_gap(t) = max(0, attach_host_t() - t);
+// distance s at which a 45 degree line from face point p in direction n meets the wall: s = drop(p + s n)
+function _attach_pad_s(drop, p, n, s=0, k=0) = k >= 80 ? s : let(s1 = min(1e4, drop(p[0] + s*n[0], p[1] + s*n[1])))
+    abs(s1 - s) < 0.001 ? s1 : _attach_pad_s(drop, p, n, s1, k + 1);
+// the line where the skirt meets the wall: [[x, y, depth], ...] round the face lo..hi (corners [x, y]).
+// flat_bottom = the pad stands on the host's floor: no skirt below the face, its underside is the plane y = lo.y.
+function attach_pad_ring(lo, hi, drop, flat_bottom=false, step=3) = let(
+    nx = max(1, ceil((hi[0] - lo[0])/step)), ny = max(1, ceil((hi[1] - lo[1])/step)),
+    base = concat(
+        [for (i=[0:nx]) [[lo[0] + (hi[0] - lo[0])*i/nx, hi[1]], [0, 1]]],
+        flat_bottom ? [for (i=[0:nx]) [[lo[0] + (hi[0] - lo[0])*i/nx, lo[1]], [0, 0]]]
+                    : [for (i=[0:nx]) [[lo[0] + (hi[0] - lo[0])*i/nx, lo[1]], [0, -1]]],
+        [for (j=[0:ny], sx=[-1, 1]) [[sx < 0 ? lo[0] : hi[0], lo[1] + (hi[1] - lo[1])*j/ny], [sx, 0]]],
+        [for (k=[1:5], c=[[hi[0], hi[1], 0], [lo[0], hi[1], 90], [lo[0], lo[1], 180], [hi[0], lo[1], 270]])
+            if (!flat_bottom || c[2] < 180) [[c[0], c[1]], [cos(c[2] + 15*k), sin(c[2] + 15*k)]]]))
+    [for (b=base) let(s = _attach_pad_s(drop, b[0], b[1]), q = b[0] + s*b[1]) [q[0], q[1], drop(q[0], q[1])]];
+// how far the skirt reaches (the largest depth on the ring; >= 1e3 = the wall falls away too fast: no pad possible)
+function attach_pad_reach(lo, hi, drop, flat_bottom=false) = max([for (q=attach_pad_ring(lo, hi, drop, flat_bottom)) q[2]]);
+// the pad: face lo..hi on z = 0, skirt down to the wall and on `deep` mm into it, so it joins the wall's solid.
+// Subtract the host's inside afterwards (the pad's back may reach through a strongly curved wall) and cut the
+// sockets from the pad and the wall together.
+module attach_pad(lo, hi, drop, deep=1, flat_bottom=false) {
+    ring = attach_pad_ring(lo, hi, drop, flat_bottom);
+    hull() {
+        translate([lo[0], lo[1], 0]) cube([hi[0] - lo[0], hi[1] - lo[1], 0.01]);
+        for (q=ring) for (z=[q[2], q[2] + deep]) translate([q[0], q[1], z]) cube(0.01, center=true);
+    }
+}
+
 // ---------- plate features ----------
 // ceiling bracket: a stem rises behind the host from the plate to a ceiling flange (4 countersunk screws, room
 // side). The stem joins only the plate's middle, with 0.6 mm clearance over the snap arms so they can flex.
@@ -2386,9 +2432,13 @@ module _container_wall(pts, e0, e1, t, h, hf, p, mode, border, depth, lining_t, 
         difference() {
             intersection() { polygon(strip); plain_area(); }
             if (holes) translate([dx, 0]) children();
-            if (has_m) offset(delta=-0.3) _container_plain_2d(_container_mount_zones(mount, mx), h);
+            if (has_m && !container_mount_curved(mount)) offset(delta=-0.3) _container_plain_2d(_container_mount_zones(mount, mx), h);
         }
     }
+    curved = container_mount_curved(mount);
+    difference() {                                              // a curved back's sockets cut into the wall too
+    union() {
+    if (has_m && curved) _container_mount_pad(mount, pts, t);
     shell_wrap(pts, t, e0, e1, h=h, above=depth) {
         if (flat) linear_extrude(t) offset(delta=0.29) offset(delta=-0.29) union() {    // the opening drops slivers thinner than 0.6 mm
             difference() { pattern_panel_2d(pp, [L + 1, h], border=border) region() children(); mount_area(); }
@@ -2408,7 +2458,10 @@ module _container_wall(pts, e0, e1, t, h, hf, p, mode, border, depth, lining_t, 
             polygon(strip);
             difference() { offset(delta=frame) translate([dx, 0]) children(); translate([dx, 0]) children(); }
         }
-        if (has_m) _container_mount_block(mount, mx, t, h);
+        if (has_m && !curved) _container_mount_block(mount, mx, t, h);
+    }
+    }
+    if (curved) _container_mount_sockets(mount);
     }
 }
 // All walls of a container. runs = undef: one panel all the way round (the pattern runs through the corners).
@@ -2820,8 +2873,44 @@ function _container_mount_try(pts, type, size, count, hf, t, bands, floor_t, fac
     gw = sw + 2*mg,
     apart = len(xs) > 1 && xs[1] - xs[0] - gw >= CONTAINER_MERGE,
     groups = apart ? [for (x=xs) [x, gw, [x]]] : [[xm, zw, xs]])
+    zw > len + 0.01 ? _container_mount_curved(pts, type, size, count, hf, t, bands, margin) :   // no straight back for it: a pad on the curve
     [type, size, xs, [cx, yb], z0, zw, zh, floating, prot, t, len, xm, hmin,
      hmin - bands[1] - (z0 + zh) < CONTAINER_MERGE, floating && z0 - bands[0] < CONTAINER_MERGE, groups, "back", mg, margin];
+// A back wall that is curved (an oval or round box, corners rounder than the plates are wide): the sockets go into
+// a pad (attach_pad in attach.scad) whose flat face stands just far enough behind the wall's highest point for the
+// socket and its closed back, with a 45 degree skirt down to the curve. The wall under it stays solid; the pattern
+// stops round its footprint. Same layout as above, with [5] = footprint width, [10] = room in x, [17] = margin
+// round the sockets on the face, and [19] = [plate centre z, face plane y, face lo, face hi (pad frame), pad reach,
+// flat bottom].
+function container_top_y(pts, x) = let(n = len(pts), ys = [for (i=[0:n-1]) let(a = pts[i], b = pts[(i+1)%n])
+    if ((a[0] - x)*(b[0] - x) <= 0 && a[0] != b[0]) a[1] + (b[1] - a[1])*(x - a[0])/(b[0] - a[0])]) len(ys) == 0 ? -1e4 : max(ys);
+function container_pad_drop(pts, cx, P) = function(x, y) P - container_top_y(pts, cx + x);
+function _container_mount_curved(pts, type, size, count, hf, t, bands, margin) = let(
+    bb = shell_bounds(pts), yb = bb[1][1],
+    bx = [for (q=pts) if (q[1] > yb - 0.01) q[0]], cx = (max(bx) + min(bx))/2,
+    ins = shell_inset_pts(pts, t),
+    fm = max(1, margin - max(0, CONTAINER_BOSS_T - t)),                 // margin round the sockets on the face
+    sw = attach_socket_w(size), sl = attach_socket_len(size), l = attach_dims(size)[1],
+    xs = attach_xs(count, (count*(sw + 6) + 6)/0.6, type, size=size),   // close together: the curve falls away fast
+    xm = (max(xs) + min(xs))/2, F = max(xs) - min(xs) + sw + 2*fm,
+    P = max(max([for (i=[0:8]) container_top_y(pts, cx + xm + (i/8 - 0.5)*F)]),
+            max([for (i=[0:8]) container_top_y(ins, cx + xm + (i/8 - 0.5)*(F - 2*fm))]) + CONTAINER_BOSS_T),
+    drop = container_pad_drop(pts, cx, P),
+    lo = [xm - F/2, -l/2 - ATTACH_NOTCH_ - fm], hi = [xm + F/2, l/2 + fm],   // face, plate centre at y = 0
+    D = attach_pad_reach(lo, hi, drop),
+    ring = attach_pad_ring(lo, hi, drop),
+    rx = [for (q=ring) q[0]], fw = max(rx) - min(rx),
+    hmin = min([for (i=[0:8]) hf([cx + min(rx) + i/8*fw, yb - 0.01])]),
+    Fh = sl + 2*fm,
+    z_mid = max(0, (hmin - Fh - 2*D)/2),                               // footprint centred on the wall ...
+    floating = z_mid > bands[0] + 1,                                   // ... unless that leaves it close to the floor
+    z0 = floating ? z_mid : 0, zh = Fh + (floating ? 2*D : D),
+    mz = z0 + (floating ? D : 0) + fm + ATTACH_NOTCH_ + l/2,
+    uw = abs(container_u(pts, [cx + max(rx), container_top_y(pts, cx + max(rx))]) - container_u(pts, [cx + min(rx), container_top_y(pts, cx + min(rx))])))
+    [type, size, xs, [cx, yb], z0, D >= 1e3 ? 1e4 : fw, zh, floating, P - yb, t, bb[1][0] - bb[0][0] - 2*t, xm, hmin,
+     hmin - bands[1] - (z0 + zh) < CONTAINER_MERGE, floating && z0 - bands[0] < CONTAINER_MERGE, [[xm, uw + 2, xs]], "back", fm, margin,
+     [mz, P, lo, hi, D, !floating]];
+function container_mount_curved(m) = !is_undef(m) && len(m) > 19;
 // The same under the floor (face = "bottom"): the zone is in the floor, in the middle of the plan, the floor is
 // as thick as the sockets need (container_mount_floor) and the sockets open downwards.
 // Same layout; [3] = plan centre, [9] = floor thickness, [10] / [12] = room inside the walls in x / y.
@@ -2844,7 +2933,7 @@ function container_mount_problem(m) = is_undef(m) ? "" :
     m[12] < m[6] - 0.01 ? str("mounting: the back wall is ", m[12], " mm high at its lowest point, the ", m[1], " plate needs ", m[6], " mm. Use a smaller plate or a higher back.") :
     m[5] > m[10] + 0.01 ? str("mounting: ", len(m[2]), " plate(s) of size ", m[1], " need ", m[5], " mm of straight back wall, there is ", m[10], " mm.") : "";
 // height of the plate centres above the floor plane
-function container_mount_z(m) = m[4] + (m[7] ? m[8] : 0) + m[17] + ATTACH_NOTCH_ + attach_dims(m[1])[1]/2;
+function container_mount_z(m) = container_mount_curved(m) ? m[19][0] : m[4] + (m[7] ? m[8] : 0) + m[17] + ATTACH_NOTCH_ + attach_dims(m[1])[1]/2;
 ATTACH_NOTCH_ = attach_socket_len("S") - attach_dims("S")[1];          // pry notch below a plate
 // the zones and the plain (pattern-free) areas of the wall, in the strip frame (mx = strip x of the mount's middle;
 // along the back wall the strip's x runs against the plates' x)
@@ -2874,6 +2963,20 @@ module _container_mount_block(m, mx, t, h) {
             attach_sockets(m[0], m[1], [for (x=g[2]) x - g[0]], container_mount_z(m) - h/2);
         }
     }
+}
+// The pad of a curved back mount with its sockets cut through it and into the wall (world frame). pad = false:
+// only the sockets (to cut them from the wall). The pad keeps out of the container's inside.
+module _container_mount_pad(m, pts, t) {
+    c = m[19]; cx = m[3][0];
+    difference() {
+        translate([cx, c[1], c[0]]) rotate([90, 0, 0])
+            attach_pad(c[2], c[3], container_pad_drop(pts, cx, c[1]), deep=t + 1, flat_bottom=c[5]);
+        translate([0, 0, -1]) linear_extrude(1e3) offset(delta=-t) polygon(pts);
+        _container_mount_sockets(m);
+    }
+}
+module _container_mount_sockets(m) {
+    translate([m[3][0], m[19][1], 0]) rotate([90, 0, 0]) attach_sockets(m[0], m[1], m[2], m[19][0]);
 }
 // How thick a container's floor must be for a mount underneath (attach_face(type) == "bottom"): the whole floor
 // gets that thickness, so it stays flat inside and the container still stands flat outside.

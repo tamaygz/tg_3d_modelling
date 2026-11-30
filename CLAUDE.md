@@ -30,7 +30,10 @@ Read `README.md` (structure, tools, adding a project) and `lib/README.md` (libra
   (blade under the host: `attach_face(type) == "bottom"`, containers only), `clamp` (C-clamp + printed screw,
   threads from `lib/thread.scad`) and `pipe` (snap-on claw, strain ≤ 2%). Joints between host and plate: `ball`
   (free, lockable) and `angle` (fixed wedge, `attach_angle` / `attach_angle_axis` tilt|turn, ±75°). New plate types or joints go into
-  `lib/attach.scad` so every project gets them; add them to each project's option list and tests. Every host exposes the
+  `lib/attach.scad` so every project gets them; add them to each project's option list and tests. Curved host walls
+  (cylinder, sphere, oval or round box) get a pad: `attach_pad(lo, hi, drop)` = the usual flat face plus a 45° skirt
+  down to the curve (`attach_curve_drop()` for cylinders / spheres; containers do it on their own when the back has
+  no straight edge long enough; minimum radius per plate size, concave walls unsupported). Every host exposes the
   same per-type option set (screw_d, screw_head_d, magnet, hook_gap, [stand_*], roof_*, track_len, ball_d, [fin_*], clamp_*,
   pipe_*, attach_angle*) and passes all of it to attach_opts(); the planter has no sockets (round tapered pot, tank floor).
 - **Fit, do not fail** (user request): a setting that does not fit is reduced or left out and reported
@@ -157,8 +160,8 @@ Read `README.md` (structure, tools, adding a project) and `lib/README.md` (libra
 | Project | Status | Notes |
 |---|---|---|
 | `projects/pattern_gallery` | v1.3, not printed yet | catalogue + test bench of the 15 `lib/patterns.scad` patterns; views: gallery, sample, modes, box |
-| `projects/attachments` | v5.3, not printed yet | test coupon + every attachment plate, slide track, fin, clamp, pipe claw, ball and angle joint; print first to check the fits |
-| `projects/custombox` | v1.8, not printed yet | configurable box / basket / bin: outline, corners, rim raise / waves / notches per wall, patterned walls, compartments (grid or % layout), floor, inset lid, mounting zone in the back wall |
+| `projects/attachments` | v5.4, not printed yet | test coupon (flat or curved: cylinder / sphere pad) + every attachment plate, slide track, fin, clamp, pipe claw, ball and angle joint; print first to check the fits |
+| `projects/custombox` | v1.9, not printed yet | configurable box / basket / bin: outline, corners, rim raise / waves / notches per wall, patterned walls, compartments (grid or % layout), floor, inset lid, mounting zone in the back wall (pad on a curved back) |
 | `projects/earbuds` | v1.5, not printed yet | charging-case holder: presets (P31i …), poses, cable hole / dock / slot, grip cut-out, mounting zone |
 | `projects/sunglasses` | v1.6, not printed yet | folded-glasses tray: size presets, nose support, grip cut-out, mounting zone |
 | `projects/planter` | v1.3, not printed yet | self-watering pot: tapered outline, reservoir below / side tower / sealed side tank, soil insert + wick basket, float with toppers, styled band and rim, sensor / drip / hanger / saucer; liner mode for a container the user already has (stacked tub + insert or full liner, rim collar, floor ribs, riser) |

@@ -64,6 +64,12 @@ pipe_axis = "horizontal"; // [horizontal, vertical]
 /* [Test coupon] */
 // solid rim around the socket (mm); the coupon's corners are rounded by the same, like the mounting zones in the hosts
 coupon_margin = 4; // [1:0.5:30]
+// the host wall the coupon is cut from: flat, or curved (a pad with 45 degree sides brings the socket out to a flat face)
+coupon_wall = "flat"; // [flat, cylinder_vertical, cylinder_horizontal, sphere]
+// curved wall: its outer radius (mm), e.g. half the diameter of a round pot or box
+coupon_radius = 50; // [15:1:500]
+// curved wall: its thickness (mm)
+coupon_wall_t = 2; // [0.8:0.1:6]
 
 /* [Hidden] */
 // probe for checks: 0 = off; 1 = half way in (arms must bend ~0.6 mm); 2 = seated (must be clear); 3 = seated, pulled back 0.4 mm (bumps must catch); 4 = ball at the mouth of the cup
@@ -73,6 +79,14 @@ cw = attach_socket_w(attach_size) + 2*coupon_margin;     // coupon width
 cl = attach_socket_len(attach_size) + 2*coupon_margin;   // coupon length
 ct = attach_host_t();                            // coupon thickness
 cy = -3/2;                                       // coupon centre y (the socket has a pry notch below)
+curved = coupon_wall != "flat";
+c_lo = [-cw/2, cy - cl/2]; c_hi = [cw/2, cy + cl/2];                                         // the flat face holding the socket
+function c_drop(R) = attach_curve_drop(coupon_wall, R, attach_curve_gap(coupon_wall_t));    // the curved wall behind the face
+// a wall that falls away faster than 45 degrees under the pad cannot hold it: the smallest radius that can is used instead
+function c_fit(R) = R > coupon_radius + 2000 || attach_pad_reach(c_lo, c_hi, c_drop(R)) < 1e3 ? R : c_fit(R + 5);
+c_r = curved ? c_fit(coupon_radius) : coupon_radius;
+c_note = c_r > coupon_radius ? str("coupon: a ", coupon_radius, " mm ", coupon_wall, " falls away too fast under an ", attach_size, " plate; radius ", c_r, " mm used") : "";
+c_reach = curved ? attach_pad_reach(c_lo, c_hi, c_drop(c_r)) : 0;
 
 a_opts = attach_opts(screw_d, head_d, magnet, hook_gap, stand_angle, stand_depth, roof_reach - D[1]/2, roof_angle, roof_depth,
                      slide_axis, track_len, fin_len, fin_w, fin_t, ball_d, clamp_gap, clamp_reach, clamp_screw, pipe_d, pipe_axis, angle=attach_angle, angle_axis=attach_angle_axis);
@@ -93,7 +107,9 @@ report = [ ["plate w", D[0]], ["plate l", D[1]], ["socket length", attach_socket
            ["pipe claw: strain % when snapped on", pipe_strain(pipe_d)*100], ["pipe claw: opening", pipe_open(pipe_d)*pipe_d],
            ["angle joint: angle used (deg)", angle_used(attach_angle)],
            ["angle joint: wedge thin end", angle_span(attach_size, attach_angle, attach_angle_axis)[0]],
-           ["angle joint: wedge thick end", angle_span(attach_size, attach_angle, attach_angle_axis)[1]] ];
+           ["angle joint: wedge thick end", angle_span(attach_size, attach_angle, attach_angle_axis)[1]],
+           ["curved coupon: radius used", c_r], ["curved coupon: pad depth at its edge", c_reach] ];
+attach_note(c_note);
 
 zj = attach_joint == "ball" ? ball_joint_back(attach_size, ball_d) : 0;      // with a joint the plate sits on the adapter
 module seat() {                                    // where the plate sits: host, ball adapter or tilted angle adapter
@@ -106,6 +122,18 @@ module plate() {
                roof_reach=roof_reach, roof_angle=roof_angle, roof_depth=roof_depth, slide_axis=slide_axis,
                clamp_gap=clamp_gap, clamp_reach=clamp_reach, clamp_screw=clamp_screw, pipe_d=pipe_d, pipe_axis=pipe_axis);
 }
+// curved: a patch of the wall with its pad, cut along the line where the pad's 45 degree skirt meets the wall,
+// so it prints face down without support; its back is the wall's inside
+module curved_coupon() {
+  R = c_r; zc = attach_curve_gap(coupon_wall_t) + R;                 // centre of the curve
+  difference() {
+    attach_pad(c_lo, c_hi, c_drop(R), deep=coupon_wall_t + 0.5*R);
+    if (coupon_wall == "sphere") translate([0, 0, zc]) sphere(r=R - coupon_wall_t, $fn=128);
+    else rotate(coupon_wall == "cylinder_vertical" ? [90, 0, 0] : [0, 90, 0]) translate(coupon_wall == "cylinder_vertical" ? [0, zc, 0] : [-zc, 0, 0])
+      cylinder(r=R - coupon_wall_t, h=4*max(cw, cl), center=true, $fn=128);
+    attach_socket(attach_size);
+  }
+}
 module coupon() {                                 // rounded by the margin, edges chamfered 0.6 mm
   r = min(coupon_margin, cw/2 - 0.1, cl/2 - 0.1);
   difference() {
@@ -116,7 +144,7 @@ module coupon() {                                 // rounded by the margin, edge
 }
 
 if (probe == 0) {
-  pick("coupon") coupon();
+  pick("coupon") if (curved) curved_coupon(); else coupon();
   pick("plate") plate();
   attach_all(part == "plate" ? "none" : part, attach_type, attach_size, [0], 0, a_opts, joint=attach_joint, skip_plates=true);   // track / fin / ball joint parts
 } else if (probe == 4) {
