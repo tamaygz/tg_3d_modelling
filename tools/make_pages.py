@@ -84,6 +84,30 @@ h3.group-header .collapse-indicator { flex: none; align-self: center }
       { subtree: true, attributes: true, attributeFilter: ["class", "style"] });
   });
 })();
+// The editor prints "Other generators:" as loose links that its flex row puts one per line: move them into one
+// line under the source links, separated by " · ", the current page in bold
+document.addEventListener("DOMContentLoaded", () => {
+  const pane = document.getElementById("pane-right"), links = document.querySelector(".cfg-links");
+  if (!pane || !links) return;
+  const w = document.createTreeWalker(pane, NodeFilter.SHOW_TEXT);
+  let label = null;
+  while (w.nextNode()) if (w.currentNode.nodeValue.includes("Other generators:")) { label = w.currentNode; break; }
+  if (!label) return;
+  const items = [];
+  for (let n = label.nextSibling; n; ) {
+    const next = n.nextSibling;
+    if (n.nodeType === 1 && (n.tagName === "A" || n.tagName === "STRONG")) items.push(n);
+    else if (!(n.nodeType === 3 && /^[\\s,]*$/.test(n.nodeValue))) break;
+    else n.remove();
+    n = next;
+  }
+  label.remove();
+  const line = document.createElement("span");
+  line.className = "cfg-others";
+  line.append(document.createElement("br"), "Other generators: ");
+  items.forEach((el, i) => { if (i) line.append(" · "); line.append(el); });
+  links.append(line);
+});
 </script>"""
 
 
@@ -146,7 +170,7 @@ def main():
         title = title_of(src)
         desc = (f"<p>{title}</p><p>Pick a <b>part</b> to show and export a single printable piece; "
                 f"<i>all</i> shows the assembly.</p>"
-                f'<p><a href="{tree}">Source and README</a> · <a href="{tree}/{name}_print">print files</a> · '
+                f'<p class="cfg-links"><a href="{tree}">Source and README</a> · <a href="{tree}/{name}_print">print files</a> · '
                 f'<a href="{a.repo_url}/tree/{a.ref}/lib">shared library</a></p>')
         toml += ["[[model]]", f'file = "projects/{name}/{name}.scad"', 'preview-style = "colors"',
                  f"description-extra-html = {toml_str(desc)}",
