@@ -103,6 +103,14 @@ divider_pattern = "match"; // [match, solid, hex_honeycomb, square_grid, diamond
 divider_mode = "match"; // [match, solid, through_cut, open_lattice, raised, recessed, overlay]
 
 /* [Walls] */
+// build the front wall (off = open front, like a drawer or a shelf bin; box shape only)
+front_wall = true;
+// build the back wall (off = open back; a mount on the back moves under the floor)
+back_wall = true;
+// build the left wall (off = open left side)
+left_wall = true;
+// build the right wall (off = open right side)
+right_wall = true;
 // wall thickness (woven open lattice: total height of the weave)
 wall_t = 2.4; // [1.2:0.2:8]
 // pattern on the walls
@@ -3224,7 +3232,6 @@ function container_attach_rows(type, m, joint="none", pull=[0, 40, 0], opts=unde
 
 // ======================= custombox.scad: the rest =======================
 /* [Hidden] */
-m_face = mount_face == "floor" ? "bottom" : mount_face;      // container_mount's name for it
 $fn = 48;
 dt = divider_t > 0 ? divider_t : wall_t;                // divider thickness
 from_cells = size_from == "compartments";
@@ -3236,22 +3243,41 @@ size_note = from_cells && (compart_layout != "" || compart_sizes != "")
 bed_note = bed_size > 0 && max(bw, bd) > bed_size + 0.01
     ? str("the box is ", bw, " x ", bd, " mm, larger than the ", bed_size, " mm bed: it will not print in one piece") : "";
 boxy = shape == "box";
+// ---------- open walls (box shape: each side can be left out) ----------
+all_walls = front_wall && back_wall && left_wall && right_wall;
+any_open = boxy && !all_walls;
+open_n = any_open ? len([for (w=[front_wall, back_wall, left_wall, right_wall]) if (!w) 1]) : 0;
+function side_on(n) = !any_open || (n == "front" ? front_wall : n == "back" ? back_wall : n == "left" ? left_wall : n == "right" ? right_wall : true);
+// a corner stays while one of its two walls does
+function run_on(n) = !any_open || (n == "corner_fr" ? front_wall || right_wall : n == "corner_br" ? back_wall || right_wall :
+    n == "corner_bl" ? back_wall || left_wall : n == "corner_fl" ? front_wall || left_wall : side_on(n));
+m_face0 = mount_face == "floor" ? "bottom" : mount_face;      // container_mount's name for it
+mount_moved = attach_type != "none" && !side_on("back") && container_face(attach_type, m_face0) == "back";
+m_face = mount_moved ? "bottom" : m_face0;                    // no back wall: the sockets go under the floor
+open_note = str(!boxy && !all_walls ? "open walls need shape = box: the round shapes keep all their walls" : "",
+    mount_moved ? "the back wall is open: the mounting sockets moved under the floor" : "",
+    any_open && lid == "inset" ? str(mount_moved ? "; " : "", "no lid on a box with an open wall") : "");
 split = boxy && corner_fill == "solid";               // every wall its own panel, plain corners
 round_fn = max(3, ceil(corner_r*PI/2/facet));         // facets per round corner
 on_back = container_face(attach_type, m_face) == "back";
 want_att = attach_type != "none" && on_back;          // on the back: a straight back wall, or a pad on a curved one
-side_n = side_wave > 0 ? max(2, ceil(max(bw, bd)/facet)) : (split || want_att ? 1 : 2);   // one facet per side: a straight back holds the mount
+side_n = side_wave > 0 ? max(2, ceil(max(bw, bd)/facet)) : (split || want_att || any_open ? 1 : 2);   // one facet per side: a straight back holds the mount
 n_curve = max(24, ceil(PI*(bw + bd)/2/facet/4)*4);
 
 // ---------- outline ----------
-runs = shell_rect_runs(size, corners, corner_r, round_fn, side_n);
+runs0 = shell_rect_runs(size, corners, corner_r, round_fn, side_n);
+r_off = [for (i=[0:len(runs0)-1]) if (!run_on(runs0[i][0])) i];
+runs = any_open ? [for (i=[0:len(runs0)-1]) runs0[(i + r_off[0])%len(runs0)]] : runs0;   // open: the outline starts at a missing wall
 run_edges = shell_runs_edges(runs);
 curve_pts = shape == "ellipse" ? shell_ellipse_pts(size, n_curve) : shell_squircle_pts(size, squareness, n_curve);   // starts at the back
 base_pts = !boxy ? (want_att ? shell_start_at(curve_pts, n_curve/2) : curve_pts)                       // mounted: seam at the front
-         : split ? shell_runs_pts(runs)
+         : split || any_open ? shell_runs_pts(runs)
          : want_att ? container_box_pts(runs)                                                        // mounted: seam in the back left corner
          : shell_start_at(shell_runs_pts(runs), shell_run(run_edges, "back")[1] + floor(side_n/2));   // seam in the middle of the back
 pts = shell_wavy_pts(base_pts, side_wave, side_wave_count);
+// the walls that stand, as stretches of outline edges [e0, e1] (the outline starts at an open run, so none wraps)
+function run_end(i) = i + 1 < len(run_edges) && run_on(run_edges[i + 1][0]) ? run_end(i + 1) : i;
+chains = [for (i=[1:1:len(run_edges) - 1]) if (run_on(run_edges[i][0]) && !run_on(run_edges[i - 1][0])) [run_edges[i][1], run_edges[run_end(i)][2]]];
 perimeter = shell_len(pts);
 
 // ---------- rim ----------
@@ -3262,7 +3288,7 @@ rng0 = shell_rim_range(size, height, raise, waves);                             
 notch_max = max(0, rng0[0] - min_wall_h);                                            // deepest notch that still leaves a wall
 notch_ask = [["front", notch_front, notch_front_w], ["back", notch_back, notch_back_w],
              ["left", notch_left, notch_left_w], ["right", notch_right, notch_right_w]];
-notches = [for (n=notch_ask) if (n[1] > 0) [n[0], min(n[1], notch_max), n[2]]];
+notches = [for (n=notch_ask) if (n[1] > 0 && side_on(n[0])) [n[0], min(n[1], notch_max), n[2]]];
 notch_note = len([for (n=notch_ask) if (n[1] > notch_max + 0.01) 1]) > 0 ? str("rim notches limited to ", notch_max, " mm deep: deeper ones would cut into the floor and bands") : "";
 rim = function(p) shell_rim(p, size, height, raise, waves, rim_wave_phase, notches);
 rng = shell_rim_range(size, height, raise, waves, notches);
@@ -3286,7 +3312,7 @@ function spec_for(name, c, st, ang, seed, h) =
 function safe_mode(m, s) = container_safe_mode(m, s);     // a pattern that would fall apart when cut through is raised instead
 
 wall_spec0 = spec_for(wall_pattern, wall_cell, wall_strut, wall_angle, wall_seed, wall_t);
-wall_spec = !split && fit_cells ? pattern_wrapped(wall_spec0, perimeter) : wall_spec0;      // closes without a seam (the library does the same)
+wall_spec = !split && !any_open && fit_cells ? pattern_wrapped(wall_spec0, perimeter) : wall_spec0;      // closes without a seam (the library does the same)
 front_name = front_pattern == "same" ? wall_pattern : front_pattern;
 back_name = back_pattern == "same" ? wall_pattern : back_pattern;
 function side_spec(name) = spec_for(name, wall_cell, wall_strut, wall_angle, wall_seed, wall_t);
@@ -3298,7 +3324,7 @@ bb = shell_bounds(pts);
 plan = [2*max(abs(bb[0][0]), abs(bb[1][0])) + 2, 2*max(abs(bb[0][1]), abs(bb[1][1])) + 2];   // covers the outline, centred
 
 // ---------- lid ----------
-has_lid = lid == "inset" && rim_flat;
+has_lid = lid == "inset" && rim_flat && !any_open;
 ledge_w = 1.6;                                        // ledge the lid rests on (printed as a 45 degree step)
 lid_z = height - lid_drop - lid_t;                    // underside of the lid
 
@@ -3343,7 +3369,7 @@ report = [["perimeter", perimeter], ["wall cell used", is_list(wall_spec[1]) ? w
           ["mounting plates fitted", container_mount_count(mount)], ["mounting as asked", mount_note == "" ? 1 : 0],
           ["compartments", len(grid[0])], ["smallest compartment x", grid[3][0]], ["smallest compartment y", grid[3][1]],
           ["divider drop", drop], ["compartments as asked", div_note == "" ? 1 : 0], ["rim notches as asked", notch_note == "" ? 1 : 0],
-          ["outer width", bw], ["outer depth", bd], ["fits the bed", bed_note == "" ? 1 : 0]];
+          ["open walls", open_n], ["outer width", bw], ["outer depth", bd], ["fits the bed", bed_note == "" ? 1 : 0]];
 
 // ---------- 2D shapes ----------
 module plan_2d() { polygon(pts); }
@@ -3358,13 +3384,14 @@ module wall_run(e0, e1, spec, m, side_border) {
     mode = safe_mode(m, spec);
     container_wall(pts, e0, e1, wall_t, h_ref, rim, spec, mode, [side_border, base_band + floor_t, rim_band],
                    mode == "overlay" ? min(wall_relief, 0.4) : wall_relief, wall_relief, mount=mount, fit=fit_cells, plain=div_plain,
-                   anchor=!split && want_att ? [0, -bd/2] : undef);
+                   anchor=!split && !any_open && want_att ? [0, -bd/2] : undef);
 }
 module walls() {
-    if (split) for (r=run_edges) {
+    if (split) { for (r=run_edges) if (run_on(r[0])) {
         if (container_is_corner(r[0])) wall_run(r[1], r[2], side_spec(wall_pattern), "solid", 0);
         else wall_run(r[1], r[2], side_spec(side_name(r[0])), side_mode(r[0]), post_w);
-    }
+    } }
+    else if (any_open) for (c=chains) wall_run(c[0], c[1], wall_spec, wall_mode, post_w);   // plain posts at the free ends
     else wall_run(0, len(pts) - 1, wall_spec, wall_mode, 0);
 }
 module floor_plate() {
@@ -3395,6 +3422,7 @@ attach_note(notch_note);
 attach_note(div_note);
 attach_note(size_note);
 attach_note(bed_note);
+attach_note(open_note);
 pick("box") box_body();
 if (has_lid) pick("lid") box_lid();
 container_attach(part, mount, a_opts, 0, h_ref, attach_joint);

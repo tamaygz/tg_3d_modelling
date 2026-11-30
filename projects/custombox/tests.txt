@@ -95,3 +95,12 @@ shape = "ellipse"; side_wave = 2; side_wave_count = 10; attach_type = "hook"; he
 shape = "ellipse"; width = 60; depth = 45; attach_type = "wall"
 shape = "ellipse"; attach_type = "clamp"; wall_mode = "solid"; height = 80; lid = "inset"
 shape = "squircle"; attach_type = "skadis"; attach_size = "M"; attach_count = 2; width = 220; depth = 120; height = 90
+# --- open walls (drawer-like): walls switched off, features on them skipped ---
+front_wall = false
+front_wall = false; corners = "square"; compart_cols = 3; divider_notch = 12; notch_front = 10; lid = "inset"
+front_wall = false; back_wall = false; corner_fill = "solid"; wall_pattern = "square_grid"; rise_left = 15
+left_wall = false; right_wall = false; wall_mode = "solid"; attach_type = "wall"
+back_wall = false; attach_type = "skadis"; height = 80
+front_wall = false; attach_type = "wall"; attach_size = "M"; height = 90; side_wave = 2
+front_wall = false; back_wall = false; left_wall = false; right_wall = false; compart_rows = 2
+front_wall = false; shape = "ellipse"

@@ -102,3 +102,11 @@
 - Lid clearance 0.3 mm and ledge width 1.6 mm: confirm on a print.
 - Thin lattice walls printed upright: check stringing and the bridges of wide cells.
 - Wanted next? Two-colour export (frame and pattern as separate parts), tapered (leaning) walls, dividers, handles.
+
+## v2.0 (2026-11-30) – open walls
+- `front_wall`, `back_wall`, `left_wall`, `right_wall`: each side of the box shape can be left out for open,
+  drawer-like bins and open-ended trays. The outline is rotated to start at a missing side, so the walls that stand
+  form stretches that never wrap the seam; each stretch is one panel with plain posts (`post_w`) at its free ends
+  (solid corners: every side its own panel as before). A corner stays while one of its walls does.
+- Skipped on a missing wall: its rim notch, the lid (nothing to rest on), and a back mount, which moves under the
+  floor. Round shapes keep their wall (WARNING). Report line `open walls`. The width range was already 30–1000.
