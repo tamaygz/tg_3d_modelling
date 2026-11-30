@@ -3563,9 +3563,6 @@ function fan_u(u, z) = shell_taper_at(F, u, z);
 
 // ---------- fill shaft and float guide (below, side) ----------
 has_shaft = reservoir != "below_side";
-g_id = fill_d;                                                   // float guide: inner diameter
-g_ro = g_id/2 + 1.6;                                             // guide tube: outer radius
-sh_ri = g_ro + 0.3; sh_ro = sh_ri + 1.6;                         // the insert's shaft round it
 // distance from the axis in direction a to the outline at height z inset by off (a corner moves in further than
 // off: subtracting off from the radius put the shaft's fin through the insert wall in a triangle's corner)
 function r_on(a, z, off) = let(q = shell_inset_pts(shell_taper_pts(pts, sc, ht, z), off)) norm(shell_pt_at(q, shell_dist_at_dir(q, a)));
@@ -3577,6 +3574,15 @@ r_ins_in = function(a, z) r_on(a, z, ins_off(z));               // insert inner 
 // height z, measured to the nearest side (subtracting off from the radius let the shaft run into the insert wall
 // in a polygon's corner)
 function r_fit(a, z, off) = shell_fit_along(shell_taper_pts(pts, sc, ht, z), a, off);
+// the widest guide up to fill_d whose shaft fits at the pot floor and at the insert's floor and top (narrow pots)
+function shaft_fits(id) = let(ro = id/2 + 1.6 + 1.9)               // guide wall 1.6, gap 0.3, shaft wall 1.6
+    min([for (o = [[ft, tin + id/2 + 2.6], [z_f + fi + 3, tin + id/2 + 2.6], [z_f + fi, ins_off(z_f + fi) + ro + 0.6],
+                   [z_ti, ins_off(z_ti) + ro + 0.6]]) shell_pt_dist(shell_taper_pts(pts, sc, ht, o[0]), [0, 0]) - o[1]]) >= 0;
+g_id = !has_shaft || shaft_fits(fill_d) ? fill_d : max(concat([12], [for (d=[fill_d - 1:-1:12]) if (shaft_fits(d)) d]));   // float guide: inner diameter
+fill_note = g_id >= fill_d ? "" : shaft_fits(g_id) ? str("fill shaft narrowed to ", g_id, " mm (fill_d ", fill_d, " does not fit this pot)")
+    : "fill shaft: even 12 mm does not fit this pot; make the pot wider or rounder";
+g_ro = g_id/2 + 1.6;                                             // guide tube: outer radius
+sh_ri = g_ro + 0.3; sh_ro = sh_ri + 1.6;                         // the insert's shaft round it
 g_r = min(r_fit(fill_dir, ft, tin + g_ro + 1), r_fit(fill_dir, z_f + fi + 3, tin + g_ro + 1), r_fit(fill_dir, z_f + fi, ins_off(z_f + fi) + sh_ro + 0.6),
           r_fit(fill_dir, z_ti, ins_off(z_ti) + sh_ro + 0.6));   // the shaft is upright: it must fit at the insert's floor and top
 g_xy = g_r*dir_v(fill_dir);                                      // guide axis
@@ -3739,6 +3745,7 @@ report = [["lean of the wall (deg)", lean], ["water (ml)", water_ml], ["tank (ml
           ["wick basket width", want_cup ? 2*cb_r : 0], ["wick basket as asked", cb_note == "" ? 1 : 0],
           ["liner: outer width at the foot", liner ? 2*R0 : 0], ["liner: outer width at the rim", liner ? 2*r_top_u : 0],
           ["liner: height", liner ? ht : 0], ["stacked: tub height", stacked ? z_t : 0], ["overflow hole", overflow_u ? 1 : 0],
+          ["fill shaft diameter", has_shaft ? g_id : 0], ["fill shaft as asked", fill_note == "" ? 1 : 0],
           ["max mark on the rod (mm from its foot)", want_float && want_mark ? mark_h : 0], ["collar centring ring", col_ring ? 1 : 0],
           ["mounting plates fitted", has_att ? len(mount[2]) : 0], ["mounting as asked", att_note == "" ? 1 : 0],
           ["mounting pad depth at its edge", has_att ? mount[8] : 0]];
@@ -4097,6 +4104,7 @@ module saucer_part() {
 module warn(note) { if (note != "") echo(str("WARNING: ", note)); }
 warn(band_note);
 warn(dip_note);
+warn(fill_note);
 warn(float_note);
 warn(cb_note);
 warn(ov_note);

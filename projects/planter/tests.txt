@@ -62,3 +62,4 @@ attach_type = "clamp"; attach_count = 2; r_bottom = 70; r_top = 80; pot_height =
 attach_type = "pipe"; style_preset = "terracotta"; attach_joint = "angle"; attach_angle = 20
 attach_type = "wall"; outer_pot = "liner"
 attach_type = "wall"; attach_size = "L"; pot_height = 80
+shape = "polygon"; sides = 4; fill_dir = 45; aspect = 0.6

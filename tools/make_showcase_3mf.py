@@ -17,6 +17,7 @@ import numpy as np
 
 ROOT = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(ROOT / "tools"))
+import setup_openscad
 from build import asm_py                     # the OpenSCAD skill's asm.py: STL reader, orientation search
 
 _spec = importlib.util.spec_from_file_location("asm", str(asm_py()))
@@ -65,7 +66,7 @@ PLATES = [
 def render(scad, defs, part):
     with tempfile.TemporaryDirectory() as tmp:
         out = Path(tmp) / "p.stl"
-        cmd = ["openscad", "-o", str(out), "--export-format", "binstl", "-D", f'part="{part}"']
+        cmd = setup_openscad.cmd() + ["-o", str(out), "--export-format", "binstl", "-D", f'part="{part}"']
         for d in defs:
             cmd += ["-D", d]
         r = subprocess.run(cmd + [scad.name], cwd=scad.parent, capture_output=True, text=True)

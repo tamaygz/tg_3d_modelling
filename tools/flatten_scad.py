@@ -15,6 +15,7 @@ by rendering both files and comparing (the tool does a quick check with --verify
 Font files a library registers with `use <x.ttf>` are left out: the one-file model is for models without text.
 """
 import re, subprocess, sys, tempfile
+import setup_openscad
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
@@ -121,7 +122,7 @@ def flatten(main, out):
 
 def render(path, defs, tmp):
     stl = Path(tmp) / (path.stem + ".stl")
-    cmd = ["openscad", "-o", str(stl), "--export-format", "asciistl"] + sum((["-D", d] for d in defs), []) + [str(path)]
+    cmd = setup_openscad.cmd() + ["-o", str(stl), "--export-format", "asciistl"] + sum((["-D", d] for d in defs), []) + [str(path)]
     r = subprocess.run(cmd, cwd=path.parent, capture_output=True, text=True)
     if not stl.exists():
         raise RuntimeError(r.stderr[-400:])

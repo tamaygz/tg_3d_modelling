@@ -56,8 +56,7 @@ def render(shot):
         cmd.append("--projection=o")
     if "render" in v:
         cmd.append("--render")
-        if setup_openscad.installed():                  # the snapshot (Manifold) keeps the parts' colours, OpenSCAD 2021 does not
-            cmd[2:3] = [str(setup_openscad.bin_dir() / ("openscad.com" if sys.platform == "win32" else "openscad")), "--backend=manifold"]
+        cmd[2:3] = setup_openscad.cmd()                 # the snapshot (Manifold) keeps the parts' colours, OpenSCAD 2021 does not
     for a in assigns.split(";"):
         if a.strip():
             cmd += ["-D", a.strip().replace(" = ", "=")]
