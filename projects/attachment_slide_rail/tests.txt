@@ -1,0 +1,24 @@
+# parameter variants checked by: python3 tools/build.py attachment_slide_rail --test
+# one variant per line: name = value; name = value
+
+# --- snap points, pieces, closed ends ---
+length = 600; detent_count = 4; end_start = "closed"
+plate_size = "L"; detent_count = 2; detent_spacing = 100
+plate_size = "S"; detent_count = 3; fit = 0.3
+length = 300; max_piece = 60; end_start = "closed"; detent_count = 2
+fit = -0.2; detent_depth = 1.2; detent_count = 1
+
+# --- settings that do not fit are reduced or left out (WARNING, no error) ---
+length = 40
+detent_count = 30
+end_start = "closed"; end_end = "closed"
+stopper_count = 10; stopper_screw = "M10"; length = 150
+hole_count = 1; length = 100
+screw = "custom"; screw_head = "pan"; screw_head_h = 3.5
+screw = "custom"; screw_d = 2; screw_head_d = 12
+
+# --- screws, spacers, optional parts ---
+spacer_h = 10; screw = "M4 pan head"; detent_count = 2
+spacer_h = 1; spacer_d = 30; screw = "wood 4.5 mm"
+stopper_count = 0; test_plate = "no"
+hole_count = 6; hole_margin = 8; screw = "M3 countersunk"

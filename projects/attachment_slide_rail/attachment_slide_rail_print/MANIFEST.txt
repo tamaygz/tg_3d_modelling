@@ -1,0 +1,8 @@
+model attachment_slide_rail.scad
+rev b40348c
+made 2026-11-30 04:03
+Rail_piece_1.stl
+Rail_piece_2.stl
+Slide_plate_fit_test.stl
+Stopper.stl
+Stopper_thumb_screw.stl

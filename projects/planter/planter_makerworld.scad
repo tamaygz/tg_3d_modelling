@@ -2024,6 +2024,107 @@ module slide_track_plain(L) {
     }
 }
 
+// ---------- configurable slide rail (projects/attachment_slide_rail) ----------
+// The slide track with options: closed ends, puzzle joints between pieces, countersunk or pan-head screw holes,
+// wall spacers, snap points and sliding stoppers. Same dovetail (slide_profile_2d), so every slide plate rides on it.
+// Frame: the rail runs along +X from x = 0 to L, its back on z = 0, its top at z = SLIDE_H, centred on y = 0
+// (spacers reach down to z = -spacer_h, where the wall is).
+// Snap points: at each one a short spring in both flanks (cut free by a slot, parallel to the flank) carries a
+// ramped bump just outside each end of the plate's carriage, so the plate clicks into place between them and a
+// soft push takes it over. Stoppers: a C-block slid on from an open end and locked anywhere with a printed thumb
+// screw onto the rail top; it stands out past the host's back face, so it stops the host's edge.
+SLIDE_JOINT  = [5, 4.5, 6.5, 0.15];   // puzzle tab: length, neck width, head width, play per side
+SLIDE_DET    = [16, 2.0, 0.6, 6];     // snap spring: length, thickness (across, horizontal), slot width, bump length
+SLIDE_STOP_T = 3;                     // stopper side walls
+SLIDE_END    = [6, 24];               // closed end block: length, width
+function slide_dims() = [SLIDE_W, SLIDE_N, SLIDE_H, SLIDE_CLR, SLIDE_GAP];   // for projects that `use` this file
+function slide_end_len() = SLIDE_END[0];
+function slide_joint_len() = SLIDE_JOINT[0];
+function slide_carriage_len(size) = attach_dims(size)[0] - 2*ATTACH_CLR;  // a horizontal slide plate's length along the rail
+function slide_flank_angle() = atan((SLIDE_W - SLIDE_N)/2/SLIDE_H);       // flank from vertical (33.7 degrees)
+// x ranges a snap point at plate centre d takes (its two springs with their end slots)
+function slide_detent_zones(d, size) = let(e = slide_carriage_len(size)/2)
+    [[d - e - SLIDE_DET[0], d - e + SLIDE_DET[2]], [d + e - SLIDE_DET[2], d + e + SLIDE_DET[0]]];
+// bending strain of a snap spring when the plate goes over its bump (depth = bump height across the rail)
+function slide_detent_strain(depth, fit=0) = let(c = cos(slide_flank_angle()),
+    dn = max(0, depth - (SLIDE_CLR + fit)/c)*c, tn = SLIDE_DET[1]*c, L = SLIDE_DET[0] - 0.2 - SLIDE_DET[3]/2)
+    3*dn*(tn/2)/(L*L);
+function slide_stopper_h(roof=7) = SLIDE_H + SLIDE_CLR + roof;
+function _slide_det_in(d, side, size, L) = let(z = slide_detent_zones(d, size)[side < 0 ? 0 : 1]) z[0] >= -0.01 && z[1] <= L + 0.01;             // stopper height above the rail's back
+
+// sloped band parallel to the right flank, offsets a..b across (horizontal; + = outward), z -1..SLIDE_H+1
+module _slide_flank_band_2d(a, b, z0=-1, z1=SLIDE_H + 1, fit=0) {
+    k = (SLIDE_W - SLIDE_N)/2/SLIDE_H; sh = -fit/cos(slide_flank_angle());   // the flank of a rail made `fit` smaller
+    polygon([[SLIDE_N/2 + k*z0 + a + sh, z0], [SLIDE_N/2 + k*z0 + b + sh, z0], [SLIDE_N/2 + k*z1 + b + sh, z1], [SLIDE_N/2 + k*z1 + a + sh, z1]]);
+}
+module _slide_along(x0, x1) { translate([x0, 0, 0]) rotate([90, 0, 90]) linear_extrude(x1 - x0) children(); }   // 2D (y, z) along x
+module _slide_tab_2d(grow=0) {
+    j = SLIDE_JOINT;
+    offset(delta=grow) polygon([[-1, -j[1]/2], [0, -j[1]/2], [j[0], -j[2]/2], [j[0], j[2]/2], [0, j[1]/2], [-1, j[1]/2]]);
+}
+// L: length; holes: x positions; head "countersunk" | "pan" (head_h = counterbore depth); ends = [start, end]
+// closed; joints = [start, end] "none" | "tab" | "socket"; detents: plate centres of snap points (for a plate of
+// `size`; each side is drawn where its springs lie within 0..L, so pass a piece every snap point whose springs
+// reach it), depth = bump height; fit: extra play per side (+ = the rail is made smaller)
+module slide_rail(L, holes=[], screw_d=4.5, head_d=8.5, head="countersunk", head_h=2.6, ends=[false, false],
+                  joints=["none", "none"], detents=[], size="M", depth=0.7, spacer_h=0, spacer_d=14, fit=0) {
+    r = 2.5; H = SLIDE_H; D = SLIDE_DET; e = slide_carriage_len(size)/2;
+    sq = [for (i=[0, 1]) ends[i] || joints[i] != "none"];             // square end (closed or joined), else rounded
+    difference() {
+        union() {
+            intersection() {
+                _slide_along(0, L) slide_profile_2d(-fit);
+                linear_extrude(H + 1) hull() for (i=[0, 1], s=[-1, 1]) translate([i*L, s*(SLIDE_W/2 + 0.5 - r)])
+                    if (sq[i]) translate([-i*2*r, -r]) square(2*r); else translate([(1 - 2*i)*r, 0]) circle(r=r, $fn=24);
+            }
+            for (i=[0, 1]) if (ends[i]) translate([i*(L - SLIDE_END[0]), -SLIDE_END[1]/2, 0]) attach_chamfer_box([SLIDE_END[0], SLIDE_END[1], H], 0.8);
+            if (joints[1] == "tab") translate([L, 0, 0]) linear_extrude(H - SLIDE_R) _slide_tab_2d();
+            for (d=detents, side=[-1, 1], s=[-1, 1]) if (_slide_det_in(d, side, size, L)) let(x0 = d + side*(e + 0.2), xm = x0 + side*D[3]/2, x1 = x0 + side*D[3])
+                mirror([0, s < 0 ? 1 : 0, 0]) hull() for (x=[x0, xm, x1])                       // ramped bumps
+                    _slide_along(x - 0.005, x + 0.005) _slide_flank_band_2d(-0.3, x == xm ? depth : 0.01, 0.4, H - 0.6, fit);
+            if (spacer_h > 0) for (x=holes) translate([x, 0, -spacer_h]) {
+                cylinder(d=spacer_d, h=max(0.01, spacer_h - (spacer_d - SLIDE_N)/2) + 0.01, $fn=48);
+                translate([0, 0, max(0, spacer_h - (spacer_d - SLIDE_N)/2)]) cylinder(d1=spacer_d, d2=SLIDE_N, h=min(spacer_h, (spacer_d - SLIDE_N)/2) + 0.01, $fn=48);
+            }
+        }
+        for (x=holes) translate([x, 0, 0]) {
+            translate([0, 0, -spacer_h - 1]) cylinder(d=screw_d, h=spacer_h + H + 2, $fn=32);
+            if (head == "pan") translate([0, 0, H - head_h]) cylinder(d=head_d + 0.4, h=head_h + 1, $fn=48);
+            else translate([0, 0, H - (head_d - screw_d)/2]) cylinder(d1=screw_d, d2=head_d + 0.4, h=(head_d - screw_d)/2 + 0.01, $fn=48);
+        }
+        if (joints[0] == "socket") translate([0, 0, -1]) linear_extrude(H + 2) _slide_tab_2d(SLIDE_JOINT[3]);
+        for (d=detents, side=[-1, 1], s=[-1, 1]) if (_slide_det_in(d, side, size, L)) mirror([0, s < 0 ? 1 : 0, 0]) {   // springs: slot + end cut
+            xa = d + side*(e - D[2]); xb = d + side*(e + D[0]);
+            _slide_along(min(xa, xb), max(xa, xb)) _slide_flank_band_2d(-D[1] - D[2], -D[1], fit=fit);
+            _slide_along(min(xa, d + side*e), max(xa, d + side*e)) _slide_flank_band_2d(-D[1] - 0.01, 2, fit=fit);
+        }
+    }
+}
+// stopper, centred on x = 0 on the rail (rail frame): C-block around the dovetail, M8 / M10 thumb screw hole in
+// its roof. Slid on from an open end, locked by the screw (slide_stopper_screw) pressing on the rail top.
+function slide_stopper_w() = SLIDE_W + 2*SLIDE_CLR + 2*SLIDE_STOP_T;
+function slide_screw_tip(fit=0) = SLIDE_H + max(0, -fit) + 0.05;          // seated screw tip (just clear of the rail)
+module slide_stopper(len=20, screw="M8", roof=7, fit=0) {
+    zt = slide_stopper_h(roof); w = slide_stopper_w(); p = thread_pitch(screw);
+    zc = slide_screw_tip(fit) - p + 0.01;                    // the hole's thread starts one turn below the seated tip: in phase
+    difference() {
+        translate([-len/2, -w/2, 0.2]) attach_chamfer_box([len, w, zt - 0.2], 1);
+        _slide_along(-len/2 - 1, len/2 + 1) union() {
+            slide_profile_2d(SLIDE_CLR); translate([-SLIDE_N/2 - SLIDE_CLR, -1]) square([SLIDE_N + 2*SLIDE_CLR, 1 + SLIDE_R]);
+        }
+        for (s=[-1, 1]) translate([s*len/2, 0, 0]) _slide_along(-0.8, 0.8) offset(delta=0.6) slide_profile_2d(SLIDE_CLR);   // lead-in at both mouths
+        translate([0, 0, zc]) thread_cutter(screw, zt - zc + 0.01);
+    }
+}
+// thumb screw in its seat (rail frame): tip at slide_screw_tip(), knurled knob above the stopper's roof
+module slide_stopper_screw(screw="M8", roof=7, fit=0) {
+    tip = slide_screw_tip(fit); tl = slide_stopper_h(roof) - tip + 1.5; d = thread_d(screw);
+    translate([0, 0, tip]) {
+        thread_rod(screw, tl);
+        translate([0, 0, tl - 0.01]) thread_knob(d + 10, 6, "knurl");
+    }
+}
+
 // ---------- ball joint ----------
 // For any attachment type: the host carries a ball (a plate with a ball on a neck in its socket), the plate of
 // the chosen type snaps into an adapter that grips the ball with a slotted cup. The host can be turned and tilted
@@ -2117,6 +2218,52 @@ module angle_adapter(size="M", a=30, axis="tilt") {
             angle_frame(size, a, axis) attach_socket(size);
             translate([-3*f[0], -3*f[1], 0]) cube([6*f[0], 6*f[1], 50]);        // nothing into the host's side
         }
+    }
+}
+
+// ---------- curved host walls ----------
+// A socket needs a flat face. On a curved host wall (a round pot, an oval box, a dome) the host gets a pad: the
+// same flat face as on a flat wall, at the wall's highest point plus what the socket still needs, and below it a
+// skirt that runs down to the curved wall at 45 degrees all round, filling the gap between the face and the curve.
+// The skirt meets the wall further out where the wall falls away more, so the pad's footprint follows the curve.
+// It prints without support in any direction the host is printed (45 degree faces only) and every plate fits it,
+// because the socket in it is the usual one. Works on any convex wall that falls away by less than 45 degrees
+// under the skirt (the fit functions say when it does not); concave walls are not supported.
+// Host frame as everywhere: face plane z = 0, host body z > 0, +Y up when the host hangs.
+// drop = function(x, y): how far the host's outer surface lies behind the face plane at face point (x, y) (>= 0).
+ATTACH_CURVES = ["flat", "cylinder_vertical", "cylinder_horizontal", "sphere"];   // vertical = the axis runs along +Y
+// drop of a wall with radius R whose highest point lies `gap` behind the face (curve: see ATTACH_CURVES)
+function attach_curve_drop(curve, R, gap=0) = function(x, y) let(
+    u2 = curve == "cylinder_vertical" ? x*x : curve == "cylinder_horizontal" ? y*y : curve == "sphere" ? x*x + y*y : 0)
+    curve == "flat" ? gap : u2 >= R*R ? 1e4 : gap + R - sqrt(R*R - u2);
+// gap between the face and the wall's highest point so that the socket keeps ATTACH_BACK of closed wall in front
+// of the host's inside, for a wall t thick (the inside of a convex wall only falls away from there)
+function attach_curve_gap(t) = max(0, attach_host_t() - t);
+// distance s at which a 45 degree line from face point p in direction n meets the wall: s = drop(p + s n)
+function _attach_pad_s(drop, p, n, s=0, k=0) = k >= 80 ? s : let(s1 = min(1e4, drop(p[0] + s*n[0], p[1] + s*n[1])))
+    abs(s1 - s) < 0.001 ? s1 : _attach_pad_s(drop, p, n, s1, k + 1);
+// the line where the skirt meets the wall: [[x, y, depth], ...] round the face lo..hi (corners [x, y]).
+// flat_bottom = the pad stands on the host's floor: no skirt below the face, its underside is the plane y = lo.y.
+function attach_pad_ring(lo, hi, drop, flat_bottom=false, step=3) = let(
+    nx = max(1, ceil((hi[0] - lo[0])/step)), ny = max(1, ceil((hi[1] - lo[1])/step)),
+    base = concat(
+        [for (i=[0:nx]) [[lo[0] + (hi[0] - lo[0])*i/nx, hi[1]], [0, 1]]],
+        flat_bottom ? [for (i=[0:nx]) [[lo[0] + (hi[0] - lo[0])*i/nx, lo[1]], [0, 0]]]
+                    : [for (i=[0:nx]) [[lo[0] + (hi[0] - lo[0])*i/nx, lo[1]], [0, -1]]],
+        [for (j=[0:ny], sx=[-1, 1]) [[sx < 0 ? lo[0] : hi[0], lo[1] + (hi[1] - lo[1])*j/ny], [sx, 0]]],
+        [for (k=[1:5], c=[[hi[0], hi[1], 0], [lo[0], hi[1], 90], [lo[0], lo[1], 180], [hi[0], lo[1], 270]])
+            if (!flat_bottom || c[2] < 180) [[c[0], c[1]], [cos(c[2] + 15*k), sin(c[2] + 15*k)]]]))
+    [for (b=base) let(s = _attach_pad_s(drop, b[0], b[1]), q = b[0] + s*b[1]) [q[0], q[1], drop(q[0], q[1])]];
+// how far the skirt reaches (the largest depth on the ring; >= 1e3 = the wall falls away too fast: no pad possible)
+function attach_pad_reach(lo, hi, drop, flat_bottom=false) = max([for (q=attach_pad_ring(lo, hi, drop, flat_bottom)) q[2]]);
+// the pad: face lo..hi on z = 0, skirt down to the wall and on `deep` mm into it, so it joins the wall's solid.
+// Subtract the host's inside afterwards (the pad's back may reach through a strongly curved wall) and cut the
+// sockets from the pad and the wall together.
+module attach_pad(lo, hi, drop, deep=1, flat_bottom=false) {
+    ring = attach_pad_ring(lo, hi, drop, flat_bottom);
+    hull() {
+        translate([lo[0], lo[1], 0]) cube([hi[0] - lo[0], hi[1] - lo[1], 0.01]);
+        for (q=ring) for (z=[q[2], q[2] + deep]) translate([q[0], q[1], z]) cube(0.01, center=true);
     }
 }
 
@@ -2393,9 +2540,13 @@ module _container_wall(pts, e0, e1, t, h, hf, p, mode, border, depth, lining_t, 
         difference() {
             intersection() { polygon(strip); plain_area(); }
             if (holes) translate([dx, 0]) children();
-            if (has_m) offset(delta=-0.3) _container_plain_2d(_container_mount_zones(mount, mx), h);
+            if (has_m && !container_mount_curved(mount)) offset(delta=-0.3) _container_plain_2d(_container_mount_zones(mount, mx), h);
         }
     }
+    curved = container_mount_curved(mount);
+    difference() {                                              // a curved back's sockets cut into the wall too
+    union() {
+    if (has_m && curved) _container_mount_pad(mount, pts, t);
     shell_wrap(pts, t, e0, e1, h=h, above=depth) {
         if (flat) linear_extrude(t) offset(delta=0.29) offset(delta=-0.29) union() {    // the opening drops slivers thinner than 0.6 mm
             difference() { pattern_panel_2d(pp, [L + 1, h], border=border) region() children(); mount_area(); }
@@ -2415,7 +2566,10 @@ module _container_wall(pts, e0, e1, t, h, hf, p, mode, border, depth, lining_t, 
             polygon(strip);
             difference() { offset(delta=frame) translate([dx, 0]) children(); translate([dx, 0]) children(); }
         }
-        if (has_m) _container_mount_block(mount, mx, t, h);
+        if (has_m && !curved) _container_mount_block(mount, mx, t, h);
+    }
+    }
+    if (curved) _container_mount_sockets(mount);
     }
 }
 // All walls of a container. runs = undef: one panel all the way round (the pattern runs through the corners).
@@ -2827,8 +2981,44 @@ function _container_mount_try(pts, type, size, count, hf, t, bands, floor_t, fac
     gw = sw + 2*mg,
     apart = len(xs) > 1 && xs[1] - xs[0] - gw >= CONTAINER_MERGE,
     groups = apart ? [for (x=xs) [x, gw, [x]]] : [[xm, zw, xs]])
+    zw > len + 0.01 ? _container_mount_curved(pts, type, size, count, hf, t, bands, margin) :   // no straight back for it: a pad on the curve
     [type, size, xs, [cx, yb], z0, zw, zh, floating, prot, t, len, xm, hmin,
      hmin - bands[1] - (z0 + zh) < CONTAINER_MERGE, floating && z0 - bands[0] < CONTAINER_MERGE, groups, "back", mg, margin];
+// A back wall that is curved (an oval or round box, corners rounder than the plates are wide): the sockets go into
+// a pad (attach_pad in attach.scad) whose flat face stands just far enough behind the wall's highest point for the
+// socket and its closed back, with a 45 degree skirt down to the curve. The wall under it stays solid; the pattern
+// stops round its footprint. Same layout as above, with [5] = footprint width, [10] = room in x, [17] = margin
+// round the sockets on the face, and [19] = [plate centre z, face plane y, face lo, face hi (pad frame), pad reach,
+// flat bottom].
+function container_top_y(pts, x) = let(n = len(pts), ys = [for (i=[0:n-1]) let(a = pts[i], b = pts[(i+1)%n])
+    if ((a[0] - x)*(b[0] - x) <= 0 && a[0] != b[0]) a[1] + (b[1] - a[1])*(x - a[0])/(b[0] - a[0])]) len(ys) == 0 ? -1e4 : max(ys);
+function container_pad_drop(pts, cx, P) = function(x, y) P - container_top_y(pts, cx + x);
+function _container_mount_curved(pts, type, size, count, hf, t, bands, margin) = let(
+    bb = shell_bounds(pts), yb = bb[1][1],
+    bx = [for (q=pts) if (q[1] > yb - 0.01) q[0]], cx = (max(bx) + min(bx))/2,
+    ins = shell_inset_pts(pts, t),
+    fm = max(1, margin - max(0, CONTAINER_BOSS_T - t)),                 // margin round the sockets on the face
+    sw = attach_socket_w(size), sl = attach_socket_len(size), l = attach_dims(size)[1],
+    xs = attach_xs(count, (count*(sw + 6) + 6)/0.6, type, size=size),   // close together: the curve falls away fast
+    xm = (max(xs) + min(xs))/2, F = max(xs) - min(xs) + sw + 2*fm,
+    P = max(max([for (i=[0:8]) container_top_y(pts, cx + xm + (i/8 - 0.5)*F)]),
+            max([for (i=[0:8]) container_top_y(ins, cx + xm + (i/8 - 0.5)*(F - 2*fm))]) + CONTAINER_BOSS_T),
+    drop = container_pad_drop(pts, cx, P),
+    lo = [xm - F/2, -l/2 - ATTACH_NOTCH_ - fm], hi = [xm + F/2, l/2 + fm],   // face, plate centre at y = 0
+    D = attach_pad_reach(lo, hi, drop),
+    ring = attach_pad_ring(lo, hi, drop),
+    rx = [for (q=ring) q[0]], fw = max(rx) - min(rx),
+    hmin = min([for (i=[0:8]) hf([cx + min(rx) + i/8*fw, yb - 0.01])]),
+    Fh = sl + 2*fm,
+    z_mid = max(0, (hmin - Fh - 2*D)/2),                               // footprint centred on the wall ...
+    floating = z_mid > bands[0] + 1,                                   // ... unless that leaves it close to the floor
+    z0 = floating ? z_mid : 0, zh = Fh + (floating ? 2*D : D),
+    mz = z0 + (floating ? D : 0) + fm + ATTACH_NOTCH_ + l/2,
+    uw = abs(container_u(pts, [cx + max(rx), container_top_y(pts, cx + max(rx))]) - container_u(pts, [cx + min(rx), container_top_y(pts, cx + min(rx))])))
+    [type, size, xs, [cx, yb], z0, D >= 1e3 ? 1e4 : fw, zh, floating, P - yb, t, bb[1][0] - bb[0][0] - 2*t, xm, hmin,
+     hmin - bands[1] - (z0 + zh) < CONTAINER_MERGE, floating && z0 - bands[0] < CONTAINER_MERGE, [[xm, uw + 2, xs]], "back", fm, margin,
+     [mz, P, lo, hi, D, !floating]];
+function container_mount_curved(m) = !is_undef(m) && len(m) > 19;
 // The same under the floor (face = "bottom"): the zone is in the floor, in the middle of the plan, the floor is
 // as thick as the sockets need (container_mount_floor) and the sockets open downwards.
 // Same layout; [3] = plan centre, [9] = floor thickness, [10] / [12] = room inside the walls in x / y.
@@ -2851,7 +3041,7 @@ function container_mount_problem(m) = is_undef(m) ? "" :
     m[12] < m[6] - 0.01 ? str("mounting: the back wall is ", m[12], " mm high at its lowest point, the ", m[1], " plate needs ", m[6], " mm. Use a smaller plate or a higher back.") :
     m[5] > m[10] + 0.01 ? str("mounting: ", len(m[2]), " plate(s) of size ", m[1], " need ", m[5], " mm of straight back wall, there is ", m[10], " mm.") : "";
 // height of the plate centres above the floor plane
-function container_mount_z(m) = m[4] + (m[7] ? m[8] : 0) + m[17] + ATTACH_NOTCH_ + attach_dims(m[1])[1]/2;
+function container_mount_z(m) = container_mount_curved(m) ? m[19][0] : m[4] + (m[7] ? m[8] : 0) + m[17] + ATTACH_NOTCH_ + attach_dims(m[1])[1]/2;
 ATTACH_NOTCH_ = attach_socket_len("S") - attach_dims("S")[1];          // pry notch below a plate
 // the zones and the plain (pattern-free) areas of the wall, in the strip frame (mx = strip x of the mount's middle;
 // along the back wall the strip's x runs against the plates' x)
@@ -2881,6 +3071,20 @@ module _container_mount_block(m, mx, t, h) {
             attach_sockets(m[0], m[1], [for (x=g[2]) x - g[0]], container_mount_z(m) - h/2);
         }
     }
+}
+// The pad of a curved back mount with its sockets cut through it and into the wall (world frame). pad = false:
+// only the sockets (to cut them from the wall). The pad keeps out of the container's inside.
+module _container_mount_pad(m, pts, t) {
+    c = m[19]; cx = m[3][0];
+    difference() {
+        translate([cx, c[1], c[0]]) rotate([90, 0, 0])
+            attach_pad(c[2], c[3], container_pad_drop(pts, cx, c[1]), deep=t + 1, flat_bottom=c[5]);
+        translate([0, 0, -1]) linear_extrude(1e3) offset(delta=-t) polygon(pts);
+        _container_mount_sockets(m);
+    }
+}
+module _container_mount_sockets(m) {
+    translate([m[3][0], m[19][1], 0]) rotate([90, 0, 0]) attach_sockets(m[0], m[1], m[2], m[19][0]);
 }
 // How thick a container's floor must be for a mount underneath (attach_face(type) == "bottom"): the whole floor
 // gets that thickness, so it stays flat inside and the container still stands flat outside.

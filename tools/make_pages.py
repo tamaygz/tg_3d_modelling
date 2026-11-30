@@ -26,7 +26,7 @@ ROOT = Path(__file__).resolve().parent.parent
 # pinned OpenSCAD snapshot used by the generator (AppImage for parameter extraction, WASM for the pages)
 OPENSCAD_VERSION = "2026.01.19"
 # site and release-notes order, the same as the projects list in README.md; other projects follow alphabetically
-ORDER = ["pattern_gallery", "attachments", "custombox", "earbuds", "sunglasses", "planter",
+ORDER = ["pattern_gallery", "attachments", "attachment_slide_rail", "custombox", "earbuds", "sunglasses", "planter",
          "ashtray", "scoreboard", "led_kit", "snooker_guide", "bolavuit_logo"]
 
 
