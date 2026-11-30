@@ -119,7 +119,8 @@ Read `README.md` (structure, tools, adding a project) and `lib/README.md` (libra
   real OpenSCAD in the browser, so it must be rebuilt after every change. Page template:
   `tools/configurator_template.html`.
 - It reads parameters from the Customizer block and the evaluated `parts` table (generated tables work).
-  make_pages.py adds a "Show parts" checkbox per part (visible with part = all) and `$shown`; `pick()` and
+  make_pages.py adds a "Show parts" checkbox per part (visible with part = all) and `$shown`, as variables
+  `show_<part id>`: never name a model variable that way (the web build fails: "Parameter metadata not found"); `pick()` and
   `attach_all()` skip parts switched off there, so preview and export hold exactly the ticked parts.
   The tools evaluate the table with `$all_parts = true`, so optional parts (track, fin, ball joint) are always
   offered and drawn; a library function that adds part rows only for some settings must honour that flag.
@@ -161,6 +162,7 @@ Read `README.md` (structure, tools, adding a project) and `lib/README.md` (libra
 |---|---|---|
 | `projects/pattern_gallery` | v1.3, not printed yet | catalogue + test bench of the 15 `lib/patterns.scad` patterns; views: gallery, sample, modes, box |
 | `projects/attachments` | v5.4, not printed yet | test coupon (flat or curved: cylinder / sphere pad) + every attachment plate, slide track, fin, clamp, pipe claw, ball and angle joint; print first to check the fits |
+| `projects/attachment_slide_rail` | v1, not printed yet | configurable rail for the slide plate: length in joined pieces, screw presets, closed ends, snap points (spring bumps in the flanks), stoppers with printed thumb screw, wall spacers, fit test plate |
 | `projects/custombox` | v1.9, not printed yet | configurable box / basket / bin: outline, corners, rim raise / waves / notches per wall, patterned walls, compartments (grid or % layout), floor, inset lid, mounting zone in the back wall (pad on a curved back) |
 | `projects/earbuds` | v1.5, not printed yet | charging-case holder: presets (P31i …), poses, cable hole / dock / slot, grip cut-out, mounting zone |
 | `projects/sunglasses` | v1.6, not printed yet | folded-glasses tray: size presets, nose support, grip cut-out, mounting zone |

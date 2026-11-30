@@ -440,10 +440,26 @@ notch below it and lever it out. Keep plate features out of the end strips (`att
 | magnet | steel surfaces | pockets for round magnets (default 8 × 2), glued in from the wall side |
 | stand | a table | two fins make a kickstand; `stand_reach` = plate centre to the host's bottom edge |
 | flat | glue or double-sided tape | grooved back for a better bond |
-| slide | a dovetail track with rounded edges, screwed to the wall (part `attach_track`) | `slide_axis` "horizontal": the channel runs through the plate, one long track carries all plates and the host can be slid along it; "vertical": the host is dropped onto a short track per plate and hangs on its upper end. `track_len` (0 = automatic). The host stands 5 mm off the wall. |
+| slide | a dovetail track with rounded edges, screwed to the wall (part `attach_track`) | `slide_axis` "horizontal": the channel runs through the plate, one long track carries all plates and the host can be slid along it; "vertical": the host is dropped onto a short track per plate and hangs on its upper end. `track_len` (0 = automatic). The host stands 5 mm off the wall. A configurable rail (pieces, closed ends, snap points, stoppers, spacers) comes from `slide_rail()`, see below. |
 | fin | a blade that anchors the host from below, e.g. between two sofa cushions (part `attach_track`: track + blade) | mounts on the host's BOTTOM (`attach_face(type) == "bottom"`): the socket is under the floor and the slide plate rides on the fin's track. `fin_len`, `fin_w`, `fin_t`. Needs a host with a floor (containers). |
 | clamp | a desk top, shelf, table edge or flat bar, gripped by a C-clamp with a printed screw (part `attach_screw`) | `clamp_gap` = opening between the jaws (thickest thing it grips), `clamp_reach` = from the clamp's back to the edge of the screw hole, `clamp_screw` = M10 / M12 / M16 / M20 (ISO coarse, printed). The screw has a wavy grip knob and a pad with a 45° underside; print it standing, knob down, in PETG. The jaws are as wide as the plate (at least the screw boss); inner corners have 45° gussets, outer edges are chamfered. |
 | pipe | a pipe, tube, round rail or conduit, snapped on | `pipe_d` = outer diameter, `pipe_axis` = "horizontal" / "vertical". A rounded claw with 45° lead-in tips; its opening (72–88% of the diameter) is chosen so the claw bends about 1.5% when pushed on (`pipe_strain()`, asserted under 2%). |
+
+**Slide rail** (`projects/attachment_slide_rail`): `slide_rail(L, holes, screw_d, head_d, head, head_h, ends, joints,
+detents, size, depth, spacer_h, spacer_d, fit)` is the slide track with options, drawn along +X from 0 to L with its
+back on z = 0. Same dovetail (`slide_profile_2d()`), so every slide plate rides on it. `ends = [start, end]` closes an
+end with a 6 × 24 mm block that stops the plate's carriage (below the host's back face). `joints` "tab" / "socket" is
+a puzzle joint in plan view (5 mm, 0.15 mm play) for rails printed in pieces. `head` "countersunk" (90°) or "pan"
+(counterbore `head_h` deep). `spacer_h` > 0 adds a stand-off behind each hole (45° flare, prints with the rail top
+down). `detents` = plate centres of snap points for a plate of `size`: a 16 mm spring in each flank, cut free by a
+slot parallel to the flank, carries a ramped bump just outside each end of the carriage (`slide_detent_zones()` are
+the x ranges they take; keep screw holes out of them). The plate clicks in between the bumps and a soft push moves it
+on; `slide_detent_strain(depth, fit)` is the spring's bending (0.5% at 0.7 mm, 1.2% at the 1.2 mm maximum).
+`fit` makes the rail smaller per side (+ = looser) and moves the springs with the flank.
+`slide_stopper(len, screw, roof, fit)` is a C-block slid on from an open end; `slide_stopper_screw()` its printed
+M8 / M10 thumb screw (seated in phase with the hole), which presses on the rail top and locks it anywhere. The stopper
+stands out past the host's back face, so it stops the host's edge, not the plate. Helpers: `slide_dims()`,
+`slide_carriage_len(size)`, `slide_end_len()`, `slide_joint_len()`, `slide_stopper_h()`.
 
 **Ball joint** (`attach_joint = "ball"`, with any type): the host's socket takes a plate with a ball on a neck
 (`attach_ball`); the plate of the chosen type snaps into an adapter (`attach_joint`) whose slotted cup grips the
