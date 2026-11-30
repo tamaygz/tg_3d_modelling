@@ -75,9 +75,9 @@ parts = [
   ["flat_clip",   "Flat cable clip",  "PLA",               [0,-10,0], COL_GREY, "print=auto"],
   ["tie_mount",   "Zip-tie mount",    "PLA",               [0,-10,0], COL_GREY],
   ["duct",        "Cable duct",       "PLA",               [0,-10,0], COL_GREY],
-  ["duct_lid",    "Duct lid",         "PLA",               [0,-10,20],"#c5ccd1", "print=x180"],
+  ["duct_lid",    "Duct lid",         "PLA",               [0,-10,20],COL_SILVER, "print=x180"],
   ["grommet",     "Grommet",          "TPU / PLA",         [0,-10,0], COL_GREY],
-  ["hw_strip",    "LED strip (reference)", "bought",       [0,0,10],  "#fff3b0"]
+  ["hw_strip",    "LED strip (reference)", "bought",       [0,0,10],  COL_PETAL]
 ];
 checks = concat(
   [["hw_strip","track",">=",0], ["end_cap","track",">=",0], ["duct_lid","duct",">=",0]],
