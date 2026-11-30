@@ -18,7 +18,7 @@ All documentation: [docs/](docs/README.md).
 | <img src="marketing/images/02_evolution.png" alt="From plain box to organizer"> | <img src="marketing/images/03_compartments.png" alt="Compartments"> |
 | <img src="marketing/images/04_patterns.png" alt="15 patterns"> | <img src="marketing/images/05_attachments.png" alt="One socket, twelve mounts, ball and angle joints"> |
 | <img src="marketing/images/06_configurator.png" alt="Customize in the browser"> | <img src="marketing/images/07_family.png" alt="More projects on the same library"> |
-| <img src="marketing/images/09_planter.png" alt="Self-watering planter in six looks"> | <img src="marketing/images/10_slide_rail.png" alt="Slide rail with boxes, snap points, stoppers and joined rails"> |
+| <img src="marketing/images/09_planter.png" alt="Self-watering planter in six looks"> | <img src="marketing/images/10_slide_rail.png" alt="Box, planter, ashtray and scoreboard on three joined slide rails"> |
 
 Pictures and the MakerWorld listing plan: [`marketing/`](marketing) (rebuilt from the models with
 `python3 tools/make_marketing.py`).
