@@ -489,6 +489,34 @@ def page_bins():
     return cv
 
 
+def page_stacking():
+    """Stacking: the three styles of lib/stack.scad, each as a stack of boxes, and a cut through each joint."""
+    cv = canvas()
+    header(cv, "Stack them", "Boxes of one size stand on each other and stay put: pick how, no supports needed",
+           "Stacking · foot · collar · pegs")
+    looks = [(['stack="foot"', 'stack_show=2', 'corners="square"', 'corner_r=6', 'compart_cols=2', 'wall_pattern="triangular_lattice"',
+               'label_wall="front"', 'label_text="SCREWS"', 'height=45'], "Foot", "steps in, sits in the rim below", "orange"),
+             (['stack="collar"', 'stack_show=2', 'shape="ellipse"', 'wall_pattern="voronoi"', 'width=110', 'depth=80', 'height=40'],
+              "Collar", "flat bottom sits in a rim collar", "teal"),
+             (['stack="pegs"', 'stack_show=2', 'corners="square"', 'corner_fill="solid"', 'wall_pattern="square_grid"', 'height=40'],
+              "Pegs", "pegs on corner posts, sockets below", "yellow")]
+    cells = grid(3, 1, top=240, bottom=860, label_h=100)
+    for (defs, title, sub, col), c in zip(looks, cells):
+        im = render(BOX, ['part="all"'] + defs, (68, 25))
+        place(cv, tint(im, FIL[col]), (c[0] + 30, c[1] + 10, c[2] - 30, c[3] - 10))
+        d = ImageDraw.Draw(cv)
+        cx = (c[0] + c[2])/2
+        text(d, (cx, c[3] + 14), title, 34, "bold", INK, "ma")
+        text(d, (cx, c[3] + 58), sub, 24, "regular", MUTED, "ma")
+    ex = ROOT / "lib" / "examples" / "stack_styles.scad"
+    cut = render(ex, (), (80, 10), px=1100)
+    place(cv, tint(cut, FIL["white"]), (180, 900, W - 180, 1080))
+    d = ImageDraw.Draw(cv)
+    text(d, (W/2, 1092), "cut open: two boxes of each style, 0.3 mm play, 45° faces", 22, "regular", MUTED, "ma")
+    footer(cv)
+    return cv
+
+
 PLANTER = ROOT / "projects" / "planter" / "planter.scad"
 
 
@@ -613,8 +641,9 @@ def page_slide_rail():
 
 PAGES = {"cover": page_cover, "evolution": page_evolution, "patterns": page_patterns, "compartments": page_compartments,
          "attachments": page_attachments, "family": page_family, "configurator": page_configurator,
-         "showcase": page_showcase, "planter": page_planter, "slide_rail": page_slide_rail, "bins": page_bins}
-ORDER = ["cover", "evolution", "compartments", "patterns", "attachments", "configurator", "family", "showcase", "planter", "slide_rail", "bins"]
+         "showcase": page_showcase, "planter": page_planter, "slide_rail": page_slide_rail, "bins": page_bins,
+         "stacking": page_stacking}
+ORDER = ["cover", "evolution", "compartments", "patterns", "attachments", "configurator", "family", "showcase", "planter", "slide_rail", "bins", "stacking"]
 
 
 def main():

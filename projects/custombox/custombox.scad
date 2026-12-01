@@ -10,6 +10,7 @@ use <../../lib/strings.scad>
 use <../../lib/fonts.scad>
 use <../../lib/label.scad>
 use <../../lib/icons.scad>
+use <../../lib/stack.scad>
 
 part = "all";                    // which part to export ("all" = assembly); set by the build tools
 
@@ -198,6 +199,26 @@ lid_drop = 1; // [0:0.5:20]
 // lid play in the box per side (mm)
 lid_clearance = 0.3; // [0.1:0.05:1]
 
+/* [Stacking] */
+// stack boxes of the same outline on each other: foot = the bottom steps in and drops into the box below (outer
+// size unchanged), collar = a low collar round the rim holds the flat bottom of the box above, pegs = pegs on
+// corner posts go into sockets under the box above. Needs a flat rim (no slopes, waves or notches)
+stack = "none"; // [none, foot, collar, pegs]
+// foot: how tall the stepped-in foot is (it reaches about this far into the box below); collar: its height above the rim (mm)
+stack_h = 5; // [3:0.5:20]
+// play between two stacked boxes, per side (mm)
+stack_clearance = 0.3; // [0.1:0.05:1]
+// collar: wall thickness of the collar (mm)
+collar_t = 1.6; // [1:0.2:4]
+// pegs: peg diameter (mm)
+peg_d = 5; // [3:0.5:10]
+// pegs: how far the pegs stand up from the rim (mm)
+peg_h = 4; // [2:0.5:10]
+// pegs: 4 = every corner, 2 = two opposite corners
+stack_pegs = 4; // [2, 4]
+// draw this many more boxes stacked on top in the preview (assembly only, not a part to print)
+stack_show = 0; // [0:1:3]
+
 /* [Label] */
 // slide-in label plate: the wall that gets the holder (none = no label). The plate slides in from the top
 label_wall = "none"; // [none, front, back, left, right]
@@ -319,8 +340,10 @@ bd = from_cells ? compart_rows*compart_d + (compart_rows - 1)*dt + 2*wall_t : de
 size = [bw, bd];
 size_note = from_cells && (compart_layout != "" || compart_sizes != "")
     ? "size from compartments: compart_layout and compart_sizes are ignored, the grid compart_rows x compart_cols is used" : "";
-bed_note = bed_size > 0 && max(bw, bd) > bed_size + 0.01
-    ? str("the box is ", bw, " x ", bd, " mm, larger than the ", bed_size, " mm bed: it will not print in one piece") : "";
+st0 = stack_spec(stack, wall_t, stack_h, stack_clearance, collar_t, peg_d, peg_h, stack_pegs);
+bw_top = bw + 2*stack_out(st0); bd_top = bd + 2*stack_out(st0);   // the collar makes the top wider
+bed_note = bed_size > 0 && max(bw_top, bd_top) > bed_size + 0.01
+    ? str("the box is ", bw_top, " x ", bd_top, " mm, larger than the ", bed_size, " mm bed: it will not print in one piece") : "";
 boxy = shape == "box";
 // ---------- open walls (box shape: each side can be left out) ----------
 all_walls = front_wall && back_wall && left_wall && right_wall;
@@ -386,6 +409,13 @@ rim_flat = rng[0] == rng[1] && slope_drop <= 0;
 assert(h_low >= floor_t + base_band + rim_band + 3, str("the rim dips to ", h_low, " mm: too low for the floor (", floor_t,
     ") plus the bands (", base_band, " + ", rim_band, "). Raise the height or reduce the slope / waves."));
 
+// ---------- stacking ----------
+st_bands = stack_bands(st0, floor_t);
+st_room = h_low >= floor_t + st_bands[0] + st_bands[1] + 3 + (stack == "foot" ? base_band : 0);
+st_want = stack != "none" && rim_flat && st_room;
+bands = st_want ? [max(base_band + floor_t, st_bands[0] + (stack == "foot" ? base_band : 0)), max(rim_band, st_bands[1])]   // plain wall the stacking builds on
+                : [base_band + floor_t, rim_band];
+
 // ---------- patterns ----------
 function opts_for(name, h) =
     name == "hex_honeycomb" ? [["orient", hex_orient]] :
@@ -411,10 +441,33 @@ lid_spec = spec_for(lid_pattern, lid_cell, lid_strut, 0, wall_seed, lid_t);
 bb = shell_bounds(pts);
 plan = [2*max(abs(bb[0][0]), abs(bb[1][0])) + 2, 2*max(abs(bb[0][1]), abs(bb[1][1])) + 2];   // covers the outline, centred
 
+// ---------- mounting ----------
+a_opts = attach_opts(screw_d=screw_d, head_d=screw_head_d, magnet=magnet, hook_gap=hook_gap, roof_gap=roof_gap, roof_angle=roof_angle, roof_depth=roof_depth,
+                     slide_axis=slide_axis, track_len=track_len, fin_len=fin_len, fin_w=fin_w, fin_t=fin_t, ball_d=ball_d, clamp_gap=clamp_gap, clamp_reach=clamp_reach, clamp_screw=clamp_screw,
+                     pipe_d=pipe_d, pipe_axis=pipe_axis, angle=attach_angle, angle_axis=attach_angle_axis);
+mount = want_att || (attach_type != "none" && !on_back) ? container_mount(pts, attach_type, attach_size, attach_count, rim, wall_t, bands, floor_t, m_face, mount_margin) : undef;   // solid zone + sockets in the back wall
+has_att = !is_undef(mount);
+mount_note = container_mount_note(mount, attach_type, attach_size, attach_count, m_face);    // "" or what had to be reduced / left out
+
+// a mounting zone that reaches down to the floor leaves no room for a foot
+st_mount_hit = st_want && stack == "foot" && has_att && on_back && !container_mount_curved(mount) && mount[4] < st_bands[0] + 0.01;
+st_on = st_want && !st_mount_hit;
+st = st_on ? st0 : stack_spec("none");
+stack_note = stack == "none" || st_on ? "" : !rim_flat ? "stacking left out: it needs a flat rim (no slopes, waves or notches)"
+    : st_mount_hit ? "stacking foot left out: the mounting zone reaches down to the floor (a taller box lifts it; collar or pegs work)"
+    : "stacking left out: the box is too low for it (raise the height or lower stack_h)";
+st_outside = stack_outside(st);
+st_free = stack_free(st, h_ref);                    // dividers and the lid stay below this
+// stacking on open walls / round a back mount: the foot ring and the collar follow only these outline edges
+function edge_stands(e) = !any_open || len([for (c=chains) if (e >= c[0] && e <= c[1]) 1]) > 0;
+st_collar_back = stack == "collar" && has_att && on_back;       // the collar stays off the back: it would push the box off its plates
+st_keep = stack_keep([for (e=[0:len(pts)-1]) edge_stands(e) && !(st_collar_back && shell_edge_normal(pts, e)[1] > 0.5)]);
+st_peg_keep = [run_on("corner_br"), run_on("corner_bl"), run_on("corner_fl"), run_on("corner_fr")];
+
 // ---------- lid ----------
 has_lid = lid == "inset" && rim_flat && !any_open;
 ledge_w = 1.6;                                        // ledge the lid rests on (printed as a 45 degree step)
-lid_z = height - lid_drop - lid_t;                    // underside of the lid
+lid_z = min(height - lid_drop, st_free) - lid_t;      // underside of the lid (under the foot of a box stacked on it)
 
 // ---------- compartments ----------
 layout = from_cells ? container_layout("", compart_rows, compart_cols, "") : container_layout(compart_layout, compart_rows, compart_cols, compart_sizes);
@@ -422,7 +475,7 @@ grid = container_grid(pts, wall_t, layout[0], layout[1], compart_order, dt);
 has_div = len(grid[1]) > 0;
 drop_max = max(0, h_low - min_wall_h);                                       // dividers keep at least the bands
 drop = min(divider_drop, drop_max);
-div_top = has_lid ? lid_z - 0.4 : 1e4;                                       // under the lid
+div_top = min(has_lid ? lid_z - 0.4 : 1e4, st_on && stack == "foot" ? st_free : 1e4);   // under the lid and the foot of a box above
 div_hf = function(p) min(rim(p) - drop, div_top);
 div_notes = [for (x=[layout[2], grid[2], divider_drop > drop_max + 0.01 ? str("dividers lowered by ", drop, " mm instead of ", divider_drop, ": they keep the floor and bands") : ""]) if (x != "") x];
 div_note = len(div_notes) == 0 ? "" : str(div_notes[0], len(div_notes) > 1 ? str("; ", div_notes[1]) : "", len(div_notes) > 2 ? str("; ", div_notes[2]) : "");
@@ -434,13 +487,6 @@ function div_style(run) = let(                                               // 
     [sp, safe_mode(mode, sp)];
 div_plain = has_div ? container_grid_plain(pts, grid, dt, post_w) : [];
 
-// ---------- mounting ----------
-a_opts = attach_opts(screw_d=screw_d, head_d=screw_head_d, magnet=magnet, hook_gap=hook_gap, roof_gap=roof_gap, roof_angle=roof_angle, roof_depth=roof_depth,
-                     slide_axis=slide_axis, track_len=track_len, fin_len=fin_len, fin_w=fin_w, fin_t=fin_t, ball_d=ball_d, clamp_gap=clamp_gap, clamp_reach=clamp_reach, clamp_screw=clamp_screw,
-                     pipe_d=pipe_d, pipe_axis=pipe_axis, angle=attach_angle, angle_axis=attach_angle_axis);
-mount = want_att || (attach_type != "none" && !on_back) ? container_mount(pts, attach_type, attach_size, attach_count, rim, wall_t, [base_band + floor_t, rim_band], floor_t, m_face, mount_margin) : undef;   // solid zone + sockets in the back wall
-has_att = !is_undef(mount);
-mount_note = container_mount_note(mount, attach_type, attach_size, attach_count, m_face);    // "" or what had to be reduced / left out
 
 // ---------- label: a holder on a straight wall, the plate slides in from the top ----------
 lb_font = font_for(label_font);
@@ -463,12 +509,12 @@ lb_wmax = min([for (c=lb_cs) 2*(lb_run_len/2 - abs(c)) - lb_extra - 1]);
 lb_wmax2 = lb_n > 1 ? min(lb_wmax, lb_inner/lb_n - lb_extra - 2) : lb_wmax;   // a gap between neighbours
 lb_hspan = function(c, w) min([for (k=[0:8]) rim(lb_plan(c + (k/8 - 0.5)*(w + lb_extra)))]);   // lowest rim over a holder
 lb_wlim = label_width > 0 ? min(label_width, lb_wmax2) : lb_wmax2;
-lb_zhi0 = lb_wall_ok ? min([for (c=lb_cs) lb_hspan(c, max(10, lb_wlim))]) - 0.5 : 0;
-lb_zlo = 0.3;
+lb_zhi0 = lb_wall_ok ? min([for (c=lb_cs) lb_hspan(c, max(10, lb_wlim))]) - 0.5 - st_outside[1] : 0;   // under a collar
+lb_zlo = 0.3 + st_outside[0];                       // above a foot
 lb_pt = lb_wall_ok && lb_wlim > 0 ? min([for (t=lb_txt) label_fit_pt(t, label_pt, lb_font, lb_side, lb_wlim, lb_zhi0 - lb_zlo - lb_below)]) : 0;
 lb_w = label_width > 0 ? lb_wlim : min(lb_wlim, max([for (t=lb_txt) label_auto_w(t, lb_pt, lb_font, lb_side)]));
 lb_h = label_h(lb_pt);
-lb_zhi = lb_wall_ok ? min([for (c=lb_cs) lb_hspan(c, lb_w)]) - 0.5 : 0;
+lb_zhi = lb_wall_ok ? min([for (c=lb_cs) lb_hspan(c, lb_w)]) - 0.5 - st_outside[1] : 0;
 lb_y_lo = lb_zlo + lb_below; lb_y_hi = lb_zhi - lb_h;
 lb_y_ask = (label_pos == "bottom" ? lb_y_lo : label_pos == "top" ? lb_y_hi : (lb_y_lo + lb_y_hi)/2) + label_offset;
 lb_y0 = max(lb_y_lo, min(lb_y_hi, lb_y_ask));
@@ -516,20 +562,21 @@ report = [["perimeter", perimeter], ["wall cell used", is_list(wall_spec[1]) ? w
           ["compartments", len(grid[0])], ["smallest compartment x", grid[3][0]], ["smallest compartment y", grid[3][1]],
           ["divider drop", drop], ["compartments as asked", div_note == "" ? 1 : 0], ["rim notches as asked", notch_note == "" ? 1 : 0],
           ["open walls", open_n], ["open-side slope", slope_drop], ["labels fitted", has_label ? lb_n : 0], ["label size pt", has_label ? round(lb_pt*10)/10 : 0],
-          ["label plate", has_label ? str(round(lb_w*10)/10, " x ", round(lb_h*10)/10) : "-"], ["label as asked", label_note == "" ? 1 : 0], ["outer width", bw], ["outer depth", bd], ["fits the bed", bed_note == "" ? 1 : 0]];
+          ["label plate", has_label ? str(round(lb_w*10)/10, " x ", round(lb_h*10)/10) : "-"], ["label as asked", label_note == "" ? 1 : 0], ["outer width", bw], ["outer depth", bd],
+          ["stacking", st_on ? stack : "none"], ["stack pitch", round(stack_pitch(st, h_ref)*100)/100], ["stacking as asked", stack_note == "" ? 1 : 0], ["width at the collar", bw_top], ["fits the bed", bed_note == "" ? 1 : 0]];
 
 // ---------- 2D shapes ----------
 module plan_2d() { polygon(pts); }
 module inner_2d(extra=0) { offset(delta=-wall_t - extra) plan_2d(); }
 module lid_2d() {
-    difference() { inner_2d(lid_clearance); if (lid_grip == "hole") circle(d=min(22, min(bw, bd)/3)); }
+    difference() { inner_2d(lid_clearance); if (lid_grip == "hole") circle(d=min(22, min(bw, bd)/3)); stack_lid_cut_2d(st, pts, lid_clearance, st_peg_keep); }
 }
 
 // ---------- solids ----------
 // one stretch of wall (edges e0..e1 of the outline) as a patterned panel bent round the outline
 module wall_run(e0, e1, spec, m, side_border) {
     mode = safe_mode(m, spec);
-    container_wall(pts, e0, e1, wall_t, h_ref, rim, spec, mode, [side_border, base_band + floor_t, rim_band],
+    container_wall(pts, e0, e1, wall_t, h_ref, rim, spec, mode, [side_border, bands[0], bands[1]],
                    mode == "overlay" ? min(wall_relief, 0.4) : wall_relief, wall_relief, mount=mount, fit=fit_cells, plain=wall_plain,
                    anchor=!split && !any_open && want_att ? [0, -bd/2] : undef);
 }
@@ -551,8 +598,10 @@ module box_body() {
     if (has_lid) container_ledge(pts, wall_t, lid_z - 0.03, ledge_w);
     if (has_label) for (c=lb_cs) lb_frame(c) label_holder(lb_w, lb_h, label_t, label_clearance);
     if (has_div) container_dividers(pts, grid, dt, h_ref, div_hf, [div_style("front"), div_style("left")],
-        [base_band + floor_t, rim_band], post_w, wall_relief, wall_relief, [divider_notch, divider_notch_w], floor_t, mount);
+        bands, post_w, wall_relief, wall_relief, [divider_notch, divider_notch_w], floor_t, mount);
 }
+// the box with its stacking foot / collar / pegs
+module box_full() { stack_box(st, pts, h_ref, floor_t, st_keep, st_peg_keep) box_body(); }
 module box_lid() {
     m = safe_mode(lid_mode, lid_spec);
     translate([0, 0, lid_z]) {
@@ -573,7 +622,9 @@ attach_note(bed_note);
 attach_note(open_note);
 attach_note(label_note);
 attach_note(slope_note);
-pick("box") box_body();
+attach_note(stack_note);
+pick("box") box_full();
+if (part == "all") for (k=[1:1:st_on ? stack_show : 0]) translate([0, 0, k*stack_pitch(st, h_ref)]) color(COL_TAN) box_full();   // preview of a stack
 if (has_lid) pick("lid") box_lid();
 if (has_label) pick("label") for (c=lb_cs) lb_frame(c) translate([0, 0.15, label_clearance/2]) label_plate(lb_w, lb_h, label_t);
 if (has_label && lb_text_n > 0) pick("label_text") for (i=[0:1:lb_n - 1]) lb_frame(lb_cs[i]) translate([0, 0.15, label_clearance/2])

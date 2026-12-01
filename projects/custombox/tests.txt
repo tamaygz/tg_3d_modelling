@@ -124,3 +124,25 @@ left_wall = false; open_drop = 20; open_slope_style = "convex"; label_wall = "fr
 open_drop = 20
 left_wall = false; right_wall = false; open_drop = 30; open_slope_style = "s_curve"; corners = "square"; wall_pattern = "flowing_waves"; wall_mode = "raised"; width = 160
 label_wall = "front"; label_text = ""; label_icon_side = "left"; label_icon = "arduino/usb-port"; wall_pattern = "flowing_waves"
+
+# --- stacking: foot (steps in, seat in the rim), collar on the rim, pegs on corner posts ---
+stack = "foot"
+stack = "foot"; lid = "inset"; compart_rows = 2; compart_cols = 2; wall_pattern = "triangular_lattice"
+stack = "foot"; shape = "ellipse"; wall_t = 1.2; floor_mode = "through_cut"; floor_pattern = "hex_honeycomb"
+stack = "foot"; front_wall = false; corners = "square"; corner_fill = "solid"; label_wall = "left"; label_pos = "bottom"
+stack = "foot"; attach_type = "wall"; attach_size = "M"; height = 120; stack_h = 8; wall_t = 3
+stack = "foot"; shape = "ellipse"; attach_type = "skadis"; height = 90
+stack = "foot"; attach_type = "magnet"; mount_face = "floor"
+stack = "collar"
+stack = "collar"; attach_type = "skadis"; label_wall = "front"; corners = "chamfer"; corner_r = 8
+stack = "collar"; left_wall = false; right_wall = false; wall_mode = "solid"; collar_t = 2.4; stack_h = 8
+stack = "collar"; shape = "squircle"; attach_type = "wall"; lid = "inset"; lid_grip = "knob"
+stack = "pegs"
+stack = "pegs"; lid = "inset"; stack_pegs = 2; corners = "square"; corner_fill = "solid"
+stack = "pegs"; front_wall = false; left_wall = false; compart_cols = 3; peg_d = 4; peg_h = 3
+stack = "pegs"; shape = "ellipse"; width = 60; depth = 60; height = 30
+# stacking that does not fit: left out with a WARNING
+stack = "foot"; rise_back = 20
+stack = "pegs"; height = 15; stack_h = 20
+stack = "collar"; notch_front = 10
+stack = "foot"; attach_type = "wall"; attach_size = "M"; height = 80

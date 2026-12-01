@@ -47,6 +47,8 @@ Read `docs/README.md` (index: quickstart, building and tools, project layout, ad
   the MakerWorld print-profile 3MF from `tools/make_showcase_3mf.py` (Bambu plates format, read from BambuStudio's
   bbs_3mf.cpp / PartPlate.cpp). build.py writes `<name>_makerworld.scad` (one file, `tools/flatten_scad.py`) for the
   projects in its MAKERWORLD set; flattening refuses name clashes that `use` would have hidden.
+- **Stacking:** `lib/stack.scad` (`stack_box()` on a finished box: foot, collar, pegs; flat rims only). Check a style with
+  an intersection of two copies at `stack_pitch()`: touching, no volume; 45° faces in 0.2 mm slices, seat one step deeper.
 - **Lighting and wiring:** `lib/led.scad` and `lib/cable.scad`, not one-off parts.
 - **Patterns** (lattices, cube rosette, weaves, Voronoi, scales, Truchet, Girih, asanoha, waves, ripples, fluted): `lib/patterns.scad`, never
   project code. Pick by name via `pattern_spec()`, apply with `pattern_panel(mode, ...)` or the single helpers
@@ -168,7 +170,7 @@ compartment follow-ups #25. Run the web workflow after model changes.
 | `projects/pattern_gallery` | v1.3, not printed yet | catalogue + test bench of the 15 `lib/patterns.scad` patterns; views: gallery, sample, modes, box |
 | `projects/attachments` | v5.4, not printed yet | test coupon (flat or curved: cylinder / sphere pad) + every attachment plate, slide track, fin, clamp, pipe claw, ball and angle joint; print first to check the fits |
 | `projects/attachment_slide_rail` | v1.1, not printed yet | configurable rail for the slide plate: length in joined pieces, screw presets, closed or puzzle-joint ends (tab / socket to chain rails), snap points (spring bumps in the flanks), low clip-on stopper jaws (split snap plug into grooves in the rail's back, spacing in groups with gaps), wall spacers, fit test plate, runner (a rail sliding on the rail: telescopic, spring-tongue end stop, clicks into the rail's snap points) |
-| `projects/custombox` | v2.3, not printed yet | configurable box / basket / bin: outline, corners, open walls (any side off, rim sloping down to the open side), slide-in label plates (text + icon from `lib/icons.scad`), rim raise / waves / notches per wall, patterned walls, compartments (grid or % layout), floor, inset lid, mounting zone in the back wall (pad on a curved back) |
+| `projects/custombox` | v2.4, not printed yet | configurable box / basket / bin: outline, corners, open walls (any side off, rim sloping down to the open side), slide-in label plates (text + icon from `lib/icons.scad`), rim raise / waves / notches per wall, patterned walls, compartments (grid or % layout), floor, inset lid, stacking (foot / collar / pegs from `lib/stack.scad`), mounting zone in the back wall (pad on a curved back) |
 | `projects/earbuds` | v1.5, not printed yet | charging-case holder: presets (P31i …), poses, cable hole / dock / slot, grip cut-out, mounting zone |
 | `projects/sunglasses` | v1.6, not printed yet | folded-glasses tray: size presets, nose support, grip cut-out, mounting zone |
 | `projects/planter` | v1.4.1, not printed yet | self-watering pot: tapered outline, reservoir below / side tower / sealed side tank (fill shaft narrows itself on narrow pots), soil insert + wick basket, float with toppers, styled band and rim, sensor / drip / hanger / saucer; liner mode for a container the user already has (stacked tub + insert or full liner, rim collar, floor ribs, riser); attachment plates on a pad on the pot back above the water |

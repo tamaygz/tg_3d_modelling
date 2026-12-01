@@ -55,7 +55,7 @@ Alternatives (pick one, keep it under ~60 characters):
 Use 12–14, all exact:
 
 `parametric` · `customizable` · `box` · `storage box` · `organizer` · `basket` · `compartments` · `dividers` ·
-`honeycomb` · `skadis` · `openscad` · `bin` · `scoop bin` · `labels`
+`honeycomb` · `skadis` · `openscad` · `bin` · `scoop bin` · `labels` · `stackable`
 
 Category: the closest storage / organization category under Household (whatever MakerWorld currently calls it).
 
@@ -72,7 +72,8 @@ Category: the closest storage / organization category under Household (whatever 
 | 7 | [`06_configurator.png`](images/06_configurator.png) | Customize in your browser: no install, no account |
 | 8 | [`07_family.png`](images/07_family.png) | More models built on the same library |
 | 9 | [`11_bins.png`](images/11_bins.png) | Open bins & labels: leave out a wall, slope the rim to it, slide in a label with an icon |
-| 10 | [`08_showcase.png`](images/08_showcase.png) | The six plates of the included 3MF |
+| 10 | [`12_stacking.png`](images/12_stacking.png) | Stack them: a stepped foot, a rim collar or pegs on corner posts, no supports |
+| 11 | [`08_showcase.png`](images/08_showcase.png) | The six plates of the included 3MF |
 | 10+ | more print photos | a filled organizer on a desk; a basket on a Skådis board; a row of labelled scoop bins |
 
 Mark renders as renders in their captions if MakerWorld asks for it; never present a render as a photo.
@@ -81,7 +82,7 @@ Mark renders as renders in their captions if MakerWorld asks for it; never prese
 <img src="images/01_cover.png" width="49%" alt="cover"> <img src="images/02_evolution.png" width="49%" alt="evolution">
 <img src="images/03_compartments.png" width="49%" alt="compartments"> <img src="images/04_patterns.png" width="49%" alt="patterns">
 <img src="images/05_attachments.png" width="49%" alt="attachments"> <img src="images/06_configurator.png" width="49%" alt="configurator">
-<img src="images/11_bins.png" width="49%" alt="open bins and labels">
+<img src="images/11_bins.png" width="49%" alt="open bins and labels"> <img src="images/12_stacking.png" width="49%" alt="stacking">
 </p>
 
 ## 5. Description (ready to paste)
@@ -110,6 +111,8 @@ Mark renders as renders in their captions if MakerWorld asks for it; never prese
 > - **Labels:** a slide-in label plate on any straight wall, one per compartment if you like: raised text in the
 >   size you choose (pt) and an optional icon at either end (115 icons: tools, DIY, electronics, Arduino boards,
 >   3D printing, screws, household, general), printed as a second object for a second colour.
+> - **Stacking:** boxes of one size stand on each other and stay put: a stepped-in foot that drops into the box
+>   below (outer size unchanged), a low collar round the rim, or pegs on corner posts. No supports.
 > - **Lid:** an inset lid with a knob or finger hole.
 > - **Mounting:** snap-in plates that you can swap any time: wall screws, keyhole, IKEA Skådis, hook, magnets
 >   (8 × 2 mm), glue, ceiling, slide track, a fin to push between sofa cushions, a desk clamp with a printed

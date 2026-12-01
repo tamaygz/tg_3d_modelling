@@ -22,6 +22,7 @@ Reusable OpenSCAD building blocks. Projects live in `projects/<name>/`, so they 
 | `patterns/*.scad` | `use` (optional) | the single generators behind `patterns.scad`, if you want one directly: `geometric.scad` (`hex_honeycomb_2d`, `square_grid_2d`, `diamond_lattice_2d`, `triangular_lattice_2d` and their `*_holes()` point lists), `woven.scad` (`basket_weave_3d/_2d`, `tri_weave_3d/_2d`, `weave_strand()`), `organic.scad` (`voronoi_2d`, `voronoi_cell_pts()`), `decorative.scad` (`fish_scales_2d`, `truchet_arcs_2d`, `girih_star_cross_2d`), `relief.scad` (`flowing_waves_2d`, `concentric_ripples_2d`), `tiling.scad` (`pat_hash()`, `pat_clip_halfplane()`) |
 | `shell.scad` | `use` | thin walls that follow a closed outline (boxes, baskets, bins, lamp shades): outlines `shell_rect_runs()` (round / chamfer / square corners, named runs), `shell_ellipse_pts()`, `shell_squircle_pts()`, `shell_wavy_pts()`; measuring `shell_len()`, `shell_dists()`, `shell_bounds()`; rim height field `shell_rim()` (raise / waves / notches per side), `shell_rim_slope()` (falls towards one side: straight, concave, convex, s_curve), `shell_rim_height()` and `shell_rim_dip()` (grip cut-out); `shell_dist_at()`, `shell_dist_at_dir()`, `shell_pt_at()`, `shell_area()`, `shell_joints()`; `shell_inset_pts()`, `shell_merge_close()`, `shell_ngon_pts()`; placing round parts near the wall `shell_pt_dist()`, `shell_fit_along()`; `shell_strip_pts()` (the unrolled wall with its top edge) and `shell_wrap()` which bends a flat panel round the outline; **tapered walls** (pots, vases, shades): `shell_wrap_taper()`, `shell_taper_frame()`, `shell_taper_at()`, `shell_taper_strip_pts()`; polar rims and lines `shell_rim_round()`, `shell_wave()` (wave / zigzag / scallop / petal); `shell_loft()` (plain walls through outlines at several heights). See [Shells](#shells) |
 | `container.scad` | `use` | the parts of an open box on a shell outline: `container_box_pts()` (outline with its seam out of the way), compartments (`container_layout()`, `container_grid()`, `container_dividers()`), `container_walls()` / `container_wall()` (patterned walls bent round the outline, with framed openings), `container_floor()` (with holes), `container_ledge()` (45° ledge for an inset lid), `container_ridge()` (rounded saddle on the floor with sloped ends and a domed top: nose support, bottle or cable rest), mounting built into the back wall for the attachment plates: `container_mount()` spec, `container_mount_problem()`, `container_plates()`, pattern-free `plain` areas; helpers `container_u()` / `container_v()` (place an opening on a wall from plan coordinates), `container_safe_mode()`; `container_wall_taper()` (a leaning wall: plain lower part, patterned band above a styled line, bead / groove, rolled lip, plain zones, openings). See [Containers](#containers) |
+| `stack.scad` | `use` | stacking boxes of one outline: `stack_spec()` (`STACK_STYLES`: foot = the bottom steps in at 45° and drops into a seat chamfered into the rim below, collar = a collar round the rim holds the flat bottom of the box above, pegs = pegs on corner posts into sockets in the floor), `stack_box()` adds and cuts it on a finished box, `stack_pitch()`, `stack_free()` (top for dividers / lid), `stack_bands()` (plain wall it needs), `stack_outside()`, `stack_keep()` (open walls), `stack_lid_cut_2d()`. All print without support. See [Stacking](#stacking) |
 | `label.scad` | `use` | slide-in label plates: `label_holder(w, h)` (rails with lips + two corner stops with 45° underside (gap between them to push the plate out), built onto a wall), `label_plate()`, `label_text()` (raised, one line, size in points), `label_icon()` (raised, its own part); sizes `label_h(pt)`, `label_auto_w()`, `label_fit_pt()` (largest text that fits), `label_holder_size()` / `label_holder_below()` for the solid zone behind it; `LABEL_ICON_SIDES` |
 | `icons.scad` | `use` | 115 filled icons as exact polygons in 8 categories (tools, diy, electronics, arduino, 3dprint, screws, general, household): `icon_2d(name, size)`, `icon_names()`, `icon_exists()`, `icon_pieces()`. Data `icons/icons_data.scad` from Pictogrammers MDI (Apache 2.0) via `tools/make_icons.py`, see `icons/README.md` |
 | `strings.scad` | `use` | numbers and lists from text settings (works in OpenSCAD 2021 and the browser): `str_nums("33, 33")`, `str_groups("33,33 / 50,50")`, `str_num()`, `str_split()`, `str_trim()`, `str_sub()` |
@@ -30,7 +31,7 @@ Each style module also defines its option list (`PLAQUE_SHAPES`, `EDGE_PROFILES`
 so a model can copy them into its `// [a, b, c]` Customizer comment.
 
 Contents: [Conventions](#conventions) · [Example](#example) · [Patterns](#patterns) · [Shells](#shells) ·
-[Containers](#containers) · [Attachment plates](#attachment-plates) · [LED strips](#led-strips) · [Cables](#cables) ·
+[Containers](#containers) · [Stacking](#stacking) · [Attachment plates](#attachment-plates) · [LED strips](#led-strips) · [Cables](#cables) ·
 [Logos and artwork](#logos-and-artwork) · [Fonts](#fonts). Small complete examples, which are also the source of the
 pictures here, are in [`examples/`](examples).
 
@@ -419,6 +420,38 @@ container_walls(pts, t, H, rim, p, "through_cut", bands=[5, 3])             // w
   where a hole runs over a joint: near each joint every other facet's cut is grown (`CONTAINER_TAPER_GROW`, 0.25
   mm) so it contains its neighbour's, and joints that bend outwards by more than about 20° (inwards: about 5°) get a plain post. Give curved outlines
   enough points. open_lattice works like through_cut; weaves are cut flat.
+
+## Stacking
+
+<img src="examples/images/stack_styles.png" width="560" alt="The three stacking styles, two boxes each, cut open: foot, collar, pegs">
+
+`stack.scad` lets boxes of the same outline stand on each other without sliding off (`projects/custombox`, `stack`).
+It works on any shell outline (box, ellipse, squircle, wavy) with a flat rim, in the container frame (outline =
+outer face of the walls, underside z = 0, rim at h). The three styles follow the usual ways stacking bins are made:
+
+| Style | How | Good for |
+|---|---|---|
+| `foot` | the lowest `h` mm of the box step in by wall + clearance at 45°; the wall runs on round the step (no solid block), and the rim's inner edge is chamfered into a matching seat, so the step lands on it and centres itself (the Gridfinity idea, built into the box) | outer size unchanged; the box above reaches `stack_engage()` into the one below, so dividers and an inset lid go lower (`stack_free()`) |
+| `collar` | a collar `h` high round the outside of the rim, flaring out at 45° from the wall; the box above stands on the rim inside it | flat bottoms (floor patterns, plates under the floor); the top is `stack_out()` wider per side |
+| `pegs` | posts in the top corners carry pegs, posts in the bottom corners have sockets (with a lead-in) | nothing changes at the rim; `peg_n = 2` uses two opposite corners |
+
+```scad
+st = stack_spec("foot", wall_t);                 // style, wall_t, h, clearance, collar_t, peg_d, peg_h, peg_n
+b  = stack_bands(st, floor_t);                   // [bottom, top]: give the walls at least these plain bands
+stack_box(st, pts, H, floor_t) { container_floor(...); container_walls(..., bands=[max(5, b[0]), max(3, b[1])]); }
+translate([0, 0, stack_pitch(st, H)]) ...        // where the next box stands
+```
+
+- **Clearance** `STACK_CLR` = 0.3 mm per side (Gridfinity uses 0.25). The 45° faces are built in 0.2 mm layer steps
+  (`STACK_STEP`, any outline, no self-intersecting insets); the seat is one step deeper than the foot's slope, so
+  the steps of two boxes never overlap. A stacked pair touches only on the seat (checked with an intersection of two
+  copies: no volume at `stack_pitch`, a clash 0.25 mm lower or 0.6 mm to the side).
+- **Open walls:** `keep = stack_keep(flags)` (one flag per outline edge) limits the foot's wall and the collar to
+  the walls that stand; `peg_keep` (four booleans, `STACK_CORNERS` order) leaves out posts at open corners.
+- **Labels and plates** keep off `stack_outside()` = [bottom, top] of the outer face; a collar on a box hung from
+  the back wall should leave the back out (`keep`), or it would push the box off its plates.
+- **Lid:** an inset lid sits below `stack_free()`; with pegs its outline loses `stack_lid_cut_2d()` round the posts.
+- Not covered: nesting (tapered walls, see `shell_wrap_taper`) and boxes of different sizes on each other.
 
 ## Attachment plates
 
