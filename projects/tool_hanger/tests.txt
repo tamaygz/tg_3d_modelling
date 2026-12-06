@@ -1,0 +1,19 @@
+# parameter variants checked by: python3 tools/build.py tool_hanger --test
+# one variant per line: name = value; name = value
+preset = "drill 18V"
+preset = "heat gun"; cord_hook = "both"
+preset = "jigsaw"
+preset = "jigsaw"; cord_hook = "right"
+preset = "sander"; back_stop = false; front_bump = 0
+preset = "staple gun"; cord_hook = "left"; screws_per_side = 3
+preset = "stapler"
+preset = "screwdriver rack"
+preset = "screwdriver rack"; rack_count = 1; back_stop = false
+preset = "drill"; width = 100; height = 120; depth = 140; slot = 60; lip_h = 4; screws_per_side = 4; wall = 8
+
+# --- settings that do not fit are reduced and reported (WARNING, no error) ---
+preset = "drill"; slot = 80
+preset = "drill"; depth = 20; screws_per_side = 4
+preset = "heat gun"; wall = 3; screw_head_d = 12
+preset = "jigsaw"; width = 5; height = 10
+preset = "drill"; depth = 300

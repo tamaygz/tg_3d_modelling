@@ -1,0 +1,419 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Tool Hanger Configurator</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500&family=IBM+Plex+Sans:wght@400;500;600&family=IBM+Plex+Sans+Condensed:wght@600&display=swap">
+<style>
+/* Layout: workbench — parameter rail on the left, 3D stage on the right, part tray + console under the stage */
+:root {
+  --bg: #eef0ee; --panel: #fbfcfb; --ink: #1d2422; --muted: #5d6965; --line: #d3d9d6;
+  --accent: #a8741a; --accent-ink: #ffffff; --stage: #dfe4e1; --warn: #a3471b; --ok: #2f6b4a;
+  --sans: "IBM Plex Sans", system-ui, sans-serif; --mono: "IBM Plex Mono", ui-monospace, monospace;
+  --display: "IBM Plex Sans Condensed", "IBM Plex Sans", system-ui, sans-serif;
+  color-scheme: light;
+}
+@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) {
+  --bg: #151a19; --panel: #1d2422; --ink: #e4e9e7; --muted: #94a19c; --line: #2f3936;
+  --accent: #e0a940; --accent-ink: #1a1408; --stage: #232b29; --warn: #f08a5d; --ok: #6cc196; color-scheme: dark } }
+:root[data-theme="dark"] {
+  --bg: #151a19; --panel: #1d2422; --ink: #e4e9e7; --muted: #94a19c; --line: #2f3936;
+  --accent: #e0a940; --accent-ink: #1a1408; --stage: #232b29; --warn: #f08a5d; --ok: #6cc196; color-scheme: dark }
+* { box-sizing: border-box }
+html, body { margin: 0; background: var(--bg); color: var(--ink); font: 14px/1.45 var(--sans) }
+.wrap { padding-block: 16px 24px; padding-left: max(16px, env(safe-area-inset-left, 0px)); padding-right: max(16px, env(safe-area-inset-right, 0px));
+  display: grid; grid-template-columns: minmax(280px, 340px) minmax(0, 1fr); gap: 16px; max-width: 1600px; margin: 0 auto }
+header { grid-column: 1 / -1; display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 16px }
+h1 { font: 600 22px/1.2 var(--display); margin: 0; letter-spacing: .01em; text-wrap: balance }
+.sub { color: var(--muted) }
+.panel { background: var(--panel); border: 1px solid var(--line); border-radius: 6px }
+aside { display: flex; flex-direction: column; min-width: 0 }
+.actions { position: sticky; top: 0; z-index: 2; background: var(--panel); border-bottom: 1px solid var(--line); padding: 12px; display: flex; gap: 8px; flex-wrap: wrap; border-radius: 6px 6px 0 0 }
+button { font: 500 13px var(--sans); border: 1px solid var(--line); background: transparent; color: var(--ink); padding: 7px 12px; border-radius: 4px; cursor: pointer }
+button:hover { border-color: var(--muted) }
+button.primary { background: var(--accent); color: var(--accent-ink); border-color: var(--accent); font-weight: 600 }
+button:disabled { opacity: .5; cursor: default }
+button:focus-visible, input:focus-visible, select:focus-visible { outline: 2px solid var(--accent); outline-offset: 1px }
+form { padding: 4px 12px 12px; overflow: auto }
+details.sec { border-top: 1px solid var(--line); margin: 0 }
+details.sec:first-child { border-top: 0 }
+details.sec > summary { display: flex; align-items: baseline; gap: 8px; padding: 10px 0; cursor: pointer; list-style: none; min-width: 0 }
+details.sec > summary::-webkit-details-marker { display: none }
+details.sec > summary::before { content: "▸"; color: var(--muted); font-size: 11px; transition: rotate 120ms }
+details.sec[open] > summary::before { rotate: 90deg }
+details.sec > summary .name { font: 600 11px var(--sans); letter-spacing: .08em; text-transform: uppercase; color: var(--muted); white-space: nowrap }
+details.sec > summary .hint { font: 12px var(--mono); color: var(--muted); opacity: .8; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; min-width: 0; flex: 1 }
+details.sec[open] > summary .hint { visibility: hidden }
+details.sec.changed > summary .name::after { content: " •"; color: var(--accent) }
+details.sec > summary:focus-visible { outline: 2px solid var(--accent); outline-offset: 1px }
+.row { display: grid; grid-template-columns: minmax(0, 1fr) 118px; gap: 2px 10px; align-items: center; padding: 6px 0; border-top: 1px dashed var(--line) }
+.row label { font: 500 13px var(--mono); overflow-wrap: anywhere }
+.row .help { grid-column: 1 / -1; color: var(--muted); font-size: 12px }
+.row.wide { grid-template-columns: minmax(0, 1fr) }
+.row.changed label::after { content: " •"; color: var(--accent) }
+input[type=text], input[type=number], select { width: 100%; font: 13px var(--mono); padding: 5px 7px; border: 1px solid var(--line); border-radius: 4px; background: var(--bg); color: var(--ink); font-variant-numeric: tabular-nums }
+input.bad { border-color: var(--warn) }
+input[type=checkbox] { width: 18px; height: 18px; accent-color: var(--accent); justify-self: start }
+main { display: flex; flex-direction: column; gap: 16px; min-width: 0 }
+.stage { position: relative; height: min(62vh, 640px); min-height: 320px; background: var(--stage); border: 1px solid var(--line); border-radius: 6px; overflow: hidden }
+.stage canvas { display: block; width: 100%; height: 100% }
+.hud { position: absolute; left: 10px; top: 10px; right: 10px; display: flex; justify-content: space-between; gap: 8px; flex-wrap: wrap; pointer-events: none }
+.hud > * { pointer-events: auto }
+.chip { background: var(--panel); border: 1px solid var(--line); border-radius: 4px; padding: 4px 8px; font: 12px var(--mono); font-variant-numeric: tabular-nums }
+.tools { display: flex; gap: 8px; align-items: center; flex-wrap: wrap }
+.tools label { font-size: 12px; color: var(--muted); display: flex; gap: 6px; align-items: center }
+.status { position: absolute; left: 50%; bottom: 14px; transform: translateX(-50%); max-width: calc(100% - 20px) }
+.grid2 { display: grid; grid-template-columns: minmax(0, 3fr) minmax(0, 2fr); gap: 16px }
+.tray h2, .console h2 { font: 600 11px var(--sans); letter-spacing: .08em; text-transform: uppercase; color: var(--muted); margin: 0; padding: 10px 12px; border-bottom: 1px solid var(--line); display: flex; justify-content: space-between; align-items: center; gap: 8px }
+.tbl { overflow-x: auto }
+table { width: 100%; border-collapse: collapse; font-size: 13px }
+td { padding: 6px 12px; border-top: 1px solid var(--line); white-space: nowrap }
+td.num { font: 12px var(--mono); text-align: right; font-variant-numeric: tabular-nums; color: var(--muted) }
+.sw { display: inline-block; width: 12px; height: 12px; border-radius: 2px; vertical-align: -1px; margin-right: 6px; border: 1px solid rgba(0,0,0,.25) }
+.pill { font: 11px var(--mono); padding: 1px 6px; border-radius: 10px; border: 1px solid var(--line); color: var(--muted) }
+.pill.ok { color: var(--ok); border-color: currentColor } .pill.err { color: var(--warn); border-color: currentColor }
+td button { padding: 3px 8px; font-size: 12px }
+pre { margin: 0; padding: 10px 12px; font: 12px/1.5 var(--mono); max-height: 260px; overflow: auto; white-space: pre-wrap; overflow-wrap: anywhere; color: var(--muted) }
+pre .e { color: var(--warn) }
+.note { color: var(--muted); font-size: 12px; padding: 8px 12px; border-top: 1px solid var(--line) }
+@media (max-width: 900px) { .wrap { grid-template-columns: minmax(0, 1fr) } .grid2 { grid-template-columns: minmax(0, 1fr) } aside form { max-height: none } }
+@media (min-width: 901px) { aside { max-height: calc(100vh - 90px); position: sticky; top: 12px } }
+@media (prefers-reduced-motion: reduce) { * { transition: none !important } }
+</style>
+<script type="importmap">{ "imports": { "three": "https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js", "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/" } }</script>
+</head>
+<body>
+<div class="wrap">
+  <header><h1 id="title"></h1><span class="sub" id="subtitle"></span></header>
+  <aside class="panel">
+    <div class="actions">
+      <button class="primary" id="gen" type="button">Generate</button>
+      <button id="reset" type="button">Reset to defaults</button>
+      <button id="dlscad" type="button">Download .scad</button>
+    </div>
+    <form id="form" autocomplete="off"></form>
+  </aside>
+  <main>
+    <div class="stage" id="stage">
+      <div class="hud">
+        <span class="chip" id="dims">—</span>
+        <div class="tools">
+          <label for="explode">Pull apart <input id="explode" type="range" min="0" max="1" step="0.01" value="0"></label>
+          <button id="fit" type="button" class="chip">Reset view</button>
+        </div>
+      </div>
+      <span class="chip status" id="status">Loading OpenSCAD…</span>
+    </div>
+    <div class="grid2">
+      <section class="panel tray">
+        <h2>Parts <button id="dlall" type="button">Download all STLs</button></h2>
+        <div class="tbl"><table><tbody id="parts"></tbody></table></div>
+        <div class="note">STLs are exported in their assembled position. Turn them flat on the bed in your slicer, or use the repo's print files.</div>
+      </section>
+      <section class="panel console">
+        <h2>OpenSCAD messages</h2>
+        <pre id="log">Nothing yet.</pre>
+      </section>
+    </div>
+  </main>
+</div>
+
+<script type="module">
+import * as THREE from "three";
+import { OrbitControls } from "three/addons/controls/OrbitControls.js";
+import { STLLoader } from "three/addons/loaders/STLLoader.js";
+
+const MODEL = {"name": "tool_hanger", "main": "projects/tool_hanger/tool_hanger.scad", "title": "Undershelf tool hanger: a bracket screwed under a shelf that a power tool or hand tool slides into from the front.", "files": {"projects/tool_hanger/tool_hanger.scad": {"text": "// Undershelf tool hanger: a bracket screwed under a shelf that a power tool or hand tool slides into from the front.\n// Shapes: channel (two lips, the grip hangs through the slot: drills, heat guns), hook (one lip through a closed\n// handle: jigsaws, staple guns), pocket (closed floor: staplers) and rack (comb of slots: screwdrivers).\n// Mounted with countersunk wood screws from below through ears beside the walls (no snap-in plates: the\n// attachment system is not made for heavy tools). Optional cord hook on the side and a separate coil clip.\n// Frame: X across, Y front (-) to back (+), Z up; the shelf's underside is the top face of the plate.\ninclude <../../lib/core.scad>\n\npart = \"all\";                    // which part to export (\"all\" = assembly); set by the build tools\n\n/* [Tool] */\n// tool the hanger is shaped for (sets every size below that is 0; measure your tool and type your own)\npreset = \"drill\"; // [drill, drill 18V, heat gun, jigsaw, sander, staple gun, stapler, screwdriver rack]\n// inside width between the walls = the tool's head + a few mm (mm; 0 = preset). Hook: how far the lip reaches through the handle\nwidth = 0; // [0:1:400]\n// clear height from the lip to the plate = the tool's head height + room to lift it in (mm; 0 = preset)\nheight = 0; // [0:1:300]\n// depth front to back (mm; 0 = preset)\ndepth = 0; // [0:1:400]\n// channel: gap between the two lips for the grip; rack: width of each slot for the shanks (mm; 0 = preset)\nslot = 0; // [0:0.5:150]\n// raised edge on the lips' inner ends that keeps the tool on (mm; -1 = preset, 0 = none)\nlip_h = -1; // [-1:0.5:30]\n\n/* [Screwdriver rack] */\n// number of slots\nrack_count = 6; // [1:1:20]\n// distance between slots = the widest handle + a few mm (mm)\nrack_pitch = 32; // [10:1:80]\n\n/* [Strength and stops] */\n// thickness of the plate, walls and lips (mm; 6 or more for heavy tools)\nwall = 6; // [3:0.5:12]\n// wall at the back so the tool cannot slide through\nback_stop = true;\n// small ridge across the lips near the front: the tool clicks over it and cannot slide out (mm high; 0 = none)\nfront_bump = 1.5; // [0:0.5:5]\n\n/* [Mounting] */\n// screws per side (front to back; fewer are used if they do not fit)\nscrews_per_side = 2; // [1:1:4]\n// wood screw shank diameter (mm; 4.5-5 for heavy tools)\nscrew_d = 4.5; // [3:0.5:6]\n// countersunk head diameter (mm)\nscrew_head_d = 9; // [6:0.5:12]\n\n/* [Cord storage] */\n// cord hook beside the hanger: the cord hangs in loose loops next to the tool (auto = on for corded presets)\ncord_hook = \"auto\"; // [auto, none, left, right, both]\n// how far the cord hook reaches out (mm; the space for the loops)\ncord_reach = 45; // [20:1:120]\n// height of the raised tip at the end of the cord hook (mm)\ncord_tip = 14; // [5:1:40]\n// coil clip (separate part): diameter of the coiled cord bundle it holds (mm)\ncoil_d = 50; // [20:1:150]\n// coil clip: width of the band (mm)\nclip_w = 16; // [8:1:40]\n\n/* [Preview] */\n// grey stand-ins for the shelf and the tool (preview only, never exported)\nghosts = \"shelf\"; // [none, shelf, shelf and tool]\n\n/* [Hidden] */\n$fn = 48;\n// presets: name, shape, width, height, depth, slot, lip_h, cord hook. Sizes are starting points from the tools in\n// the photos (Makita-style 10.8 V drill, Steinel HL 1500 S, corded jigsaws, Rapid-style staple gun): measure yours\nPRESETS = [\n  [\"drill\",            \"channel\", 66, 72,  60, 40, 0, \"none\"],    // compact 10.8 / 12 V drill, head on the lips\n  [\"drill 18V\",        \"channel\", 82, 85,  70, 48, 0, \"none\"],    // 18 V drill / impact driver\n  [\"heat gun\",         \"channel\", 80, 80,  70, 44, 0, \"right\"],   // pistol heat gun (Steinel HL 1500 S): barrel on the lips\n  [\"jigsaw\",           \"hook\",    30, 45,  90, 0,  6, \"left\"],    // closed D-handle: the lip goes through the handle\n  [\"sander\",           \"hook\",    28, 45,  80, 0,  6, \"left\"],    // jigsaw / sander with an open loop handle\n  [\"staple gun\",       \"hook\",    24, 32,  70, 0,  5, \"none\"],    // hand staple gun, hangs by its handle\n  [\"stapler\",          \"pocket\",  48, 62,  80, 0,  0, \"none\"],    // desk stapler lying in a closed pocket\n  [\"screwdriver rack\", \"rack\",    0,  105, 45, 9,  0, \"none\"]     // handles rest on the comb, shanks through the slots\n];\nP = [for (p=PRESETS) if (p[0] == preset) p][0];\nshape = P[1];                                                       // channel, hook, pocket or rack\nt = wall;                                                           // plate, wall and lip thickness\nW0 = shape == \"rack\" ? rack_count*rack_pitch : (width > 0 ? width : P[2]);   // asked inside width\nH = height > 0 ? height : P[3];                                     // clear height lip -> plate\nD = depth > 0 ? depth : P[4];                                       // depth\nsl0 = slot > 0 ? slot : P[5];                                       // asked slot\nlh = shape == \"channel\" || shape == \"hook\" ? (lip_h >= 0 ? lip_h : P[6]) : 0;   // raised lip edge (channel and hook)\nW = max(W0, shape == \"hook\" ? 10 : 20);                             // a hanger needs some inside width\nmin_lip = 6;                                                        // narrowest lip that still carries a tool\nsl = shape == \"channel\" ? min(sl0, W - 2*min_lip) : shape == \"rack\" ? min(sl0, rack_pitch - 4) : 0;   // fitted slot\nlip = shape == \"channel\" ? (W - sl)/2 : shape == \"hook\" ? W : W/2;  // lip width (channel: each side)\ntip_w = min(4, lip/2);                                              // width of the raised lip edge\ntwo = shape != \"hook\";                                              // walls on both sides (hook: left only)\nHt = H + 2*t;                                                       // overall height of the hanger\ncg = min(t, H/4);                                                   // 45\u00b0 gusset in the inside corners\nch = 1;                                                             // rounding of the outer corners\n// mounting ears: one row of screws outside each wall (hook: right ear beyond the lip's tip)\neg = min(t, H/4);                                                   // gusset under the ears (the screwdriver passes beside it)\nhole_l = -(W/2 + t + eg + screw_head_d/2 + 1);                      // left screw row x\nhole_r = two ? -hole_l : W/2 + screw_head_d/2 + 2;                  // right screw row x\near_l = W/2 + t + eg + screw_head_d + 3;                            // plate reaches this far to the left\near_r = two ? ear_l : hole_r + screw_head_d/2 + 2;                  // and to the right\ncsk = (screw_head_d - screw_d)/2;                                   // countersink depth (90\u00b0)\nm_end = screw_head_d/2 + 4;                                         // screw centre from the front / back face\nn_fit = max(1, min(screws_per_side, floor((D - 2*m_end)/(screw_head_d + 4)) + 1));   // screws that fit per side\nhole_ys = n_fit == 1 ? [0] : [for (i=[0:1:n_fit-1]) -D/2 + m_end + i*(D - 2*m_end)/(n_fit - 1)];\n// cord hook: an arm at lip level on the chosen sides, with a raised tip\nck = cord_hook == \"auto\" ? P[7] : cord_hook;\ncord_sides = ck == \"both\" ? [-1, 1] : ck == \"left\" ? [-1] : ck == \"right\" ? [1] : [];\ncord_x0 = function(s) s < 0 ? W/2 + t : (two ? W/2 + t : W/2);    // where the arm starts on side s (distance from x = 0)\nbed = 250;                                                          // printer bed the hanger should fit\nfoot = [W/2 + t + max(ear_l - W/2 - t, len(cord_sides) > 0 ? cord_reach : 0) + ear_r, Ht];   // rough print footprint\nnotes = concat(\n  sl < sl0 - 0.01 ? [str(\"slot reduced from \", sl0, \" to \", sl, \" mm to leave lips of \", min_lip, \" mm\")] : [],\n  W > W0 + 0.01 ? [str(\"inside width raised from \", W0, \" to \", W, \" mm\")] : [],\n  n_fit < screws_per_side ? [str(n_fit, \" screws per side fit into \", D, \" mm depth (\", screws_per_side, \" asked)\")] : [],\n  t < csk + 1.5 ? [str(\"wall \", t, \" mm is thin for a \", screw_head_d, \" mm screw head: use \", csk + 1.5, \" mm or more\")] : [],\n  D > bed || foot[0] > bed ? [str(\"the hanger is larger than a \", bed, \" mm bed (\", round(foot[0]), \" x \", round(Ht), \" x \", D, \" mm)\")] : []);\nfor (n=notes) echo(str(\"WARNING: \", n));\n\n// tables read by the tools: parts (id, label, note, pull-apart, colour, tags), checks, report\nparts = [\n  [\"hanger\", \"Hanger\", \"PETG or ASA, printed on its back (layers across the load); 4.5-5 mm countersunk wood screws\", [0,0,0], COL_FIXTURE, \"print=x-90\", \"mat=PETG\"],\n  [\"coil_clip\", \"Coil clip\", \"PETG; snaps round a loose cord coil\", [0,0,0], COL_GREY, \"mat=PETG\"]\n];\nchecks = [];\nreport = concat([[\"shape\", shape], [\"inside width\", W], [\"clear height\", H], [\"depth\", D], [\"slot\", sl], [\"lip width\", lip],\n  [\"screws\", 2*n_fit], [\"cord hooks\", len(cord_sides)], [\"overall width\", round(foot[0])], [\"overall height\", Ht]],\n  [for (n=notes) [\"note\", n]]);\n\n// ---------- 2D: the profile across the hanger (X, Z) ----------\nmodule gusset_2d(p, sx, sz, g) { polygon([p, p + [sx*g, 0], p + [0, sz*g]]); }   // 45\u00b0 triangle in a corner\nmodule side_2d() {                                                  // left wall, lip, ear (mirrored for the right)\n  translate([-W/2 - t, 0]) square([t, Ht]);                         // wall\n  translate([-W/2 - t, 0]) square([t + lip, t]);                    // lip\n  translate([-W/2 + lip - tip_w, 0]) square([tip_w, t + lh]);       // raised lip edge\n  gusset_2d([-W/2, Ht - t], 1, -1, cg);                             // wall to plate\n  gusset_2d([-W/2, t], 1, 1, min(cg, max(0, (lip - tip_w)/2)));     // wall to lip\n  gusset_2d([-W/2 - t, Ht - t], -1, -1, eg);                        // under the ear\n}\nmodule profile_2d() {\n  offset(r=ch) offset(delta=-ch) union() {\n    translate([-ear_l, Ht - t]) square([ear_l + ear_r, t]);         // plate with the ears\n    side_2d();\n    if (two) mirror([1, 0]) side_2d();\n    for (s=cord_sides) let(x0=cord_x0(s)) mirror([s < 0 ? 1 : 0, 0]) {\n      translate([x0 - 0.01, 0]) square([cord_reach + 0.01, t]);     // cord arm\n      translate([x0 + cord_reach - t, 0]) square([t, t + cord_tip]);   // its raised tip\n      if (two || s < 0) gusset_2d([x0, t], 1, 1, min(cg, cord_reach/4));   // (hook, right: the arm continues the lip)\n    }\n  }\n}\n// screw hole seen from below (X, Y): a teardrop pointing to the front, so it prints as a horizontal hole\nmodule teardrop_2d(d) { hull() { circle(d=d); translate([0, -d/2*sqrt(2)]) square(0.02, center=true); } }\n\n// ---------- solids ----------\nmodule back_wall() {                                                // closes the back between the walls\n  x0 = -W/2 - t; x1 = two ? W/2 + t : W/2;\n  translate([x0, D/2 - t, 0]) cube([x1 - x0, t, Ht]);\n}\nmodule bump() {                                                     // 45\u00b0 ridge across the lips near the front\n  ys = -D/2 + 4 + front_bump;\n  segs = shape == \"channel\" ? [[-W/2, -sl/2 - tip_w], [sl/2 + tip_w, W/2]] : [[-W/2, W/2 - tip_w]];\n  for (s=segs) translate([s[0], ys, t - 0.01]) rotate([90, 0, 90]) linear_extrude(s[1] - s[0])\n    polygon([[-front_bump - 0.01, 0], [0, front_bump], [front_bump + 0.01, 0]]);\n}\nmodule rack_slots() {                                               // comb: slots open to the front\n  len_s = D - (back_stop ? t : 0) - 8;\n  for (i=[0:1:rack_count-1]) translate([-W/2 + rack_pitch*(i + 0.5), 0, -1]) linear_extrude(t + lh + 2) {\n    translate([-sl/2, -D/2 - 1]) square([sl, len_s - sl/2 + 1]);\n    translate([0, -D/2 + len_s - sl/2]) circle(d=sl);\n    translate([0, -D/2]) rotate(45) square(sl/sqrt(2) + 2, center=true);   // lead-in at the front\n  }\n}\nmodule screw_holes() {\n  for (xx=[hole_l, hole_r]) for (y=hole_ys) {\n    translate([xx, y, Ht - t - 1]) linear_extrude(t + 2) teardrop_2d(screw_d);\n    translate([xx, y, Ht - t - 0.01]) cylinder(d1=screw_head_d + 0.02, d2=screw_d, h=csk + 0.01);   // countersink from below\n    // a cord arm under the ear: hole for the screwdriver and the screw head\n    translate([xx, y, -1]) linear_extrude(Ht - t + 1 - 0.5) teardrop_2d(screw_head_d + 1.5);\n  }\n}\nmodule hanger() {\n  difference() {\n    union() {\n      translate([0, D/2, 0]) rotate([90, 0, 0]) linear_extrude(D) profile_2d();\n      if (back_stop) back_wall();\n      if (front_bump > 0 && shape != \"rack\" && shape != \"pocket\") bump();\n    }\n    screw_holes();\n    if (shape == \"rack\") rack_slots();\n    if (shape != \"rack\") translate([-W/2, 0, 0]) rotate([90, 0, 90]) linear_extrude(W + 0.01)   // lead-in: 45\u00b0 on the lips' front edge\n      polygon([[-D/2 - 0.01, t - 1.5], [-D/2 - 0.01, t + lh + 1], [-D/2 + lh + 2.5, t + lh + 1]]);\n  }\n}\n// coil clip: an open ring the coiled cord is pressed into, with flared ends\nmodule coil_clip() {\n  r = coil_d/2; ct = 3;\n  linear_extrude(clip_w) difference() {\n    union() {\n      circle(r=r + ct, $fn=96);\n      for (s=[-1, 1]) rotate(-90 + s*35) translate([r + ct/2, 0]) rotate(-s*30) translate([0, -ct/2]) square([12, ct]);   // flared ends\n    }\n    circle(r=r, $fn=96);\n    rotate(-90) polygon([[0, 0], [2*r, -r*tan(35)*2], [2*r, r*tan(35)*2]]);   // opening (70\u00b0)\n  }\n}\n\n// ---------- ghosts (preview only) ----------\nmodule ghosts() {\n  %translate([-max(ear_l, 150), -D/2 - 20, Ht]) cube([2*max(ear_l, 150), D + 60, 18]);   // shelf\n  if (ghosts == \"shelf and tool\") tool_ghost();\n}\nmodule tool_ghost() {\n  if (shape == \"channel\") %union() {\n    translate([-W/2 + 3, -D/2 - 60, t + lh + 1]) cube([W - 6, D + 40, H - lh - 6]);    // tool head\n    translate([-sl/2 + 3, -D/2 + 5, -110]) cube([sl - 6, D/2, 110 + t + 1]);          // grip\n  }\n  if (shape == \"hook\") %union() {\n    translate([-W/2 + 2, -D/2 - 10, t + 1]) cube([W - tip_w - 4, D, H*0.6]);         // handle bar\n    translate([-W/2 - t - 15, -D/2 - 30, -90]) cube([W + t + 30, D + 40, 90 - 3]);    // tool body\n  }\n  if (shape == \"pocket\") %translate([-W/2 + 3, -D/2 - 40, t + 1]) cube([W - 6, D + 30, H*0.8]);\n  if (shape == \"rack\") %for (i=[0:2:rack_count-1]) translate([-W/2 + rack_pitch*(i + 0.5), 0, 0]) {\n    translate([0, 0, t]) cylinder(d=rack_pitch - 6, h=H*0.85);\n    translate([0, 0, -120]) cylinder(d=sl - 3, h=120 + t);\n  }\n}\n\n// ---------- assembly ----------\npick(\"hanger\") hanger();\nx_right = max(ear_r, len([for (s=cord_sides) if (s > 0) s]) > 0 ? cord_x0(1) + cord_reach : 0);   // right end of the hanger\npick(\"coil_clip\") translate([x_right + coil_d/2 + 20, 0, 0]) coil_clip();\nif (ghosts != \"none\" && part == \"all\" && $preview) ghosts();\n"}, "lib/core.scad": {"text": "// Core atoms shared by every project and library file.\n// Projects:  include <../../lib/core.scad>   (include, not use: pick() reads the project's `part` variable and\n//            the palette below are variables).   Library files: use <core.scad> for the modules and functions.\n\n// ---------- project plumbing ----------\n// render children only for the selected part (\"all\" = whole assembly); every part of a project goes through this\n// and shows the part in its colour from the `parts` table (previews only; exports are unaffected)\nfunction part_colour(n) = is_undef(parts) ? undef : let(r = [for (p=parts) if (p[0] == n && is_string(p[4]) && p[4][0] == \"#\") p[4]]) r[0];\n// $shown = [[id, true / false], ...] switches parts of \"all\" off (the web configurator's \"Show parts\" checkboxes,\n// added by tools/make_pages.py): a part that is switched off is neither shown nor exported with \"all\"\nfunction part_shown(n) = is_undef($shown) ? true : let(r = [for (s=$shown) if (s[0] == n) s[1]]) len(r) == 0 || r[0];\nmodule pick(n) {\n    if ((part == \"all\" && part_shown(n)) || part == n) { c = part_colour(n); if (is_undef(c)) children(); else color(c) children(); }\n}\n\n// ---------- solids and transforms ----------\n// extrude 2D children between two heights\nmodule slab(z1, z2) { translate([0, 0, z1]) linear_extrude(z2 - z1) children(); }\n// apply a 2x3 affine matrix [[a, b, tx], [c, d, ty]] to 2D children (fitted glyph / artwork placement)\nmodule affine2d(m) { multmatrix([[m[0][0], m[0][1], 0, m[0][2]], [m[1][0], m[1][1], 0, m[1][2]], [0, 0, 1, 0], [0, 0, 0, 1]]) children(); }\n// children plus their mirror image across the y axis\nmodule mirror_pair() { children(); mirror([1, 0]) children(); }\n\n// countersunk screw hole through a wall of thickness t (z=0..t), head sunk into the top face. Defaults: M3\nmodule csk_hole(t, d=3.4, head_d=6.6, depth=1.55) {\n    translate([0, 0, -1]) cylinder(d=d, h=t + 2, $fn=24);\n    translate([0, 0, t - depth]) cylinder(d1=d, d2=head_d, h=depth + 0.01, $fn=32);\n}\n\n// ---------- 2D outline atoms ----------\n// outline of children() as a band of width w, centred on the edge (or inside it with inside=true)\nmodule stroke_2d(w=1, inside=false) {\n    difference() { offset(delta=inside ? 0 : w/2) children(); offset(delta=inside ? -w : -w/2) children(); }\n}\n// band of width w set `inset` inside the edge of children() (borders, decorative grooves)\nmodule border_2d(inset=0.9, w=0.5) { difference() { offset(delta=-inset) children(); offset(delta=-inset - w) children(); } }\n\n// ---------- functions ----------\nfunction sum(v, i=0) = i >= len(v) ? 0 : v[i] + sum(v, i + 1);\nfunction polar(r, a) = [r*cos(a), r*sin(a)];\n// quadratic Bezier p0 - c - p1 as n+1 points\nfunction qbez(p0, c, p1, n=24) = [for (i=[0:n]) let(t=i/n) (1-t)*(1-t)*p0 + 2*(1-t)*t*c + t*t*p1];\n// list without its first / without its first and last element (for joining curves)\nfunction rest(l) = [for (i=[1:1:len(l)-1]) l[i]];\nfunction inner(l) = [for (i=[1:1:len(l)-2]) l[i]];\n// circle through three points -> [centre, radius]\nfunction circle3(a, b, c) = let(\n    d = 2*(a[0]*(b[1]-c[1]) + b[0]*(c[1]-a[1]) + c[0]*(a[1]-b[1])),\n    ux = ((a*a)*(b[1]-c[1]) + (b*b)*(c[1]-a[1]) + (c*c)*(a[1]-b[1]))/d,\n    uy = ((a*a)*(c[0]-b[0]) + (b*b)*(a[0]-c[0]) + (c*c)*(b[0]-a[0]))/d)\n    [[ux, uy], norm(a - [ux, uy])];\n\n// ---------- palette (viewer / 3MF colours; use these in `parts` tables so projects look alike) ----------\nCOL_WOOD      = \"#7a2e1c\";   // mahogany boards\nCOL_WOOD_DARK = \"#3a2418\";   // surround plates\nCOL_RAIL_WOOD = \"#6b2f1a\";\nCOL_BRASS     = \"#c9a13b\";   // rails\nCOL_GOLD      = \"#e0b84a\";   // sliders, highlights\nCOL_PLATE     = \"#cdb87a\";   // number plates\nCOL_TAN       = \"#d9b98a\";   // leather, titles\nCOL_SILVER    = \"#b8b8b8\";   // stoppers, hardware\nCOL_INK       = \"#1a1a1a\";   // black inlays, text\nCOL_BLACK     = \"#151515\";\nCOL_WHITE     = \"#f2f2f2\";\nCOL_GREY      = \"#9aa4ad\";   // utility parts\nCOL_GREY_DARK = \"#3d4a54\";\nCOL_FIXTURE   = \"#4d6170\";   // attachment plates\nCOL_CLEAR     = \"#e9eef0\";   // diffusers\nCOL_TERRACOTTA = \"#c56a45\";  // plant pots\nCOL_SAGE      = \"#8fa98a\";   // pot inserts, leaves\nCOL_WATER     = \"#5aa7d8\";   // water parts: floats, tanks\nCOL_PETAL     = \"#f4c542\";   // flowers, toppers\n"}}, "params": [{"name": "preset", "raw": "\"drill\"", "type": "string", "comment": "tool the hanger is shaped for (sets every size below that is 0; measure your tool and type your own)", "section": "Tool", "options": ["drill", "drill 18V", "heat gun", "jigsaw", "sander", "staple gun", "stapler", "screwdriver rack"]}, {"name": "width", "raw": "0", "type": "number", "comment": "inside width between the walls = the tool's head + a few mm (mm; 0 = preset). Hook: how far the lip reaches through the handle", "section": "Tool", "range": [0.0, 1.0, 400.0]}, {"name": "height", "raw": "0", "type": "number", "comment": "clear height from the lip to the plate = the tool's head height + room to lift it in (mm; 0 = preset)", "section": "Tool", "range": [0.0, 1.0, 300.0]}, {"name": "depth", "raw": "0", "type": "number", "comment": "depth front to back (mm; 0 = preset)", "section": "Tool", "range": [0.0, 1.0, 400.0]}, {"name": "slot", "raw": "0", "type": "number", "comment": "channel: gap between the two lips for the grip; rack: width of each slot for the shanks (mm; 0 = preset)", "section": "Tool", "range": [0.0, 0.5, 150.0]}, {"name": "lip_h", "raw": "-1", "type": "number", "comment": "raised edge on the lips' inner ends that keeps the tool on (mm; -1 = preset, 0 = none)", "section": "Tool", "range": [-1.0, 0.5, 30.0]}, {"name": "rack_count", "raw": "6", "type": "number", "comment": "number of slots", "section": "Screwdriver rack", "range": [1.0, 1.0, 20.0]}, {"name": "rack_pitch", "raw": "32", "type": "number", "comment": "distance between slots = the widest handle + a few mm (mm)", "section": "Screwdriver rack", "range": [10.0, 1.0, 80.0]}, {"name": "wall", "raw": "6", "type": "number", "comment": "thickness of the plate, walls and lips (mm; 6 or more for heavy tools)", "section": "Strength and stops", "range": [3.0, 0.5, 12.0]}, {"name": "back_stop", "raw": "true", "type": "bool", "comment": "wall at the back so the tool cannot slide through", "section": "Strength and stops"}, {"name": "front_bump", "raw": "1.5", "type": "number", "comment": "small ridge across the lips near the front: the tool clicks over it and cannot slide out (mm high; 0 = none)", "section": "Strength and stops", "range": [0.0, 0.5, 5.0]}, {"name": "screws_per_side", "raw": "2", "type": "number", "comment": "screws per side (front to back; fewer are used if they do not fit)", "section": "Mounting", "range": [1.0, 1.0, 4.0]}, {"name": "screw_d", "raw": "4.5", "type": "number", "comment": "wood screw shank diameter (mm; 4.5-5 for heavy tools)", "section": "Mounting", "range": [3.0, 0.5, 6.0]}, {"name": "screw_head_d", "raw": "9", "type": "number", "comment": "countersunk head diameter (mm)", "section": "Mounting", "range": [6.0, 0.5, 12.0]}, {"name": "cord_hook", "raw": "\"auto\"", "type": "string", "comment": "cord hook beside the hanger: the cord hangs in loose loops next to the tool (auto = on for corded presets)", "section": "Cord storage", "options": ["auto", "none", "left", "right", "both"]}, {"name": "cord_reach", "raw": "45", "type": "number", "comment": "how far the cord hook reaches out (mm; the space for the loops)", "section": "Cord storage", "range": [20.0, 1.0, 120.0]}, {"name": "cord_tip", "raw": "14", "type": "number", "comment": "height of the raised tip at the end of the cord hook (mm)", "section": "Cord storage", "range": [5.0, 1.0, 40.0]}, {"name": "coil_d", "raw": "50", "type": "number", "comment": "coil clip (separate part): diameter of the coiled cord bundle it holds (mm)", "section": "Cord storage", "range": [20.0, 1.0, 150.0]}, {"name": "clip_w", "raw": "16", "type": "number", "comment": "coil clip: width of the band (mm)", "section": "Cord storage", "range": [8.0, 1.0, 40.0]}, {"name": "ghosts", "raw": "\"shelf\"", "type": "string", "comment": "grey stand-ins for the shelf and the tool (preview only, never exported)", "section": "Preview", "options": ["none", "shelf", "shelf and tool"]}], "parts": [{"id": "hanger", "label": "Hanger", "color": "#4d6170", "explode": [0.0, 0.0, 0.0]}, {"id": "coil_clip", "label": "Coil clip", "color": "#9aa4ad", "explode": [0.0, 0.0, 0.0]}]};
+const OPENSCAD_JS = "https://cdn.jsdelivr.net/npm/openscad-wasm-prebuilt@1.2.0/dist/openscad.js";
+const $ = (id) => document.getElementById(id);
+const STORE = "cfg:" + MODEL.name;
+// Section summary for the configurator pages: the short hint shown next to a collapsed section's name.
+// Inlined by tools/make_configurator.py (own page) and tools/make_pages.py (web-openscad-editor pages).
+// items: [{ name, value, changed }] for the visible parameters of one section, in page order.
+// Changed values come first (they are what the user set), then the first defaults; at most 3, then "+N".
+function sectionSummary(items, max = 3) {
+  const short = (s) => { s = String(s).replace(/_/g, " ").replace(/\s+/g, " ").trim(); return s.length > 18 ? s.slice(0, 17) + "…" : s };
+  const fmt = (it) => it.value === true ? short(it.name) : it.value === false ? "no " + short(it.name)
+                                        : short(it.name) + " " + (short(it.value) || "–");
+  const order = [...items.filter(i => i.changed), ...items.filter(i => !i.changed)];
+  const shown = order.slice(0, max).map(fmt);
+  const more = order.length - shown.length;
+  const nChanged = items.filter(i => i.changed).length;
+  return { text: shown.join(" · ") + (more > 0 ? ` +${more}` : ""),
+           title: (nChanged ? `${nChanged} changed. ` : "") + order.map(fmt).join(" · ") };
+}
+
+
+$("title").textContent = MODEL.name.replace(/_/g, " ").replace(/\b\w/g, c => c.toUpperCase());
+$("subtitle").textContent = MODEL.title;
+
+// ---------- embedded files ----------
+const b64 = (s) => Uint8Array.from(atob(s), c => c.charCodeAt(0));
+const enc = new TextEncoder();
+const FILES = Object.entries(MODEL.files).map(([name, f]) => [name, f.b64 ? b64(f.b64) : enc.encode(f.text)]);
+
+// ---------- parameter form ----------
+let saved = {};
+try { saved = JSON.parse(localStorage.getItem(STORE) || "{}") } catch (e) {}
+const form = $("form");
+const sections = {};
+for (const p of MODEL.params) {
+  if (!sections[p.section]) {   // collapsed on load; the summary line shows the section's current values
+    const fs = document.createElement("details"); fs.className = "sec";
+    fs.innerHTML = `<summary><span class="name"></span><span class="hint"></span></summary>`;
+    fs.querySelector(".name").textContent = p.section;
+    form.appendChild(fs); sections[p.section] = fs;
+  }
+  const row = document.createElement("div");
+  row.className = "row" + (p.type === "expr" && p.raw.length > 14 ? " wide" : "");
+  const id = "p_" + p.name;
+  const lab = document.createElement("label"); lab.htmlFor = id; lab.textContent = p.name;
+  const val = saved[p.name] ?? p.raw;
+  let inp;
+  if (p.options) {
+    inp = document.createElement("select");
+    for (const o of p.options) { const op = document.createElement("option"); op.value = op.textContent = o; inp.appendChild(op) }
+    inp.value = p.type === "string" ? JSON.parse(val) : val;
+  } else {
+    inp = document.createElement("input");
+    if (p.type === "bool") { inp.type = "checkbox"; inp.checked = val === "true" }
+    else if (p.type === "number") {
+      inp.type = "number"; inp.step = p.range && p.range[1] ? p.range[1] : "any"; inp.value = val;
+      if (p.range) { inp.min = p.range[0]; inp.max = p.range[2] }
+    }
+    else { inp.type = "text"; inp.value = p.type === "string" ? JSON.parse(val) : val; inp.spellcheck = false }
+  }
+  inp.id = id; inp.name = p.name;
+  row.append(lab, inp);
+  if (p.comment) { const h = document.createElement("div"); h.className = "help"; h.textContent = p.comment; row.appendChild(h) }
+  sections[p.section].appendChild(row);
+  inp.addEventListener("input", () => markChanged());
+  inp.addEventListener("change", () => markChanged());
+}
+function rawValue(p) {
+  const inp = $("p_" + p.name);
+  if (p.type === "bool") return inp.checked ? "true" : "false";
+  if (p.type === "string") return JSON.stringify(inp.value);
+  return inp.value.trim();
+}
+function markChanged() {
+  const cur = {};
+  for (const p of MODEL.params) {
+    const v = rawValue(p); cur[p.name] = v;
+    const inp = $("p_" + p.name);
+    inp.closest(".row").classList.toggle("changed", v !== p.raw);
+    inp.classList.toggle("bad", p.type === "number" && (!/^-?\d*\.?\d+$/.test(v) || (p.range && (+v < p.range[0] || +v > p.range[2]))));
+  }
+  for (const [name, fs] of Object.entries(sections)) {
+    const items = MODEL.params.filter(p => p.section === name).map(p => {
+      const inp = $("p_" + p.name);
+      return { name: p.name, value: p.type === "bool" ? inp.checked : inp.value, changed: cur[p.name] !== p.raw };
+    });
+    const s = sectionSummary(items), hint = fs.querySelector(".hint");
+    hint.textContent = s.text; hint.title = s.title;
+    fs.classList.toggle("changed", items.some(i => i.changed));
+  }
+  try { localStorage.setItem(STORE, JSON.stringify(cur)) } catch (e) {}
+}
+markChanged();
+form.addEventListener("submit", (e) => { e.preventDefault(); generate() });
+form.addEventListener("keydown", (e) => { if (e.key === "Enter" && e.target.tagName === "INPUT") { e.preventDefault(); generate() } });
+$("reset").onclick = () => {
+  for (const p of MODEL.params) {
+    const inp = $("p_" + p.name);
+    if (p.type === "bool") inp.checked = p.raw === "true";
+    else inp.value = p.type === "string" ? JSON.parse(p.raw) : p.raw;
+  }
+  markChanged(); generate();
+};
+
+// ---------- OpenSCAD runner (worker, main-thread fallback) ----------
+const CORE = `
+import { createOpenSCAD } from "${OPENSCAD_JS}";
+export async function run(job) {
+  const log = [];
+  const o = await createOpenSCAD({ noInitialRun: true, print: s => log.push(s), printErr: s => log.push(s) });
+  const m = o.getInstance(), FS = m.FS;
+  const mk = p => { try { FS.mkdir(p) } catch (e) {} };
+  mk("/fonts"); mk("/m");
+  FS.writeFile("/fonts/fonts.conf", '<?xml version="1.0"?><fontconfig><dir>/fonts</dir></fontconfig>');
+  for (const [name, data] of job.files) {
+    const parts = name.split("/"); let d = "/m";
+    for (const s of parts.slice(0, -1)) { d += "/" + s; mk(d) }
+    FS.writeFile("/m/" + name, data);
+    if (/\\.(ttf|otf)$/i.test(name)) FS.writeFile("/fonts/" + parts[parts.length - 1], data);
+  }
+  const args = ["/m/" + job.main, "-o", "/out.stl", "--backend=Manifold", "--export-format=binstl", "-D", 'part="' + job.part + '"'];
+  for (const d of job.defs) args.push("-D", d);
+  let rc = 0;
+  try { rc = m.callMain(args) } catch (e) { rc = typeof e?.status === "number" ? e.status : 1; if (typeof e?.status !== "number") log.push("ERROR: " + e) }
+  let stl = null; try { stl = FS.readFile("/out.stl") } catch (e) {}
+  return { rc, log, stl };
+}`;
+const coreUrl = URL.createObjectURL(new Blob([CORE], { type: "text/javascript" }));
+const WORKER = `import { run } from "${coreUrl}";
+self.onmessage = async (e) => { let r; try { r = await run(e.data) } catch (err) { r = { rc: 1, log: ["ERROR: " + err], stl: null } }
+  self.postMessage({ ...r, id: e.data.id }, r.stl ? [r.stl.buffer] : []) };`;
+const workerUrl = URL.createObjectURL(new Blob([WORKER], { type: "text/javascript" }));
+
+let worker = null, useMain = false, mainRun = null, pending = new Map(), jobId = 0;
+function startWorker() {
+  try {
+    worker = new Worker(workerUrl, { type: "module" });
+    worker.onmessage = (e) => { const cb = pending.get(e.data.id); pending.delete(e.data.id); cb && cb(e.data) };
+    worker.onerror = (e) => { e.preventDefault?.(); if (!useMain) { useMain = true; worker = null; for (const [id, cb] of pending) cb({ retry: true }); pending.clear() } };
+  } catch (e) { useMain = true }
+}
+async function runJob(job) {
+  if (!useMain) {
+    if (!worker) startWorker();
+    if (!useMain) {
+      const r = await new Promise((res) => { const id = ++jobId; pending.set(id, res); worker.postMessage({ ...job, id }) });
+      if (!r.retry) return r;
+    }
+  }
+  if (!mainRun) mainRun = (await import(coreUrl)).run;
+  return mainRun(job);
+}
+
+// ---------- 3D stage ----------
+const stage = $("stage");
+const renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true });
+renderer.setPixelRatio(Math.min(devicePixelRatio, 2));
+stage.prepend(renderer.domElement);
+const scene = new THREE.Scene();
+const camera = new THREE.PerspectiveCamera(35, 1, 1, 20000);
+camera.up.set(0, 0, 1);
+const controls = new OrbitControls(camera, renderer.domElement);
+controls.enableDamping = true;
+scene.add(new THREE.HemisphereLight(0xffffff, 0x445048, 1.6));
+const sun = new THREE.DirectionalLight(0xffffff, 1.8); sun.position.set(-0.6, -1, 1.6); scene.add(sun);
+const fill = new THREE.DirectionalLight(0xffffff, 0.6); fill.position.set(1, 0.8, 0.6); scene.add(fill);
+const group = new THREE.Group(); scene.add(group);
+const loader = new STLLoader();
+const meshes = {};
+function resize() { const r = stage.getBoundingClientRect(); renderer.setSize(r.width, r.height, false); camera.aspect = r.width / r.height; camera.updateProjectionMatrix() }
+new ResizeObserver(resize).observe(stage); resize();
+(function loop() { controls.update(); renderer.render(scene, camera); requestAnimationFrame(loop) })();
+
+function bounds() {
+  const b = new THREE.Box3();
+  for (const m of Object.values(meshes)) if (m.visible) b.expandByObject(m);
+  return b;
+}
+function fitView() {
+  const b = bounds(); if (b.isEmpty()) return;
+  const c = b.getCenter(new THREE.Vector3()), s = b.getSize(new THREE.Vector3());
+  const r = Math.max(s.x, s.y, s.z * 2) * 0.5;
+  const dist = r / Math.tan(THREE.MathUtils.degToRad(camera.fov / 2)) / Math.min(1, camera.aspect) * 1.05;
+  camera.position.set(c.x - dist * 0.18, c.y - dist * 0.72, c.z + dist * 0.68);
+  controls.target.copy(c); camera.near = dist / 100; camera.far = dist * 20; camera.updateProjectionMatrix();
+}
+function showDims() {
+  const ex = +$("explode").value; $("explode").value = 0; applyExplode();
+  const b = bounds(); $("explode").value = ex; applyExplode();
+  if (b.isEmpty()) { $("dims").textContent = "—"; return }
+  const s = b.getSize(new THREE.Vector3());
+  $("dims").textContent = `${s.x.toFixed(1)} × ${s.y.toFixed(1)} × ${s.z.toFixed(1)} mm`;
+}
+function applyExplode() {
+  const k = +$("explode").value * 1.6;
+  for (const p of MODEL.parts) { const m = meshes[p.id]; if (m) m.position.set(p.explode[0] * k, p.explode[1] * k, p.explode[2] * k) }
+}
+$("explode").oninput = applyExplode;
+$("fit").onclick = fitView;
+
+// ---------- parts tray ----------
+const state = {};
+const tbody = $("parts");
+for (const p of MODEL.parts) {
+  const tr = document.createElement("tr"); tr.id = "row_" + p.id;
+  tr.innerHTML = `<td><input type="checkbox" checked id="vis_${p.id}" aria-label="Show part"></td>
+    <td><span class="sw"></span><span class="lbl"></span></td><td class="num tri"></td><td><span class="pill">waiting</span></td>
+    <td><button type="button" disabled>STL</button></td>`;
+  tr.querySelector(".sw").style.background = p.color;
+  tr.querySelector(".lbl").textContent = p.label;
+  tr.querySelector("input").onchange = (e) => { if (meshes[p.id]) meshes[p.id].visible = e.target.checked; showDims() };
+  tr.querySelector("button").onclick = () => download(state[p.id]?.stl, `${MODEL.name}_${p.id}.stl`, "model/stl");
+  tbody.appendChild(tr);
+}
+function setRow(id, pill, cls, tri) {
+  const tr = $("row_" + id);
+  const el = tr.querySelector(".pill"); el.textContent = pill; el.className = "pill " + (cls || "");
+  tr.querySelector(".tri").textContent = tri || "";
+  tr.querySelector("button").disabled = !state[id]?.stl;
+}
+function download(data, name, type) {
+  if (!data) return;
+  const a = document.createElement("a");
+  a.href = URL.createObjectURL(new Blob([data], { type })); a.download = name;
+  document.body.appendChild(a); a.click(); a.remove();
+  setTimeout(() => URL.revokeObjectURL(a.href), 4000);
+}
+$("dlall").onclick = async () => {
+  for (const p of MODEL.parts) if (state[p.id]?.stl) { download(state[p.id].stl, `${MODEL.name}_${p.id}.stl`, "model/stl"); await new Promise(r => setTimeout(r, 350)) }
+};
+$("dlscad").onclick = () => {
+  let src = MODEL.files[MODEL.main].text;
+  for (const p of MODEL.params) {
+    const re = new RegExp("^(\\s*" + p.name.replace(/\$/g, "\\$") + "\\s*=\\s*)(.+?)(;.*)$", "m");
+    src = src.replace(re, (m, a, b, c) => a + rawValue(p) + c);
+  }
+  download(src, MODEL.main, "text/plain");
+};
+
+// ---------- generate ----------
+let gen = 0;
+async function generate() {
+  const my = ++gen;
+  if (worker && pending.size) { worker.terminate(); worker = null; pending.clear() }
+  $("gen").disabled = true;
+  const defs = MODEL.params.map(p => `${p.name}=${rawValue(p)}`);
+  const logOut = [], seen = new Set();
+  for (const p of MODEL.parts) setRow(p.id, "queued", "", "");
+  const t0 = performance.now(); let done = 0, failed = 0, first = true;
+  for (const p of MODEL.parts) {
+    if (my !== gen) return;
+    $("status").textContent = `Rendering ${p.label} (${done + 1}/${MODEL.parts.length})…`; $("status").hidden = false;
+    setRow(p.id, "rendering", "", "");
+    const t = performance.now();
+    const r = await runJob({ files: FILES, main: MODEL.main, part: p.id, defs });
+    if (my !== gen) return;
+    done++;
+    const msgs = r.log.filter(s => /WARNING|ERROR|ECHO|TRACE/.test(s) && !/localization/.test(s));
+    const fresh = msgs.filter(s => !seen.has(s)); fresh.forEach(s => seen.add(s));   // same message from every part: show once
+    if (fresh.length) logOut.push(`[${p.label}]`, ...fresh);
+    if (meshes[p.id]) { group.remove(meshes[p.id]); meshes[p.id].geometry.dispose(); delete meshes[p.id] }
+    state[p.id] = { stl: null };
+    const empty = !r.stl || r.stl.length <= 84;
+    if (empty) {
+      const err = msgs.some(s => /ERROR/.test(s));
+      if (err) failed++;
+      setRow(p.id, err ? "error" : "not used", err ? "err" : "", "");
+      continue;
+    }
+    state[p.id].stl = r.stl;
+    const geo = loader.parse(r.stl.buffer.slice(r.stl.byteOffset, r.stl.byteOffset + r.stl.byteLength));
+    const mat = new THREE.MeshStandardMaterial({ color: p.color, roughness: 0.55, metalness: /#(c|d|e)[0-9a-f]/i.test(p.color) ? 0.35 : 0.05 });
+    const mesh = new THREE.Mesh(geo, mat);
+    mesh.visible = $("vis_" + p.id).checked;
+    meshes[p.id] = mesh; group.add(mesh); applyExplode();
+    if (first) { fitView(); first = false }
+    setRow(p.id, `${((performance.now() - t) / 1000).toFixed(1)} s`, "ok", (geo.attributes.position.count / 3).toLocaleString() + " tris");
+    showDims();
+  }
+  fitView(); showDims();
+  $("log").innerHTML = "";
+  if (!logOut.length) $("log").textContent = "No warnings or errors.";
+  for (const s of logOut) { const sp = document.createElement("span"); if (/ERROR/.test(s)) sp.className = "e"; sp.textContent = s + "\n"; $("log").appendChild(sp) }
+  $("status").textContent = failed ? `${failed} part(s) failed. See OpenSCAD messages.` : `Done in ${((performance.now() - t0) / 1000).toFixed(1)} s`;
+  setTimeout(() => { if (my === gen && !failed) $("status").hidden = true }, 2500);
+  $("gen").disabled = false;
+}
+$("gen").onclick = generate;
+generate();
+</script>
+</body>
+</html>

@@ -179,7 +179,7 @@ def problems(out, allow_empty=(), parts_dir=None):
 
 # projects that also get <name>_makerworld.scad (the model with its library in one file, tools/flatten_scad.py):
 # the ones without text, because MakerWorld's customizer cannot load our fonts
-MAKERWORLD = {"custombox", "earbuds", "sunglasses", "attachments", "attachment_slide_rail", "planter", "ashtray"}
+MAKERWORLD = {"custombox", "earbuds", "sunglasses", "attachments", "attachment_slide_rail", "planter", "ashtray", "tool_hanger"}
 
 
 def build_outputs(name):
