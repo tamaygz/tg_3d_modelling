@@ -66,8 +66,10 @@ stopper_len = 14; // [8:1:40]
 /* [Runner] */
 // add a runner: a second rail that slides out on this one (telescopic, e.g. for a drawer under a desk); the plate rides on the runner
 runner = "no"; // [no, yes]
-// length of the runner (mm; 0 = as long as the rail); one piece, at most the longest piece above
+// length of the runner (mm; 0 = the rail's length minus the clearance below, in as many pieces as the rail, joined with the same tab / socket joints); a set length is one piece, at most the longest piece above
 runner_len = 0; // [0:5:1000]
+// runner length 0: how much shorter the runner is than the rail (mm)
+runner_clear = 10; // [0:1:500]
 // how far the runner slides out (mm; 0 = half its length); an end stop in the rail holds it there
 runner_travel = 0; // [0:5:1000]
 // snap points made on the rail for the runner: it clicks in when pushed in, pulled out, both or neither (it also clicks at the snap points above)
@@ -123,18 +125,28 @@ function _d_ok(d, kept, lo, hi, jz) = let(z = slide_detent_zones(d, plate_size))
     len([for (k=kept) if (abs(d - k) < z[1][1] - z[0][0] + 1) 1]) == 0;     // no springs under a seated plate
 function _d_keep(w, lo, hi, jz=[], i=0, kept=[]) = i >= len(w) ? kept : _d_keep(w, lo, hi, jz, i + 1, _d_ok(w[i], kept, lo, hi, jz) ? concat(kept, [w[i]]) : kept);
 
-// runner: one piece on the rail, back end at lo when pushed in; it stops `travel` further out (tooth in the rail)
+// runner on the rail, back end at lo when pushed in; it stops `travel` further out (tooth in the rail).
+// runner_len = 0: the rail's length minus runner_clear, in as many pieces as the rail; else one piece.
 run_on = runner == "yes";
-run_max = min(max_piece, length);
-run_L = runner_len > 0 ? min(runner_len, max_piece) : run_max;
-run_note = runner_len > max_piece + 0.01 ? str("the runner is one piece: ", runner_len, " mm is longer than the longest piece, made ", max_piece, " mm") : "";
+run_split = runner_len <= 0;
 run_q = slide_runner_q(plate_size); run_g = slide_latch_offset(); lz = slide_latch_zone();
 // the runner pulls out towards the open end: towards end_end, or towards end_start when only end_end is closed.
 // Runner values are worked out in its own frame (x from the closed end along the pull) and mapped onto the rail.
 run_dir = closed[1] && !closed[0] ? -1 : 1;
 function to_rail(x) = run_dir > 0 ? x : length - x;                  // the same mapping both ways
 cr = run_dir > 0 ? closed : [closed[1], closed[0]];
+outer_r = run_dir > 0 ? outer : [outer[1], outer[0]];               // the rail's outer joints at the runner's back / front
+function run_joints(i) = [i > 0 ? "socket" : run_split ? outer_r[0] : "none", i < n_run - 1 ? "tab" : run_split ? outer_r[1] : "none"];
+run_jz = concat([for (i=[1:1:n_run - 1]) i*seg_run], run_joints(0)[0] == "socket" ? [0] : [], run_joints(n_run - 1)[1] == "socket" ? [run_L - j_len] : []);
+run_ends = [runner_end_start == "closed" && run_joints(0)[0] == "none", runner_end_end == "closed" && run_joints(n_run - 1)[1] == "none"];   // a joint replaces a closed end
 lo_r = cr[0] ? e_len : 0; hi_r = length - (cr[1] ? e_len : 0);
+// runner length: never longer than the room between the rail's closed ends (it starts at lo_r when pushed in)
+run_room = hi_r - lo_r;
+run_L = !run_split ? min(runner_len, max_piece) : min(run_room, max(40, length - runner_clear));
+run_note = runner_len > max_piece + 0.01 ? str("the runner is one piece: ", runner_len, " mm is longer than the longest piece, made ", max_piece, " mm")
+         : run_split && length - runner_clear < 40 - 0.01 ? str("runner clearance ", runner_clear, " mm leaves less than 40 mm of runner: made ", run_L, " mm") : "";
+n_run = run_split ? n_pieces : 1;
+seg_run = run_L/n_run;                                               // runner piece length
 jz_r = run_dir > 0 ? joint_zones : [for (j=joint_zones) length - j - j_len];
 t_lim = min(hi_r - 2 - lz[1] - lo_r - run_g, run_L - run_g - 3 - 2.5);   // the tongue stays on the rail, the tooth under the runner
 t_want = runner_travel > 0 ? runner_travel : run_L/2;
@@ -155,10 +167,10 @@ detents = _d_keep(concat(run_want, d_want), lo, hi, joint_zones);
 run_clicks_at = [for (d=detents) let(p = to_rail(d) - run_q) if (p >= lo_r - 0.01 && p <= lo_r + run_T + 0.01) round((p - lo_r)*10)/10];   // mm pulled out
 run_clicks_lost = len([for (d=run_want) if (len([for (k=detents) if (abs(k - d) < 0.01) 1]) == 0) 1]);
 // the runner's own rail
-r_lo = runner_end_start == "closed" ? e_len : 0; r_hi = run_L - (runner_end_end == "closed" ? e_len : 0);
+r_lo = run_ends[0] ? e_len : 0; r_hi = run_L - (run_ends[1] ? e_len : 0);
 r_ta = r_lo + Lc/2; r_tb = r_hi - Lc/2;
 r_step = runner_detent_spacing > 0 ? runner_detent_spacing : (r_tb - r_ta)/max(1, runner_detent_count);
-r_detents = !run_on ? [] : _d_keep([for (i=[0:1:runner_detent_count - 1]) (r_ta + r_tb)/2 + (i - (runner_detent_count - 1)/2)*r_step], r_lo, r_hi);
+r_detents = !run_on ? [] : _d_keep([for (i=[0:1:runner_detent_count - 1]) (r_ta + r_tb)/2 + (i - (runner_detent_count - 1)/2)*r_step], r_lo, r_hi, run_jz);
 d_zones = [for (d=detents, q=slide_detent_zones(d, plate_size)) q];
 latch_zone = !run_on || !latch_ok ? [] : run_dir > 0 ? [[latch_x + lz[0], latch_x + lz[1]]] : [[latch_x - lz[1], latch_x - lz[0]]];
 d_strain = slide_detent_strain(detent_depth, fit);
@@ -196,7 +208,7 @@ run_x = lo_r + runner_open*run_T;                                    // where th
 // it covers when pushed in, so it rests there with no bump pressed
 run_pk = [for (c=concat([run_q], [for (d=detents) to_rail(d) - lo_r])) if (c - Lc/2 - 8 < run_L && c + Lc/2 + 8 > 0) c];
 run_pockets = [for (i=[0:1:len(run_pk) - 1]) if (len([for (j=[0:1:i - 1]) if (abs(run_pk[j] - run_pk[i]) < 1) 1]) == 0) run_pk[i]];
-plate_rx = len(r_detents) > 0 ? r_detents[0] : (r_ta + r_tb)/2;      // plate on the runner (runner frame)
+plate_rx = len(r_detents) > 0 ? r_detents[0] : r_tb < r_ta ? -Lc/2 - 10 : (r_ta + r_tb)/2;   // beside the runner if it does not fit      // plate on the runner (runner frame)
 blocked = concat(d_zones, plate_on ? [[plate_x - Lc/2 - 1, plate_x + Lc/2 + 1]] : [], [[-100, lo + 1], [hi - 1, length + 100]]);
 function _s_free(x) = len([for (q=blocked) if (x - stopper_len/2 < q[1] && x + stopper_len/2 > q[0]) 1]) == 0;
 function _s_place(n, i=0, acc=[]) = n == 0 || i >= len(stops) ? acc :
@@ -208,7 +220,7 @@ parts = concat(
   [for (i=[0:n_pieces - 1]) [str("rail", i + 1), n_pieces == 1 ? "Rail" : str("Rail piece ", i + 1), "PETG / PLA", [0, 0, -10], COL_BRASS, "pieces=1",
       run_on ? "print=x0" : "print=x180"]],   // with a runner the end stop's tooth stands on the top face: printed back down
   n_stop > 0 ? [["stopper", "Stopper", "PETG", [0, 0, 20], COL_SILVER, str("pieces=", n_stop), "print=x0"]] : [],
-  run_on || all ? [["runner", "Runner", "PETG", [0, 0, 15], "#c98a2e", "pieces=1", "print=x0"]] : [],
+  run_on || all ? [for (i=[0:1:n_run - 1]) [n_run == 1 ? "runner" : str("runner", i + 1), n_run == 1 ? "Runner" : str("Runner piece ", i + 1), "PETG", [0, 0, 15], "#c98a2e", "pieces=1", "print=x0"]] : [],
   plate_on ? [["plate", "Slide plate (fit test)", "PLA", [0, 0, 30], COL_FIXTURE, "pieces=1", "print=x180"]] : []);
 checks = [];
 report = concat([["pieces", n_pieces], ["piece length", seg], ["holes per piece", [for (h=holes) len(h)]], ["screw", sc[0]],
@@ -217,7 +229,7 @@ report = concat([["pieces", n_pieces], ["piece length", seg], ["holes per piece"
     head_note != "" ? [["screw head", head_note]] : [],
     len(detents) < detent_count ? [["snap points left out", detent_count - len(detents)]] : [],
     len(few_holes) > 0 ? [["pieces with fewer than 2 holes", few_holes]] : [],
-    run_on ? [["runner length", run_L], ["runner travel", run_T], ["runner pulls out towards", run_dir > 0 ? "end_end" : "end_start"], ["runner pushed in: overhang at the front", max(0, lo_r + run_L - length)],
+    run_on ? [["runner length", run_L], ["runner pieces", n_run], ["runner piece length", seg_run], ["runner joints (back, front)", [run_joints(0)[0], run_joints(n_run - 1)[1]]], ["runner travel", run_T], ["runner pulls out towards", run_dir > 0 ? "end_end" : "end_start"], ["runner pushed in: overhang at the front", max(0, lo_r + run_L - length)],
               ["runner fully out: overlap with the rail", hi_r - lo_r - run_T], ["runner clicks at (mm out)", run_clicks_at], ["runner's snap points", r_detents],
               ["runner end stop: tongue strain %", round(slide_latch_strain(fit)*1000)/10], ["stand-off of the host on the runner", spacer_h + slide_runner_h() + H + dims[4]]] : [],
     run_note != "" ? [["runner", run_note]] : [], run_on && !latch_ok ? [["runner end stop", "left out: no room on the rail"]] : [], run_on && spacer_h > 0 ? [["print", "rail back down: supports under the spacers"]] : [], run_T_note != "" ? [["runner travel", run_T_note]] : [],
@@ -228,6 +240,7 @@ if (head_note != "") echo(str("WARNING: ", head_note));
 if (len(detents) < detent_count) echo(str("WARNING: ", detent_count - len(detents), " of ", detent_count, " snap points left out (they need room for their springs, off the ends, joints and each other)"));
 if (len(few_holes) > 0) echo(str("WARNING: rail pieces ", few_holes, " have fewer than 2 screw holes"));
 if (tb < ta) echo(str("WARNING: the rail is shorter than the plate (", Lc, " mm)"));
+if (run_on && r_tb < r_ta) echo(str("WARNING: the runner is shorter than the plate (", Lc, " mm): the plate cannot ride on it"));
 if (run_note != "") echo(str("WARNING: ", run_note));
 if (run_on && !latch_ok) echo("WARNING: no room on the rail for the runner's end stop (rail too short or joints in the way): left out, the runner can slide off");
 if (run_on && spacer_h > 0) echo("WARNING: with a runner the rail is printed back down (the end stop's tooth is on its top face): the wall spacers need supports");
@@ -248,7 +261,10 @@ translate([0, 0, spacer_h]) {
                [for (d=detents) let(z = slide_detent_zones(d, plate_size)) if (z[1][1] > i*seg && z[0][0] < (i + 1)*seg) d - i*seg], plate_size, detent_depth, spacer_h, spacer_d, fit,
                [for (x=stops) if (x > i*seg && x < (i + 1)*seg) x - i*seg], run_on && latch_ok && latch_x > i*seg && latch_x < (i + 1)*seg ? [latch_x - i*seg, run_dir] : undef);
   pick("stopper") for (i=[0:1:len(stop_xs) - 1]) translate([stop_xs[i], 0, 0]) rotate(180*(i % 2)) slide_stopper(stopper_len, fit);   // either flank
-  if (run_on) pick("runner") translate([to_rail(run_x), 0, 0]) mirror([run_dir < 0 ? 1 : 0, 0, 0]) slide_runner(run_L, plate_size, detent_depth, [runner_end_start == "closed", runner_end_end == "closed"], r_detents, fit, run_pockets);
+  if (run_on) for (i=[0:1:n_run - 1]) pick(n_run == 1 ? "runner" : str("runner", i + 1)) translate([to_rail(run_x), 0, 0]) mirror([run_dir < 0 ? 1 : 0, 0, 0]) translate([i*seg_run, 0, 0])
+    slide_runner(seg_run, plate_size, detent_depth, [i == 0 && run_ends[0], i == n_run - 1 && run_ends[1]],
+                 [for (d=r_detents) let(z = slide_detent_zones(d, plate_size)) if (z[1][1] > i*seg_run && z[0][0] < (i + 1)*seg_run) d - i*seg_run], fit,
+                 [for (c=run_pockets) c - i*seg_run], run_joints(i), i*seg_run);
   if (plate_on) pick("plate") translate(run_on ? [to_rail(run_x + plate_rx), 0, slide_runner_h() + dims[2] + dims[4]] : [plate_x, 0, dims[2] + dims[4]])
     attach_plate("slide", plate_size, slide_axis="horizontal");
 }

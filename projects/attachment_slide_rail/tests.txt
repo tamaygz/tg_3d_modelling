@@ -39,3 +39,7 @@ runner = "yes"; runner_clicks = "open"; runner_end_start = "open"; detent_count 
 runner = "yes"; length = 120; max_piece = 60
 runner = "yes"; end_start = "tab"; end_end = "socket"; length = 400; max_piece = 160
 runner = "yes"; spacer_h = 8; test_plate = "no"; screw = "wood 4.5 mm"
+runner = "yes"; max_piece = 160; end_start = "socket"; stopper_count = 1; stop_pitch = 15; stop_group = 1; stop_gap = 15
+runner = "yes"; length = 600; end_start = "closed"; end_end = "open"; runner_clear = 0; runner_detent_count = 3
+runner = "yes"; length = 500; max_piece = 160; end_start = "closed"; end_end = "tab"; runner_clear = 40; runner_travel = 300
+runner = "yes"; length = 60; runner_clear = 500
