@@ -361,8 +361,7 @@ module _slide_flank_band_2d(a, b, z0=-1, z1=SLIDE_H + 1, fit=0) {
     polygon([[SLIDE_N/2 + k*z0 + a + sh, z0], [SLIDE_N/2 + k*z0 + b + sh, z0], [SLIDE_N/2 + k*z1 + b + sh, z1], [SLIDE_N/2 + k*z1 + a + sh, z1]]);
 }
 module _slide_along(x0, x1) { translate([x0, 0, 0]) rotate([90, 0, 90]) linear_extrude(x1 - x0) children(); }   // 2D (y, z) along x
-module _slide_tab_2d(grow=0) {
-    j = SLIDE_JOINT;
+module _slide_tab_2d(grow=0, j=SLIDE_JOINT) {
     offset(delta=grow) polygon([[-1, -j[1]/2], [0, -j[1]/2], [j[0], -j[2]/2], [j[0], j[2]/2], [0, j[1]/2], [-1, j[1]/2]]);
 }
 // L: length; holes: x positions; head "countersunk" | "pan" (head_h = counterbore depth); ends = [start, end]
@@ -452,7 +451,12 @@ module slide_stopper(len=14, fit=0) {
 // d where its back end is at d - q (the same bumps hold a plate, so the rail's snap points work for both).
 // clicks = true (pockets centred on q), false, or a list of pocket-pair centres: give the snap points the runner
 // covers when pushed in their own pockets (x = d - back end), so it rests with no bump pressed.
+// Pieces: joints = [back, front] "none" | "tab" | "socket" join runner pieces end to end (a tab fits any socket). The
+// tabs sit in the channel's side walls, full height from the print bed, so they print without support; the runner's
+// own rail meets its neighbour square. x0 = where the piece starts in the runner (the end stop's groove and the
+// release hole are placed from the runner's back end; clicks stay piece-local).
 SLIDE_RUN_H = 7.5;                       // runner height: channel 4.75 + 2.75 web
+SLIDE_RUN_JOINT = [5, 2.6, 4.0, 0.15, 9.2];   // runner puzzle tabs (one in each side wall): length, neck, head, play, centre off the middle
 SLIDE_LATCH = [12, 19, 2.0, 1.25, 2.5];  // groove back wall in the runner, tongue length, tongue thickness, tooth height, tooth length
 function slide_runner_h() = SLIDE_RUN_H;
 function slide_runner_q(size) = slide_carriage_len(size)/2 + SLIDE_DET[0] + 3;   // soft-stop pockets centre, from the back end
@@ -470,20 +474,24 @@ module _slide_latch_tooth(fit=0) {       // vertical stop face at x = 0, ramp to
     t = SLIDE_H - fit; h = SLIDE_LATCH[3]; l = SLIDE_LATCH[4];
     rotate([90, 0, 0]) linear_extrude(4, center=true) polygon([[0, t - 0.01], [0, t + h], [l - h, t + h], [l, t - 0.01]]);
 }
-module slide_runner(L, size="M", depth=0.7, ends=[true, false], detents=[], fit=0, clicks=true) {
-    e = slide_carriage_len(size)/2; q = slide_runner_q(size); c = cos(slide_flank_angle());
+module slide_runner(L, size="M", depth=0.7, ends=[true, false], detents=[], fit=0, clicks=true, joints=["none", "none"], x0=0) {
+    e = slide_carriage_len(size)/2; q = slide_runner_q(size); c = cos(slide_flank_angle()); J = SLIDE_RUN_JOINT;
+    module tabs(grow=0, z0=0.2, z1=SLIDE_RUN_H) for (s=[-1, 1]) translate([0, s*J[4], z0]) linear_extrude(z1 - z0) _slide_tab_2d(grow, J);
     difference() {
         union() {
             translate([0, -SLIDE_END[1]/2, 0.2]) attach_chamfer_box([L, SLIDE_END[1], SLIDE_RUN_H - 0.2], 0.8);
-            translate([0, 0, SLIDE_RUN_H]) slide_rail(L, [], ends=ends, detents=detents, size=size, depth=depth, fit=fit);
+            translate([0, 0, SLIDE_RUN_H]) slide_rail(L, [], ends=ends, joints=[for (j=joints) j == "none" ? "none" : "butt"], detents=detents, size=size, depth=depth, fit=fit);
+            for (i=[0, 1]) if (joints[i] == "tab") translate([i*L, 0, 0]) mirror([1 - i, 0, 0]) tabs();
         }
-        _slide_along(-1, L + 1) union() { slide_profile_2d(SLIDE_CLR); translate([-SLIDE_N/2 - SLIDE_CLR, -1]) square([SLIDE_N + 2*SLIDE_CLR, 1 + SLIDE_R]); }
-        for (s=[-1, 1]) mirror([0, s < 0 ? 1 : 0, 0]) for (x=[0, L]) hull() {   // lead-in at both ends: the ends push the bumps in
+        _slide_along(-J[0] - 1, L + J[0] + 1) union() { slide_profile_2d(SLIDE_CLR); translate([-SLIDE_N/2 - SLIDE_CLR, -1]) square([SLIDE_N + 2*SLIDE_CLR, 1 + SLIDE_R]); }
+        for (i=[0, 1]) if (joints[i] == "socket") translate([i*L, 0, 0]) mirror([i, 0, 0]) tabs(J[3], -1, SLIDE_RUN_H);
+        for (s=[-1, 1]) mirror([0, s < 0 ? 1 : 0, 0]) for (i=[0, 1]) if (joints[i] == "none") let(x = i*L) hull() {   // lead-in at the free ends: they push the bumps in
             _slide_along(x - 0.01, x + 0.01) _slide_flank_band_2d(0, depth + 0.6, 0.2, SLIDE_H - 0.3);
             _slide_along(x - 2, x + 2) _slide_flank_band_2d(0, SLIDE_CLR/c, 0.2, SLIDE_H - 0.3);
         }
-        translate([SLIDE_LATCH[0], -2.6, SLIDE_H + SLIDE_CLR - 0.01]) cube([L, 5.2, SLIDE_LATCH[3] + 0.3]);   // groove for the tooth
-        translate([SLIDE_LATCH[0] + 1.5, 0, SLIDE_H]) cylinder(d=3, h=SLIDE_RUN_H + 1, $fn=24);              // release hole
+        gx = max(-J[0] - 1, SLIDE_LATCH[0] - x0);                                                          // groove for the tooth, all along
+        if (gx < L) translate([gx, -2.6, SLIDE_H + SLIDE_CLR - 0.01]) cube([L + J[0] + 1 - gx, 5.2, SLIDE_LATCH[3] + 0.3]);
+        if (x0 <= 0) translate([SLIDE_LATCH[0] + 1.5, 0, SLIDE_H]) cylinder(d=3, h=SLIDE_RUN_H + 1, $fn=24);  // release hole
         pk = is_list(clicks) ? clicks : clicks ? [q] : [];   // centres between the two pockets of a pair
         for (c=pk, xc=[c - e - 3.2, c + e + 3.2], s=[-1, 1]) if (xc > -4.5 && xc < L + 4.5) mirror([0, s < 0 ? 1 : 0, 0]) hull() for (x=[xc - 4.5, xc - 3.5, xc + 3.5, xc + 4.5])
             _slide_along(x - 0.005, x + 0.005) _slide_flank_band_2d(0, abs(x - xc) > 4 ? SLIDE_CLR/c : depth + 0.35, 0.3, SLIDE_H - 0.4);
