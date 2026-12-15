@@ -81,6 +81,8 @@ pot_stl = "";
 pot_scale = 1; // [0.1:0.01:10]
 // stl: shift of your pot file [x, y, z] (mm, in its own frame: y = towards the wall, z = up)
 pot_offset = [0, 0, 0];
+// stl: turn your pot file [x, y, z] (degrees, about its origin, before the shift)
+pot_rotate = [0, 0, 0];
 
 /* [Pot pattern] */
 // pattern on the pot walls (solid = none; as in custombox; bowl: cut through, recessed or raised)
@@ -163,6 +165,8 @@ head_scale = 1; // [0.1:0.01:10]
 head_peg_h = 0; // [0:1:200]
 // stl: shift of your head file [x, y, z] (mm, in its own frame)
 head_offset = [0, 0, 0];
+// stl: turn your head file [x, y, z] (degrees, about its origin, before the shift)
+head_rotate = [0, 0, 0];
 
 /* [Tentacles] */
 // tentacle shape (swing only; stl = your own file)
@@ -179,6 +183,8 @@ tentacle_stl = "";
 tentacle_scale = 1; // [0.1:0.01:10]
 // stl: shift of your tentacle file [x, y, z] (mm, in its own frame)
 tentacle_offset = [0, 0, 0];
+// stl: turn your tentacle [x, y, z] (degrees, about the arm's peg; z = up / down in the wall plane, + = up); the left one turns as its mirror image
+tentacle_rotate = [0, 0, 0];
 
 /* [Attachment] */
 // how it mounts: plates snap into sockets in the back plate (none = plain back)
@@ -520,7 +526,7 @@ module hook_part() {                               // J hook below the bar: fork
 // ---------- visible parts in print frame (Z up, front towards -Y, back face y = 0) ----------
 module pot_shape() {
     a = pw/2; b = pd; h = ph; w = pot_wall; r = min(10, h/4);
-    if (pot_style == "stl") translate(pot_offset) scale(pot_scale) import(pot_stl);
+    if (pot_style == "stl") translate(pot_offset) rotate(pot_rotate) scale(pot_scale) import(pot_stl);
     else if (pot_style == "bowl") {
         if (!pat_on) bowl();
         else {                                     // a radial cutter of the pattern (lib/container.scad), see cut()
@@ -565,7 +571,7 @@ function pot_pts(a, b, style=pot_style) = style == "box"
                                            [for (i=[0:6]) let(q = 270 + i*15) [a - rr + rr*cos(q), -b + rr + rr*sin(q)]], [[a, 1]])
     : concat([[-a, 1]], [for (i=[0:48]) let(q = 180 + i*3.75) [a*cos(q), b*sin(q)]], [[a, 1]]);
 module head_shape() {                              // origin: back face centre at the head's bottom
-    if (head_style == "stl") translate(head_offset) scale(head_scale) import(head_stl);
+    if (head_style == "stl") translate(head_offset) rotate(head_rotate) scale(head_scale) import(head_stl);
     else if (head_style == "ball") intersection() { translate([0, -hd/2, hh/2]) scale([hs/2, hd/2, hh/2]) sphere(1, $fn=72); translate([-hs, -hd, 0.15*hh]) cube([2*hs, hd, hh]); }
     else if (head_style == "flower") flower(false);
     else octopus(false);
@@ -592,7 +598,7 @@ module flower(centre) {                            // petals (head part) + centr
     }
 }
 module tentacle_shape() {                          // right tentacle; origin = the peg (root centre, back face)
-    if (tentacle_style == "stl") translate([-tentacle_d/2, -tentacle_d/2, 0]) rotate([-90, 0, 0]) translate(tentacle_offset) scale(tentacle_scale) import(tentacle_stl);
+    if (tentacle_style == "stl") rotate(tentacle_rotate) translate([-tentacle_d/2, -tentacle_d/2, 0]) rotate([-90, 0, 0]) translate(tentacle_offset) scale(tentacle_scale) import(tentacle_stl);
     else {
         n = 14; r0 = tentacle_d/2; L = tentacle_len;
         dirs = [for (i=[0:n]) tentacle_curl*pow(i/n, 2.2)];
@@ -624,8 +630,9 @@ module keepout() {
             translate([0, 0, -50]) linear_extrude(z_hb + peg_l + 50) translate([-gw - c, yug0]) square([2*(gw + c), yug1 - yug0]);
             // arms and tentacles: the swept sector of each side, from the rest angle to the raised angle
             mg = atan((tentacle_d/2 + 2)/arm_len);
+            rz = tentacle_style == "stl" ? tentacle_rotate[2] : 0;   // a turned tentacle file sweeps that much further
             for (sd=[-1, 1]) translate([sd*gx, 0, zf - c]) linear_extrude(tent_z + tentacle_d + 1 - zf + c)   // (behind the arms the pot keeps its back: room for the pins' strips)
-                mirror([sd < 0 ? 1 : 0, 0]) rotate(swing_rest - mg) polygon([[0, 0], for (a=[0:5:sw_up - swing_rest + 2*mg]) polar(arm_len + tentacle_len + tentacle_d + 20, a), polar(arm_len + tentacle_len + tentacle_d + 20, sw_up - swing_rest + 2*mg)]);
+                mirror([sd < 0 ? 1 : 0, 0]) rotate(swing_rest - mg + min(0, rz)) polygon([[0, 0], for (a=[0:5:sw_up - swing_rest + 2*mg + abs(rz)]) polar(arm_len + tentacle_len + tentacle_d + 20, a), polar(arm_len + tentacle_len + tentacle_d + 20, sw_up - swing_rest + 2*mg + abs(rz))]);
         } else {
             translate([0, 0, -50]) linear_extrude(z_hb + 50) translate([-8, ybr0 - 1]) square([16, 12 + stroke]);
         }

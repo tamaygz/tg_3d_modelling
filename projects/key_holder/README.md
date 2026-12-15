@@ -24,10 +24,10 @@ the model does the mechanism and the fit, and the visible parts are yours to cho
 | Mechanism | `indicator` (swing / popup), `pull` (0 = no keys, 1 = keys on; preview only), `stroke` (hook travel, mm), `swing_rest` (arm angle with no keys, 0 = straight out sideways, negative = drooping), `swing_angle` (turn the keys make), `popup_teeth`, `gear_module`, `gear_width`, `arm_len`, `clearance`, `peg_clearance`, `pin_d` |
 | Hook | `hook_len` (below the pot), `hook_reach` (out from the wall), `hook_t` |
 | Return spring | `spring` (auto = with swing, yes, no), `spring_d` (outer diameter), `spring_wire`, `spring_len` (free length), `spring_solid` (fully compressed), `spring_preload`, `spring_rate` (only for the force report) |
-| Pot | `pot_style` (round, bowl, box, stl, none), `pot_width` / `pot_depth` / `pot_height` (0 = sized to the mechanism), `pot_wall`, `pot_stl`, `pot_scale`, `pot_offset` |
+| Pot | `pot_style` (round, bowl, box, stl, none), `pot_width` / `pot_depth` / `pot_height` (0 = sized to the mechanism), `pot_wall`, `pot_stl`, `pot_scale`, `pot_offset`, `pot_rotate` |
 | Pot pattern | `pot_pattern` (solid = none, or any library pattern as in custombox), `pot_pattern_mode` (through_cut, open_lattice, raised, recessed, overlay), `pot_cell`, `pot_strut`, `pot_angle`, `pot_seed`, `pot_relief`, `pot_rim_band`, `pot_base_band`, `pot_end_band`, and the per-pattern options (`hex_orient`, `strand_style`, `voronoi_round`, the `sandy_*` settings, `cube_density`, `flute_style` / `flute_orient`, `wave_amplitude` / `wave_length`, `ripple_spokes`, `min_strut`, `min_opening`). Round, box and bowl pots (the bowl takes through_cut, raised or recessed) |
-| Head | `head_style` (octopus, ball, flower, stl, none), `head_size`, `head_stl`, `head_scale`, `head_peg_h`, `head_offset` |
-| Tentacles | `tentacle_style` (tentacle, fin, stl, none), `tentacle_len`, `tentacle_d`, `tentacle_curl`, `tentacle_stl`, `tentacle_scale`, `tentacle_offset` |
+| Head | `head_style` (octopus, ball, flower, stl, none), `head_size`, `head_stl`, `head_scale`, `head_peg_h`, `head_offset`, `head_rotate` |
+| Tentacles | `tentacle_style` (tentacle, fin, stl, none), `tentacle_len`, `tentacle_d`, `tentacle_curl`, `tentacle_stl`, `tentacle_scale`, `tentacle_offset`, `tentacle_rotate` |
 | Mounting | `attach_type` (none, wall, keyhole, skadis, hook, magnet, stand, flat, roof, slide, clamp, pipe), `attach_size`, `attach_count`, `attach_joint` + `attach_angle` / `attach_angle_axis`, `slide_axis`, and the per-type settings every project has |
 
 With the defaults the gears have 19 teeth (module 1.5); 20 mm of hook travel turns the tentacles by 80°, from −10°
@@ -53,7 +53,7 @@ The model then does the rest:
 | `head_stl` | centre of X, back face on the head peg, bottom on the peg top (`head_peg_h` lifts it) | a square socket for the head peg is cut up into its bottom |
 | `tentacle_stl` | the **right** tentacle: root at its left end (min X), back on the arm | a square socket for the arm's peg at the root; the left tentacle is its mirror image |
 
-Use `*_scale` and `*_offset` to adjust. Keep the part solid where the socket goes (about 10 × 10 × 10 mm). The pot
+Use `*_scale`, `*_rotate` and `*_offset` to adjust. Keep the part solid where the socket goes (about 10 × 10 × 10 mm). The pot
 must be at least as large as the mechanism (the report gives the back plate size); a pot that is too small loses
 its middle to the cut-outs.
 
