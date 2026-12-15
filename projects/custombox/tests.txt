@@ -146,3 +146,6 @@ stack = "foot"; rise_back = 20
 stack = "pegs"; height = 15; stack_h = 20
 stack = "collar"; notch_front = 10
 stack = "foot"; attach_type = "wall"; attach_size = "M"; height = 80
+# sandy pattern
+wall_pattern = "sandy"; wall_mode = "raised"; wall_relief = 1.4
+shape = "ellipse"; wall_pattern = "sandy"; wall_mode = "through_cut"; floor_pattern = "sandy"; floor_mode = "recessed"; wall_seed = 9

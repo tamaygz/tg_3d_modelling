@@ -46,7 +46,7 @@ corners = "round"; // [round, chamfer, square]
 // corner radius (mm)
 corner_r = 14; // [1:0.5:40]
 // pattern on the walls
-wall_pattern = "diamond_lattice"; // [hex_honeycomb, square_grid, diamond_lattice, triangular_lattice, cube_rosette, basket_weave, tri_weave, voronoi, fish_scales, truchet_arcs, girih_star_cross, asanoha, flowing_waves, concentric_ripples, fluted]
+wall_pattern = "diamond_lattice"; // [hex_honeycomb, square_grid, diamond_lattice, triangular_lattice, cube_rosette, basket_weave, tri_weave, voronoi, sandy, fish_scales, truchet_arcs, girih_star_cross, asanoha, flowing_waves, concentric_ripples, fluted]
 // how the wall pattern is applied
 wall_mode = "through_cut"; // [solid, through_cut, open_lattice, raised, recessed, overlay]
 // pattern repeat size in mm (0 = a size that suits the holder)
@@ -55,7 +55,7 @@ wall_cell = 0; // [0:0.5:40]
 wall_strut = 0; // [0:0.1:8]
 // rotation of the wall pattern (degrees)
 wall_angle = 0; // [-90:5:90]
-// seed for Voronoi and Truchet
+// seed for Voronoi, sandy and Truchet
 wall_seed = 1; // [1:1:999]
 // relief height / engraving depth / lining thickness
 wall_relief = 0.6; // [0.2:0.1:2]
@@ -80,7 +80,7 @@ grip_depth = 14; // [2:1:80]
 // floor thickness (mm)
 floor_t = 2; // [1:0.2:8]
 // pattern on the floor
-floor_pattern = "hex_honeycomb"; // [hex_honeycomb, square_grid, diamond_lattice, triangular_lattice, cube_rosette, basket_weave, tri_weave, voronoi, fish_scales, truchet_arcs, girih_star_cross, asanoha, flowing_waves, concentric_ripples, fluted]
+floor_pattern = "hex_honeycomb"; // [hex_honeycomb, square_grid, diamond_lattice, triangular_lattice, cube_rosette, basket_weave, tri_weave, voronoi, sandy, fish_scales, truchet_arcs, girih_star_cross, asanoha, flowing_waves, concentric_ripples, fluted]
 // how the floor pattern is applied
 floor_mode = "solid"; // [solid, through_cut, raised, recessed]
 
@@ -140,6 +140,30 @@ pipe_d = 20; // [6:0.5:60]
 pipe_axis = "horizontal"; // [horizontal, vertical]
 
 /* [Pattern details] */
+// sandy: chance of a medium pit in each cell (0..1)
+sandy_holes = 0.85; // [0:0.05:1]
+// sandy: smallest medium pit, as a share of the pattern size
+sandy_hole_min = 0.2; // [0.05:0.05:1]
+// sandy: largest medium pit, as a share of the pattern size
+sandy_hole_max = 0.9; // [0.1:0.05:1.5]
+// sandy: chance of a big cavity in each 3 x 3 cells (0 = none)
+sandy_cavities = 0.6; // [0:0.05:1]
+// sandy: size of the big cavities (share of their 3-cell square)
+sandy_cavity_size = 0.55; // [0.2:0.05:0.9]
+// sandy: chance of a small pinhole in each half cell (0 = none)
+sandy_pores = 0.5; // [0:0.05:1]
+// sandy: how lumpy and uneven the hole outlines are (0 = round)
+sandy_rough = 0.3; // [0:0.05:0.6]
+// sandy: chance of a wide shallow dent in each 4 x 4 cells, so the surface is uneven (relief and recessed)
+sandy_basins = 0.6; // [0:0.05:1]
+// sandy: shallowest medium pit, as a share of the relief depth (relief and recessed)
+sandy_depth_min = 0.3; // [0:0.05:1]
+// sandy: grain dimples per cell on top (relief and recessed; 0 = smooth stone)
+sandy_grain = 4; // [0:1:20]
+// sandy: size of a grain dimple (mm)
+sandy_grain_size = 1.2; // [1:0.1:4]
+// sandy: depth steps (holes are bowls in this many steps; dents and grain are one step deep)
+sandy_steps = 4; // [1:1:8]
 // cube rosette: one hexagon in three a cube (sparse), two in three (dense), all (tumbling blocks) or none
 cube_density = "sparse"; // [sparse, dense, all, none]
 // fluted: convex half-round ribs (reeded), concave grooves (fluted) or flat ribs
@@ -467,7 +491,7 @@ module tri_weave_2d(size, cell=24, strand=3, center=[0, 0]) {
 
 
 // ----------------------- lib/patterns/organic.scad -----------------------
-// Organic patterns: Voronoi cell network.
+// Organic patterns: Voronoi cell network, sandy (porous stone with pits and grain).
 // Use:  use <../../lib/patterns.scad> and pattern_2d("voronoi", ...), or use this file for the single generator.
 // Frame: XY plane, covers `size` (centred) and a little more; not clipped. Returns the MATERIAL (the cell walls).
 //
@@ -501,6 +525,120 @@ module voronoi_2d(size, cell=14, strut=1.5, seed=1, irregularity=1, min_cell=0, 
         translate(center) square(size + [2*cell, 2*cell], center=true);
         for (h = voronoi_holes(size, cell, strut, seed, irregularity, min_cell, center, wrap))
             if (round > 0) offset(r=round, $fn=16) offset(delta=-round) polygon(h); else polygon(h);
+    }
+}
+
+// ---------- sandy: porous sandstone / reef rock ----------
+// The look of a weathered reef rock or sandstone: holes of every size scattered without a visible grid, with
+// lumpy, uneven outlines, some deep, some shallow, on a surface that is itself uneven and grainy.
+// Returns the MATERIAL (the stone with its holes cut out). Built from four kinds of holes, each on its own
+// grid with the point anywhere in its square (so no rows show), and each with a wobbly outline (`rough`):
+//   cavities  big holes, pitch 3 x cell, the deepest                (chance `cavities`, size `cavity_size`)
+//   pits      medium holes, pitch cell, bowls of mixed depth        (chance `holes`, size hole_min..hole_max)
+//   pores     small pinholes, pitch cell / 2, full depth             (chance `pores`)
+//   basins    wide, shallow dents (one level), pitch 4 x cell: the surface is lumpy, not flat   (`basins`)
+// plus the grain: `grain` small dimples per cell, one level deep.
+// A cavity, pit or pore shrinks (or is left out) where it would come closer than `strut` to a bigger hole (or to one
+// of its own kind that wins a coin toss), so the stone between holes is never thinner than strut and stays one piece
+// even when the holes are cut through; pinholes may also sit inside a cavity. Basins and grain only dent the top level, so they may overlap anything.
+// Depth works in levels (sandy_level_2d, used by reliefs and by recessed walls): level k of `steps`.
+// the defaults of every sandy setting (the one place they are written; patterns.scad reads them from here)
+function sandy_defaults() = [["holes", 0.85], ["hole_min", 0.2], ["hole_max", 0.9], ["cavities", 0.6], ["cavity_size", 0.55],
+    ["pores", 0.5], ["rough", 0.3], ["basins", 0.6], ["depth_min", 0.3], ["grain", 4], ["grain_size", 1.2], ["steps", 4]];
+function sandy_default(key) = [for (e=sandy_defaults()) if (e[0] == key) e[1]][0];
+// P = [cell, strut, holes, hole_min, hole_max, cavities, cavity_size, pores, rough, seed, wrap_len, basins, ...]
+function sandy_params(cell=8, strut=1.2, holes=sandy_default("holes"), hole_min=sandy_default("hole_min"),
+                      hole_max=sandy_default("hole_max"), cavities=sandy_default("cavities"), cavity_size=sandy_default("cavity_size"),
+                      pores=sandy_default("pores"), rough=sandy_default("rough"), seed=1, wrap_len=0, basins=sandy_default("basins")) =
+    let(Q = [cell, strut, holes, hole_min, hole_max, cavities, cavity_size, pores, rough, seed, wrap_len, basins],
+        pit = [for (c=[0:3]) let(p = cell*[3, 1, 0.5, 4][c]) wrap_len > 0 ? wrap_len/max(1, round(wrap_len/p)) : p],
+        n = [for (c=[0:3]) wrap_len > 0 ? max(1, round(wrap_len/pit[c])) : 0],
+        Q2 = concat(Q, pit, n))
+    concat(Q2, [for (c=[0:3]) (1 + rough)*_sd_r(Q2, c, c == 1 && hole_min > hole_max ? 0 : 1)]);   // + pitches, wrap counts, largest radii
+// pitch of a kind (0 cavity, 1 pit, 2 pore, 3 basin); on a wrapped wall it divides the wall length exactly
+function _sd_pitch(P, c) = P[12 + c];
+function _sd_h(P, c, i, j, k) = let(n = P[16 + c], ii = n > 0 ? (i%n + n)%n : i) pat_hash(ii, j, P[9] + 977*c, k);
+function _sd_r(P, c, u) = c == 0 ? P[6]*_sd_pitch(P, 0)/2*(0.55 + 0.45*u) :
+    c == 1 ? P[0]*(P[3] + (P[4] - P[3])*pow(u, 1.5))/2 : c == 2 ? max(0.5, P[0]*(0.12 + 0.1*u)/2) : P[0]*(0.6 + 0.6*u);
+function _sd_rmax(P, c) = P[20 + c];
+// a candidate hole: [centre, radius, bounding radius, kind, depth draw, priority, i, j, oval, turn, phase 1..3, size draw]
+function _sd_raw(P, c, i, j) = let(B = _sd_lite(P, c, i, j)) len(B) == 0 ? [] : _sd_full(P, B, i, j);
+// the part of a candidate the neighbours' check needs: [centre, radius, bounding radius, kind, size draw, priority]
+function _sd_lite(P, c, i, j) = let(chance = c == 0 ? P[5] : c == 1 ? P[2] : c == 2 ? P[7] : P[11])
+    _sd_h(P, c, i, j, 0) >= chance ? [] : let(u = _sd_h(P, c, i, j, 1), r = _sd_r(P, c, u), p = _sd_pitch(P, c))
+    r <= 0 ? [] : [p*[i + _sd_h(P, c, i, j, 2), j + _sd_h(P, c, i, j, 3)], r, r*(1 + P[8]), c, u, _sd_h(P, c, i, j, 5)];
+// the whole candidate from its lite part (as _sd_raw)
+function _sd_full(P, B, i, j) = let(c = B[3])
+    [B[0], B[1], B[2], c, _sd_h(P, c, i, j, 4), B[5], i, j, 0.75 + 0.25*_sd_h(P, c, i, j, 6), 180*_sd_h(P, c, i, j, 7),
+     360*_sd_h(P, c, i, j, 8), 360*_sd_h(P, c, i, j, 9), 360*_sd_h(P, c, i, j, 10), B[4], 0.2 + 0.6*_sd_h(P, c, i, j, 11)];
+// Hole A shrunk so that it keeps `strut` from every bigger hole and every same-kind hole with a higher priority
+// (taken at their full size, so the gap holds whatever happens to them); [] if it would get smaller than 0.5 mm.
+// Pores may also sit wholly inside a cavity (a deeper hole in its floor), never across its edge: inside the cavity as
+// it is after its own shrinking, and inside its bowl at the narrowest step (0.45 of its radius for up to 8 steps).
+// G = the neighbours as grids, one per kind 0..A's kind (_sd_grid; for pores the cavities' grid carries their fitted radius)
+function _sd_fitted_r(P, c, i, j) = let(A = _sd_raw(P, c, i, j), F = len(A) == 0 ? [] : _sd_fit(P, A, _sd_grids(P, c, A[0], A[0])))
+    len(F) == 0 ? 0 : F[1];
+function _sd_fit(P, A, G) = let(
+    lim = [for (b=[0:A[3]]) let(g = G[b], pb = _sd_pitch(P, b), R = A[2] + _sd_rmax(P, b) + P[1])
+        for (j=[floor((A[0][1] - R)/pb):floor((A[0][1] + R)/pb)]) for (i=[floor((A[0][0] - R)/pb):floor((A[0][0] + R)/pb)])
+            if (!(b == A[3] && i == A[6] && j == A[7])) let(B = g[2][j - g[1]][i - g[0]])
+            if (len(B) > 0 && (b < A[3] || B[5] > A[5])) let(d = norm(B[0] - A[0]))
+                if (d < A[2] + B[2] + P[1] && !(A[3] == 2 && b == 0 && d + A[2] + P[1] <= 0.45*0.75*(1 - P[8])*B[6]))   // 0.75: the narrowest oval
+                    (d - B[2] - P[1])/(1 + P[8])],
+    r = min(concat([A[1]], lim)))
+    r < 0.5 ? [] : [for (q=[0:len(A)-1]) q == 1 ? r : q == 2 ? r*(1 + P[8]) : A[q]];
+// the candidates of kind b in the cells covering lo..hi, looked up by index instead of hashed again for every
+// neighbour: [i0, j0, rows]; fit adds each one's fitted radius (cavities, for the pores inside them)
+function _sd_grid(P, b, lo, hi, fit=false) = let(p = _sd_pitch(P, b), i0 = floor(lo[0]/p), j0 = floor(lo[1]/p))
+    [i0, j0, [for (j=[j0:floor(hi[1]/p)]) [for (i=[i0:floor(hi[0]/p)]) let(B = _sd_lite(P, b, i, j))
+        fit && len(B) > 0 ? concat(B, [_sd_fitted_r(P, b, i, j)]) : B]]];
+// the grids _sd_fit needs for holes of kind c whose centres lie in lo..hi (it looks up to its radius + theirs + strut)
+function _sd_grids(P, c, lo, hi) = [for (b=[0:c]) let(e = _sd_rmax(P, c) + _sd_rmax(P, b) + P[1] + 0.01)
+    _sd_grid(P, b, lo - [e, e], hi + [e, e], c == 2 && b == 0)];
+// the holes of kind c needed to cover `size` around `center`
+// (only those that reach into it: on a bent wall every facet asks for its own narrow strip)
+function sandy_holes(P, c, size, center=[0, 0]) = let(p = _sd_pitch(P, c), m = _sd_rmax(P, c), lo = center - size/2, hi = center + size/2,
+    i0 = floor((lo[0] - m)/p), i1 = floor((hi[0] + m)/p), j0 = floor((lo[1] - m)/p), j1 = floor((hi[1] + m)/p),
+    G = c == 3 ? [] : _sd_grids(P, c, lo - [m, m], hi + [m, m]))
+    [for (j=[j0:j1]) for (i=[i0:i1]) let(B = c == 3 ? _sd_lite(P, c, i, j) : G[c][2][j - G[c][1]][i - G[c][0]], A = len(B) > 0 ? _sd_full(P, B, i, j) : [])
+        if (len(A) > 0 && A[0][0] > lo[0] - A[2] && A[0][0] < hi[0] + A[2] && A[0][1] > lo[1] - A[2] && A[0][1] < hi[1] + A[2])
+            let(F = c == 3 ? A : _sd_fit(P, A, G)) if (len(F) > 0) F];
+// levels a hole reaches down (1..steps), and whether it narrows like a bowl on the way down
+function sandy_hole_levels(A, steps, depth_min=0.3) =
+    A[3] == 0 ? max(1, round(steps*(0.7 + 0.3*A[4]))) : A[3] == 1 ? max(1, round(steps*(depth_min + (1 - depth_min)*(0.5*A[13] + 0.5*A[4])))) :
+    A[3] == 2 ? steps : 1;
+// outline of a hole: a wobbly oval (three waves round it, amplitude `rough`), scaled by f
+function sandy_blob_pts(A, rough, f=1) = let(n = max(10, min(28, round(A[1]*f*3.5))))
+    [for (q=[0:n-1]) let(a = 360*q/n, rr = A[1]*f*(1 + rough*(A[14]*sin(2*a + A[10]) + (1 - A[14])*0.6*sin(3*a + A[11]) + (1 - A[14])*0.4*sin(5*a + A[12]))))
+        A[0] + pat_rot([rr*cos(a), rr*A[8]*sin(a)], A[9])];
+module sandy_2d(size, P, center=[0, 0]) {
+    difference() {
+        translate(center) square(size + 2*[P[0], P[0]], center=true);
+        for (c=[0:2]) for (A = sandy_holes(P, c, size, center)) polygon(sandy_blob_pts(A, P[8]));
+    }
+}
+// all four hole lists of a window, to work out once for every level (sandy_level_2d's H)
+function sandy_all_holes(P, size, center=[0, 0]) = [for (c=[0:3]) sandy_holes(P, c, size, center)];
+// level k of `steps` (1 = lowest): the material whose height reaches k/steps of the relief
+// (H = sandy_all_holes(P, size, center), when the caller draws several levels of the same window)
+module sandy_level_2d(size, k, steps, P, depth_min=0.3, grain=4, grain_size=1.2, center=[0, 0], H) {
+    below = steps - k;                                           // levels between this one and the top
+    HH = is_undef(H) ? sandy_all_holes(P, size, center) : H;
+    difference() {
+        translate(center) square(size + 2*[P[0], P[0]], center=true);
+        for (c=[0:2]) for (A = HH[c]) let(m = sandy_hole_levels(A, steps, depth_min))
+            if (below < m) polygon(sandy_blob_pts(A, P[8], c == 2 ? 1 : sqrt(1 - pow(below/m, 2))));
+        if (k == steps) {
+            for (A = HH[3]) polygon(sandy_blob_pts(A, P[8]));   // the lumpy surface
+            if (grain > 0 && grain_size > 0) {
+                p = _sd_pitch(P, 1);
+                for (j=[floor((center[1] - size[1]/2 - grain_size)/p):floor((center[1] + size[1]/2 + grain_size)/p)])
+                    for (i=[floor((center[0] - size[0]/2 - grain_size)/p):floor((center[0] + size[0]/2 + grain_size)/p)])
+                        for (g=[0:1:ceil(grain) - 1]) if (g < floor(grain) || _sd_h(P, 1, i, j, 400) < grain - floor(grain))
+                            translate(p*[i + _sd_h(P, 1, i, j, 100 + 2*g), j + _sd_h(P, 1, i, j, 101 + 2*g)])
+                                scale([1, 0.7 + 0.3*_sd_h(P, 1, i, j, 500 + g)]) circle(d=grain_size*(0.6 + 0.8*_sd_h(P, 1, i, j, 300 + g)), $fn=7);
+            }
+        }
     }
 }
 
@@ -764,7 +902,7 @@ module fluted_level_2d(size, k, steps=6, cell=6, strut=6, style="reeded", orient
 PATTERNS = ["hex_honeycomb", "square_grid", "diamond_lattice", "triangular_lattice",     // geometric lattices
             "cube_rosette",
             "basket_weave", "tri_weave",                                                  // woven (3D)
-            "voronoi",                                                                    // organic
+            "voronoi", "sandy",                                                           // organic
             "fish_scales", "truchet_arcs", "girih_star_cross", "asanoha",                 // decorative
             "flowing_waves", "concentric_ripples", "fluted"];                             // surface relief
 PATTERN_MODES   = ["solid", "through_cut", "open_lattice", "raised", "recessed", "overlay"];   // pattern_panel(mode)
@@ -784,7 +922,7 @@ function pattern_default(name) =
     name == "hex_honeycomb" ? [12, 1.5] : name == "square_grid" ? [10, 1.5] :
     name == "diamond_lattice" ? [[12, 18], 1.5] : name == "triangular_lattice" ? [14, 1.5] :
     name == "basket_weave" ? [10, 7] : name == "tri_weave" ? [24, 3] :
-    name == "voronoi" ? [14, 1.5] : name == "fish_scales" ? [[12, 12], 0.8] :
+    name == "voronoi" ? [14, 1.5] : name == "sandy" ? [8, 1.2] : name == "fish_scales" ? [[12, 12], 0.8] :
     name == "truchet_arcs" ? [12, 1.6] : name == "girih_star_cross" ? [24, 1.6] :
     name == "flowing_waves" ? [8, 2.4] : name == "concentric_ripples" ? [6, 2] :
     name == "cube_rosette" ? [10, 2] : name == "asanoha" ? [18, 1.2] : name == "fluted" ? [6, 6] : undef;
@@ -818,12 +956,23 @@ function pattern_opt_keys(name) =
     name == "triangular_lattice" ? ["alternate", "orient"] :
     name == "basket_weave" || name == "tri_weave" ? ["lift", "style"] :
     name == "voronoi" ? ["irregularity", "min_cell", "round"] :
+    name == "sandy" ? ["holes", "hole_min", "hole_max", "cavities", "cavity_size", "pores", "rough", "basins", "depth_min", "grain", "grain_size", "steps"] :
     name == "fish_scales" ? ["overlap", "curvature", "stagger", "shingle", "steps"] :
     name == "truchet_arcs" ? ["variation", "bias"] : name == "girih_star_cross" ? ["star", "star_ratio"] :
     name == "flowing_waves" ? ["amplitude", "wavelength", "phase", "shift", "ties"] :
     name == "concentric_ripples" ? ["rings", "first", "centers", "spokes", "falloff", "steps"] :
     name == "cube_rosette" ? ["cubes"] : name == "asanoha" ? ["orient"] :
     name == "fluted" ? ["style", "orient", "steps", "tie_pitch", "ties"] : [];
+// the sandy pattern's settings as opts (projects expose these in their Customizer, see lib/README.md)
+// (defaults: sandy_defaults() in patterns/organic.scad)
+function pattern_sandy_opts(holes, hole_min, hole_max, cavities, cavity_size, pores, rough, basins, depth_min, grain, grain_size, steps) =
+    let(v = [holes, hole_min, hole_max, cavities, cavity_size, pores, rough, basins, depth_min, grain, grain_size, steps])
+    [for (i=[0:len(v)-1]) if (!is_undef(v[i])) [sandy_defaults()[i][0], v[i]]];
+function _sdo(s, key) = _po(s, key, sandy_default(key));          // a sandy setting of a spec, or its default
+// the sandy generator's parameter list from a spec
+function _pat_sandy_P(s) = let(c = pat_xy(_pc(s))[0]) sandy_params(c, pat_xy(s[2])[0], _sdo(s, "holes"), _sdo(s, "hole_min"),
+    _sdo(s, "hole_max"), _sdo(s, "cavities"), _sdo(s, "cavity_size"), _sdo(s, "pores"), _sdo(s, "rough"), s[6],
+    _po(s, "wrap", 0)*c, _sdo(s, "basins"));
 function pat_opt(opts, key, default) = let(r = [for (e=opts) if (e[0] == key) e[1]]) len(r) > 0 ? r[0] : default;
 
 // a name (plus the common settings given as arguments) or a ready spec -> spec
@@ -851,7 +1000,7 @@ function pattern_tied(p) = let(s = _ps(p), add =
 // of the wall. pattern_period(p) = the length along X after which a pattern repeats (0 = it does not).
 // pattern_wrapped(p, L) = the same pattern, adjusted as little as possible so that L is a whole number of
 // repeats: the cell size is scaled by a few percent (rib widths stay), flowing waves get a fitting wavelength,
-// and the random patterns (voronoi, truchet_arcs) are made to repeat after L. Rotated or stretched patterns and
+// and the random patterns (voronoi, sandy, truchet_arcs) are made to repeat after L. Rotated or stretched patterns and
 // concentric ripples are returned unchanged (they cannot be made to repeat this way).
 function pattern_period(p) = let(s = _ps(p), n = s[0], c = pat_xy(_pc(s))[0])
     n == "hex_honeycomb" ? (_po(s, "orient", "pointy") == "flat" ? c*sqrt(3) : c) :
@@ -866,12 +1015,18 @@ function pattern_wrapped(p, L) = let(s = _ps(p), per = pattern_period(s))
     s[3] != 0 || s[7] != [1, 1] || per <= 0 ? s : let(
         n = max(1, round(L/per)), k = L/(n*per),
         add = s[0] == "flowing_waves" ? [["wavelength", L/n]] :
-              s[0] == "voronoi" ? [["wrap", n]] : s[0] == "truchet_arcs" ? [["wrap", 2*n]] : [],
+              s[0] == "voronoi" || s[0] == "sandy" ? [["wrap", n]] : s[0] == "truchet_arcs" ? [["wrap", 2*n]] : [],
         cell = s[0] == "flowing_waves" ? s[1] : is_list(s[1]) ? [for (x=s[1]) x*k] : s[1]*k,
         strut = s[0] == "fluted" && pat_xy(s[2])[0] >= pat_xy(s[1])[0] - 0.001 ? s[2]*k : s[2])   // touching ribs stay touching
         [for (i=[0:len(s)-1]) i == 1 ? cell : i == 2 ? strut : i == 8 ? concat(add, s[8]) : s[i]];
 // the same pattern moved by d = [x, y] on the surface (the anchor of the pattern goes to d)
 function pattern_shift(p, d) = let(s = _ps(p), q = pat_rot(d, -s[3])) [for (i=[0:len(s)-1]) i == 4 ? s[4] + q : s[i]];
+
+// levels of an engraving that goes in at several depths (sandy), 1 for the others
+function pattern_recess_levels(p) = let(s = _ps(p)) s[0] == "sandy" ? pattern_levels(s) : 1;
+// what engraving ("recessed") removes: the pattern's lines, or for sandy its holes (the openings), so the stone
+// keeps its surface and the holes go in
+function pattern_engrave_cut(p) = (is_string(p) ? p : p[0]) == "sandy" ? "cells" : "lines";
 
 // ---------- printability ----------
 // [smallest rib width, smallest opening] of a spec
@@ -883,6 +1038,7 @@ function pattern_features(p) = let(s = _ps(p), n = s[0], c = pat_xy(_pc(s)), st 
     n == "basket_weave" ? [st[0], c[0] - st[0]] :
     n == "tri_weave" ? [st[0], tri_weave_opening(c[0], st[0])] :
     n == "voronoi" ? [st[0], c[0]/2 - st[0]] :
+    n == "sandy" ? [st[0], max(_sdo(s, "hole_min"), _sdo(s, "hole_max"), 3*_sdo(s, "cavity_size"))*c[0]] :   // smaller pits than min_opening simply stay closed
     n == "fish_scales" ? [st[0], min(c[0], fish_row_pitch(c, _po(s, "overlap", 0.4))) - st[0]] :
     n == "truchet_arcs" ? [st[0], c[0]/2 - st[0]] :
     n == "girih_star_cross" ? [st[0], 0.29*_po(s, "star", c[0]) - st[0]] :
@@ -908,6 +1064,7 @@ module _pat_gen_2d(s, cover, g=[0, 0]) {
     else if (n == "triangular_lattice") triangular_lattice_2d(cover, pat_xy(c)[0], pat_xy(st)[0], _po(s, "alternate", true), _po(s, "orient", "up"), center=g);
     else if (n == "basket_weave") basket_weave_2d(cover, pat_xy(c)[0], pat_xy(st)[0], center=g);
     else if (n == "tri_weave") tri_weave_2d(cover, pat_xy(c)[0], pat_xy(st)[0], center=g);
+    else if (n == "sandy") sandy_2d(cover, _pat_sandy_P(s), center=g);
     else if (n == "voronoi") voronoi_2d(cover, pat_xy(c)[0], pat_xy(st)[0], s[6], _po(s, "irregularity", 1), _po(s, "min_cell", 0), _po(s, "round", 0), center=g, wrap=_po(s, "wrap", 0));
     else if (n == "fish_scales") fish_scales_2d(cover, pat_xy(c), pat_xy(st)[0], _po(s, "overlap", 0.4), _po(s, "curvature", 0.7), _po(s, "stagger", 0.5), center=g);
     else if (n == "truchet_arcs") truchet_arcs_2d(cover, pat_xy(c)[0], pat_xy(st)[0], _po(s, "variation", "random"), s[6], _po(s, "bias", 0.5), center=g, wrap=_po(s, "wrap", 0));
@@ -923,12 +1080,19 @@ module _pat_gen_2d(s, cover, g=[0, 0]) {
 function pattern_levels(p) = let(s = _ps(p), n = s[0])
     n == "fluted" && _po(s, "style", "reeded") != "ribbed" ? _po(s, "steps", 6) :
     n == "fish_scales" && _po(s, "shingle", true) ? _po(s, "steps", 3) :
-    n == "concentric_ripples" && _po(s, "falloff", 0) > 0 ? _po(s, "steps", 4) : 1;
+    n == "concentric_ripples" && _po(s, "falloff", 0) > 0 ? _po(s, "steps", 4) :
+    n == "sandy" ? max(1, _sdo(s, "steps")) : 1;
 function _pat_level_top(s, k, K) = s[0] == "concentric_ripples" ? 1 - _po(s, "falloff", 0)*(K - k)/K : k/K;   // share of h
+// sandy's holes for the window of `size`, worked out once: a module that draws several levels of one window sets
+// $sd_cache = _pat_level_cache(s, size), and _pat_level_2d uses it when the pattern and window match
+function _pat_level_cache(s, size) = s[0] != "sandy" || pattern_levels(s) < 2 ? undef :
+    let(w = _pat_win(size), cover = _pat_cover(s, w[1]), g = _pat_gcenter(s, w[0])) [s, cover, g, sandy_all_holes(_pat_sandy_P(s), cover, g)];
 module _pat_level_2d(s, cover, k, K, g=[0, 0]) {
     n = s[0]; c = _pc(s); st = s[2];
     if (K == 1) _pat_gen_2d(s, cover, g);
     else if (n == "fluted") fluted_level_2d(cover, k, K, pat_xy(c)[0], pat_xy(st)[0], _po(s, "style", "reeded"), _po(s, "orient", "vertical"), center=g);
+    else if (n == "sandy") sandy_level_2d(cover, k, K, _pat_sandy_P(s), _sdo(s, "depth_min"), _sdo(s, "grain"), _sdo(s, "grain_size"), center=g,
+        H=!is_undef($sd_cache) && $sd_cache[0] == s && $sd_cache[1] == cover && $sd_cache[2] == g ? $sd_cache[3] : undef);
     else if (n == "fish_scales") fish_scales_level_2d(cover, k, K, pat_xy(c), _po(s, "overlap", 0.4), _po(s, "curvature", 0.7), _po(s, "stagger", 0.5), center=g);
     else concentric_ripples_level_2d(cover, k, K, pat_xy(c)[0], pat_xy(st)[0], _po(s, "rings", 0), _po(s, "first", undef), _po(s, "centers", [[0, 0]]), _po(s, "spokes", 0), center=g);
 }
@@ -1032,7 +1196,8 @@ module _pattern_3d(s, size, h, profile="flat", steps=3) {
     }
     // stepped levels: closed by a hair (grown and shrunk back), so shapes that meet in a single point join with a
     // tiny bridge instead of touching edge to edge (not manifold; Manifold reports it, CGAL let it through)
-    else for (k=[1:K]) linear_extrude(h*_pat_level_top(s, k, K)) _pat_close(K > 1 ? PAT_CLOSE : 0) _pat_s() _pattern_level(s, size, k, K) children();
+    else { $sd_cache = _pat_level_cache(s, size);
+        for (k=[1:K]) linear_extrude(h*_pat_level_top(s, k, K)) _pat_close(K > 1 ? PAT_CLOSE : 0) _pat_s() _pattern_level(s, size, k, K) children(); }
 }
 
 // ---------- layer 2: surface application ----------
@@ -1081,9 +1246,21 @@ module _pattern_relief(s, size, h, pad=0, profile="flat", steps=3) {
 module pattern_cutter(p, size, depth=0.6, cell, strut, angle, seed, opts, pad=0, cut="lines") {
     s = _ps(p, cell, strut, angle, seed, opts);
     _pat_check(s, size);
-    translate([0, 0, -depth]) linear_extrude(depth + PAT_EPS)
+    if (cut == pattern_engrave_cut(s) && pattern_recess_levels(s) > 1) {          // sandy: bowls, dents and grain
+        if ($children > 0) _pattern_level_cutter(s, size, depth, pad) children();
+        else _pattern_level_cutter(s, size, depth, pad) square(size, center=true);
+    }
+    else translate([0, 0, -depth]) linear_extrude(depth + PAT_EPS)
         if ($children > 0) _pattern_cutout_2d(s, size, pad, cut) children();
         else _pattern_cutout_2d(s, size, pad, cut) square(size, center=true);
+}
+// an engraving in levels below z = 0: level k's openings (the area, inset by pad, minus the material that reaches
+// level k) go (K - k + 1)/K of the depth deep, so deep holes go in furthest and the top level carries dents and grain
+// (the material is taken 0.1 past the area's edge: clipped to it exactly, the difference leaves slivers along the edge)
+module _pattern_level_cutter(s, size, depth, pad) {
+    K = pattern_recess_levels(s); $sd_cache = _pat_level_cache(s, size);
+    for (k=[1:K]) let(d = depth*(K - k + 1)/K) translate([0, 0, -d]) linear_extrude(d + PAT_EPS) _pat_wc()
+        difference() { _pat_inset(pad) _pat_outline(size) children(); _pattern_level(s, size, k, K) offset(delta=0.1) _pat_inset(pad) _pat_outline(size) children(); }
 }
 
 // lining / overlay: a separate decorative skin lying on a surface at z = 0.
@@ -1099,6 +1276,16 @@ module pattern_lining(p, size, t=0.6, cell, strut, angle, seed, opts, mode="thro
     else _pattern_lining(s, size, t, mode, depth, inset, border, edge, profile) square(size, center=true);
 }
 module _pattern_lining(s, size, t, mode, depth, inset, border, edge, profile) {
+    if (mode == "recessed" && pattern_recess_levels(s) > 1) {                        // sandy: engraved in levels
+        assert(depth < t, str("lining: recess depth ", depth, " must be less than the lining thickness ", t));
+        difference() {
+        _pattern_lining(s, size, t, "plain", depth, inset, border, edge, profile) children();
+            translate([0, 0, t - PAT_EPS]) _pattern_level_cutter(s, size, depth, _pat_badd(border, inset)) children();
+        }
+    }
+    else _pattern_lining_1(s, size, t, mode, depth, inset, border, edge, profile) children();
+}
+module _pattern_lining_1(s, size, t, mode, depth, inset, border, edge, profile) {
     assert(mode != "through_cut" || pattern_is_connected(s), str(s[0], " leaves loose pieces when cut through: use raised or recessed", s[0] == "concentric_ripples" ? ", or add spokes" : ""));
     assert(mode != "recessed" || depth < t, str("lining: recess depth ", depth, " must be less than the lining thickness ", t));
     ch = edge == "chamfer" ? t/2 : 0;                    // chamfer height = how far the top steps in
@@ -1108,7 +1295,7 @@ module _pattern_lining(s, size, t, mode, depth, inset, border, edge, profile) {
     translate([0, 0, -PAT_EPS]) for (i=[0:2]) if (zs[i+1] - zs[i] > 0.001)
         translate([0, 0, zs[i]]) linear_extrude(zs[i+1] - zs[i] + PAT_EPS) _pat_w() difference() {
             offset(delta=-inset - (ch > 0 && zs[i] >= zh - 0.001 ? ch : 0)) _pat_outline(size) children();
-            if (cut_d > 0 && zs[i] >= zc - 0.001) _pattern_cutout_2d(s, size, _pat_badd(border, inset), mode == "through_cut" ? "cells" : "lines") children();
+            if (cut_d > 0 && zs[i] >= zc - 0.001) _pattern_cutout_2d(s, size, _pat_badd(border, inset), mode == "through_cut" ? "cells" : pattern_engrave_cut(s)) children();
         }
     if (mode == "raised") translate([0, 0, t]) _pattern_relief(s, size, depth, _pat_badd(border, inset), profile) children();
 }
@@ -1142,10 +1329,17 @@ module _pattern_panel(mode, s, size, t, depth, border, pad, profile, lining_t, l
         linear_extrude(t) _pat_w() _pat_outline(size) children();
         translate([0, 0, t]) _pattern_relief(s, size, depth, _pat_badd(border, pad), profile) children();
     }
+    else if (mode == "recessed" && pattern_recess_levels(s) > 1) {          // sandy: holes as bowls, dents and grain
+        K = pattern_recess_levels(s); $sd_cache = _pat_level_cache(s, size);
+        linear_extrude(t - depth) _pat_w() _pat_outline(size) children();
+        for (k=[1:K]) translate([0, 0, t - depth - PAT_EPS]) linear_extrude(depth*k/K + PAT_EPS) _pat_close(PAT_CLOSE) _pat_w()
+            difference() { _pat_outline(size) children(); difference() { _pat_inset(_pat_badd(border, pad)) _pat_outline(size) children();
+                _pattern_level(s, size, k, K) _pat_inset(_pat_badd(border, pad)) _pat_outline(size) children(); } }
+    }
     else if (mode == "recessed") {
         linear_extrude(t - depth) _pat_w() _pat_outline(size) children();
         translate([0, 0, t - depth - PAT_EPS]) linear_extrude(depth + PAT_EPS) _pat_w()
-            difference() { _pat_outline(size) children(); _pattern_cutout_2d(s, size, _pat_badd(border, pad), "lines") children(); }
+            difference() { _pat_outline(size) children(); _pattern_cutout_2d(s, size, _pat_badd(border, pad), pattern_engrave_cut(s)) children(); }
     }
     else {
         linear_extrude(t) _pat_w() _pat_outline(size) children();
@@ -1306,6 +1500,19 @@ function shell_rim_dip(p, size, depth=10, width=30, center=0, side="front", fade
     away = side == "front" ? p[1] + size[1]/2 : side == "back" ? size[1]/2 - p[1] : side == "left" ? p[0] + size[0]/2 : size[0]/2 - p[0],
     shoulder = min(width, max(SHELL_DIP_RUN*d, 4)))
     d <= 0 ? 0 : d*_sh_ramp((abs(along - center) - (width - shoulder)/2)/shoulder)*_sh_ramp(away/fade - 0.5);
+
+// A rim that falls towards one side, e.g. the open side of a bin (a scoop or parts-bin front): `drop` mm lower at
+// that side's edge (side = "front" / "back" / "left" / "right"), starting `run` mm away from it (0 = right across the
+// box, from the opposite wall). Subtract it from a rim height; several add up. style (SHELL_SLOPES): straight;
+// concave = falls quickly and levels out at the low edge (a scooped bin); convex = stays high, then rounds down at
+// the edge (a shoulder); s_curve = level at both ends.
+SHELL_SLOPES = ["straight", "concave", "convex", "s_curve"];
+function shell_rim_slope(p, size, side="front", drop=10, run=0, style="straight") = let(
+    away = side == "front" ? p[1] + size[1]/2 : side == "back" ? size[1]/2 - p[1] : side == "left" ? p[0] + size[0]/2 : size[0]/2 - p[0],
+    span = side == "front" || side == "back" ? size[1] : size[0],
+    L = run > 0 ? min(run, span) : span,
+    t = max(0, min(1, 1 - away/L)))
+    drop <= 0 ? 0 : drop*(style == "concave" ? 1 - (1 - t)*(1 - t) : style == "convex" ? t*t : style == "s_curve" ? (1 - cos(180*t))/2 : t);
 
 // Periodic line shapes for rims and decorative lines: value -1 .. 1, one period per unit of x, crest (+1) at x = 0.
 //   wave = cosine, zigzag = straight flanks, scallop = round bumps meeting in sharp dips (a scalloped rim),
@@ -1991,8 +2198,7 @@ module _slide_flank_band_2d(a, b, z0=-1, z1=SLIDE_H + 1, fit=0) {
     polygon([[SLIDE_N/2 + k*z0 + a + sh, z0], [SLIDE_N/2 + k*z0 + b + sh, z0], [SLIDE_N/2 + k*z1 + b + sh, z1], [SLIDE_N/2 + k*z1 + a + sh, z1]]);
 }
 module _slide_along(x0, x1) { translate([x0, 0, 0]) rotate([90, 0, 90]) linear_extrude(x1 - x0) children(); }   // 2D (y, z) along x
-module _slide_tab_2d(grow=0) {
-    j = SLIDE_JOINT;
+module _slide_tab_2d(grow=0, j=SLIDE_JOINT) {
     offset(delta=grow) polygon([[-1, -j[1]/2], [0, -j[1]/2], [j[0], -j[2]/2], [j[0], j[2]/2], [0, j[1]/2], [-1, j[1]/2]]);
 }
 // L: length; holes: x positions; head "countersunk" | "pan" (head_h = counterbore depth); ends = [start, end]
@@ -2001,7 +2207,7 @@ module _slide_tab_2d(grow=0) {
 // reach it), depth = bump height; fit: extra play per side (+ = the rail is made smaller); stops: x of the
 // stopper grooves across the back (for slide_stopper's snap plug; keep them off screw holes and snap springs)
 module slide_rail(L, holes=[], screw_d=4.5, head_d=8.5, head="countersunk", head_h=2.6, ends=[false, false],
-                  joints=["none", "none"], detents=[], size="M", depth=0.7, spacer_h=0, spacer_d=14, fit=0, stops=[]) {
+                  joints=["none", "none"], detents=[], size="M", depth=0.7, spacer_h=0, spacer_d=14, fit=0, stops=[], latch=undef) {
     r = 2.5; H = SLIDE_H; D = SLIDE_DET; e = slide_carriage_len(size)/2;
     sq = [for (i=[0, 1]) ends[i] || joints[i] != "none"];             // square end (closed or joined), else rounded
     difference() {
@@ -2016,6 +2222,7 @@ module slide_rail(L, holes=[], screw_d=4.5, head_d=8.5, head="countersunk", head
             for (d=detents, side=[-1, 1], s=[-1, 1]) if (_slide_det_in(d, side, size, L)) let(x0 = d + side*(e + 0.2), xm = x0 + side*D[3]/2, x1 = x0 + side*D[3])
                 mirror([0, s < 0 ? 1 : 0, 0]) hull() for (x=[x0, xm, x1])                       // ramped bumps
                     _slide_along(x - 0.005, x + 0.005) _slide_flank_band_2d(-0.3, x == xm ? depth : 0.01, 0.4, H - 0.6, fit);
+            if (!is_undef(latch)) translate([latch[0], 0, 0]) mirror([latch[1] < 0 ? 1 : 0, 0, 0]) _slide_latch_tooth(fit);
             if (spacer_h > 0) for (x=holes) translate([x, 0, -spacer_h]) {
                 cylinder(d=spacer_d, h=max(0.01, spacer_h - (spacer_d - SLIDE_N)/2) + 0.01, $fn=48);
                 translate([0, 0, max(0, spacer_h - (spacer_d - SLIDE_N)/2)]) cylinder(d1=spacer_d, d2=SLIDE_N, h=min(spacer_h, (spacer_d - SLIDE_N)/2) + 0.01, $fn=48);
@@ -2028,6 +2235,7 @@ module slide_rail(L, holes=[], screw_d=4.5, head_d=8.5, head="countersunk", head
         }
         for (i=[0, 1]) if (joints[i] == "socket") translate([i*L, 0, -1]) mirror([i, 0, 0]) linear_extrude(H + 2) _slide_tab_2d(SLIDE_JOINT[3]);
         for (x=stops) translate([x, 0, 0]) _slide_clip_groove();   // stopper grooves in the back
+        if (!is_undef(latch)) translate([latch[0], 0, 0]) mirror([latch[1] < 0 ? 1 : 0, 0, 0]) _slide_latch_cut(fit);   // spring tongue of the runner's end stop
         for (d=detents, side=[-1, 1], s=[-1, 1]) if (_slide_det_in(d, side, size, L)) mirror([0, s < 0 ? 1 : 0, 0]) {   // springs: slot + end cut
             xa = d + side*(e - D[2]); xb = d + side*(e + D[0]);
             _slide_along(min(xa, xb), max(xa, xb)) _slide_flank_band_2d(-D[1] - D[2], -D[1], fit=fit);
@@ -2063,6 +2271,67 @@ module slide_stopper(len=14, fit=0) {
         linear_extrude(c[1]) polygon([[-c[0]/2, o - 1], [-c[0]/2, -c[4] - 0.1], [-c[0]/2 - c[3], -c[4] - 0.1 - c[3]],
             [-c[0]/2 + 0.2, tip], [c[0]/2 - 0.2, tip], [c[0]/2 + c[3], -c[4] - 0.1 - c[3]], [c[0]/2, -c[4] - 0.1], [c[0]/2, o - 1]]);
         translate([-c[2]/2, tip - 1, -1]) cube([c[2], root - tip + 1, c[1] + 2]);   // split: two legs
+    }
+}
+
+// ---------- runner: a rail that slides on a rail (telescopic, for drawers) ----------
+// The runner has the slide channel on its wall side (it rides on a slide_rail like a plate does) and a slide_rail
+// on its other side, so plates, stoppers and further runners ride on it. Frame: as slide_rail (the rail it rides on
+// has its back on z = 0); the runner runs from x = 0 (back end) to L, its own rail's back is at z = slide_runner_h().
+// End stop: the rail it rides on gets a spring tongue with a tooth in its top face (slide_rail's latch = x of the
+// tooth's stop face; latch = [x, 1] or [x, -1] when the runner pulls out towards -x). The runner's channel roof has a groove from x = SLIDE_LATCH[0] to its front end: the runner
+// slides on from the rail's front end (the tooth's ramp lets the solid back of the roof over it), the tooth springs
+// into the groove and stops the runner at the groove's back wall when it is pulled out. To take the runner off,
+// push the tooth down through the release hole (2-3 mm pin or hex key) and pull. The back stop is a closed end of the
+// rail below. Soft stops: pockets in the channel flanks at x = q - e - 3.2 and q + e + 3.2 (q = slide_runner_q(size),
+// e = half a carriage) take the spring bumps of the rail's snap points, so the runner clicks in at each snap point
+// d where its back end is at d - q (the same bumps hold a plate, so the rail's snap points work for both).
+// clicks = true (pockets centred on q), false, or a list of pocket-pair centres: give the snap points the runner
+// covers when pushed in their own pockets (x = d - back end), so it rests with no bump pressed.
+// Pieces: joints = [back, front] "none" | "tab" | "socket" join runner pieces end to end (a tab fits any socket). The
+// tabs sit in the channel's side walls, full height from the print bed, so they print without support; the runner's
+// own rail meets its neighbour square. x0 = where the piece starts in the runner (the end stop's groove and the
+// release hole are placed from the runner's back end; clicks stay piece-local).
+SLIDE_RUN_H = 7.5;                       // runner height: channel 4.75 + 2.75 web
+SLIDE_RUN_JOINT = [5, 2.6, 4.0, 0.15, 9.2];   // runner puzzle tabs (one in each side wall): length, neck, head, play, centre off the middle
+SLIDE_LATCH = [12, 19, 2.0, 1.25, 2.5];  // groove back wall in the runner, tongue length, tongue thickness, tooth height, tooth length
+function slide_runner_h() = SLIDE_RUN_H;
+function slide_runner_q(size) = slide_carriage_len(size)/2 + SLIDE_DET[0] + 3;   // soft-stop pockets centre, from the back end
+function slide_latch_offset() = SLIDE_LATCH[0];                                   // runner back end = latch - this, fully out
+function slide_latch_zone() = [-SLIDE_LATCH[1], SLIDE_LATCH[4] + 1.1];           // x range of the tongue, from the latch
+function slide_latch_strain(fit=0) = let(L = SLIDE_LATCH[1] + SLIDE_LATCH[4]/2, h = SLIDE_LATCH[3] - SLIDE_CLR - max(0, fit))
+    1.5*SLIDE_LATCH[2]*h/(L*L);
+module _slide_latch_cut(fit=0) {         // tongue cut free: sides, free end, underneath
+    w = 2.5; s = 0.6; z0 = SLIDE_H - fit - SLIDE_LATCH[2] - 1.2;
+    translate([-SLIDE_LATCH[1], -w - s, z0]) cube([SLIDE_LATCH[1] + SLIDE_LATCH[4] + 0.5 + s, 2*(w + s), 1.2]);
+    for (y=[-1, 1]) translate([-SLIDE_LATCH[1], y > 0 ? w : -w - s, z0]) cube([SLIDE_LATCH[1] + SLIDE_LATCH[4] + 0.5 + s, s, SLIDE_H + 1]);
+    translate([SLIDE_LATCH[4] + 0.5, -w - s, z0]) cube([s, 2*(w + s), SLIDE_H + 1]);
+}
+module _slide_latch_tooth(fit=0) {       // vertical stop face at x = 0, ramp towards +x
+    t = SLIDE_H - fit; h = SLIDE_LATCH[3]; l = SLIDE_LATCH[4];
+    rotate([90, 0, 0]) linear_extrude(4, center=true) polygon([[0, t - 0.01], [0, t + h], [l - h, t + h], [l, t - 0.01]]);
+}
+module slide_runner(L, size="M", depth=0.7, ends=[true, false], detents=[], fit=0, clicks=true, joints=["none", "none"], x0=0) {
+    e = slide_carriage_len(size)/2; q = slide_runner_q(size); c = cos(slide_flank_angle()); J = SLIDE_RUN_JOINT;
+    module tabs(grow=0, z0=0.2, z1=SLIDE_RUN_H) for (s=[-1, 1]) translate([0, s*J[4], z0]) linear_extrude(z1 - z0) _slide_tab_2d(grow, J);
+    difference() {
+        union() {
+            translate([0, -SLIDE_END[1]/2, 0.2]) attach_chamfer_box([L, SLIDE_END[1], SLIDE_RUN_H - 0.2], 0.8);
+            translate([0, 0, SLIDE_RUN_H]) slide_rail(L, [], ends=ends, joints=[for (j=joints) j == "none" ? "none" : "butt"], detents=detents, size=size, depth=depth, fit=fit);
+            for (i=[0, 1]) if (joints[i] == "tab") translate([i*L, 0, 0]) mirror([1 - i, 0, 0]) tabs();
+        }
+        _slide_along(-J[0] - 1, L + J[0] + 1) union() { slide_profile_2d(SLIDE_CLR); translate([-SLIDE_N/2 - SLIDE_CLR, -1]) square([SLIDE_N + 2*SLIDE_CLR, 1 + SLIDE_R]); }
+        for (i=[0, 1]) if (joints[i] == "socket") translate([i*L, 0, 0]) mirror([i, 0, 0]) tabs(J[3], -1, SLIDE_RUN_H);
+        for (s=[-1, 1]) mirror([0, s < 0 ? 1 : 0, 0]) for (i=[0, 1]) if (joints[i] == "none") let(x = i*L) hull() {   // lead-in at the free ends: they push the bumps in
+            _slide_along(x - 0.01, x + 0.01) _slide_flank_band_2d(0, depth + 0.6, 0.2, SLIDE_H - 0.3);
+            _slide_along(x - 2, x + 2) _slide_flank_band_2d(0, SLIDE_CLR/c, 0.2, SLIDE_H - 0.3);
+        }
+        gx = max(-J[0] - 1, SLIDE_LATCH[0] - x0);                                                          // groove for the tooth, all along
+        if (gx < L) translate([gx, -2.6, SLIDE_H + SLIDE_CLR - 0.01]) cube([L + J[0] + 1 - gx, 5.2, SLIDE_LATCH[3] + 0.3]);
+        translate([SLIDE_LATCH[0] + 1.5 - x0, 0, SLIDE_H]) cylinder(d=3, h=SLIDE_RUN_H + 1, $fn=24);  // release hole (in whichever piece holds it)
+        pk = is_list(clicks) ? clicks : clicks ? [q] : [];   // centres between the two pockets of a pair
+        for (c=pk, xc=[c - e - 3.2, c + e + 3.2], s=[-1, 1]) if (xc > -4.5 && xc < L + 4.5) mirror([0, s < 0 ? 1 : 0, 0]) hull() for (x=[xc - 4.5, xc - 3.5, xc + 3.5, xc + 4.5])
+            _slide_along(x - 0.005, x + 0.005) _slide_flank_band_2d(0, abs(x - xc) > 4 ? SLIDE_CLR/c : depth + 0.35, 0.3, SLIDE_H - 0.4);
     }
 }
 
@@ -2427,7 +2696,9 @@ function container_box_pts(runs, split=false) = let(e = shell_runs_edges(runs), 
 // t = wall thickness, h = reference height (the highest point of the rim), hf = function (p) -> rim height,
 // p / mode = pattern spec and how it is applied (PATTERN_MODES), border = [sides, bottom, top] plain bands,
 // depth = relief height / engraving depth, lining_t = lining thickness in overlay mode.
-// plain  = areas without pattern (solid wall): [[x, z, w, h], ...] centre x in the loop frame, bottom z, size
+// plain  = areas without pattern (solid wall): [[x, z, w, h, r, snap], ...] centre x in the loop frame, bottom z, size,
+//          optional corner radius r and snap = true: the area grows to the pattern openings it touches (like the
+//          mounting zone), so its edge runs along the ribs and leaves no sharp stubs (label holders, fixtures)
 // mount  = a container_mount() spec: its solid zone and sockets are built into the wall where they belong
 // anchor = plan point the pattern is centred on (default: the middle of the strip)
 // The optional child cuts openings (loop frame, see the top of this file).
@@ -2469,16 +2740,18 @@ module _container_wall(pts, e0, e1, t, h, hf, p, mode, border, depth, lining_t, 
     // the mount belongs to the strip that holds the middle of its zone
     mx = is_undef(mount) || mount[16] != "back" ? undef : container_u(pts, mount[3] + [mount[11], 0]) + dx;
     has_m = !is_undef(mx) && mount[16] == "back" && abs(mx) < L/2;
-    zones = [for (z=plain) [z[0] + dx, z[1], z[2], z[3]]];
-    mzones = has_m ? _container_mount_plain(mount, mx, h) : [];
+    zones = [for (z=plain) [z[0] + dx, z[1], z[2], z[3], len(z) > 4 ? z[4] : 0]];
+    szones = [for (z=plain) if (len(z) > 5 && z[5]) [z[0] + dx, z[1], z[2], z[3], z[4]]];   // grown to the pattern
+    mzones = concat(has_m ? _container_mount_plain(mount, mx, h) : [], szones);
+    has_s = len(mzones) > 0;
     pp = is_undef(anchor) ? p : pattern_shift(p, [container_u(pts, anchor) + dx, 0]);
-    // the mounting zone's solid area, grown to the pattern openings it touches
+    // the solid areas that snap (mounting zone, snap = true plain areas), grown to the pattern openings they touch
     module mount_area() { _container_snap_2d(pp, mode, [L + 1, h], border) { polygon(strip); _container_plain_2d(mzones, h); } }
-    module plain_area() { _container_plain_2d(zones, h); if (has_m) offset(delta=0.15) mount_area(); }   // overlaps the ribs a hair (facets are pulled in by SHELL_SHRINK)
+    module plain_area() { _container_plain_2d(zones, h); if (has_s) offset(delta=0.15) mount_area(); }   // overlaps the ribs a hair (facets are pulled in by SHELL_SHRINK)
     // with openings in the wall, the pattern is laid over the whole wall (its bands follow the wall's edges only)
     // and the snapped zone is cut out of it in 2D: cutting the zone out of the pattern's outline instead would put
     // the bands' frame along the zone's zig-zag edge
-    flat = has_m && (mode == "through_cut" || (mode == "open_lattice" && !pattern_is_3d(pp)));
+    flat = has_s && (mode == "through_cut" || (mode == "open_lattice" && !pattern_is_3d(pp)));
     module region() { difference() { polygon(strip); if (holes) translate([dx, 0]) children(); offset(delta=-0.3) _container_plain_2d(zones, h); } }
     module fill_2d() {
         difference() {
@@ -2504,7 +2777,7 @@ module _container_wall(pts, e0, e1, t, h, hf, p, mode, border, depth, lining_t, 
                     offset(delta=-0.3) plain_area();                   // the pattern stops at the plain areas ...
                 }
             // ... which are filled with solid wall (minus the mount's own block, which is thicker)
-            if (len(zones) > 0 || has_m) linear_extrude(t) shell_window_2d() fill_2d() children();
+            if (len(zones) > 0 || has_s) linear_extrude(t) shell_window_2d() fill_2d() children();
         }
         if (holes && frame > 0) linear_extrude(t) shell_window_2d() intersection() {
             polygon(strip);
@@ -2629,8 +2902,9 @@ module _container_wall_taper(pts, s, ht, t, h, hf, p, mode, border, depth, linin
         shell_wrap_taper(pts, s, ht, t, h=h, above=up, lap=0.3, shrink=false) {
             if (q == "through_cut") translate([0, 0, -1]) linear_extrude(t + up + 2) _container_taper_cut(t)
                 pattern_cutout_2d(sp, sz, inset=0) field_2d() children();
-            if (q == "recessed") translate([0, 0, t - depth]) linear_extrude(depth + up + 1) _container_taper_cut(depth)
-                pattern_cutout_2d(sp, sz, inset=0, cut="lines") field_2d() children();
+            if (q == "recessed" && pattern_recess_levels(sp) > 1) _container_recess_cut(sp, sz, t, depth, up) field_2d() children();
+            else if (q == "recessed") translate([0, 0, t - depth]) linear_extrude(depth + up + 1) _container_taper_cut(depth)
+                pattern_cutout_2d(sp, sz, inset=0, cut=pattern_engrave_cut(sp)) field_2d() children();
             // raised: the relief layer minus the spaces between the ribs; overlay: the same inside a 1.5 mm frame
             if (q == "raised") _container_relief_cut(sp, sz, t, depth) field_2d() children();
             if (q == "overlay") _container_relief_cut(sp, sz, t, lining_t, true, 1.5) field_2d() children();
@@ -2639,6 +2913,14 @@ module _container_wall_taper(pts, s, ht, t, h, hf, p, mode, border, depth, linin
         }
     }
 }
+// an engraving in levels (sandy): level k's holes (the area minus the material that reaches level k) are cut
+// from (k - 1)/K of the depth below the face, so deep holes go in furthest and the top level carries dents and grain
+module _container_recess_cut(p, sz, t, depth, up) {
+    sp = _ps(p); K = pattern_recess_levels(sp); w = _pat_win(sz); $sd_cache = _pat_level_cache(sp, sz);
+    for (k=[1:K]) let(d = depth*(K - k + 1)/K)
+        translate([0, 0, t - d]) linear_extrude(d + up + 1) _container_taper_cut(d) shell_window_2d()
+            difference() { children(); _pat_place(sp) _pat_level_2d(sp, _pat_cover(sp, w[1]), k, K, _pat_gcenter(sp, w[0])); }
+}
 // the spaces between a raised pattern's ribs, level by level (fluted and reeded ribs, fish-scale shingles keep
 // their profile; flat = one level): above the height of level k everything but the material of levels k..K is cut
 // away. Child: the area of the relief; frame > 0 keeps a plain frame that wide inside it (a lining). The first
@@ -2646,7 +2928,7 @@ module _container_wall_taper(pts, s, ht, t, h, hf, p, mode, border, depth, linin
 // the others 0.01 above their level; all reach 0.5 past the area's edge. As in pattern_cutout_2d, the pattern is
 // generated for the window but not clipped to it, opened, and then clipped.
 module _container_relief_cut(p, sz, t, h, flat=false, frame=0) {
-    sp = _ps(p); K = flat ? 1 : pattern_levels(sp); w = _pat_win(sz);
+    sp = _ps(p); K = flat ? 1 : pattern_levels(sp); w = _pat_win(sz); $sd_cache = flat ? undef : _pat_level_cache(sp, sz);
     for (k=[1:K]) let(zk = k == 1 ? 0 : h*_pat_level_top(sp, k - 1, K))
         translate([0, 0, t + (k == 1 ? -0.2 : zk + 0.01)]) linear_extrude(h - zk + 1.2) _container_taper_cut(h - zk) shell_window_2d() _pat_open(max(0.3, sp[10]))
             difference() {
@@ -2655,7 +2937,7 @@ module _container_relief_cut(p, sz, t, h, flat=false, frame=0) {
                     intersection() {
                         children();
                         if (K == 1) _pat_place(sp) _pat_gen_2d(sp, _pat_cover(sp, w[1]), _pat_gcenter(sp, w[0]));
-                        else union() for (j=[k:K]) _pat_place(sp) _pat_level_2d(sp, _pat_cover(sp, w[1]), j, K, _pat_gcenter(sp, w[0]));
+                        else union() for (j=[k:(sp[0] == "sandy" ? k : K)]) _pat_place(sp) _pat_level_2d(sp, _pat_cover(sp, w[1]), j, K, _pat_gcenter(sp, w[0]));   // sandy's levels nest: level k holds the higher ones
                     }
                     if (frame > 0) difference() { children(); offset(delta=-frame) children(); }
                 }
@@ -3145,7 +3427,7 @@ h_ref = height + rise_back;
 // ---------- patterns ----------
 k_auto = max(0.5, min(1, min(size[0], height)/50));      // automatic pattern size: a few cells across the smaller wall dimension
 function spec_for(name, ang=0) = pattern_sized(name, k_auto, wall_cell, wall_strut, ang, wall_seed, strut_min=1.2,
-    opts=name == "concentric_ripples" ? [["spokes", 6]] : name == "voronoi" ? [["round", 0.8]] :
+    opts=name == "concentric_ripples" ? [["spokes", 6]] : name == "voronoi" ? [["round", 0.8]] : name == "sandy" ? pattern_sandy_opts(sandy_holes, sandy_hole_min, sandy_hole_max, sandy_cavities, sandy_cavity_size, sandy_pores, sandy_rough, sandy_basins, sandy_depth_min, sandy_grain, sandy_grain_size, sandy_steps) :
          name == "cube_rosette" ? [["cubes", cube_density]] : name == "fluted" ? [["style", flute_style], ["orient", flute_orient]] : []);
 wall_spec = spec_for(wall_pattern, wall_angle);
 floor_spec = spec_for(floor_pattern);

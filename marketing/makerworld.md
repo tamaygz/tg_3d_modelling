@@ -43,7 +43,7 @@ What the forums say about getting found
 
 ## 2. Title
 
-**Recommended:** `Parametric Box Generator – 15 Patterns, Compartments & Mounts`
+**Recommended:** `Parametric Box Generator – 16 Patterns, Compartments & Mounts`
 
 Alternatives (pick one, keep it under ~60 characters):
 - `Customizable Organizer Box – Patterns, Dividers, Skådis`
@@ -67,7 +67,7 @@ Category: the closest storage / organization category under Household (whatever 
 | 2 | *your print photo* | Printed in PLA, 0.2 mm layers, no supports |
 | 3 | [`02_evolution.png`](images/02_evolution.png) | From plain box to organizer: every step is a setting |
 | 4 | [`03_compartments.png`](images/03_compartments.png) | Compartments: a grid, or type the sizes in % per row |
-| 5 | [`04_patterns.png`](images/04_patterns.png) | 15 patterns, cut through, as a lattice, raised, recessed or as a lining |
+| 5 | [`04_patterns.png`](images/04_patterns.png) | 16 patterns, cut through, as a lattice, raised, recessed or as a lining |
 | 6 | [`05_attachments.png`](images/05_attachments.png) | One socket, swappable plates: twelve plate types (wall, Skådis, magnet, clamp, pipe…), ball and angle joints, test coupon |
 | 7 | [`06_configurator.png`](images/06_configurator.png) | Customize in your browser: no install, no account |
 | 8 | [`07_family.png`](images/07_family.png) | More models built on the same library |
@@ -97,8 +97,8 @@ Mark renders as renders in their captions if MakerWorld asks for it; never prese
 > **What you can set**
 > - **Size & shape:** any width, depth and height; box (round, chamfered or square corners), ellipse or squircle;
 >   wavy sides for organic bowls.
-> - **15 patterns:** honeycomb, square grid, diamond, triangles, cube rosette, basket weave, kagome weave,
->   Voronoi, fish scales, Truchet arcs, Girih stars, asanoha, waves, ripples, fluted – cut through, as an open
+> - **16 patterns:** honeycomb, square grid, diamond, triangles, cube rosette, basket weave, kagome weave,
+>   Voronoi, sandy stone, fish scales, Truchet arcs, Girih stars, asanoha, waves, ripples, fluted – cut through, as an open
 >   lattice, raised, recessed or as a lining. Patterns close seamlessly round the corners. Front and back can
 >   have their own pattern.
 > - **Compartments:** a grid (rows × columns) or your own layout in percent per row, e.g. `33,33,33 / 50,50 / 100`

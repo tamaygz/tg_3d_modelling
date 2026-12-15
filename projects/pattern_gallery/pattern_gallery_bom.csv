@@ -9,6 +9,7 @@ kind,item,note,qty,material,id
 "made","Fluted","PLA","1","","g_fluted"
 "made","Girih star & cross","PLA","1","","g_girih_star_cross"
 "made","Hex honeycomb","PLA","1","","g_hex_honeycomb"
+"made","Sandy","PLA","1","","g_sandy"
 "made","Square grid","PLA","1","","g_square_grid"
 "made","Tri-weave","PLA","1","","g_tri_weave"
 "made","Triangular lattice","PLA","1","","g_triangular_lattice"
