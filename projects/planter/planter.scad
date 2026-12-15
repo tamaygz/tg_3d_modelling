@@ -82,19 +82,29 @@ band_angle = 0; // [-90:5:90]
 band_relief = 1; // [0.2:0.1:3]
 // seed for Voronoi, sandy and Truchet
 seed = 1; // [1:1:999]
-// sandy: share of the grid cells that get a pit (0..1; fewer = more plain stone)
-sandy_holes = 0.75; // [0:0.05:1]
-// sandy: smallest pit, as a share of the largest that fits between two ribs
-sandy_hole_min = 0.25; // [0.05:0.05:1]
-// sandy: largest pit, as a share of the largest that fits between two ribs
-sandy_hole_max = 1; // [0.1:0.05:1]
-// sandy: shallowest pit, as a share of the relief height (raised / overlay; through_cut cuts every pit through)
+// sandy: chance of a medium pit in each cell (0..1)
+sandy_holes = 0.85; // [0:0.05:1]
+// sandy: smallest medium pit, as a share of the pattern size
+sandy_hole_min = 0.2; // [0.05:0.05:1]
+// sandy: largest medium pit, as a share of the pattern size
+sandy_hole_max = 0.9; // [0.1:0.05:1.5]
+// sandy: chance of a big cavity in each 3 x 3 cells (0 = none)
+sandy_cavities = 0.6; // [0:0.05:1]
+// sandy: size of the big cavities (share of their 3-cell square)
+sandy_cavity_size = 0.55; // [0.2:0.05:0.9]
+// sandy: chance of a small pinhole in each half cell (0 = none)
+sandy_pores = 0.5; // [0:0.05:1]
+// sandy: how lumpy and uneven the hole outlines are (0 = round)
+sandy_rough = 0.3; // [0:0.05:0.6]
+// sandy: chance of a wide shallow dent in each 4 x 4 cells, so the surface is uneven (relief and recessed)
+sandy_basins = 0.6; // [0:0.05:1]
+// sandy: shallowest medium pit, as a share of the relief depth (relief and recessed)
 sandy_depth_min = 0.3; // [0:0.05:1]
-// sandy: grain dimples per pit cell on top of a relief (0 = smooth stone)
+// sandy: grain dimples per cell on top (relief and recessed; 0 = smooth stone)
 sandy_grain = 4; // [0:1:20]
 // sandy: size of a grain dimple (mm)
 sandy_grain_size = 1.2; // [1:0.1:4]
-// sandy: depth steps of the relief (pits are bowls in this many steps; the grain is one step deep)
+// sandy: depth steps (holes are bowls in this many steps; dents and grain are one step deep)
 sandy_steps = 4; // [1:1:8]
 // shape of the line where the band starts
 band_line = "wave"; // [straight, wave, zigzag, scallop, petal]
@@ -391,7 +401,7 @@ band_lf = function(p) shell_rim_round(p, band_z, [band_line_tilt, 90], [b_amp, b
 has_band = s_mode != "solid" || s_edge != "none";
 
 // ---------- pattern ----------
-function opts_for(name) = name == "sandy" ? pattern_sandy_opts(sandy_holes, sandy_hole_min, sandy_hole_max, sandy_depth_min, sandy_grain, sandy_grain_size, sandy_steps) : name == "flowing_waves" ? [["amplitude", 3], ["wavelength", 30]] : name == "concentric_ripples" ? [["spokes", 6]] : [];
+function opts_for(name) = name == "sandy" ? pattern_sandy_opts(sandy_holes, sandy_hole_min, sandy_hole_max, sandy_cavities, sandy_cavity_size, sandy_pores, sandy_rough, sandy_basins, sandy_depth_min, sandy_grain, sandy_grain_size, sandy_steps) : name == "flowing_waves" ? [["amplitude", 3], ["wavelength", 30]] : name == "concentric_ripples" ? [["spokes", 6]] : [];
 band_spec = pattern_sized(s_pat, 1, band_cell, band_strut, band_angle, seed, opts_for(s_pat), min_strut=0.8, min_opening=1);
 band_mode_used = container_safe_mode(s_mode, band_spec);
 F = shell_taper_frame(pts, sc, ht, 0, len(pts) - 1, h_ref);      // the unrolled wall (fan frame), as the wall uses it

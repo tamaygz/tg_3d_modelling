@@ -76,3 +76,5 @@ view = "sample"; pattern = "sandy"; mode = "overlay"; lining_mode = "raised"; sa
 view = "sample"; pattern = "sandy"; mode = "raised"; density = 2; strut = 0.8; sandy_grain = 12; sandy_grain_size = 1; sandy_steps = 6; relief = 2
 view = "modes"; pattern = "sandy"; sample_w = 60; sample_h = 60
 view = "box"; wall_pattern = "sandy"; wall_mode = "raised"; front_pattern = "sandy"; front_mode = "through_cut"; floor_pattern = "sandy"; floor_mode = "recessed"; roof_pattern = "sandy"; roof_mode = "raised"
+view = "sample"; pattern = "sandy"; mode = "raised"; sandy_rough = 0; sandy_cavities = 0; sandy_basins = 0; sandy_pores = 1
+view = "sample"; pattern = "sandy"; mode = "through_cut"; sandy_rough = 0.6; sandy_cavities = 1; sandy_cavity_size = 0.9; sandy_hole_max = 1.5

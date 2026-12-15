@@ -238,7 +238,8 @@ module _container_wall_taper(pts, s, ht, t, h, hf, p, mode, border, depth, linin
         shell_wrap_taper(pts, s, ht, t, h=h, above=up, lap=0.3, shrink=false) {
             if (q == "through_cut") translate([0, 0, -1]) linear_extrude(t + up + 2) _container_taper_cut(t)
                 pattern_cutout_2d(sp, sz, inset=0) field_2d() children();
-            if (q == "recessed") translate([0, 0, t - depth]) linear_extrude(depth + up + 1) _container_taper_cut(depth)
+            if (q == "recessed" && pattern_recess_levels(sp) > 1) _container_recess_cut(sp, sz, t, depth, up) field_2d() children();
+            else if (q == "recessed") translate([0, 0, t - depth]) linear_extrude(depth + up + 1) _container_taper_cut(depth)
                 pattern_cutout_2d(sp, sz, inset=0, cut=pattern_engrave_cut(sp)) field_2d() children();
             // raised: the relief layer minus the spaces between the ribs; overlay: the same inside a 1.5 mm frame
             if (q == "raised") _container_relief_cut(sp, sz, t, depth) field_2d() children();
@@ -247,6 +248,14 @@ module _container_wall_taper(pts, s, ht, t, h, hf, p, mode, border, depth, linin
             if (holes) translate([0, 0, -1]) linear_extrude(t + up + 2) _container_taper_cut(t + up) shell_window_2d() children();
         }
     }
+}
+// an engraving in levels (sandy): level k's holes (the area minus the material that reaches level k) are cut
+// from (k - 1)/K of the depth below the face, so deep holes go in furthest and the top level carries dents and grain
+module _container_recess_cut(p, sz, t, depth, up) {
+    sp = _ps(p); K = pattern_recess_levels(sp); w = _pat_win(sz);
+    for (k=[1:K]) let(d = depth*(K - k + 1)/K)
+        translate([0, 0, t - d]) linear_extrude(d + up + 1) _container_taper_cut(d) shell_window_2d()
+            difference() { children(); _pat_place(sp) _pat_level_2d(sp, _pat_cover(sp, w[1]), k, K, _pat_gcenter(sp, w[0])); }
 }
 // the spaces between a raised pattern's ribs, level by level (fluted and reeded ribs, fish-scale shingles keep
 // their profile; flat = one level): above the height of level k everything but the material of levels k..K is cut

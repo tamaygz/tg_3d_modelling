@@ -37,50 +37,85 @@ module voronoi_2d(size, cell=14, strut=1.5, seed=1, irregularity=1, min_cell=0, 
 }
 
 // ---------- sandy: porous sandstone / reef rock ----------
-// Round pits of mixed sizes and depths scattered over a plate, plus a fine grain of small dimples on top
-// (the look of sandstone, pumice or a reef rock). Returns the MATERIAL: the plate with the pits cut out.
-// Method: one candidate pit per square of a grid with pitch `cell`. A cell gets a pit with chance `holes`; its
-// diameter lies between hole_min and hole_max times the largest pit that fits (cell - strut), small ones more often,
-// and it moves inside its square only as far as keeps it there. So two pits are always at least `strut` apart and
-// the material stays one connected network. Pits are slightly oval and turned at random.
-// Depth (sandy_level_2d, for reliefs): each pit is a bowl 1..steps levels deep (between depth_min and the full
-// relief, bigger pits tend to be deeper); the grain is `grain` dimples per cell, grain_size wide, one level deep.
-// The flat pattern (sandy_2d: through-cuts, engraving) has every pit at its full size and no grain.
-// wrap = n > 0 repeats the pits every n cells along X (seamless on a closed wall).
-function sandy_pit(i, j, cell, strut, holes=0.75, hole_min=0.25, hole_max=1, seed=1, wrap=0) = let(
-    k = wrap > 0 ? (i%wrap + wrap)%wrap : i, room = cell - strut,
-    u = pat_hash(k, j, seed, 3), d = room*(hole_min + (hole_max - hole_min)*pow(u, 1.3)),
-    play = (room - d)/2, o = [(2*pat_hash(k, j, seed, 4) - 1)*play, (2*pat_hash(k, j, seed, 5) - 1)*play])
-    pat_hash(k, j, seed, 6) >= holes || d <= 0 ? [] :
-    [cell*[i + 0.5, j + 0.5] + o, d/2, 0.82 + 0.18*pat_hash(k, j, seed, 7), 180*pat_hash(k, j, seed, 8),
-     u, pat_hash(k, j, seed, 9)];                                // [centre, radius, oval, turn, size share, depth draw]
-function sandy_pits(size, cell, strut, holes=0.75, hole_min=0.25, hole_max=1, seed=1, center=[0, 0], wrap=0) = let(
-    nx = pat_n(size[0], cell), ny = pat_n(size[1], cell), ic = floor(center[0]/cell), jc = floor(center[1]/cell))
-    [for (j=[jc-ny:jc+ny]) for (i=[ic-nx:ic+nx]) let(p = sandy_pit(i, j, cell, strut, holes, hole_min, hole_max, seed, wrap))
-        if (len(p) > 0) p];
-// levels a pit is deep (1..steps)
-function sandy_pit_levels(p, steps, depth_min=0.3) = max(1, round(steps*(depth_min + (1 - depth_min)*(0.5*p[4] + 0.5*p[5]))));
-module _sandy_pit_2d(p, r) { translate(p[0]) rotate(p[3]) scale([1, p[2]]) circle(r=r, $fn=max(10, min(20, round(r*4)))); }
-module sandy_2d(size, cell=8, strut=1.2, holes=0.75, hole_min=0.25, hole_max=1, seed=1, center=[0, 0], wrap=0) {
+// The look of a weathered reef rock or sandstone: holes of every size scattered without a visible grid, with
+// lumpy, uneven outlines, some deep, some shallow, on a surface that is itself uneven and grainy.
+// Returns the MATERIAL (the stone with its holes cut out). Built from four kinds of holes, each on its own
+// grid with the point anywhere in its square (so no rows show), and each with a wobbly outline (`rough`):
+//   cavities  big holes, pitch 3 x cell, the deepest                (chance `cavities`, size `cavity_size`)
+//   pits      medium holes, pitch cell, bowls of mixed depth        (chance `holes`, size hole_min..hole_max)
+//   pores     small pinholes, pitch cell / 2, full depth             (chance `pores`)
+//   basins    wide, shallow dents (one level), pitch 4 x cell: the surface is lumpy, not flat   (`basins`)
+// plus the grain: `grain` small dimples per cell, one level deep.
+// A cavity, pit or pore shrinks (or is left out) where it would come closer than `strut` to a bigger hole (or to one
+// of its own kind that wins a coin toss), so the stone between holes is never thinner than strut and stays one piece
+// even when the holes are cut through; pinholes may also sit inside a cavity. Basins and grain only dent the top level, so they may overlap anything.
+// Depth works in levels (sandy_level_2d, used by reliefs and by recessed walls): level k of `steps`.
+// P = [cell, strut, holes, hole_min, hole_max, cavities, cavity_size, pores, rough, seed, wrap_len, basins]
+function sandy_params(cell=8, strut=1.2, holes=0.85, hole_min=0.2, hole_max=0.9, cavities=0.6, cavity_size=0.55, pores=0.5,
+                      rough=0.3, seed=1, wrap_len=0, basins=0.6) =
+    [cell, strut, holes, hole_min, hole_max, cavities, cavity_size, pores, rough, seed, wrap_len, basins];
+// pitch of a kind (0 cavity, 1 pit, 2 pore, 3 basin); on a wrapped wall it divides the wall length exactly
+function _sd_pitch(P, c) = let(p = P[0]*(c == 0 ? 3 : c == 1 ? 1 : c == 2 ? 0.5 : 4))
+    P[10] > 0 ? P[10]/max(1, round(P[10]/p)) : p;
+function _sd_h(P, c, i, j, k) = let(n = P[10] > 0 ? max(1, round(P[10]/_sd_pitch(P, c))) : 0, ii = n > 0 ? (i%n + n)%n : i)
+    pat_hash(ii, j, P[9] + 977*c, k);
+function _sd_r(P, c, u) = c == 0 ? P[6]*_sd_pitch(P, 0)/2*(0.55 + 0.45*u) :
+    c == 1 ? P[0]*(P[3] + (P[4] - P[3])*pow(u, 1.5))/2 : c == 2 ? max(0.5, P[0]*(0.12 + 0.1*u)/2) : P[0]*(0.6 + 0.6*u);
+function _sd_rmax(P, c) = (1 + P[8])*_sd_r(P, c, c == 1 && P[3] > P[4] ? 0 : 1);
+// a candidate hole: [centre, radius, bounding radius, kind, depth draw, priority, i, j, oval, turn, phase 1..3, size draw]
+function _sd_raw(P, c, i, j) = let(chance = c == 0 ? P[5] : c == 1 ? P[2] : c == 2 ? P[7] : P[11], p = _sd_pitch(P, c),
+    u = _sd_h(P, c, i, j, 1), r = _sd_r(P, c, u))
+    _sd_h(P, c, i, j, 0) >= chance || r <= 0 ? [] :
+    [p*[i + _sd_h(P, c, i, j, 2), j + _sd_h(P, c, i, j, 3)], r, r*(1 + P[8]), c, _sd_h(P, c, i, j, 4), _sd_h(P, c, i, j, 5), i, j,
+     0.75 + 0.25*_sd_h(P, c, i, j, 6), 180*_sd_h(P, c, i, j, 7), 360*_sd_h(P, c, i, j, 8), 360*_sd_h(P, c, i, j, 9), 360*_sd_h(P, c, i, j, 10), u, 0.2 + 0.6*_sd_h(P, c, i, j, 11)];
+// Hole A shrunk so that it keeps `strut` from every bigger hole and every same-kind hole with a higher priority
+// (taken at their full size, so the gap holds whatever happens to them); [] if it would get smaller than 0.5 mm.
+// Pores may also sit wholly inside a cavity (a deeper hole in its floor), never across its edge.
+function _sd_fit(P, A) = let(
+    lim = [for (b=[0:A[3]]) let(pb = _sd_pitch(P, b), R = A[2] + _sd_rmax(P, b) + P[1])
+        for (j=[floor((A[0][1] - R)/pb):floor((A[0][1] + R)/pb)]) for (i=[floor((A[0][0] - R)/pb):floor((A[0][0] + R)/pb)])
+            let(B = _sd_raw(P, b, i, j))
+            if (len(B) > 0 && !(b == A[3] && i == A[6] && j == A[7]) && (b < A[3] || B[5] > A[5])) let(d = norm(B[0] - A[0]))
+                if (d < A[2] + B[2] + P[1] && !(A[3] == 2 && b == 0 && d + A[2] + P[1] <= B[1]*(1 - P[8])*B[8]))
+                    (d - B[2] - P[1])/(1 + P[8])],
+    r = min(concat([A[1]], lim)))
+    r < 0.5 ? [] : [for (q=[0:len(A)-1]) q == 1 ? r : q == 2 ? r*(1 + P[8]) : A[q]];
+// the holes of kind c needed to cover `size` around `center`
+function sandy_holes(P, c, size, center=[0, 0]) = let(p = _sd_pitch(P, c), e = ceil(_sd_rmax(P, c)/p) + 1,
+    i0 = floor((center[0] - size[0]/2)/p) - e, i1 = floor((center[0] + size[0]/2)/p) + e,
+    j0 = floor((center[1] - size[1]/2)/p) - e, j1 = floor((center[1] + size[1]/2)/p) + e)
+    [for (j=[j0:j1]) for (i=[i0:i1]) let(A = _sd_raw(P, c, i, j), F = len(A) == 0 || c == 3 ? A : _sd_fit(P, A)) if (len(F) > 0) F];
+// levels a hole reaches down (1..steps), and whether it narrows like a bowl on the way down
+function sandy_hole_levels(A, steps, depth_min=0.3) =
+    A[3] == 0 ? max(1, round(steps*(0.7 + 0.3*A[4]))) : A[3] == 1 ? max(1, round(steps*(depth_min + (1 - depth_min)*(0.5*A[13] + 0.5*A[4])))) :
+    A[3] == 2 ? steps : 1;
+// outline of a hole: a wobbly oval (three waves round it, amplitude `rough`), scaled by f
+function sandy_blob_pts(A, rough, f=1) = let(n = max(12, min(40, round(A[1]*f*5))))
+    [for (q=[0:n-1]) let(a = 360*q/n, rr = A[1]*f*(1 + rough*(A[14]*sin(2*a + A[10]) + (1 - A[14])*0.6*sin(3*a + A[11]) + (1 - A[14])*0.4*sin(5*a + A[12]))))
+        A[0] + pat_rot([rr*cos(a), rr*A[8]*sin(a)], A[9])];
+module sandy_2d(size, P, center=[0, 0]) {
     difference() {
-        translate(center) square(size + [2*cell, 2*cell], center=true);
-        for (p = sandy_pits(size, cell, strut, holes, hole_min, hole_max, seed, center, wrap)) _sandy_pit_2d(p, p[1]);
+        translate(center) square(size + 2*[P[0], P[0]], center=true);
+        for (c=[0:2]) for (A = sandy_holes(P, c, size, center)) polygon(sandy_blob_pts(A, P[8]));
     }
 }
 // level k of `steps` (1 = lowest): the material whose height reaches k/steps of the relief
-module sandy_level_2d(size, k, steps=4, cell=8, strut=1.2, holes=0.75, hole_min=0.25, hole_max=1, depth_min=0.3,
-                      grain=4, grain_size=1.2, seed=1, center=[0, 0], wrap=0) {
+module sandy_level_2d(size, k, steps, P, depth_min=0.3, grain=4, grain_size=1.2, center=[0, 0]) {
     below = steps - k;                                           // levels between this one and the top
     difference() {
-        translate(center) square(size + [2*cell, 2*cell], center=true);
-        for (p = sandy_pits(size, cell, strut, holes, hole_min, hole_max, seed, center, wrap))
-            let(m = sandy_pit_levels(p, steps, depth_min)) if (below < m) _sandy_pit_2d(p, p[1]*sqrt(1 - pow(below/m, 2)));
-        if (k == steps && grain > 0 && grain_size > 0) {
-            nx = pat_n(size[0], cell); ny = pat_n(size[1], cell); ic = floor(center[0]/cell); jc = floor(center[1]/cell);
-            for (j=[jc-ny:jc+ny]) for (i=[ic-nx:ic+nx]) let(kk = wrap > 0 ? (i%wrap + wrap)%wrap : i)
-                for (g=[0:1:ceil(grain)-1]) if (g < floor(grain) || pat_hash(kk, j, seed, 40) < grain - floor(grain))
-                    translate(cell*[i + pat_hash(kk, j, seed, 100 + 2*g), j + pat_hash(kk, j, seed, 101 + 2*g)])
-                        circle(d=grain_size*(0.8 + 0.5*pat_hash(kk, j, seed, 300 + g)), $fn=8);
+        translate(center) square(size + 2*[P[0], P[0]], center=true);
+        for (c=[0:2]) for (A = sandy_holes(P, c, size, center)) let(m = sandy_hole_levels(A, steps, depth_min))
+            if (below < m) polygon(sandy_blob_pts(A, P[8], c == 2 ? 1 : sqrt(1 - pow(below/m, 2))));
+        if (k == steps) {
+            for (A = sandy_holes(P, 3, size, center)) polygon(sandy_blob_pts(A, P[8]));   // the lumpy surface
+            if (grain > 0 && grain_size > 0) {
+                p = _sd_pitch(P, 1); e = 1;
+                for (j=[floor((center[1] - size[1]/2)/p) - e:floor((center[1] + size[1]/2)/p) + e])
+                    for (i=[floor((center[0] - size[0]/2)/p) - e:floor((center[0] + size[0]/2)/p) + e])
+                        for (g=[0:1:ceil(grain) - 1]) if (g < floor(grain) || _sd_h(P, 1, i, j, 400) < grain - floor(grain))
+                            translate(p*[i + _sd_h(P, 1, i, j, 100 + 2*g), j + _sd_h(P, 1, i, j, 101 + 2*g)])
+                                scale([1, 0.7 + 0.3*_sd_h(P, 1, i, j, 500 + g)]) circle(d=grain_size*(0.6 + 0.8*_sd_h(P, 1, i, j, 300 + g)), $fn=7);
+            }
         }
     }
 }

@@ -142,19 +142,29 @@ pipe_d = 20; // [6:0.5:60]
 pipe_axis = "horizontal"; // [horizontal, vertical]
 
 /* [Pattern details] */
-// sandy: share of the grid cells that get a pit (0..1; fewer = more plain stone)
-sandy_holes = 0.75; // [0:0.05:1]
-// sandy: smallest pit, as a share of the largest that fits between two ribs
-sandy_hole_min = 0.25; // [0.05:0.05:1]
-// sandy: largest pit, as a share of the largest that fits between two ribs
-sandy_hole_max = 1; // [0.1:0.05:1]
-// sandy: shallowest pit, as a share of the relief height (raised / overlay; through_cut cuts every pit through)
+// sandy: chance of a medium pit in each cell (0..1)
+sandy_holes = 0.85; // [0:0.05:1]
+// sandy: smallest medium pit, as a share of the pattern size
+sandy_hole_min = 0.2; // [0.05:0.05:1]
+// sandy: largest medium pit, as a share of the pattern size
+sandy_hole_max = 0.9; // [0.1:0.05:1.5]
+// sandy: chance of a big cavity in each 3 x 3 cells (0 = none)
+sandy_cavities = 0.6; // [0:0.05:1]
+// sandy: size of the big cavities (share of their 3-cell square)
+sandy_cavity_size = 0.55; // [0.2:0.05:0.9]
+// sandy: chance of a small pinhole in each half cell (0 = none)
+sandy_pores = 0.5; // [0:0.05:1]
+// sandy: how lumpy and uneven the hole outlines are (0 = round)
+sandy_rough = 0.3; // [0:0.05:0.6]
+// sandy: chance of a wide shallow dent in each 4 x 4 cells, so the surface is uneven (relief and recessed)
+sandy_basins = 0.6; // [0:0.05:1]
+// sandy: shallowest medium pit, as a share of the relief depth (relief and recessed)
 sandy_depth_min = 0.3; // [0:0.05:1]
-// sandy: grain dimples per pit cell on top of a relief (0 = smooth stone)
+// sandy: grain dimples per cell on top (relief and recessed; 0 = smooth stone)
 sandy_grain = 4; // [0:1:20]
 // sandy: size of a grain dimple (mm)
 sandy_grain_size = 1.2; // [1:0.1:4]
-// sandy: depth steps of the relief (pits are bowls in this many steps; the grain is one step deep)
+// sandy: depth steps (holes are bowls in this many steps; dents and grain are one step deep)
 sandy_steps = 4; // [1:1:8]
 // cube rosette: one hexagon in three a cube (sparse), two in three (dense), all (tumbling blocks) or none
 cube_density = "sparse"; // [sparse, dense, all, none]
@@ -191,7 +201,7 @@ h_ref = height + rise_back;
 // ---------- patterns ----------
 k_auto = max(0.5, min(1, min(size[0], height)/50));      // automatic pattern size: a few cells across the smaller wall dimension
 function spec_for(name, ang=0) = pattern_sized(name, k_auto, wall_cell, wall_strut, ang, wall_seed, strut_min=1.2,
-    opts=name == "concentric_ripples" ? [["spokes", 6]] : name == "voronoi" ? [["round", 0.8]] : name == "sandy" ? pattern_sandy_opts(sandy_holes, sandy_hole_min, sandy_hole_max, sandy_depth_min, sandy_grain, sandy_grain_size, sandy_steps) :
+    opts=name == "concentric_ripples" ? [["spokes", 6]] : name == "voronoi" ? [["round", 0.8]] : name == "sandy" ? pattern_sandy_opts(sandy_holes, sandy_hole_min, sandy_hole_max, sandy_cavities, sandy_cavity_size, sandy_pores, sandy_rough, sandy_basins, sandy_depth_min, sandy_grain, sandy_grain_size, sandy_steps) :
          name == "cube_rosette" ? [["cubes", cube_density]] : name == "fluted" ? [["style", flute_style], ["orient", flute_orient]] : []);
 wall_spec = spec_for(wall_pattern, wall_angle);
 floor_spec = spec_for(floor_pattern);

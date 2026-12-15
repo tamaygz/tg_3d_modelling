@@ -82,19 +82,29 @@ voronoi_irregularity = 1; // [0:0.05:1]
 voronoi_round = 0; // [0:0.1:4]
 // Voronoi: fill cells smaller than this (mm)
 voronoi_min_cell = 0; // [0:0.5:20]
-// sandy: share of the grid cells that get a pit (0..1; fewer = more plain stone)
-sandy_holes = 0.75; // [0:0.05:1]
-// sandy: smallest pit, as a share of the largest that fits between two ribs
-sandy_hole_min = 0.25; // [0.05:0.05:1]
-// sandy: largest pit, as a share of the largest that fits between two ribs
-sandy_hole_max = 1; // [0.1:0.05:1]
-// sandy: shallowest pit, as a share of the relief height (raised / overlay; through_cut cuts every pit through)
+// sandy: chance of a medium pit in each cell (0..1)
+sandy_holes = 0.85; // [0:0.05:1]
+// sandy: smallest medium pit, as a share of the pattern size
+sandy_hole_min = 0.2; // [0.05:0.05:1]
+// sandy: largest medium pit, as a share of the pattern size
+sandy_hole_max = 0.9; // [0.1:0.05:1.5]
+// sandy: chance of a big cavity in each 3 x 3 cells (0 = none)
+sandy_cavities = 0.6; // [0:0.05:1]
+// sandy: size of the big cavities (share of their 3-cell square)
+sandy_cavity_size = 0.55; // [0.2:0.05:0.9]
+// sandy: chance of a small pinhole in each half cell (0 = none)
+sandy_pores = 0.5; // [0:0.05:1]
+// sandy: how lumpy and uneven the hole outlines are (0 = round)
+sandy_rough = 0.3; // [0:0.05:0.6]
+// sandy: chance of a wide shallow dent in each 4 x 4 cells, so the surface is uneven (relief and recessed)
+sandy_basins = 0.6; // [0:0.05:1]
+// sandy: shallowest medium pit, as a share of the relief depth (relief and recessed)
 sandy_depth_min = 0.3; // [0:0.05:1]
-// sandy: grain dimples per pit cell on top of a relief (0 = smooth stone)
+// sandy: grain dimples per cell on top (relief and recessed; 0 = smooth stone)
 sandy_grain = 4; // [0:1:20]
 // sandy: size of a grain dimple (mm)
 sandy_grain_size = 1.2; // [1:0.1:4]
-// sandy: depth steps of the relief (pits are bowls in this many steps; the grain is one step deep)
+// sandy: depth steps (holes are bowls in this many steps; dents and grain are one step deep)
 sandy_steps = 4; // [1:1:8]
 // fish scales: share of a scale hidden under the row above
 scale_overlap = 0.4; // [0:0.05:0.7]
@@ -192,7 +202,7 @@ function opts_for(name, h) =
     name == "triangular_lattice" ? [["alternate", tri_alternate]] :
     name == "basket_weave" || name == "tri_weave" ? [["style", strand_style], ["lift", h*weave_lift/(1 + weave_lift)]] :
     name == "voronoi" ? [["irregularity", voronoi_irregularity], ["round", voronoi_round], ["min_cell", voronoi_min_cell]] :
-    name == "sandy" ? pattern_sandy_opts(sandy_holes, sandy_hole_min, sandy_hole_max, sandy_depth_min, sandy_grain, sandy_grain_size, sandy_steps) :
+    name == "sandy" ? pattern_sandy_opts(sandy_holes, sandy_hole_min, sandy_hole_max, sandy_cavities, sandy_cavity_size, sandy_pores, sandy_rough, sandy_basins, sandy_depth_min, sandy_grain, sandy_grain_size, sandy_steps) :
     name == "fish_scales" ? [["overlap", scale_overlap], ["curvature", scale_curvature], ["stagger", scale_stagger], ["shingle", scale_shingle]] :
     name == "truchet_arcs" ? [["variation", truchet_variation]] :
     name == "girih_star_cross" ? [] :

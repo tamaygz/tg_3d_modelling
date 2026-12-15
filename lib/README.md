@@ -120,7 +120,7 @@ about `cell − strut` wide. Pattern-specific settings go into `opts=[["key", va
 | `basket_weave` | plain over-under weave of strips, real 3D | strip pitch (10) | strip width (7; = cell for a closed weave) | `lift` in mm (0.375 × h), `style`: "flat" / "rounded" |
 | `tri_weave` | three-direction cane weave (kagome), real 3D | distance between parallel strands (24) | strand width (3; must be under cell/3) | `lift`, `style` |
 | `voronoi` | irregular cell network | average cell size (14) | wall width (1.5) | `irregularity` 0..1 (1), `round` corner radius (0), `min_cell` fill cells smaller than this (0), `wrap` (repeat every n cells along X; set by `pattern_wrapped()`); uses `seed` |
-| `sandy` | porous sandstone / reef rock: round pits of mixed sizes and depths, fine grain on top | pit grid pitch (8) | least stone between two pits (1.2) | `holes` share of cells with a pit 0..1 (0.75), `hole_min` / `hole_max` pit size as a share of the largest that fits (0.25 / 1), `depth_min` shallowest pit as a share of the relief (0.3), `grain` dimples per cell (4), `grain_size` mm (1.2), `steps` relief levels (4; pits are bowls, the grain one level deep), `wrap`; uses `seed`. `pattern_sandy_opts(...)` builds the list |
+| `sandy` | weathered reef rock / sandstone: holes of every size without a visible grid, lumpy outlines, bowls of mixed depth, shallow dents and grain | medium-pit grid pitch (8) | least stone between two holes (1.2) | `holes` (0.85), `hole_min` / `hole_max` medium pits as a share of cell (0.2 / 0.9), `cavities` (0.6) + `cavity_size` (0.55) big holes on a 3-cell grid, `pores` pinholes on a half-cell grid (0.5), `rough` outline wobble (0.3), `basins` wide shallow dents on a 4-cell grid (0.6), `depth_min` (0.3), `grain` dimples per cell (4), `grain_size` mm (1.2), `steps` depth levels (4), `wrap`; uses `seed`. `pattern_sandy_opts(...)` builds the list |
 | `fish_scales` | overlapping scales, tip down | [scale width, height] ([12, 12]) | line width of the scale edges (0.8) | `overlap` (0.4), `curvature` 0.2..1 (0.7), `stagger` (0.5), `shingle` (true: raised as stepped scales), `steps` (3) |
 | `truchet_arcs` | quarter-ring tiles that join into paths | tile size (12) | arc width (1.6) | `variation`: "random" / "alternate" / "rows" / "uniform", `bias` (0.5); uses `seed` |
 | `girih_star_cross` | eight-point stars touching at their tips, crosses between | repeat spacing (24) | strap width (1.6) | `star` diameter (= cell; smaller adds straight straps between the tips), `star_ratio` (0.765) |
@@ -243,11 +243,11 @@ translate([0, 0, 40]) pattern_panel("through_cut", roof, [70, 50], t=2, border=3
   patterns take a second or two. Newer OpenSCAD (Manifold) and the browser configurator are much faster.
 - Voronoi is the Voronoi diagram of one random site per grid square. Cell sizes spread around `cell`; there is no
   relaxation, so high irregularity gives some slim cells (`min_cell` fills the small ones in).
-- Sandy shows its depth only as a relief (raised, overlay with a raised lining): there the pits are bowls of
-  1..`steps` levels and the grain is one level deep, so a 0.6 mm relief has 0.15 mm grain (below one layer): use 1.2
-  mm or more for a visible texture. Through-cut makes every pit a hole (lower `holes` / `hole_max` for a lighter
-  look); recessed engraves the pits (`pattern_engrave_cut()`: sandy cuts its openings, the others their lines).
-  Each pit stays inside its grid square, so two pits are always `strut` apart and the stone is one piece.
+- Sandy has its full depth as a relief (raised, overlay with a raised lining) and as an engraving (recessed, in
+  levels: `pattern_recess_levels()`): holes are bowls of 1..`steps` levels, dents and grain are one level deep, so a
+  0.6 mm relief has 0.15 mm grain (below one layer): use 1.2 mm or more for a visible texture. Through-cut makes
+  every cavity, pit and pinhole a hole (lower `holes` / `cavities` for a lighter look). Each hole shrinks where it
+  would come closer than `strut` to a bigger one, so the stone between holes is never thinner and stays one piece.
 - `scale` stretches rib widths along with the pattern. Rounded rib tops, fish-scale shingles and ripple falloff
   are built in steps (3–4 levels), which is what a printer makes of a slope at these heights anyway.
 - Patterns are planar: a curved wall needs flat facets, each with its own panel.

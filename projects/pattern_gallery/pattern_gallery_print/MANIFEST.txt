@@ -1,6 +1,6 @@
 model pattern_gallery.scad
-rev 52d7607
-made 2026-12-15 16:30
+rev 8411f6d
+made 2026-12-15 17:25
 Asanoha.stl
 Basket_weave.stl
 Concentric_ripples.stl
