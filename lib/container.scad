@@ -252,7 +252,7 @@ module _container_wall_taper(pts, s, ht, t, h, hf, p, mode, border, depth, linin
 // an engraving in levels (sandy): level k's holes (the area minus the material that reaches level k) are cut
 // from (k - 1)/K of the depth below the face, so deep holes go in furthest and the top level carries dents and grain
 module _container_recess_cut(p, sz, t, depth, up) {
-    sp = _ps(p); K = pattern_recess_levels(sp); w = _pat_win(sz);
+    sp = _ps(p); K = pattern_recess_levels(sp); w = _pat_win(sz); $sd_cache = _pat_level_cache(sp, sz);
     for (k=[1:K]) let(d = depth*(K - k + 1)/K)
         translate([0, 0, t - d]) linear_extrude(d + up + 1) _container_taper_cut(d) shell_window_2d()
             difference() { children(); _pat_place(sp) _pat_level_2d(sp, _pat_cover(sp, w[1]), k, K, _pat_gcenter(sp, w[0])); }
@@ -264,7 +264,7 @@ module _container_recess_cut(p, sz, t, depth, up) {
 // the others 0.01 above their level; all reach 0.5 past the area's edge. As in pattern_cutout_2d, the pattern is
 // generated for the window but not clipped to it, opened, and then clipped.
 module _container_relief_cut(p, sz, t, h, flat=false, frame=0) {
-    sp = _ps(p); K = flat ? 1 : pattern_levels(sp); w = _pat_win(sz);
+    sp = _ps(p); K = flat ? 1 : pattern_levels(sp); w = _pat_win(sz); $sd_cache = flat ? undef : _pat_level_cache(sp, sz);
     for (k=[1:K]) let(zk = k == 1 ? 0 : h*_pat_level_top(sp, k - 1, K))
         translate([0, 0, t + (k == 1 ? -0.2 : zk + 0.01)]) linear_extrude(h - zk + 1.2) _container_taper_cut(h - zk) shell_window_2d() _pat_open(max(0.3, sp[10]))
             difference() {

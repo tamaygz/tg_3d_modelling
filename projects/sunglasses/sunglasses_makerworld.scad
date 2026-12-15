@@ -542,9 +542,14 @@ module voronoi_2d(size, cell=14, strut=1.5, seed=1, irregularity=1, min_cell=0, 
 // of its own kind that wins a coin toss), so the stone between holes is never thinner than strut and stays one piece
 // even when the holes are cut through; pinholes may also sit inside a cavity. Basins and grain only dent the top level, so they may overlap anything.
 // Depth works in levels (sandy_level_2d, used by reliefs and by recessed walls): level k of `steps`.
-// P = [cell, strut, holes, hole_min, hole_max, cavities, cavity_size, pores, rough, seed, wrap_len, basins]
-function sandy_params(cell=8, strut=1.2, holes=0.85, hole_min=0.2, hole_max=0.9, cavities=0.6, cavity_size=0.55, pores=0.5,
-                      rough=0.3, seed=1, wrap_len=0, basins=0.6) =
+// the defaults of every sandy setting (the one place they are written; patterns.scad reads them from here)
+function sandy_defaults() = [["holes", 0.85], ["hole_min", 0.2], ["hole_max", 0.9], ["cavities", 0.6], ["cavity_size", 0.55],
+    ["pores", 0.5], ["rough", 0.3], ["basins", 0.6], ["depth_min", 0.3], ["grain", 4], ["grain_size", 1.2], ["steps", 4]];
+function sandy_default(key) = [for (e=sandy_defaults()) if (e[0] == key) e[1]][0];
+// P = [cell, strut, holes, hole_min, hole_max, cavities, cavity_size, pores, rough, seed, wrap_len, basins, ...]
+function sandy_params(cell=8, strut=1.2, holes=sandy_default("holes"), hole_min=sandy_default("hole_min"),
+                      hole_max=sandy_default("hole_max"), cavities=sandy_default("cavities"), cavity_size=sandy_default("cavity_size"),
+                      pores=sandy_default("pores"), rough=sandy_default("rough"), seed=1, wrap_len=0, basins=sandy_default("basins")) =
     let(Q = [cell, strut, holes, hole_min, hole_max, cavities, cavity_size, pores, rough, seed, wrap_len, basins],
         pit = [for (c=[0:3]) let(p = cell*[3, 1, 0.5, 4][c]) wrap_len > 0 ? wrap_len/max(1, round(wrap_len/p)) : p],
         n = [for (c=[0:3]) wrap_len > 0 ? max(1, round(wrap_len/pit[c])) : 0],
@@ -557,34 +562,47 @@ function _sd_r(P, c, u) = c == 0 ? P[6]*_sd_pitch(P, 0)/2*(0.55 + 0.45*u) :
     c == 1 ? P[0]*(P[3] + (P[4] - P[3])*pow(u, 1.5))/2 : c == 2 ? max(0.5, P[0]*(0.12 + 0.1*u)/2) : P[0]*(0.6 + 0.6*u);
 function _sd_rmax(P, c) = P[20 + c];
 // a candidate hole: [centre, radius, bounding radius, kind, depth draw, priority, i, j, oval, turn, phase 1..3, size draw]
-function _sd_raw(P, c, i, j) = let(chance = c == 0 ? P[5] : c == 1 ? P[2] : c == 2 ? P[7] : P[11], p = _sd_pitch(P, c),
-    u = _sd_h(P, c, i, j, 1), r = _sd_r(P, c, u))
-    _sd_h(P, c, i, j, 0) >= chance || r <= 0 ? [] :
-    [p*[i + _sd_h(P, c, i, j, 2), j + _sd_h(P, c, i, j, 3)], r, r*(1 + P[8]), c, _sd_h(P, c, i, j, 4), _sd_h(P, c, i, j, 5), i, j,
-     0.75 + 0.25*_sd_h(P, c, i, j, 6), 180*_sd_h(P, c, i, j, 7), 360*_sd_h(P, c, i, j, 8), 360*_sd_h(P, c, i, j, 9), 360*_sd_h(P, c, i, j, 10), u, 0.2 + 0.6*_sd_h(P, c, i, j, 11)];
-// the part of a candidate the neighbours' check needs: [centre, radius, bounding radius, -, -, priority] (fewer hashes)
+function _sd_raw(P, c, i, j) = let(B = _sd_lite(P, c, i, j)) len(B) == 0 ? [] : _sd_full(P, B, i, j);
+// the part of a candidate the neighbours' check needs: [centre, radius, bounding radius, kind, size draw, priority]
 function _sd_lite(P, c, i, j) = let(chance = c == 0 ? P[5] : c == 1 ? P[2] : c == 2 ? P[7] : P[11])
-    _sd_h(P, c, i, j, 0) >= chance ? [] : let(r = _sd_r(P, c, _sd_h(P, c, i, j, 1)), p = _sd_pitch(P, c))
-    r <= 0 ? [] : [p*[i + _sd_h(P, c, i, j, 2), j + _sd_h(P, c, i, j, 3)], r, r*(1 + P[8]), c, 0, _sd_h(P, c, i, j, 5)];
+    _sd_h(P, c, i, j, 0) >= chance ? [] : let(u = _sd_h(P, c, i, j, 1), r = _sd_r(P, c, u), p = _sd_pitch(P, c))
+    r <= 0 ? [] : [p*[i + _sd_h(P, c, i, j, 2), j + _sd_h(P, c, i, j, 3)], r, r*(1 + P[8]), c, u, _sd_h(P, c, i, j, 5)];
+// the whole candidate from its lite part (as _sd_raw)
+function _sd_full(P, B, i, j) = let(c = B[3])
+    [B[0], B[1], B[2], c, _sd_h(P, c, i, j, 4), B[5], i, j, 0.75 + 0.25*_sd_h(P, c, i, j, 6), 180*_sd_h(P, c, i, j, 7),
+     360*_sd_h(P, c, i, j, 8), 360*_sd_h(P, c, i, j, 9), 360*_sd_h(P, c, i, j, 10), B[4], 0.2 + 0.6*_sd_h(P, c, i, j, 11)];
 // Hole A shrunk so that it keeps `strut` from every bigger hole and every same-kind hole with a higher priority
 // (taken at their full size, so the gap holds whatever happens to them); [] if it would get smaller than 0.5 mm.
-// Pores may also sit wholly inside a cavity (a deeper hole in its floor), never across its edge.
-function _sd_fit(P, A) = let(
-    lim = [for (b=[0:A[3]]) let(pb = _sd_pitch(P, b), R = A[2] + _sd_rmax(P, b) + P[1])
+// Pores may also sit wholly inside a cavity (a deeper hole in its floor), never across its edge: inside the cavity as
+// it is after its own shrinking, and inside its bowl at the narrowest step (0.45 of its radius for up to 8 steps).
+// G = the neighbours as grids, one per kind 0..A's kind (_sd_grid; for pores the cavities' grid carries their fitted radius)
+function _sd_fitted_r(P, c, i, j) = let(A = _sd_raw(P, c, i, j), F = len(A) == 0 ? [] : _sd_fit(P, A, _sd_grids(P, c, A[0], A[0])))
+    len(F) == 0 ? 0 : F[1];
+function _sd_fit(P, A, G) = let(
+    lim = [for (b=[0:A[3]]) let(g = G[b], pb = _sd_pitch(P, b), R = A[2] + _sd_rmax(P, b) + P[1])
         for (j=[floor((A[0][1] - R)/pb):floor((A[0][1] + R)/pb)]) for (i=[floor((A[0][0] - R)/pb):floor((A[0][0] + R)/pb)])
-            if (!(b == A[3] && i == A[6] && j == A[7])) let(B = _sd_lite(P, b, i, j))
+            if (!(b == A[3] && i == A[6] && j == A[7])) let(B = g[2][j - g[1]][i - g[0]])
             if (len(B) > 0 && (b < A[3] || B[5] > A[5])) let(d = norm(B[0] - A[0]))
-                if (d < A[2] + B[2] + P[1] && !(A[3] == 2 && b == 0 && d + A[2] + P[1] <= 0.75*B[1]*(1 - P[8])))   // 0.75: the narrowest oval
+                if (d < A[2] + B[2] + P[1] && !(A[3] == 2 && b == 0 && d + A[2] + P[1] <= 0.45*0.75*(1 - P[8])*B[6]))   // 0.75: the narrowest oval
                     (d - B[2] - P[1])/(1 + P[8])],
     r = min(concat([A[1]], lim)))
     r < 0.5 ? [] : [for (q=[0:len(A)-1]) q == 1 ? r : q == 2 ? r*(1 + P[8]) : A[q]];
+// the candidates of kind b in the cells covering lo..hi, looked up by index instead of hashed again for every
+// neighbour: [i0, j0, rows]; fit adds each one's fitted radius (cavities, for the pores inside them)
+function _sd_grid(P, b, lo, hi, fit=false) = let(p = _sd_pitch(P, b), i0 = floor(lo[0]/p), j0 = floor(lo[1]/p))
+    [i0, j0, [for (j=[j0:floor(hi[1]/p)]) [for (i=[i0:floor(hi[0]/p)]) let(B = _sd_lite(P, b, i, j))
+        fit && len(B) > 0 ? concat(B, [_sd_fitted_r(P, b, i, j)]) : B]]];
+// the grids _sd_fit needs for holes of kind c whose centres lie in lo..hi (it looks up to its radius + theirs + strut)
+function _sd_grids(P, c, lo, hi) = [for (b=[0:c]) let(e = _sd_rmax(P, c) + _sd_rmax(P, b) + P[1] + 0.01)
+    _sd_grid(P, b, lo - [e, e], hi + [e, e], c == 2 && b == 0)];
 // the holes of kind c needed to cover `size` around `center`
 // (only those that reach into it: on a bent wall every facet asks for its own narrow strip)
 function sandy_holes(P, c, size, center=[0, 0]) = let(p = _sd_pitch(P, c), m = _sd_rmax(P, c), lo = center - size/2, hi = center + size/2,
-    i0 = floor((lo[0] - m)/p), i1 = floor((hi[0] + m)/p), j0 = floor((lo[1] - m)/p), j1 = floor((hi[1] + m)/p))
-    [for (j=[j0:j1]) for (i=[i0:i1]) let(A = _sd_raw(P, c, i, j))
+    i0 = floor((lo[0] - m)/p), i1 = floor((hi[0] + m)/p), j0 = floor((lo[1] - m)/p), j1 = floor((hi[1] + m)/p),
+    G = c == 3 ? [] : _sd_grids(P, c, lo - [m, m], hi + [m, m]))
+    [for (j=[j0:j1]) for (i=[i0:i1]) let(B = c == 3 ? _sd_lite(P, c, i, j) : G[c][2][j - G[c][1]][i - G[c][0]], A = len(B) > 0 ? _sd_full(P, B, i, j) : [])
         if (len(A) > 0 && A[0][0] > lo[0] - A[2] && A[0][0] < hi[0] + A[2] && A[0][1] > lo[1] - A[2] && A[0][1] < hi[1] + A[2])
-            let(F = c == 3 ? A : _sd_fit(P, A)) if (len(F) > 0) F];
+            let(F = c == 3 ? A : _sd_fit(P, A, G)) if (len(F) > 0) F];
 // levels a hole reaches down (1..steps), and whether it narrows like a bowl on the way down
 function sandy_hole_levels(A, steps, depth_min=0.3) =
     A[3] == 0 ? max(1, round(steps*(0.7 + 0.3*A[4]))) : A[3] == 1 ? max(1, round(steps*(depth_min + (1 - depth_min)*(0.5*A[13] + 0.5*A[4])))) :
@@ -599,15 +617,19 @@ module sandy_2d(size, P, center=[0, 0]) {
         for (c=[0:2]) for (A = sandy_holes(P, c, size, center)) polygon(sandy_blob_pts(A, P[8]));
     }
 }
+// all four hole lists of a window, to work out once for every level (sandy_level_2d's H)
+function sandy_all_holes(P, size, center=[0, 0]) = [for (c=[0:3]) sandy_holes(P, c, size, center)];
 // level k of `steps` (1 = lowest): the material whose height reaches k/steps of the relief
-module sandy_level_2d(size, k, steps, P, depth_min=0.3, grain=4, grain_size=1.2, center=[0, 0]) {
+// (H = sandy_all_holes(P, size, center), when the caller draws several levels of the same window)
+module sandy_level_2d(size, k, steps, P, depth_min=0.3, grain=4, grain_size=1.2, center=[0, 0], H) {
     below = steps - k;                                           // levels between this one and the top
+    HH = is_undef(H) ? sandy_all_holes(P, size, center) : H;
     difference() {
         translate(center) square(size + 2*[P[0], P[0]], center=true);
-        for (c=[0:2]) for (A = sandy_holes(P, c, size, center)) let(m = sandy_hole_levels(A, steps, depth_min))
+        for (c=[0:2]) for (A = HH[c]) let(m = sandy_hole_levels(A, steps, depth_min))
             if (below < m) polygon(sandy_blob_pts(A, P[8], c == 2 ? 1 : sqrt(1 - pow(below/m, 2))));
         if (k == steps) {
-            for (A = sandy_holes(P, 3, size, center)) polygon(sandy_blob_pts(A, P[8]));   // the lumpy surface
+            for (A = HH[3]) polygon(sandy_blob_pts(A, P[8]));   // the lumpy surface
             if (grain > 0 && grain_size > 0) {
                 p = _sd_pitch(P, 1);
                 for (j=[floor((center[1] - size[1]/2 - grain_size)/p):floor((center[1] + size[1]/2 + grain_size)/p)])
@@ -942,15 +964,15 @@ function pattern_opt_keys(name) =
     name == "cube_rosette" ? ["cubes"] : name == "asanoha" ? ["orient"] :
     name == "fluted" ? ["style", "orient", "steps", "tie_pitch", "ties"] : [];
 // the sandy pattern's settings as opts (projects expose these in their Customizer, see lib/README.md)
-function pattern_sandy_opts(holes=0.85, hole_min=0.2, hole_max=0.9, cavities=0.6, cavity_size=0.55, pores=0.5, rough=0.3,
-                            basins=0.6, depth_min=0.3, grain=4, grain_size=1.2, steps=4) =
-    [["holes", holes], ["hole_min", hole_min], ["hole_max", hole_max], ["cavities", cavities], ["cavity_size", cavity_size],
-     ["pores", pores], ["rough", rough], ["basins", basins], ["depth_min", depth_min], ["grain", grain],
-     ["grain_size", grain_size], ["steps", steps]];
+// (defaults: sandy_defaults() in patterns/organic.scad)
+function pattern_sandy_opts(holes, hole_min, hole_max, cavities, cavity_size, pores, rough, basins, depth_min, grain, grain_size, steps) =
+    let(v = [holes, hole_min, hole_max, cavities, cavity_size, pores, rough, basins, depth_min, grain, grain_size, steps])
+    [for (i=[0:len(v)-1]) if (!is_undef(v[i])) [sandy_defaults()[i][0], v[i]]];
+function _sdo(s, key) = _po(s, key, sandy_default(key));          // a sandy setting of a spec, or its default
 // the sandy generator's parameter list from a spec
-function _pat_sandy_P(s) = let(c = pat_xy(_pc(s))[0]) sandy_params(c, pat_xy(s[2])[0], _po(s, "holes", 0.85), _po(s, "hole_min", 0.2),
-    _po(s, "hole_max", 0.9), _po(s, "cavities", 0.6), _po(s, "cavity_size", 0.55), _po(s, "pores", 0.5), _po(s, "rough", 0.3), s[6],
-    _po(s, "wrap", 0)*c, _po(s, "basins", 0.6));
+function _pat_sandy_P(s) = let(c = pat_xy(_pc(s))[0]) sandy_params(c, pat_xy(s[2])[0], _sdo(s, "holes"), _sdo(s, "hole_min"),
+    _sdo(s, "hole_max"), _sdo(s, "cavities"), _sdo(s, "cavity_size"), _sdo(s, "pores"), _sdo(s, "rough"), s[6],
+    _po(s, "wrap", 0)*c, _sdo(s, "basins"));
 function pat_opt(opts, key, default) = let(r = [for (e=opts) if (e[0] == key) e[1]]) len(r) > 0 ? r[0] : default;
 
 // a name (plus the common settings given as arguments) or a ready spec -> spec
@@ -1000,10 +1022,10 @@ function pattern_wrapped(p, L) = let(s = _ps(p), per = pattern_period(s))
 // the same pattern moved by d = [x, y] on the surface (the anchor of the pattern goes to d)
 function pattern_shift(p, d) = let(s = _ps(p), q = pat_rot(d, -s[3])) [for (i=[0:len(s)-1]) i == 4 ? s[4] + q : s[i]];
 
-// what engraving ("recessed") removes: the pattern's lines, or for sandy its pits (the openings), so the stone
-// keeps its surface and the pits go in
 // levels of an engraving that goes in at several depths (sandy), 1 for the others
 function pattern_recess_levels(p) = let(s = _ps(p)) s[0] == "sandy" ? pattern_levels(s) : 1;
+// what engraving ("recessed") removes: the pattern's lines, or for sandy its holes (the openings), so the stone
+// keeps its surface and the holes go in
 function pattern_engrave_cut(p) = (is_string(p) ? p : p[0]) == "sandy" ? "cells" : "lines";
 
 // ---------- printability ----------
@@ -1016,7 +1038,7 @@ function pattern_features(p) = let(s = _ps(p), n = s[0], c = pat_xy(_pc(s)), st 
     n == "basket_weave" ? [st[0], c[0] - st[0]] :
     n == "tri_weave" ? [st[0], tri_weave_opening(c[0], st[0])] :
     n == "voronoi" ? [st[0], c[0]/2 - st[0]] :
-    n == "sandy" ? [st[0], max(_po(s, "hole_min", 0.2), _po(s, "hole_max", 0.9), 3*_po(s, "cavity_size", 0.55))*c[0]] :   // smaller pits than min_opening simply stay closed
+    n == "sandy" ? [st[0], max(_sdo(s, "hole_min"), _sdo(s, "hole_max"), 3*_sdo(s, "cavity_size"))*c[0]] :   // smaller pits than min_opening simply stay closed
     n == "fish_scales" ? [st[0], min(c[0], fish_row_pitch(c, _po(s, "overlap", 0.4))) - st[0]] :
     n == "truchet_arcs" ? [st[0], c[0]/2 - st[0]] :
     n == "girih_star_cross" ? [st[0], 0.29*_po(s, "star", c[0]) - st[0]] :
@@ -1059,13 +1081,18 @@ function pattern_levels(p) = let(s = _ps(p), n = s[0])
     n == "fluted" && _po(s, "style", "reeded") != "ribbed" ? _po(s, "steps", 6) :
     n == "fish_scales" && _po(s, "shingle", true) ? _po(s, "steps", 3) :
     n == "concentric_ripples" && _po(s, "falloff", 0) > 0 ? _po(s, "steps", 4) :
-    n == "sandy" ? max(1, _po(s, "steps", 4)) : 1;
+    n == "sandy" ? max(1, _sdo(s, "steps")) : 1;
 function _pat_level_top(s, k, K) = s[0] == "concentric_ripples" ? 1 - _po(s, "falloff", 0)*(K - k)/K : k/K;   // share of h
+// sandy's holes for the window of `size`, worked out once: a module that draws several levels of one window sets
+// $sd_cache = _pat_level_cache(s, size), and _pat_level_2d uses it when the pattern and window match
+function _pat_level_cache(s, size) = s[0] != "sandy" || pattern_levels(s) < 2 ? undef :
+    let(w = _pat_win(size), cover = _pat_cover(s, w[1]), g = _pat_gcenter(s, w[0])) [s, cover, g, sandy_all_holes(_pat_sandy_P(s), cover, g)];
 module _pat_level_2d(s, cover, k, K, g=[0, 0]) {
     n = s[0]; c = _pc(s); st = s[2];
     if (K == 1) _pat_gen_2d(s, cover, g);
     else if (n == "fluted") fluted_level_2d(cover, k, K, pat_xy(c)[0], pat_xy(st)[0], _po(s, "style", "reeded"), _po(s, "orient", "vertical"), center=g);
-    else if (n == "sandy") sandy_level_2d(cover, k, K, _pat_sandy_P(s), _po(s, "depth_min", 0.3), _po(s, "grain", 4), _po(s, "grain_size", 1.2), center=g);
+    else if (n == "sandy") sandy_level_2d(cover, k, K, _pat_sandy_P(s), _sdo(s, "depth_min"), _sdo(s, "grain"), _sdo(s, "grain_size"), center=g,
+        H=!is_undef($sd_cache) && $sd_cache[0] == s && $sd_cache[1] == cover && $sd_cache[2] == g ? $sd_cache[3] : undef);
     else if (n == "fish_scales") fish_scales_level_2d(cover, k, K, pat_xy(c), _po(s, "overlap", 0.4), _po(s, "curvature", 0.7), _po(s, "stagger", 0.5), center=g);
     else concentric_ripples_level_2d(cover, k, K, pat_xy(c)[0], pat_xy(st)[0], _po(s, "rings", 0), _po(s, "first", undef), _po(s, "centers", [[0, 0]]), _po(s, "spokes", 0), center=g);
 }
@@ -1169,7 +1196,8 @@ module _pattern_3d(s, size, h, profile="flat", steps=3) {
     }
     // stepped levels: closed by a hair (grown and shrunk back), so shapes that meet in a single point join with a
     // tiny bridge instead of touching edge to edge (not manifold; Manifold reports it, CGAL let it through)
-    else for (k=[1:K]) linear_extrude(h*_pat_level_top(s, k, K)) _pat_close(K > 1 ? PAT_CLOSE : 0) _pat_s() _pattern_level(s, size, k, K) children();
+    else { $sd_cache = _pat_level_cache(s, size);
+        for (k=[1:K]) linear_extrude(h*_pat_level_top(s, k, K)) _pat_close(K > 1 ? PAT_CLOSE : 0) _pat_s() _pattern_level(s, size, k, K) children(); }
 }
 
 // ---------- layer 2: surface application ----------
@@ -1218,9 +1246,21 @@ module _pattern_relief(s, size, h, pad=0, profile="flat", steps=3) {
 module pattern_cutter(p, size, depth=0.6, cell, strut, angle, seed, opts, pad=0, cut="lines") {
     s = _ps(p, cell, strut, angle, seed, opts);
     _pat_check(s, size);
-    translate([0, 0, -depth]) linear_extrude(depth + PAT_EPS)
+    if (cut == pattern_engrave_cut(s) && pattern_recess_levels(s) > 1) {          // sandy: bowls, dents and grain
+        if ($children > 0) _pattern_level_cutter(s, size, depth, pad) children();
+        else _pattern_level_cutter(s, size, depth, pad) square(size, center=true);
+    }
+    else translate([0, 0, -depth]) linear_extrude(depth + PAT_EPS)
         if ($children > 0) _pattern_cutout_2d(s, size, pad, cut) children();
         else _pattern_cutout_2d(s, size, pad, cut) square(size, center=true);
+}
+// an engraving in levels below z = 0: level k's openings (the area, inset by pad, minus the material that reaches
+// level k) go (K - k + 1)/K of the depth deep, so deep holes go in furthest and the top level carries dents and grain
+// (the material is taken 0.1 past the area's edge: clipped to it exactly, the difference leaves slivers along the edge)
+module _pattern_level_cutter(s, size, depth, pad) {
+    K = pattern_recess_levels(s); $sd_cache = _pat_level_cache(s, size);
+    for (k=[1:K]) let(d = depth*(K - k + 1)/K) translate([0, 0, -d]) linear_extrude(d + PAT_EPS) _pat_wc()
+        difference() { _pat_inset(pad) _pat_outline(size) children(); _pattern_level(s, size, k, K) offset(delta=0.1) _pat_inset(pad) _pat_outline(size) children(); }
 }
 
 // lining / overlay: a separate decorative skin lying on a surface at z = 0.
@@ -1236,6 +1276,16 @@ module pattern_lining(p, size, t=0.6, cell, strut, angle, seed, opts, mode="thro
     else _pattern_lining(s, size, t, mode, depth, inset, border, edge, profile) square(size, center=true);
 }
 module _pattern_lining(s, size, t, mode, depth, inset, border, edge, profile) {
+    if (mode == "recessed" && pattern_recess_levels(s) > 1) {                        // sandy: engraved in levels
+        assert(depth < t, str("lining: recess depth ", depth, " must be less than the lining thickness ", t));
+        difference() {
+        _pattern_lining(s, size, t, "plain", depth, inset, border, edge, profile) children();
+            translate([0, 0, t - PAT_EPS]) _pattern_level_cutter(s, size, depth, _pat_badd(border, inset)) children();
+        }
+    }
+    else _pattern_lining_1(s, size, t, mode, depth, inset, border, edge, profile) children();
+}
+module _pattern_lining_1(s, size, t, mode, depth, inset, border, edge, profile) {
     assert(mode != "through_cut" || pattern_is_connected(s), str(s[0], " leaves loose pieces when cut through: use raised or recessed", s[0] == "concentric_ripples" ? ", or add spokes" : ""));
     assert(mode != "recessed" || depth < t, str("lining: recess depth ", depth, " must be less than the lining thickness ", t));
     ch = edge == "chamfer" ? t/2 : 0;                    // chamfer height = how far the top steps in
@@ -1280,7 +1330,7 @@ module _pattern_panel(mode, s, size, t, depth, border, pad, profile, lining_t, l
         translate([0, 0, t]) _pattern_relief(s, size, depth, _pat_badd(border, pad), profile) children();
     }
     else if (mode == "recessed" && pattern_recess_levels(s) > 1) {          // sandy: holes as bowls, dents and grain
-        K = pattern_recess_levels(s);
+        K = pattern_recess_levels(s); $sd_cache = _pat_level_cache(s, size);
         linear_extrude(t - depth) _pat_w() _pat_outline(size) children();
         for (k=[1:K]) translate([0, 0, t - depth - PAT_EPS]) linear_extrude(depth*k/K + PAT_EPS) _pat_close(PAT_CLOSE) _pat_w()
             difference() { _pat_outline(size) children(); difference() { _pat_inset(_pat_badd(border, pad)) _pat_outline(size) children();
@@ -2866,7 +2916,7 @@ module _container_wall_taper(pts, s, ht, t, h, hf, p, mode, border, depth, linin
 // an engraving in levels (sandy): level k's holes (the area minus the material that reaches level k) are cut
 // from (k - 1)/K of the depth below the face, so deep holes go in furthest and the top level carries dents and grain
 module _container_recess_cut(p, sz, t, depth, up) {
-    sp = _ps(p); K = pattern_recess_levels(sp); w = _pat_win(sz);
+    sp = _ps(p); K = pattern_recess_levels(sp); w = _pat_win(sz); $sd_cache = _pat_level_cache(sp, sz);
     for (k=[1:K]) let(d = depth*(K - k + 1)/K)
         translate([0, 0, t - d]) linear_extrude(d + up + 1) _container_taper_cut(d) shell_window_2d()
             difference() { children(); _pat_place(sp) _pat_level_2d(sp, _pat_cover(sp, w[1]), k, K, _pat_gcenter(sp, w[0])); }
@@ -2878,7 +2928,7 @@ module _container_recess_cut(p, sz, t, depth, up) {
 // the others 0.01 above their level; all reach 0.5 past the area's edge. As in pattern_cutout_2d, the pattern is
 // generated for the window but not clipped to it, opened, and then clipped.
 module _container_relief_cut(p, sz, t, h, flat=false, frame=0) {
-    sp = _ps(p); K = flat ? 1 : pattern_levels(sp); w = _pat_win(sz);
+    sp = _ps(p); K = flat ? 1 : pattern_levels(sp); w = _pat_win(sz); $sd_cache = flat ? undef : _pat_level_cache(sp, sz);
     for (k=[1:K]) let(zk = k == 1 ? 0 : h*_pat_level_top(sp, k - 1, K))
         translate([0, 0, t + (k == 1 ? -0.2 : zk + 0.01)]) linear_extrude(h - zk + 1.2) _container_taper_cut(h - zk) shell_window_2d() _pat_open(max(0.3, sp[10]))
             difference() {

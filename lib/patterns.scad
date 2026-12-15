@@ -95,15 +95,15 @@ function pattern_opt_keys(name) =
     name == "cube_rosette" ? ["cubes"] : name == "asanoha" ? ["orient"] :
     name == "fluted" ? ["style", "orient", "steps", "tie_pitch", "ties"] : [];
 // the sandy pattern's settings as opts (projects expose these in their Customizer, see lib/README.md)
-function pattern_sandy_opts(holes=0.85, hole_min=0.2, hole_max=0.9, cavities=0.6, cavity_size=0.55, pores=0.5, rough=0.3,
-                            basins=0.6, depth_min=0.3, grain=4, grain_size=1.2, steps=4) =
-    [["holes", holes], ["hole_min", hole_min], ["hole_max", hole_max], ["cavities", cavities], ["cavity_size", cavity_size],
-     ["pores", pores], ["rough", rough], ["basins", basins], ["depth_min", depth_min], ["grain", grain],
-     ["grain_size", grain_size], ["steps", steps]];
+// (defaults: sandy_defaults() in patterns/organic.scad)
+function pattern_sandy_opts(holes, hole_min, hole_max, cavities, cavity_size, pores, rough, basins, depth_min, grain, grain_size, steps) =
+    let(v = [holes, hole_min, hole_max, cavities, cavity_size, pores, rough, basins, depth_min, grain, grain_size, steps])
+    [for (i=[0:len(v)-1]) if (!is_undef(v[i])) [sandy_defaults()[i][0], v[i]]];
+function _sdo(s, key) = _po(s, key, sandy_default(key));          // a sandy setting of a spec, or its default
 // the sandy generator's parameter list from a spec
-function _pat_sandy_P(s) = let(c = pat_xy(_pc(s))[0]) sandy_params(c, pat_xy(s[2])[0], _po(s, "holes", 0.85), _po(s, "hole_min", 0.2),
-    _po(s, "hole_max", 0.9), _po(s, "cavities", 0.6), _po(s, "cavity_size", 0.55), _po(s, "pores", 0.5), _po(s, "rough", 0.3), s[6],
-    _po(s, "wrap", 0)*c, _po(s, "basins", 0.6));
+function _pat_sandy_P(s) = let(c = pat_xy(_pc(s))[0]) sandy_params(c, pat_xy(s[2])[0], _sdo(s, "holes"), _sdo(s, "hole_min"),
+    _sdo(s, "hole_max"), _sdo(s, "cavities"), _sdo(s, "cavity_size"), _sdo(s, "pores"), _sdo(s, "rough"), s[6],
+    _po(s, "wrap", 0)*c, _sdo(s, "basins"));
 function pat_opt(opts, key, default) = let(r = [for (e=opts) if (e[0] == key) e[1]]) len(r) > 0 ? r[0] : default;
 
 // a name (plus the common settings given as arguments) or a ready spec -> spec
@@ -153,10 +153,10 @@ function pattern_wrapped(p, L) = let(s = _ps(p), per = pattern_period(s))
 // the same pattern moved by d = [x, y] on the surface (the anchor of the pattern goes to d)
 function pattern_shift(p, d) = let(s = _ps(p), q = pat_rot(d, -s[3])) [for (i=[0:len(s)-1]) i == 4 ? s[4] + q : s[i]];
 
-// what engraving ("recessed") removes: the pattern's lines, or for sandy its pits (the openings), so the stone
-// keeps its surface and the pits go in
 // levels of an engraving that goes in at several depths (sandy), 1 for the others
 function pattern_recess_levels(p) = let(s = _ps(p)) s[0] == "sandy" ? pattern_levels(s) : 1;
+// what engraving ("recessed") removes: the pattern's lines, or for sandy its holes (the openings), so the stone
+// keeps its surface and the holes go in
 function pattern_engrave_cut(p) = (is_string(p) ? p : p[0]) == "sandy" ? "cells" : "lines";
 
 // ---------- printability ----------
@@ -169,7 +169,7 @@ function pattern_features(p) = let(s = _ps(p), n = s[0], c = pat_xy(_pc(s)), st 
     n == "basket_weave" ? [st[0], c[0] - st[0]] :
     n == "tri_weave" ? [st[0], tri_weave_opening(c[0], st[0])] :
     n == "voronoi" ? [st[0], c[0]/2 - st[0]] :
-    n == "sandy" ? [st[0], max(_po(s, "hole_min", 0.2), _po(s, "hole_max", 0.9), 3*_po(s, "cavity_size", 0.55))*c[0]] :   // smaller pits than min_opening simply stay closed
+    n == "sandy" ? [st[0], max(_sdo(s, "hole_min"), _sdo(s, "hole_max"), 3*_sdo(s, "cavity_size"))*c[0]] :   // smaller pits than min_opening simply stay closed
     n == "fish_scales" ? [st[0], min(c[0], fish_row_pitch(c, _po(s, "overlap", 0.4))) - st[0]] :
     n == "truchet_arcs" ? [st[0], c[0]/2 - st[0]] :
     n == "girih_star_cross" ? [st[0], 0.29*_po(s, "star", c[0]) - st[0]] :
@@ -212,13 +212,18 @@ function pattern_levels(p) = let(s = _ps(p), n = s[0])
     n == "fluted" && _po(s, "style", "reeded") != "ribbed" ? _po(s, "steps", 6) :
     n == "fish_scales" && _po(s, "shingle", true) ? _po(s, "steps", 3) :
     n == "concentric_ripples" && _po(s, "falloff", 0) > 0 ? _po(s, "steps", 4) :
-    n == "sandy" ? max(1, _po(s, "steps", 4)) : 1;
+    n == "sandy" ? max(1, _sdo(s, "steps")) : 1;
 function _pat_level_top(s, k, K) = s[0] == "concentric_ripples" ? 1 - _po(s, "falloff", 0)*(K - k)/K : k/K;   // share of h
+// sandy's holes for the window of `size`, worked out once: a module that draws several levels of one window sets
+// $sd_cache = _pat_level_cache(s, size), and _pat_level_2d uses it when the pattern and window match
+function _pat_level_cache(s, size) = s[0] != "sandy" || pattern_levels(s) < 2 ? undef :
+    let(w = _pat_win(size), cover = _pat_cover(s, w[1]), g = _pat_gcenter(s, w[0])) [s, cover, g, sandy_all_holes(_pat_sandy_P(s), cover, g)];
 module _pat_level_2d(s, cover, k, K, g=[0, 0]) {
     n = s[0]; c = _pc(s); st = s[2];
     if (K == 1) _pat_gen_2d(s, cover, g);
     else if (n == "fluted") fluted_level_2d(cover, k, K, pat_xy(c)[0], pat_xy(st)[0], _po(s, "style", "reeded"), _po(s, "orient", "vertical"), center=g);
-    else if (n == "sandy") sandy_level_2d(cover, k, K, _pat_sandy_P(s), _po(s, "depth_min", 0.3), _po(s, "grain", 4), _po(s, "grain_size", 1.2), center=g);
+    else if (n == "sandy") sandy_level_2d(cover, k, K, _pat_sandy_P(s), _sdo(s, "depth_min"), _sdo(s, "grain"), _sdo(s, "grain_size"), center=g,
+        H=!is_undef($sd_cache) && $sd_cache[0] == s && $sd_cache[1] == cover && $sd_cache[2] == g ? $sd_cache[3] : undef);
     else if (n == "fish_scales") fish_scales_level_2d(cover, k, K, pat_xy(c), _po(s, "overlap", 0.4), _po(s, "curvature", 0.7), _po(s, "stagger", 0.5), center=g);
     else concentric_ripples_level_2d(cover, k, K, pat_xy(c)[0], pat_xy(st)[0], _po(s, "rings", 0), _po(s, "first", undef), _po(s, "centers", [[0, 0]]), _po(s, "spokes", 0), center=g);
 }
@@ -322,7 +327,8 @@ module _pattern_3d(s, size, h, profile="flat", steps=3) {
     }
     // stepped levels: closed by a hair (grown and shrunk back), so shapes that meet in a single point join with a
     // tiny bridge instead of touching edge to edge (not manifold; Manifold reports it, CGAL let it through)
-    else for (k=[1:K]) linear_extrude(h*_pat_level_top(s, k, K)) _pat_close(K > 1 ? PAT_CLOSE : 0) _pat_s() _pattern_level(s, size, k, K) children();
+    else { $sd_cache = _pat_level_cache(s, size);
+        for (k=[1:K]) linear_extrude(h*_pat_level_top(s, k, K)) _pat_close(K > 1 ? PAT_CLOSE : 0) _pat_s() _pattern_level(s, size, k, K) children(); }
 }
 
 // ---------- layer 2: surface application ----------
@@ -371,9 +377,21 @@ module _pattern_relief(s, size, h, pad=0, profile="flat", steps=3) {
 module pattern_cutter(p, size, depth=0.6, cell, strut, angle, seed, opts, pad=0, cut="lines") {
     s = _ps(p, cell, strut, angle, seed, opts);
     _pat_check(s, size);
-    translate([0, 0, -depth]) linear_extrude(depth + PAT_EPS)
+    if (cut == pattern_engrave_cut(s) && pattern_recess_levels(s) > 1) {          // sandy: bowls, dents and grain
+        if ($children > 0) _pattern_level_cutter(s, size, depth, pad) children();
+        else _pattern_level_cutter(s, size, depth, pad) square(size, center=true);
+    }
+    else translate([0, 0, -depth]) linear_extrude(depth + PAT_EPS)
         if ($children > 0) _pattern_cutout_2d(s, size, pad, cut) children();
         else _pattern_cutout_2d(s, size, pad, cut) square(size, center=true);
+}
+// an engraving in levels below z = 0: level k's openings (the area, inset by pad, minus the material that reaches
+// level k) go (K - k + 1)/K of the depth deep, so deep holes go in furthest and the top level carries dents and grain
+// (the material is taken 0.1 past the area's edge: clipped to it exactly, the difference leaves slivers along the edge)
+module _pattern_level_cutter(s, size, depth, pad) {
+    K = pattern_recess_levels(s); $sd_cache = _pat_level_cache(s, size);
+    for (k=[1:K]) let(d = depth*(K - k + 1)/K) translate([0, 0, -d]) linear_extrude(d + PAT_EPS) _pat_wc()
+        difference() { _pat_inset(pad) _pat_outline(size) children(); _pattern_level(s, size, k, K) offset(delta=0.1) _pat_inset(pad) _pat_outline(size) children(); }
 }
 
 // lining / overlay: a separate decorative skin lying on a surface at z = 0.
@@ -389,6 +407,16 @@ module pattern_lining(p, size, t=0.6, cell, strut, angle, seed, opts, mode="thro
     else _pattern_lining(s, size, t, mode, depth, inset, border, edge, profile) square(size, center=true);
 }
 module _pattern_lining(s, size, t, mode, depth, inset, border, edge, profile) {
+    if (mode == "recessed" && pattern_recess_levels(s) > 1) {                        // sandy: engraved in levels
+        assert(depth < t, str("lining: recess depth ", depth, " must be less than the lining thickness ", t));
+        difference() {
+        _pattern_lining(s, size, t, "plain", depth, inset, border, edge, profile) children();
+            translate([0, 0, t - PAT_EPS]) _pattern_level_cutter(s, size, depth, _pat_badd(border, inset)) children();
+        }
+    }
+    else _pattern_lining_1(s, size, t, mode, depth, inset, border, edge, profile) children();
+}
+module _pattern_lining_1(s, size, t, mode, depth, inset, border, edge, profile) {
     assert(mode != "through_cut" || pattern_is_connected(s), str(s[0], " leaves loose pieces when cut through: use raised or recessed", s[0] == "concentric_ripples" ? ", or add spokes" : ""));
     assert(mode != "recessed" || depth < t, str("lining: recess depth ", depth, " must be less than the lining thickness ", t));
     ch = edge == "chamfer" ? t/2 : 0;                    // chamfer height = how far the top steps in
@@ -433,7 +461,7 @@ module _pattern_panel(mode, s, size, t, depth, border, pad, profile, lining_t, l
         translate([0, 0, t]) _pattern_relief(s, size, depth, _pat_badd(border, pad), profile) children();
     }
     else if (mode == "recessed" && pattern_recess_levels(s) > 1) {          // sandy: holes as bowls, dents and grain
-        K = pattern_recess_levels(s);
+        K = pattern_recess_levels(s); $sd_cache = _pat_level_cache(s, size);
         linear_extrude(t - depth) _pat_w() _pat_outline(size) children();
         for (k=[1:K]) translate([0, 0, t - depth - PAT_EPS]) linear_extrude(depth*k/K + PAT_EPS) _pat_close(PAT_CLOSE) _pat_w()
             difference() { _pat_outline(size) children(); difference() { _pat_inset(_pat_badd(border, pad)) _pat_outline(size) children();
