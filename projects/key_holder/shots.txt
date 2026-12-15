@@ -1,6 +1,6 @@
 # pictures for README.md: python3 tools/make_screenshots.py key_holder
-# image | parameters | camera tilt,turn
-released.png | | 25,-20
-pulled.png | pull = 1 | 25,-20
-front.png | | 0,0
-mechanism.png | pot_style = "none"; head_style = "none"; tentacle_style = "none"; pull = 0.5 | 0,0
+# image | parameters | camera tilt,turn (or rx,ry,rz: the model stands in the wall frame, +Z out of the wall)
+key_holder.png | | -20,25,0
+pulled.png | pull = 1 | -20,25,0
+popup.png | indicator = "popup"; head_style = "flower"; tentacle_style = "none"; pull = 1 | -20,-25,0
+mechanism.png | pot_style = "none"; head_style = "none"; tentacle_style = "none"; pull = 0.5 | 0,0,0
