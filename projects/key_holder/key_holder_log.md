@@ -35,3 +35,8 @@
   an arm on the rack's head carries a pin into the spring and lands on the cup at full stroke (down stop). The
   mechanism stands off the plate so the rack's plane meets the spring's axis and (swing) the tentacles clear the cup.
 - The spring has to be very soft (about 0.01 N/mm for 20 mm travel), or light keys no longer pull the hook down.
+
+## v1.2 (2026-12-15) – patterned pot walls
+- Tamay: wall patterns for the built-in pots like custombox, default solid. The round and box pots get their walls
+  from `container_wall()` over the pot outline without its back edge (open against the back plate), above the
+  chamfered foot; same pattern settings and per-pattern options as custombox. The bowl stays plain (warning).

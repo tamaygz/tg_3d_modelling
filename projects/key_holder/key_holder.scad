@@ -8,6 +8,8 @@ include <../../lib/core.scad>
 use <../../lib/gear.scad>
 use <../../lib/attach.scad>
 use <../../lib/spring.scad>
+use <../../lib/patterns.scad>
+use <../../lib/container.scad>
 
 part = "all";                    // which part to export ("all" = assembly); set by the build tools
 
@@ -78,6 +80,50 @@ pot_stl = "";
 pot_scale = 1; // [0.1:0.01:10]
 // stl: shift of your pot file [x, y, z] (mm, in its own frame: y = towards the wall, z = up)
 pot_offset = [0, 0, 0];
+
+/* [Pot pattern] */
+// pattern on the walls of the round and box pots (solid = none; as in custombox)
+pot_pattern = "solid"; // [solid, hex_honeycomb, square_grid, diamond_lattice, triangular_lattice, cube_rosette, basket_weave, tri_weave, voronoi, fish_scales, truchet_arcs, girih_star_cross, asanoha, flowing_waves, concentric_ripples, fluted]
+// how the pattern is applied
+pot_pattern_mode = "through_cut"; // [through_cut, open_lattice, raised, recessed, overlay]
+// pattern repeat size in mm (0 = the pattern's default)
+pot_cell = 0; // [0:0.5:60]
+// rib / strip / line width in mm (0 = the pattern's default)
+pot_strut = 0; // [0:0.1:12]
+// rotation of the pattern (degrees)
+pot_angle = 0; // [-90:5:90]
+// seed for Voronoi and Truchet
+pot_seed = 1; // [1:1:999]
+// relief height (raised), engraving depth (recessed), lining thickness (overlay)
+pot_relief = 0.8; // [0.2:0.1:3]
+// plain band under the rim (mm)
+pot_rim_band = 4; // [0:0.5:30]
+// plain band above the foot (mm)
+pot_base_band = 3; // [0:0.5:30]
+// plain strip at the two wall ends against the back plate (mm)
+pot_end_band = 4; // [0:0.5:30]
+// weaves: strand cross-section
+strand_style = "flat"; // [flat, rounded]
+// Voronoi: corner radius of the cells
+voronoi_round = 0.8; // [0:0.1:4]
+// honeycomb: corners or flats pointing up
+hex_orient = "pointy"; // [pointy, flat]
+// cube rosette: one hexagon in three a cube (sparse), two in three (dense), all (tumbling blocks) or none
+cube_density = "sparse"; // [sparse, dense, all, none]
+// fluted: convex half-round ribs (reeded), concave grooves (fluted) or flat ribs
+flute_style = "reeded"; // [reeded, fluted, ribbed]
+// fluted: ribs upright (vertical) or lying (horizontal)
+flute_orient = "vertical"; // [vertical, horizontal]
+// flowing waves: wave height (mm)
+wave_amplitude = 3; // [0:0.5:20]
+// flowing waves: wavelength (mm)
+wave_length = 30; // [8:1:120]
+// ripples: radial bars tying the rings together (needed for cut-through and open lattice)
+ripple_spokes = 6; // [0:1:16]
+// smallest printable rib (mm; 0 = no check)
+min_strut = 0.8; // [0:0.1:3]
+// smallest printable opening (mm; 0 = no check)
+min_opening = 1; // [0:0.1:5]
 
 /* [Head] */
 // head shape (fixed in front of the mechanism for swing, lifted by it for popup; stl = your own file)
@@ -238,6 +284,20 @@ ph = pot_height > 0 ? pot_height : (sw ? 0.5*ro : y_peg) - ylg0;
 kp_hi = min(by1 - 8, ylg0 + ph - 8 - kp_drop);
 kp_ys = !sw && kp_hi - (by0 + 8) >= 12 ? [by0 + 8, kp_hi] : [by0 + 8];
 kp_xy = [for (sx=[-1, 1]) for (y=kp_ys) [sx*(bx - 7), y]];
+// pot pattern (round and box pots): the walls are a container_wall over the outline without its back edge
+pat_on = pot_pattern != "solid" && (pot_style == "round" || pot_style == "box");
+function opts_for(name) =
+    name == "hex_honeycomb" ? [["orient", hex_orient]] :
+    name == "basket_weave" || name == "tri_weave" ? [["style", strand_style]] :
+    name == "voronoi" ? [["round", voronoi_round]] :
+    name == "flowing_waves" ? [["amplitude", wave_amplitude], ["wavelength", wave_length]] :
+    name == "concentric_ripples" ? [["spokes", ripple_spokes]] :
+    name == "cube_rosette" ? [["cubes", cube_density]] :
+    name == "fluted" ? [["style", flute_style], ["orient", flute_orient]] : [];
+pot_spec = pat_on ? pattern_sized(pot_pattern, 1, pot_cell, pot_strut, pot_angle, pot_seed, opts_for(pot_pattern), min_strut=min_strut, min_opening=min_opening) : undef;
+pot_mode = pat_on ? container_safe_mode(pot_pattern_mode, pot_spec) : "solid";
+pat_note = pot_pattern != "solid" && !pat_on ? str("pot_pattern: only the round and box pots take a pattern (", pot_style, " stays plain). ") :
+           pat_on && pot_mode != pot_pattern_mode ? str("pot_pattern: ", pot_pattern, " would fall apart cut through; raised instead. ") : "";
 // rough return check: the arms must not pass the vertical, or their weight stops pulling the hook back up
 sw_note = sw && sw_up > 85 ? str("swing: the arms rise to ", round(sw_up), " degrees; above about 85 their weight no longer lifts the hook back. Lower swing_rest or swing_angle.") : "";
 stl_note = str(pot_style == "stl" && pot_stl == "" ? "pot_style stl needs pot_stl (a file name); no pot drawn. " : "",
@@ -433,7 +493,18 @@ module pot_shape() {
         intersection() { translate([0, 0, h]) scale([a, b, h/0.85]) sphere(1, $fn=96); translate([-a - 1, -b - 1, 0]) cube([2*a + 2, b + 1, h]); }
         intersection() { translate([0, 0, h]) scale([a - w, b - w, h/0.85 - w]) sphere(1, $fn=96); translate([-a, -b, w + 0.15*h]) cube([2*a, b + 1, h]); }
     }
-    else difference() {
+    else if (!pat_on) plain();
+    else {                                         // the plain pot below the walls, then the patterned walls
+        pts = pot_pts(a, b);
+        zlo = r + w;                               // walls start above the chamfered foot
+        difference() { plain(); translate([0, 0, zlo]) linear_extrude(h) difference() { offset(delta=1) polygon(pts); offset(delta=-w + 0.01) polygon(pts); } }
+        intersection() {
+            container_wall(pts, 0, len(pts) - 2, w, h, function(p) h, pot_spec, pot_mode, [pot_end_band, zlo + pot_base_band, pot_rim_band],
+                           pot_mode == "overlay" ? min(pot_relief, 0.4) : pot_relief, pot_relief, fit=false);
+            union() { hull() plain(); translate([-a - 10, -b - 10, zlo]) cube([2*a + 20, b + 20, h]); }
+        }
+    }
+    module plain() difference() {
         hull() { translate([0, 0, r]) linear_extrude(h - r) outline_2d(a, b, 0); linear_extrude(0.01) outline_2d(a, b, r); }
         hull() { translate([0, 0, w + r]) linear_extrude(h) outline_2d(a, b, w); translate([0, 0, w]) linear_extrude(0.01) outline_2d(a, b, w + r); }
     }
@@ -442,6 +513,12 @@ module pot_shape() {
         else intersection() { half_ellipse(a - i, b - i); translate([-a, -b]) square([2*a, b + 1]); }
     }
 }
+// the pot's outline (outer face, print frame) as points: from the back left round the front to the back right; the
+// last edge (back right to back left) is the open back against the back plate
+function pot_pts(a, b) = pot_style == "box"
+    ? let(rr = min(12, a - 1, b - 1)) concat([[-a, 1]], [for (i=[0:6]) let(q = 180 + i*15) [-a + rr + rr*cos(q), -b + rr + rr*sin(q)]],
+                                           [for (i=[0:6]) let(q = 270 + i*15) [a - rr + rr*cos(q), -b + rr + rr*sin(q)]], [[a, 1]])
+    : concat([[-a, 1]], [for (i=[0:48]) let(q = 180 + i*3.75) [a*cos(q), b*sin(q)]], [[a, 1]]);
 module head_shape() {                              // origin: back face centre at the head's bottom
     if (head_style == "stl") translate(head_offset) scale(head_scale) import(head_stl);
     else if (head_style == "ball") intersection() { translate([0, -hd/2, hh/2]) scale([hs/2, hd/2, hh/2]) sphere(1, $fn=72); translate([-hs, -hd, 0.15*hh]) cube([2*hs, hd, hh]); }
@@ -559,6 +636,7 @@ module tentacle_part() {                           // right tentacle at rest ang
 attach_note(a_fit[2]);
 if (sw_note != "") echo(str("WARNING: ", sw_note));
 if (sp_note != "") echo(str("WARNING: ", sp_note));
+if (pat_note != "") echo(str("WARNING: ", pat_note));
 if (stl_note != "") echo(str("WARNING: ", stl_note));
 a_now = swing_rest + pp*turn;                      // arm angle now
 module at_arm(sd) translate([sd*gx, 0, 0]) rotate(sd > 0 ? a_now : -a_now) translate([-sd*gx, 0, 0]) if (sd > 0) children(); else mirror([1, 0, 0]) children();
