@@ -145,7 +145,8 @@ run_room = hi_r - lo_r;
 run_L = !run_split ? min(runner_len, max_piece) : min(run_room, max(40, length - runner_clear));
 run_note = runner_len > max_piece + 0.01 ? str("the runner is one piece: ", runner_len, " mm is longer than the longest piece, made ", max_piece, " mm")
          : run_split && length - runner_clear < 40 - 0.01 ? str("runner clearance ", runner_clear, " mm leaves less than 40 mm of runner: made ", run_L, " mm") : "";
-n_run = run_split ? n_pieces : 1;
+n_run = run_split ? max(1, min(n_pieces, floor(run_L/40 + 0.01))) : 1;   // pieces of at least 40 mm (end blocks, joints)
+run_n_note = run_split && n_run < n_pieces ? str("a ", run_L, " mm runner makes pieces under 40 mm: made ", n_run, " piece(s) instead of ", n_pieces) : "";
 seg_run = run_L/n_run;                                               // runner piece length
 jz_r = run_dir > 0 ? joint_zones : [for (j=joint_zones) length - j - j_len];
 t_lim = min(hi_r - 2 - lz[1] - lo_r - run_g, run_L - run_g - 3 - 2.5);   // the tongue stays on the rail, the tooth under the runner
@@ -220,6 +221,7 @@ parts = concat(
   [for (i=[0:n_pieces - 1]) [str("rail", i + 1), n_pieces == 1 ? "Rail" : str("Rail piece ", i + 1), "PETG / PLA", [0, 0, -10], COL_BRASS, "pieces=1",
       run_on ? "print=x0" : "print=x180"]],   // with a runner the end stop's tooth stands on the top face: printed back down
   n_stop > 0 ? [["stopper", "Stopper", "PETG", [0, 0, 20], COL_SILVER, str("pieces=", n_stop), "print=x0"]] : [],
+  all && n_run > 1 ? [["runner", "Runner", "PETG", [0, 0, 15], "#c98a2e", "pieces=1", "print=x0"]] : [],   // one piece with a set runner_len
   run_on || all ? [for (i=[0:1:n_run - 1]) [n_run == 1 ? "runner" : str("runner", i + 1), n_run == 1 ? "Runner" : str("Runner piece ", i + 1), "PETG", [0, 0, 15], "#c98a2e", "pieces=1", "print=x0"]] : [],
   plate_on ? [["plate", "Slide plate (fit test)", "PLA", [0, 0, 30], COL_FIXTURE, "pieces=1", "print=x180"]] : []);
 checks = [];
@@ -232,7 +234,7 @@ report = concat([["pieces", n_pieces], ["piece length", seg], ["holes per piece"
     run_on ? [["runner length", run_L], ["runner pieces", n_run], ["runner piece length", seg_run], ["runner joints (back, front)", [run_joints(0)[0], run_joints(n_run - 1)[1]]], ["runner travel", run_T], ["runner pulls out towards", run_dir > 0 ? "end_end" : "end_start"], ["runner pushed in: overhang at the front", max(0, lo_r + run_L - length)],
               ["runner fully out: overlap with the rail", hi_r - lo_r - run_T], ["runner clicks at (mm out)", run_clicks_at], ["runner's snap points", r_detents],
               ["runner end stop: tongue strain %", round(slide_latch_strain(fit)*1000)/10], ["stand-off of the host on the runner", spacer_h + slide_runner_h() + H + dims[4]]] : [],
-    run_note != "" ? [["runner", run_note]] : [], run_on && !latch_ok ? [["runner end stop", "left out: no room on the rail"]] : [], run_on && spacer_h > 0 ? [["print", "rail back down: supports under the spacers"]] : [], run_T_note != "" ? [["runner travel", run_T_note]] : [],
+    run_note != "" ? [["runner", run_note]] : [], run_on && run_n_note != "" ? [["runner pieces", run_n_note]] : [], run_on && !latch_ok ? [["runner end stop", "left out: no room on the rail"]] : [], run_on && spacer_h > 0 ? [["print", "rail back down: supports under the spacers"]] : [], run_T_note != "" ? [["runner travel", run_T_note]] : [],
     run_on && cr[1] ? [["runner", "both rail ends are closed: open the front end to slide the runner on"]] : [],
     run_on && !cr[0] ? [["runner", "both rail ends are open: nothing stops the runner when pushed in, close the back end"]] : []);
 
@@ -241,6 +243,7 @@ if (len(detents) < detent_count) echo(str("WARNING: ", detent_count - len(detent
 if (len(few_holes) > 0) echo(str("WARNING: rail pieces ", few_holes, " have fewer than 2 screw holes"));
 if (tb < ta) echo(str("WARNING: the rail is shorter than the plate (", Lc, " mm)"));
 if (run_on && r_tb < r_ta) echo(str("WARNING: the runner is shorter than the plate (", Lc, " mm): the plate cannot ride on it"));
+if (run_on && run_n_note != "") echo(str("WARNING: ", run_n_note));
 if (run_note != "") echo(str("WARNING: ", run_note));
 if (run_on && !latch_ok) echo("WARNING: no room on the rail for the runner's end stop (rail too short or joints in the way): left out, the runner can slide off");
 if (run_on && spacer_h > 0) echo("WARNING: with a runner the rail is printed back down (the end stop's tooth is on its top face): the wall spacers need supports");
