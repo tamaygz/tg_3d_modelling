@@ -3,3 +3,4 @@
 gallery.png | | 40,0
 modes.png | view = "modes"; pattern = "voronoi"; sample_w = 60; sample_h = 60 | 45,5
 box.png | view = "box" | 60,30
+sandy.png | view = "modes"; pattern = "sandy"; sample_w = 60; sample_h = 60; relief = 1.6 | 45,5

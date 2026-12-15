@@ -18,8 +18,8 @@ Reusable OpenSCAD building blocks. Projects live in `projects/<name>/`, so they 
 | `emblems/bolavuit_rebuilt.scad` | `include` | fitted data that makes the generic elements reproduce the Bola Vuit logo: `BVR_LEAVES`, `BVR_BANNER`, `BVR_BALL`, `BVR_NUMERAL`, `BVR_LETTERS` |
 | `emblems/bolavuit.scad` | `use` | the Bola Vuit logo, exact (from the original SVG): `bv_ball()` (`bv_ball_ring`, `bv_ball_disc`, `bv_numeral`, `bv_crescent`), `bv_laurel()` / `bv_leaf(i)`, `bv_banner()`, `bv_text()` / `bv_letter(i)`, `bv_logo()`, `bv_frame_fill()`; px units, scale by `w_mm / bv_art_w()` |
 | `scale.scad` | `use` | number scales: `number_row_2d()` with dot, bar, diamond or no separators; `scale_plate_2d()`; `plate_body()` + `plate_art()` for 2-colour inlay, raised or engraved numbers |
-| `patterns.scad` | `use` | 15 parametric patterns for any flat surface, and the ways to apply them: `pattern_spec()`, `pattern_sized()` (automatic size), `pattern_2d()`, `pattern_3d()`, `pattern_cutout_2d()`, `pattern_panel_2d()`, `pattern_relief()`, `pattern_cutter()`, `pattern_lining()`, `pattern_panel(mode, ...)`; checks `pattern_problem()`, `pattern_features()`, `pattern_is_connected()`, `pattern_tied()`, `pattern_shift()`, `pattern_period()`, `pattern_wrapped()` (make a pattern close round a loop). See [Patterns](#patterns) |
-| `patterns/*.scad` | `use` (optional) | the single generators behind `patterns.scad`, if you want one directly: `geometric.scad` (`hex_honeycomb_2d`, `square_grid_2d`, `diamond_lattice_2d`, `triangular_lattice_2d` and their `*_holes()` point lists), `woven.scad` (`basket_weave_3d/_2d`, `tri_weave_3d/_2d`, `weave_strand()`), `organic.scad` (`voronoi_2d`, `voronoi_cell_pts()`), `decorative.scad` (`fish_scales_2d`, `truchet_arcs_2d`, `girih_star_cross_2d`), `relief.scad` (`flowing_waves_2d`, `concentric_ripples_2d`), `tiling.scad` (`pat_hash()`, `pat_clip_halfplane()`) |
+| `patterns.scad` | `use` | 16 parametric patterns for any flat surface, and the ways to apply them: `pattern_spec()`, `pattern_sized()` (automatic size), `pattern_2d()`, `pattern_3d()`, `pattern_cutout_2d()`, `pattern_panel_2d()`, `pattern_relief()`, `pattern_cutter()`, `pattern_lining()`, `pattern_panel(mode, ...)`; checks `pattern_problem()`, `pattern_features()`, `pattern_is_connected()`, `pattern_tied()`, `pattern_shift()`, `pattern_period()`, `pattern_wrapped()` (make a pattern close round a loop), `pattern_engrave_cut()`, `pattern_sandy_opts()`. See [Patterns](#patterns) |
+| `patterns/*.scad` | `use` (optional) | the single generators behind `patterns.scad`, if you want one directly: `geometric.scad` (`hex_honeycomb_2d`, `square_grid_2d`, `diamond_lattice_2d`, `triangular_lattice_2d` and their `*_holes()` point lists), `woven.scad` (`basket_weave_3d/_2d`, `tri_weave_3d/_2d`, `weave_strand()`), `organic.scad` (`voronoi_2d`, `voronoi_cell_pts()`, `sandy_2d`, `sandy_level_2d`, `sandy_pits()`), `decorative.scad` (`fish_scales_2d`, `truchet_arcs_2d`, `girih_star_cross_2d`), `relief.scad` (`flowing_waves_2d`, `concentric_ripples_2d`), `tiling.scad` (`pat_hash()`, `pat_clip_halfplane()`) |
 | `shell.scad` | `use` | thin walls that follow a closed outline (boxes, baskets, bins, lamp shades): outlines `shell_rect_runs()` (round / chamfer / square corners, named runs), `shell_ellipse_pts()`, `shell_squircle_pts()`, `shell_wavy_pts()`; measuring `shell_len()`, `shell_dists()`, `shell_bounds()`; rim height field `shell_rim()` (raise / waves / notches per side), `shell_rim_slope()` (falls towards one side: straight, concave, convex, s_curve), `shell_rim_height()` and `shell_rim_dip()` (grip cut-out); `shell_dist_at()`, `shell_dist_at_dir()`, `shell_pt_at()`, `shell_area()`, `shell_joints()`; `shell_inset_pts()`, `shell_merge_close()`, `shell_ngon_pts()`; placing round parts near the wall `shell_pt_dist()`, `shell_fit_along()`; `shell_strip_pts()` (the unrolled wall with its top edge) and `shell_wrap()` which bends a flat panel round the outline; **tapered walls** (pots, vases, shades): `shell_wrap_taper()`, `shell_taper_frame()`, `shell_taper_at()`, `shell_taper_strip_pts()`; polar rims and lines `shell_rim_round()`, `shell_wave()` (wave / zigzag / scallop / petal); `shell_loft()` (plain walls through outlines at several heights). See [Shells](#shells) |
 | `container.scad` | `use` | the parts of an open box on a shell outline: `container_box_pts()` (outline with its seam out of the way), compartments (`container_layout()`, `container_grid()`, `container_dividers()`), `container_walls()` / `container_wall()` (patterned walls bent round the outline, with framed openings), `container_floor()` (with holes), `container_ledge()` (45° ledge for an inset lid), `container_ridge()` (rounded saddle on the floor with sloped ends and a domed top: nose support, bottle or cable rest), mounting built into the back wall for the attachment plates: `container_mount()` spec, `container_mount_problem()`, `container_plates()`, pattern-free `plain` areas; helpers `container_u()` / `container_v()` (place an opening on a wall from plan coordinates), `container_safe_mode()`; `container_wall_taper()` (a leaning wall: plain lower part, patterned band above a styled line, bead / groove, rolled lip, plain zones, openings). See [Containers](#containers) |
 | `stack.scad` | `use` | stacking boxes of one outline: `stack_spec()` (`STACK_STYLES`: foot = the bottom steps in at 45° and drops into a seat chamfered into the rim below, collar = a collar round the rim holds the flat bottom of the box above, pegs = pegs on corner posts into sockets in the floor), `stack_box()` adds and cuts it on a finished box, `stack_pitch()`, `stack_free()` (top for dividers / lid), `stack_bands()` (plain wall it needs), `stack_outside()`, `stack_keep()` (open walls), `stack_lid_cut_2d()`. All print without support. See [Stacking](#stacking) |
@@ -71,7 +71,7 @@ A complete small project using core, shapes, fonts and attachments is `projects/
 
 ## Patterns
 
-<img src="examples/images/patterns.png" width="520" alt="The 15 patterns">
+<img src="examples/images/patterns.png" width="520" alt="The 16 patterns">
 
 `patterns.scad` makes decorative and structural patterns a building block for any flat surface: walls, floors,
 roofs, lids, panels, inserts. A project picks a pattern by name, sets a few numbers and says how to apply it.
@@ -104,7 +104,7 @@ For a vertical wall, a sloped roof or any other flat face, build in this frame a
 or a strand lies on it), so a larger `size` adds cells around the same centre and neighbouring panels cut from
 the same spec line up when their origins are a whole number of cells apart.
 
-### The 15 patterns
+### The 16 patterns
 
 `PATTERNS` lists the names. The cube rosette, asanoha and fluted patterns were matched to reference pictures:
 the cube rosette's layout was measured from the picture's repeat (one cube and two rosettes per repeat). `cell` is the repeat size and `strut` the width of the material; an opening is
@@ -120,6 +120,7 @@ about `cell − strut` wide. Pattern-specific settings go into `opts=[["key", va
 | `basket_weave` | plain over-under weave of strips, real 3D | strip pitch (10) | strip width (7; = cell for a closed weave) | `lift` in mm (0.375 × h), `style`: "flat" / "rounded" |
 | `tri_weave` | three-direction cane weave (kagome), real 3D | distance between parallel strands (24) | strand width (3; must be under cell/3) | `lift`, `style` |
 | `voronoi` | irregular cell network | average cell size (14) | wall width (1.5) | `irregularity` 0..1 (1), `round` corner radius (0), `min_cell` fill cells smaller than this (0), `wrap` (repeat every n cells along X; set by `pattern_wrapped()`); uses `seed` |
+| `sandy` | weathered reef rock / sandstone: holes of every size without a visible grid, lumpy outlines, bowls of mixed depth, shallow dents and grain | medium-pit grid pitch (8) | least stone between two holes (1.2) | `holes` (0.85), `hole_min` / `hole_max` medium pits as a share of cell (0.2 / 0.9), `cavities` (0.6) + `cavity_size` (0.55) big holes on a 3-cell grid, `pores` pinholes on a half-cell grid (0.5), `rough` outline wobble (0.3), `basins` wide shallow dents on a 4-cell grid (0.6), `depth_min` (0.3), `grain` dimples per cell (4), `grain_size` mm (1.2), `steps` depth levels (4), `wrap`; uses `seed`. `pattern_sandy_opts(...)` builds the list |
 | `fish_scales` | overlapping scales, tip down | [scale width, height] ([12, 12]) | line width of the scale edges (0.8) | `overlap` (0.4), `curvature` 0.2..1 (0.7), `stagger` (0.5), `shingle` (true: raised as stepped scales), `steps` (3) |
 | `truchet_arcs` | quarter-ring tiles that join into paths | tile size (12) | arc width (1.6) | `variation`: "random" / "alternate" / "rows" / "uniform", `bias` (0.5); uses `seed` |
 | `girih_star_cross` | eight-point stars touching at their tips, crosses between | repeat spacing (24) | strap width (1.6) | `star` diameter (= cell; smaller adds straight straps between the tips), `star_ratio` (0.765) |
@@ -135,7 +136,7 @@ p = pattern_spec(name, cell, strut,
                  angle=0,            // rotation of the pattern (degrees)
                  offset=[0, 0],      // shift (phase), in the pattern's own axes
                  density=1,          // >1 = more, smaller cells (pitch = cell/density, strut unchanged)
-                 seed=1,             // voronoi, truchet_arcs: same seed = same pattern
+                 seed=1,             // voronoi, sandy, truchet_arcs: same seed = same pattern
                  scale=[1, 1],       // stretch of the finished pattern (ribs stretch too)
                  opts=[],            // pattern-specific settings
                  min_strut=0.8, min_opening=1);     // printability limits (0 = no check)
@@ -242,6 +243,11 @@ translate([0, 0, 40]) pattern_panel("through_cut", roof, [70, 50], t=2, border=3
   patterns take a second or two. Newer OpenSCAD (Manifold) and the browser configurator are much faster.
 - Voronoi is the Voronoi diagram of one random site per grid square. Cell sizes spread around `cell`; there is no
   relaxation, so high irregularity gives some slim cells (`min_cell` fills the small ones in).
+- Sandy has its full depth as a relief (raised, overlay with a raised lining) and as an engraving (recessed, in
+  levels: `pattern_recess_levels()`): holes are bowls of 1..`steps` levels, dents and grain are one level deep, so a
+  0.6 mm relief has 0.15 mm grain (below one layer): use 1.2 mm or more for a visible texture. Through-cut makes
+  every cavity, pit and pinhole a hole (lower `holes` / `cavities` for a lighter look). Each hole shrinks where it
+  would come closer than `strut` to a bigger one, so the stone between holes is never thinner and stays one piece.
 - `scale` stretches rib widths along with the pattern. Rounded rib tops, fish-scale shingles and ripple falloff
   are built in steps (3–4 levels), which is what a printer makes of a slope at these heights anyway.
 - Patterns are planar: a curved wall needs flat facets, each with its own panel.
