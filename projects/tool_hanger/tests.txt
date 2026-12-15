@@ -17,3 +17,7 @@ preset = "drill"; depth = 20; screws_per_side = 4
 preset = "heat gun"; wall = 3; screw_head_d = 12
 preset = "jigsaw"; width = 5; height = 10
 preset = "drill"; depth = 300
+preset = "drill"; depth = 4
+preset = "heat gun"; height = 10; lip_h = 30; cord_tip = 40
+preset = "heat gun"; cord_hook = "both"; cord_reach = 120
+preset = "drill"; height = 300

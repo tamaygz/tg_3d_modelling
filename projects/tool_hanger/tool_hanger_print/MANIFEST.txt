@@ -1,5 +1,5 @@
 model tool_hanger.scad
-rev 17a40ca
-made 2026-12-06 12:48
+rev 6fcb319
+made 2026-12-15 15:14
 Coil_clip.stl
 Hanger.stl

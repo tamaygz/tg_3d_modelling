@@ -79,9 +79,11 @@ shape = P[1];                                                       // channel, 
 t = wall;                                                           // plate, wall and lip thickness
 W0 = shape == "rack" ? rack_count*rack_pitch : (width > 0 ? width : P[2]);   // asked inside width
 H = height > 0 ? height : P[3];                                     // clear height lip -> plate
-D = depth > 0 ? depth : P[4];                                       // depth
+D0 = depth > 0 ? depth : P[4];                                      // asked depth
+D = max(D0, screw_head_d + 6);                                      // at least one screw head + 3 mm each side
 sl0 = slot > 0 ? slot : P[5];                                       // asked slot
-lh = shape == "channel" || shape == "hook" ? (lip_h >= 0 ? lip_h : P[6]) : 0;   // raised lip edge (channel and hook)
+lh0 = shape == "channel" || shape == "hook" ? (lip_h >= 0 ? lip_h : P[6]) : 0;   // asked raised lip edge (channel and hook)
+lh = min(lh0, max(0, H - 2));                                       // stays 2 mm below the plate
 W = max(W0, shape == "hook" ? 10 : 20);                             // a hanger needs some inside width
 min_lip = 6;                                                        // narrowest lip that still carries a tool
 sl = shape == "channel" ? min(sl0, W - 2*min_lip) : shape == "rack" ? min(sl0, rack_pitch - 4) : 0;   // fitted slot
@@ -105,14 +107,21 @@ hole_ys = n_fit == 1 ? [0] : [for (i=[0:1:n_fit-1]) -D/2 + m_end + i*(D - 2*m_en
 ck = cord_hook == "auto" ? P[7] : cord_hook;
 cord_sides = ck == "both" ? [-1, 1] : ck == "left" ? [-1] : ck == "right" ? [1] : [];
 cord_x0 = function(s) s < 0 ? W/2 + t : (two ? W/2 + t : W/2);    // where the arm starts on side s (distance from x = 0)
-bed = 250;                                                          // printer bed the hanger should fit
-foot = [W/2 + t + max(ear_l - W/2 - t, len(cord_sides) > 0 ? cord_reach : 0) + ear_r, Ht];   // rough print footprint
+ct = min(cord_tip, H + t - 1);                                     // cord hook tip stays below the shelf
+reach = function(s, ear) max(ear, len([for (c=cord_sides) if (c == s) c]) > 0 ? cord_x0(s) + cord_reach : 0);
+x_left = reach(-1, ear_l); x_right = reach(1, ear_r);              // extent of the hanger left / right of x = 0
+bed = 250;                                                          // printer bed (and build height) the hanger should fit
+foot = [x_left + x_right, Ht];                                      // footprint on the bed (printed on its back); D is the print height
 notes = concat(
   sl < sl0 - 0.01 ? [str("slot reduced from ", sl0, " to ", sl, " mm to leave lips of ", min_lip, " mm")] : [],
   W > W0 + 0.01 ? [str("inside width raised from ", W0, " to ", W, " mm")] : [],
   n_fit < screws_per_side ? [str(n_fit, " screws per side fit into ", D, " mm depth (", screws_per_side, " asked)")] : [],
   t < csk + 1.5 ? [str("wall ", t, " mm is thin for a ", screw_head_d, " mm screw head: use ", csk + 1.5, " mm or more")] : [],
-  D > bed || foot[0] > bed ? [str("the hanger is larger than a ", bed, " mm bed (", round(foot[0]), " x ", round(Ht), " x ", D, " mm)")] : []);
+  D > D0 + 0.01 ? [str("depth raised from ", D0, " to ", D, " mm to hold a screw")] : [],
+  lh < lh0 - 0.01 ? [str("raised lip reduced from ", lh0, " to ", lh, " mm to fit under the plate")] : [],
+  ct < cord_tip - 0.01 ? [str("cord hook tip reduced from ", cord_tip, " to ", ct, " mm to stay below the shelf")] : [],
+  foot[0] > bed || foot[1] > bed ? [str("the hanger's footprint ", round(foot[0]), " x ", round(foot[1]), " mm is larger than a ", bed, " mm bed")] : [],
+  D > bed ? [str("the hanger is ", D, " mm deep: taller than a ", bed, " mm build height when printed on its back")] : []);
 for (n=notes) echo(str("WARNING: ", n));
 
 // tables read by the tools: parts (id, label, note, pull-apart, colour, tags), checks, report
@@ -142,7 +151,7 @@ module profile_2d() {
     if (two) mirror([1, 0]) side_2d();
     for (s=cord_sides) let(x0=cord_x0(s)) mirror([s < 0 ? 1 : 0, 0]) {
       translate([x0 - 0.01, 0]) square([cord_reach + 0.01, t]);     // cord arm
-      translate([x0 + cord_reach - t, 0]) square([t, t + cord_tip]);   // its raised tip
+      translate([x0 + cord_reach - t, 0]) square([t, t + ct]);   // its raised tip
       if (two || s < 0) gusset_2d([x0, t], 1, 1, min(cg, cord_reach/4));   // (hook, right: the arm continues the lip)
     }
   }
@@ -226,6 +235,5 @@ module tool_ghost() {
 
 // ---------- assembly ----------
 pick("hanger") hanger();
-x_right = max(ear_r, len([for (s=cord_sides) if (s > 0) s]) > 0 ? cord_x0(1) + cord_reach : 0);   // right end of the hanger
 pick("coil_clip") translate([x_right + coil_d/2 + 20, 0, 0]) coil_clip();
 if (ghosts != "none" && part == "all" && $preview) ghosts();
