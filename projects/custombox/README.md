@@ -5,7 +5,7 @@
 **[Open the online configurator](https://tamaygz.github.io/tg_3d_modelling/custombox)** · or open `custombox_configurator.html` from this folder · [one-file model for MakerWorld](custombox_makerworld.scad) · [model](custombox.scad) · [print files](custombox_print) · [design log](custombox_log.md)
 
 One model for any container: square and modern, round and flowing, or anything between. Outline, corners, rim,
-walls, floor and lid are all settings, and every surface takes any of the 15 patterns from
+walls, floor and lid are all settings, and every surface takes any of the 16 patterns from
 [`lib/patterns.scad`](../../lib/README.md#patterns). Open `custombox_configurator.html` to design a box and download it.
 
 | Group | Settings | What you get |
@@ -21,7 +21,7 @@ walls, floor and lid are all settings, and every surface takes any of the 15 pat
 | Stacking | `stack` (none / foot / collar / pegs), `stack_h`, `stack_clearance`, `collar_t`, `peg_d`, `peg_h`, `stack_pegs` (2 / 4), `stack_show` | boxes of the same size stand on each other and cannot slide: a stepped-in foot that drops into the box below, a collar round the rim, or pegs on corner posts; `stack_show` draws more boxes on top in the preview |
 | Lid | `lid` (none / inset), `lid_t`, `lid_pattern`, `lid_mode`, `lid_grip` (hole / knob / none), `lid_drop`, `lid_clearance` | a lid that drops onto a ledge inside the box |
 | Mounting | `mount_face` (auto / back / floor), `mount_margin`, `attach_type` (none, wall, keyhole, skadis, hook, magnet, flat, roof, slide, fin, clamp, pipe), `attach_size`, `attach_count`, `attach_joint` (none, ball, angle) + `attach_angle` / `attach_angle_axis`, and per type: `screw_d`, `screw_head_d`, `magnet`, `hook_gap`, `roof_gap`, `roof_angle`, `roof_depth`, `slide_axis`, `track_len`, `fin_len` / `fin_w` / `fin_t`, `ball_d`, `clamp_gap` / `clamp_reach` / `clamp_screw`, `pipe_d` / `pipe_axis` | snap-in, swappable plates (wall screws, keyhole, Skådis, hook, magnet, glue, ceiling, slide track, clamp, pipe claw) in a rounded solid zone of the back wall (a pad on a curved back) or under the floor; a fin under the floor; ball or fixed angle joint |
-| Pattern details | strand style, Voronoi rounding, honeycomb orientation, wave size, ripple spokes, `min_strut`, `min_opening`, `facet` | fine tuning and printability limits |
+| Pattern details | strand style, Voronoi rounding, sandy pits and grain (`sandy_*`), honeycomb orientation, wave size, ripple spokes, `min_strut`, `min_opening`, `facet` | fine tuning and printability limits |
 
 ## Recipes
 

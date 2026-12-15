@@ -176,7 +176,7 @@ def page_cover():
     d = ImageDraw.Draw(cv)
     text(d, (W/2, 70), "ONE BOX TO RULE THEM ALL", 30, "sans", ACCENT, "ma")
     text(d, (W/2, 112), "The Box Generator", 92, "serif", INK, "ma")
-    text(d, (W/2, 228), "Any size · 15 patterns · compartments · scoop bins · labels · snap-in mounts", 32, "regular", MUTED, "ma")
+    text(d, (W/2, 228), "Any size · 16 patterns · compartments · scoop bins · labels · snap-in mounts", 32, "regular", MUTED, "ma")
     cells = grid(3, 2, top=290, bottom=H - 160, label_h=0)
     for (defs, col), c in zip(looks, cells):
         cam = (62, -55) if 'cam=1' in defs else (58, 28)              # cam=1: look into the open front
@@ -192,7 +192,7 @@ def page_evolution():
     header(cv, "From plain box to organizer", "Every step is a setting, not a new model", "One model, every container")
     steps = [
         (['corners="square"', 'corner_fill="solid"', 'wall_mode="solid"', 'back_mode="solid"', 'front_mode="solid"'], "1  Plain box", "size, corners, wall thickness", "white"),
-        (['wall_pattern="hex_honeycomb"'], "2  Pattern", "15 patterns × 6 ways to apply them", "orange"),
+        (['wall_pattern="hex_honeycomb"'], "2  Pattern", "16 patterns × 6 ways to apply them", "orange"),
         (['rise_back=25', 'rim_wave_x_amp=6', 'rim_wave_x_count=1.5'], "3  Slopes & waves", "raise any wall, wavy rim", "yellow"),
         (['rise_back=25', 'notch_front=16', 'notch_front_w=50', 'wall_pattern="triangular_lattice"'], "4  Notches", "grip or pour lip in any wall", "teal"),
         (['rise_back=25', 'notch_front=16', 'notch_front_w=50', 'wall_pattern="triangular_lattice"', 'compart_layout="33,33,33 / 50,50 / 100"',
@@ -217,24 +217,25 @@ def page_evolution():
 
 
 PATTERNS = ["hex_honeycomb", "square_grid", "diamond_lattice", "triangular_lattice", "cube_rosette", "basket_weave", "tri_weave",
-            "voronoi", "fish_scales", "truchet_arcs", "girih_star_cross", "asanoha", "flowing_waves", "concentric_ripples", "fluted"]
+            "voronoi", "sandy", "fish_scales", "truchet_arcs", "girih_star_cross", "asanoha", "flowing_waves", "concentric_ripples", "fluted"]
 NICE = {"hex_honeycomb": "Honeycomb", "square_grid": "Square grid", "diamond_lattice": "Diamond", "triangular_lattice": "Triangles",
-        "cube_rosette": "Cube rosette", "basket_weave": "Basket weave", "tri_weave": "Kagome weave", "voronoi": "Voronoi",
+        "cube_rosette": "Cube rosette", "basket_weave": "Basket weave", "tri_weave": "Kagome weave", "voronoi": "Voronoi", "sandy": "Sandy stone",
         "fish_scales": "Fish scales", "truchet_arcs": "Truchet arcs", "girih_star_cross": "Girih stars", "asanoha": "Asanoha",
         "flowing_waves": "Waves", "concentric_ripples": "Ripples", "fluted": "Fluted / reeded"}
 
 
 def page_patterns():
     cv = canvas()
-    header(cv, "15 patterns, 6 ways to apply them", "cut through · open lattice · raised · recessed · overlay · solid — on walls, floors, lids",
+    header(cv, "16 patterns, 6 ways to apply them", "cut through · open lattice · raised · recessed · overlay · solid — on walls, floors, lids",
            "Pattern library")
-    cells = grid(5, 3, top=250, label_h=52)
-    cols = ["orange", "teal", "white", "blue", "red", "yellow", "green", "purple", "orange", "teal", "white", "blue", "red", "yellow", "green"]
+    g = grid(6, 3, top=250, label_h=52)
+    cells = g[:12] + g[13:17]                                     # 16 patterns: the last row of four centred
+    cols = ["orange", "teal", "white", "blue", "red", "yellow", "green", "purple", "white", "orange", "teal", "white", "blue", "red", "yellow", "green"]
     for p, c, col in zip(PATTERNS, cells, cols):
         mode = {"truchet_arcs": "raised", "fluted": "raised", "flowing_waves": "through_cut", "basket_weave": "open_lattice",
-                "tri_weave": "open_lattice"}.get(p, "through_cut")
+                "tri_weave": "open_lattice", "sandy": "raised"}.get(p, "through_cut")
         more = {"concentric_ripples": ["ripple_spokes=6"], "fluted": ["flute_style=\"fluted\"", "cell=8"],
-                "flowing_waves": ["wave_amplitude=5"]}.get(p, [])
+                "flowing_waves": ["wave_amplitude=5"], "sandy": ["relief=1.6", "cell=11"]}.get(p, [])
         im = render(GAL, ['view="sample"', f'pattern="{p}"', f'mode="{mode}"', 'sample_w=70', 'sample_h=70', 'sample_shape="rounded"'] + more,
                     (40, 8))
         place(cv, tint(im, FIL[col], 0.9), (c[0] + 18, c[1] + 6, c[2] - 18, c[3] - 6))
@@ -527,7 +528,7 @@ def page_planter():
            "Customizable pot")
     looks = [([], "Raised honeycomb band", "flower float, wavy bead line"),
              (['style_preset="terracotta"', 'topper="sun"'], "Terracotta", "rolled lip, plain band"),
-             (['style_preset="honeycomb"', 'topper="heart"'], "Cut-through band", "the insert shows through"),
+             (['style_preset="reef"', 'band_from=20', 'band_relief=1.6', 'topper="heart"'], "Reef stone", "sandy pits and grain"),
              (['shape="polygon"', 'sides=6', 'style_preset="crown"', 'topper="star"'], "Hexagon crown", "petal rim, engraved asanoha"),
              (['reservoir="side"', 'topper="drop"', 'saucer=true'], "Sealed side tank", "tops the reservoir up, saucer"),
              (['style_preset="blossom"', 'topper="leaf"', 'leaf_form="sprig"', 'topper_size=30'], "Blossom", "wavy outline, laurel sprig")]

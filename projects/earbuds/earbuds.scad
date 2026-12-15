@@ -29,7 +29,7 @@ corners = "round"; // [round, chamfer, square]
 // corner radius (mm)
 corner_r = 8; // [1:0.5:40]
 // pattern on the walls
-wall_pattern = "hex_honeycomb"; // [hex_honeycomb, square_grid, diamond_lattice, triangular_lattice, cube_rosette, basket_weave, tri_weave, voronoi, fish_scales, truchet_arcs, girih_star_cross, asanoha, flowing_waves, concentric_ripples, fluted]
+wall_pattern = "hex_honeycomb"; // [hex_honeycomb, square_grid, diamond_lattice, triangular_lattice, cube_rosette, basket_weave, tri_weave, voronoi, sandy, fish_scales, truchet_arcs, girih_star_cross, asanoha, flowing_waves, concentric_ripples, fluted]
 // how the wall pattern is applied
 wall_mode = "through_cut"; // [solid, through_cut, open_lattice, raised, recessed, overlay]
 // pattern repeat size in mm (0 = a size that suits the holder)
@@ -38,7 +38,7 @@ wall_cell = 0; // [0:0.5:40]
 wall_strut = 0; // [0:0.1:8]
 // rotation of the wall pattern (degrees)
 wall_angle = 0; // [-90:5:90]
-// seed for Voronoi and Truchet
+// seed for Voronoi, sandy and Truchet
 wall_seed = 1; // [1:1:999]
 // relief height / engraving depth / lining thickness
 wall_relief = 0.6; // [0.2:0.1:2]
@@ -79,7 +79,7 @@ cable_slot = true;
 // floor thickness (5 or more for a dock, so the plug is held straight)
 floor_t = 3; // [1:0.2:12]
 // pattern on the floor
-floor_pattern = "concentric_ripples"; // [hex_honeycomb, square_grid, diamond_lattice, triangular_lattice, cube_rosette, basket_weave, tri_weave, voronoi, fish_scales, truchet_arcs, girih_star_cross, asanoha, flowing_waves, concentric_ripples, fluted]
+floor_pattern = "concentric_ripples"; // [hex_honeycomb, square_grid, diamond_lattice, triangular_lattice, cube_rosette, basket_weave, tri_weave, voronoi, sandy, fish_scales, truchet_arcs, girih_star_cross, asanoha, flowing_waves, concentric_ripples, fluted]
 // how the floor pattern is applied
 floor_mode = "solid"; // [solid, through_cut, recessed]
 
@@ -139,6 +139,30 @@ pipe_d = 20; // [6:0.5:60]
 pipe_axis = "horizontal"; // [horizontal, vertical]
 
 /* [Pattern details] */
+// sandy: chance of a medium pit in each cell (0..1)
+sandy_holes = 0.85; // [0:0.05:1]
+// sandy: smallest medium pit, as a share of the pattern size
+sandy_hole_min = 0.2; // [0.05:0.05:1]
+// sandy: largest medium pit, as a share of the pattern size
+sandy_hole_max = 0.9; // [0.1:0.05:1.5]
+// sandy: chance of a big cavity in each 3 x 3 cells (0 = none)
+sandy_cavities = 0.6; // [0:0.05:1]
+// sandy: size of the big cavities (share of their 3-cell square)
+sandy_cavity_size = 0.55; // [0.2:0.05:0.9]
+// sandy: chance of a small pinhole in each half cell (0 = none)
+sandy_pores = 0.5; // [0:0.05:1]
+// sandy: how lumpy and uneven the hole outlines are (0 = round)
+sandy_rough = 0.3; // [0:0.05:0.6]
+// sandy: chance of a wide shallow dent in each 4 x 4 cells, so the surface is uneven (relief and recessed)
+sandy_basins = 0.6; // [0:0.05:1]
+// sandy: shallowest medium pit, as a share of the relief depth (relief and recessed)
+sandy_depth_min = 0.3; // [0:0.05:1]
+// sandy: grain dimples per cell on top (relief and recessed; 0 = smooth stone)
+sandy_grain = 4; // [0:1:20]
+// sandy: size of a grain dimple (mm)
+sandy_grain_size = 1.2; // [1:0.1:4]
+// sandy: depth steps (holes are bowls in this many steps; dents and grain are one step deep)
+sandy_steps = 4; // [1:1:8]
 // cube rosette: one hexagon in three a cube (sparse), two in three (dense), all (tumbling blocks) or none
 cube_density = "sparse"; // [sparse, dense, all, none]
 // fluted: convex half-round ribs (reeded), concave grooves (fluted) or flat ribs
@@ -178,7 +202,7 @@ h_ref = height + rise_back;
 // ---------- patterns ----------
 k_auto = max(0.35, min(0.8, min(size[0], height)/70));      // automatic pattern size: a few cells across the smaller wall dimension
 function spec_for(name, ang=0) = pattern_sized(name, k_auto, wall_cell, wall_strut, ang, wall_seed, strut_min=1,
-    opts=name == "concentric_ripples" ? [["spokes", 6]] : name == "voronoi" ? [["round", 0.6]] :
+    opts=name == "concentric_ripples" ? [["spokes", 6]] : name == "voronoi" ? [["round", 0.6]] : name == "sandy" ? pattern_sandy_opts(sandy_holes, sandy_hole_min, sandy_hole_max, sandy_cavities, sandy_cavity_size, sandy_pores, sandy_rough, sandy_basins, sandy_depth_min, sandy_grain, sandy_grain_size, sandy_steps) :
          name == "cube_rosette" ? [["cubes", cube_density]] : name == "fluted" ? [["style", flute_style], ["orient", flute_orient]] : []);
 wall_spec = spec_for(wall_pattern, wall_angle);
 floor_spec = spec_for(floor_pattern);

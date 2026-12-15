@@ -105,7 +105,7 @@ divider_notch = 0; // [0:1:100]
 divider_notch_w = 30; // [10:1:120]
 // divider pattern: match = like the walls they run along (front / back for dividers along x, the sides for
 // dividers along y), solid = no pattern, or a pattern of their own
-divider_pattern = "match"; // [match, solid, hex_honeycomb, square_grid, diamond_lattice, triangular_lattice, cube_rosette, basket_weave, tri_weave, voronoi, fish_scales, truchet_arcs, girih_star_cross, asanoha, flowing_waves, concentric_ripples, fluted]
+divider_pattern = "match"; // [match, solid, hex_honeycomb, square_grid, diamond_lattice, triangular_lattice, cube_rosette, basket_weave, tri_weave, voronoi, sandy, fish_scales, truchet_arcs, girih_star_cross, asanoha, flowing_waves, concentric_ripples, fluted]
 // how the divider pattern is applied (match = like those walls)
 divider_mode = "match"; // [match, solid, through_cut, open_lattice, raised, recessed, overlay]
 
@@ -128,7 +128,7 @@ open_slope_style = "concave"; // [straight, concave, convex, s_curve]
 // wall thickness (woven open lattice: total height of the weave)
 wall_t = 2.4; // [1.2:0.2:8]
 // pattern on the walls
-wall_pattern = "hex_honeycomb"; // [hex_honeycomb, square_grid, diamond_lattice, triangular_lattice, cube_rosette, basket_weave, tri_weave, voronoi, fish_scales, truchet_arcs, girih_star_cross, asanoha, flowing_waves, concentric_ripples, fluted]
+wall_pattern = "hex_honeycomb"; // [hex_honeycomb, square_grid, diamond_lattice, triangular_lattice, cube_rosette, basket_weave, tri_weave, voronoi, sandy, fish_scales, truchet_arcs, girih_star_cross, asanoha, flowing_waves, concentric_ripples, fluted]
 // how the pattern is applied
 wall_mode = "through_cut"; // [solid, through_cut, open_lattice, raised, recessed, overlay]
 // pattern repeat size in mm (0 = the pattern's default)
@@ -137,7 +137,7 @@ wall_cell = 0; // [0:0.5:60]
 wall_strut = 0; // [0:0.1:12]
 // rotation of the pattern (degrees)
 wall_angle = 0; // [-90:5:90]
-// seed for Voronoi and Truchet
+// seed for Voronoi, sandy and Truchet
 wall_seed = 1; // [1:1:999]
 // relief height (raised), engraving depth (recessed), lining thickness (overlay)
 wall_relief = 0.8; // [0.2:0.1:3]
@@ -153,11 +153,11 @@ post_w = 3; // [0:0.5:20]
 // lattices, wavelength for waves, and Voronoi / Truchet are made to repeat after one round
 fit_cells = true;
 // pattern on the front wall (box shape with solid corners; same = like the other walls)
-front_pattern = "same"; // [same, hex_honeycomb, square_grid, diamond_lattice, triangular_lattice, cube_rosette, basket_weave, tri_weave, voronoi, fish_scales, truchet_arcs, girih_star_cross, asanoha, flowing_waves, concentric_ripples, fluted]
+front_pattern = "same"; // [same, hex_honeycomb, square_grid, diamond_lattice, triangular_lattice, cube_rosette, basket_weave, tri_weave, voronoi, sandy, fish_scales, truchet_arcs, girih_star_cross, asanoha, flowing_waves, concentric_ripples, fluted]
 // how the front pattern is applied
 front_mode = "raised"; // [solid, through_cut, open_lattice, raised, recessed, overlay]
 // pattern on the back wall (box shape with solid corners; same = like the other walls)
-back_pattern = "same"; // [same, hex_honeycomb, square_grid, diamond_lattice, triangular_lattice, cube_rosette, basket_weave, tri_weave, voronoi, fish_scales, truchet_arcs, girih_star_cross, asanoha, flowing_waves, concentric_ripples, fluted]
+back_pattern = "same"; // [same, hex_honeycomb, square_grid, diamond_lattice, triangular_lattice, cube_rosette, basket_weave, tri_weave, voronoi, sandy, fish_scales, truchet_arcs, girih_star_cross, asanoha, flowing_waves, concentric_ripples, fluted]
 // how the back pattern is applied
 back_mode = "solid"; // [solid, through_cut, open_lattice, raised, recessed, overlay]
 
@@ -165,7 +165,7 @@ back_mode = "solid"; // [solid, through_cut, open_lattice, raised, recessed, ove
 // floor thickness = strength (mm)
 floor_t = 2; // [0.8:0.2:8]
 // pattern on the floor
-floor_pattern = "concentric_ripples"; // [hex_honeycomb, square_grid, diamond_lattice, triangular_lattice, cube_rosette, basket_weave, tri_weave, voronoi, fish_scales, truchet_arcs, girih_star_cross, asanoha, flowing_waves, concentric_ripples, fluted]
+floor_pattern = "concentric_ripples"; // [hex_honeycomb, square_grid, diamond_lattice, triangular_lattice, cube_rosette, basket_weave, tri_weave, voronoi, sandy, fish_scales, truchet_arcs, girih_star_cross, asanoha, flowing_waves, concentric_ripples, fluted]
 // how the floor pattern is applied
 floor_mode = "solid"; // [solid, through_cut, open_lattice, raised, recessed, overlay]
 // floor pattern repeat size in mm (0 = the pattern's default)
@@ -185,7 +185,7 @@ lid = "none"; // [none, inset]
 // lid thickness (mm)
 lid_t = 2; // [1:0.2:6]
 // pattern on the lid
-lid_pattern = "girih_star_cross"; // [hex_honeycomb, square_grid, diamond_lattice, triangular_lattice, cube_rosette, basket_weave, tri_weave, voronoi, fish_scales, truchet_arcs, girih_star_cross, asanoha, flowing_waves, concentric_ripples, fluted]
+lid_pattern = "girih_star_cross"; // [hex_honeycomb, square_grid, diamond_lattice, triangular_lattice, cube_rosette, basket_weave, tri_weave, voronoi, sandy, fish_scales, truchet_arcs, girih_star_cross, asanoha, flowing_waves, concentric_ripples, fluted]
 // how the lid pattern is applied
 lid_mode = "recessed"; // [solid, through_cut, open_lattice, raised, recessed, overlay]
 // lid pattern repeat size in mm (0 = default)
@@ -310,6 +310,30 @@ pipe_axis = "horizontal"; // [horizontal, vertical]
 strand_style = "flat"; // [flat, rounded]
 // Voronoi: corner radius of the cells
 voronoi_round = 0.8; // [0:0.1:4]
+// sandy: chance of a medium pit in each cell (0..1)
+sandy_holes = 0.85; // [0:0.05:1]
+// sandy: smallest medium pit, as a share of the pattern size
+sandy_hole_min = 0.2; // [0.05:0.05:1]
+// sandy: largest medium pit, as a share of the pattern size
+sandy_hole_max = 0.9; // [0.1:0.05:1.5]
+// sandy: chance of a big cavity in each 3 x 3 cells (0 = none)
+sandy_cavities = 0.6; // [0:0.05:1]
+// sandy: size of the big cavities (share of their 3-cell square)
+sandy_cavity_size = 0.55; // [0.2:0.05:0.9]
+// sandy: chance of a small pinhole in each half cell (0 = none)
+sandy_pores = 0.5; // [0:0.05:1]
+// sandy: how lumpy and uneven the hole outlines are (0 = round)
+sandy_rough = 0.3; // [0:0.05:0.6]
+// sandy: chance of a wide shallow dent in each 4 x 4 cells, so the surface is uneven (relief and recessed)
+sandy_basins = 0.6; // [0:0.05:1]
+// sandy: shallowest medium pit, as a share of the relief depth (relief and recessed)
+sandy_depth_min = 0.3; // [0:0.05:1]
+// sandy: grain dimples per cell on top (relief and recessed; 0 = smooth stone)
+sandy_grain = 4; // [0:1:20]
+// sandy: size of a grain dimple (mm)
+sandy_grain_size = 1.2; // [1:0.1:4]
+// sandy: depth steps (holes are bowls in this many steps; dents and grain are one step deep)
+sandy_steps = 4; // [1:1:8]
 // honeycomb: corners or flats pointing up
 hex_orient = "pointy"; // [pointy, flat]
 // cube rosette: one hexagon in three a cube (sparse), two in three (dense), all (tumbling blocks) or none
@@ -422,6 +446,7 @@ function opts_for(name, h) =
     name == "hex_honeycomb" ? [["orient", hex_orient]] :
     name == "basket_weave" || name == "tri_weave" ? [["style", strand_style]] :
     name == "voronoi" ? [["round", voronoi_round]] :
+    name == "sandy" ? pattern_sandy_opts(sandy_holes, sandy_hole_min, sandy_hole_max, sandy_cavities, sandy_cavity_size, sandy_pores, sandy_rough, sandy_basins, sandy_depth_min, sandy_grain, sandy_grain_size, sandy_steps) :
     name == "flowing_waves" ? [["amplitude", wave_amplitude], ["wavelength", wave_length]] :
     name == "concentric_ripples" ? [["spokes", ripple_spokes]] :
     name == "cube_rosette" ? [["cubes", cube_density]] :

@@ -16,7 +16,7 @@ All documentation: [docs/](docs/README.md).
 | | |
 |---|---|
 | <img src="marketing/images/02_evolution.png" alt="From plain box to organizer"> | <img src="marketing/images/03_compartments.png" alt="Compartments"> |
-| <img src="marketing/images/04_patterns.png" alt="15 patterns"> | <img src="marketing/images/05_attachments.png" alt="One socket, twelve mounts, ball and angle joints"> |
+| <img src="marketing/images/04_patterns.png" alt="16 patterns"> | <img src="marketing/images/05_attachments.png" alt="One socket, twelve mounts, ball and angle joints"> |
 | <img src="marketing/images/06_configurator.png" alt="Customize in the browser"> | <img src="marketing/images/07_family.png" alt="More projects on the same library"> |
 | <img src="marketing/images/09_planter.png" alt="Self-watering planter in six looks"> | <img src="marketing/images/10_slide_rail.png" alt="Box, planter, ashtray and scoreboard on three joined slide rails"> |
 | <img src="marketing/images/11_bins.png" alt="Open bins and slide-in labels with icons"> | |
@@ -52,7 +52,7 @@ reusable is written there once.
 
 | | |
 |---|---|
-| <img src="lib/examples/images/patterns.png" width="330" alt="The 15 patterns"> | **[Patterns](lib/README.md#patterns)**: 15 patterns (lattices, cube rosettes, real weaves, Voronoi, scales, Truchet, Girih, asanoha, waves, ripples, fluted ribs) that can be cut through, raised, engraved, used as an open lattice or as a lining on any flat surface |
+| <img src="lib/examples/images/patterns.png" width="330" alt="The 16 patterns"> | **[Patterns](lib/README.md#patterns)**: 16 patterns (lattices, cube rosettes, real weaves, Voronoi, sandy stone, scales, Truchet, Girih, asanoha, waves, ripples, fluted ribs) that can be cut through, raised, engraved, used as an open lattice or as a lining on any flat surface |
 | <img src="lib/examples/images/shell_wrap.png" width="330" alt="A wall bent round an outline"> | **[Shells](lib/README.md#shells) and [containers](lib/README.md#containers)**: walls that follow any outline, upright or tapered (pots, vases), with a sloped or wavy rim, floors, lids, openings, grip cut-outs, mounting zones |
 | <img src="lib/examples/images/attach_types.png" width="330" alt="Attachment plates"> | **[Attachments](lib/README.md#attachment-plates)**: one socket, many snap-in plates (wall, keyhole, Skådis, hook, magnet, stand, glue, ceiling, slide track, fin, clamp, pipe claw) with an optional ball or angle joint |
 
