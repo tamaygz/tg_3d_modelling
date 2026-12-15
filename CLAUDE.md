@@ -125,7 +125,10 @@ Read `docs/README.md` (index: quickstart, building and tools, project layout, ad
   `show_<part id>`: never name a model variable that way (the web build fails: "Parameter metadata not found"); `pick()` and
   `attach_all()` skip parts switched off there, so preview and export hold exactly the ticked parts.
   The tools evaluate the table with `$all_parts = true`, so optional parts (track, fin, ball joint) are always
-  offered and drawn; a library function that adds part rows only for some settings must honour that flag.
+  offered and drawn; any row (library or project: custombox's label plate) that only exists for some settings must
+  also be listed when `$all_parts` is set (`all = !is_undef($all_parts) && $all_parts;`): `build.py --test` warns
+  when a test variant makes a part the configurators do not offer. Numbered parts (slide rail pieces) list a fixed
+  maximum. The README's parts table between the `<!-- parts: ... -->` markers is written from the same table.
 - Web site + release: the manual workflow `.github/workflows/configurators.yml` stages projects with
   `tools/make_pages.py`, builds pages with yawkat/web-openscad-editor (pinned commit, OpenSCAD snapshot 2026.01.19),
   deploys to GitHub Pages and creates a release (`tools/release_notes.py`). That generator only bundles files from
