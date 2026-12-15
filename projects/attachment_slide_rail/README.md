@@ -113,6 +113,34 @@ hung under a desk on two rails. The host stands 12.5 mm off the wall instead of 
 
 ## Parts
 
+Every part the configurators offer (`part` dropdown, **Show parts** checkboxes); build.py keeps this table up to date.
+
+<!-- parts: written by tools/make_configurator.py -->
+| Part | id | Material |
+|---|---|---|
+| Rail piece 1 | `rail1` | PETG / PLA |
+| Rail piece 2 | `rail2` | PETG / PLA |
+| Rail piece 3 | `rail3` | PETG / PLA |
+| Rail piece 4 | `rail4` | PETG / PLA |
+| Rail piece 5 | `rail5` | PETG / PLA |
+| Rail piece 6 | `rail6` | PETG / PLA |
+| Rail piece 7 | `rail7` | PETG / PLA |
+| Rail piece 8 | `rail8` | PETG / PLA |
+| Rail piece 9 | `rail9` | PETG / PLA |
+| Rail piece 10 | `rail10` | PETG / PLA |
+| Rail piece 11 | `rail11` | PETG / PLA |
+| Rail piece 12 | `rail12` | PETG / PLA |
+| Rail piece 13 | `rail13` | PETG / PLA |
+| Rail piece 14 | `rail14` | PETG / PLA |
+| Rail piece 15 | `rail15` | PETG / PLA |
+| Rail piece 16 | `rail16` | PETG / PLA |
+| Stopper | `stopper` | PETG |
+| Runner | `runner` | PETG |
+| Slide plate (fit test) | `plate` | PLA |
+<!-- /parts -->
+
+How they print:
+
 | Part | Print | Notes |
 |---|---|---|
 | `rail1`, `rail2` … | top down | one per piece |

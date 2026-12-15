@@ -333,6 +333,7 @@ facet = 6; // [2:0.5:20]
 
 /* [Hidden] */
 $fn = 48;
+all = !is_undef($all_parts) && $all_parts;       // the tools ask for every part the model can have (configurator part list)
 dt = divider_t > 0 ? divider_t : wall_t;                // divider thickness
 from_cells = size_from == "compartments";
 bw = from_cells ? compart_cols*compart_w + (compart_cols - 1)*dt + 2*wall_t : width;     // outer size used
@@ -549,9 +550,9 @@ parts = [
   ["box", "Box", "PLA / PETG", [0,0,0], COL_TAN],
   ["lid", "Lid", "PLA / PETG", [0,0,30], COL_BRASS],
   each container_attach_rows(attach_type, mount, attach_joint, opts=a_opts),
-  if (has_label) ["label", "Label plate", "PLA / PETG", [0,0,0], COL_WHITE, str("pieces=", lb_n), "plate=label", "print=auto"],
-  if (has_label && lb_text_n > 0) ["label_text", "Label text", "PLA / PETG, 2nd colour", [0,0,0], COL_INK, str("pieces=", lb_text_n), "plate=label", "print=auto"],
-  if (has_label_icon) ["label_icon", "Label icon", "PLA / PETG, 2nd colour", [0,0,0], COL_INK, str("pieces=", lb_n*icon_pieces(label_icon)), "plate=label", "print=auto"]
+  if (has_label || all) ["label", "Label plate", "PLA / PETG", [0,0,0], COL_WHITE, str("pieces=", lb_n), "plate=label", "print=auto"],
+  if ((has_label && lb_text_n > 0) || all) ["label_text", "Label text", "PLA / PETG, 2nd colour", [0,0,0], COL_INK, str("pieces=", lb_text_n), "plate=label", "print=auto"],
+  if (has_label_icon || all) ["label_icon", "Label icon", "PLA / PETG, 2nd colour", [0,0,0], COL_INK, str("pieces=", lb_n*icon_pieces(label_icon)), "plate=label", "print=auto"]
 ];
 checks = concat(has_lid ? [["lid", "box", "clear"]] : [], has_att ? [["attach", "box", "clear"]] : [], has_label ? [["label", "box", "clear"]] : []);
 report = [["perimeter", perimeter], ["wall cell used", is_list(wall_spec[1]) ? wall_spec[1][0] : wall_spec[1]],
