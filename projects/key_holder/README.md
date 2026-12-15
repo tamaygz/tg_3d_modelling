@@ -58,6 +58,29 @@ its middle to the cut-outs.
 ## Parts and assembly
 
 <!-- parts: written by tools/make_configurator.py -->
+| Part | id | Material |
+|---|---|---|
+| Back plate | `back` | PLA / PETG |
+| Hook rack | `slider` | PLA / PETG |
+| Hook | `hook` | PETG |
+| Gear, left | `gear1` | PLA / PETG |
+| Gear, right | `gear2` | PLA / PETG |
+| Arm, left | `arm1` | PLA |
+| Arm, right | `arm2` | PLA |
+| Lifting stem | `stem` | PLA / PETG |
+| Pot | `pot` | PLA |
+| Head | `head` | PLA |
+| Eyes | `eyes` | PLA |
+| Pupils | `pupils` | PLA |
+| Tentacle, left | `tentacle1` | PLA |
+| Tentacle, right | `tentacle2` | PLA |
+| Attachment plate | `attach` | PLA |
+| Slide track / fin | `attach_track` | PLA / PETG |
+| Clamp screw | `attach_screw` | PETG |
+| Ball plate | `attach_ball` | PETG |
+| Ball joint adapter | `attach_joint` | PETG |
+| Ball joint lock ring | `attach_ring` | PETG |
+| Angle adapter | `attach_angle` | PETG |
 <!-- /parts -->
 
 1. Print the back plate flat on its back. Screw or snap it to the wall with the attachment plate.
