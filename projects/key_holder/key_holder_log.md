@@ -53,3 +53,6 @@
   wrapped round as a radial cutter; through_cut, recessed or raised.
 - The patterned walls start only above the foot: below it their faces lay on the foot's and left seams.
 - `sandy` (from the pattern library) added to the pot patterns with its settings.
+- Review follow-ups: a hand-set `pot_width` too narrow for the pins is widened to fit (WARNING + report); a report
+  line shows the end band when the pins raise it; a raised relief no longer leaves specks at the head's cut-out (the cut
+  there is relief + 0.5 mm wider); `lib/examples/hanger.scad` picture. Clash checked for swing, popup and a 60 mm pot.

@@ -314,7 +314,9 @@ kp_R  = ro + 1 + hanger_pin_r(kp, c) + 1;         // pin centre to gear centre, 
 function kp_x(y) = max(bx0 - 7, max([for (gxx=gear_xs) abs(y) < kp_R ? abs(gxx) + sqrt(kp_R*kp_R - y*y) : 0]));
 kp_xy = [for (sx=[-1, 1]) for (y=kp_ys) [sx*kp_x(y), y]];
 bx  = max(bx0, max([for (p=kp_xy) abs(p[0])]) + 7);   // back plate half width
-pw = pot_width  > 0 ? pot_width  : 2*bx + 2*pot_wall + 16;
+pw_min = 2*(max([for (p=kp_xy) abs(p[0])]) + hanger_pin_r(kp, c) + 1 + pot_wall);   // the pins' keyholes inside the side walls
+pw = pot_width  > 0 ? (pot_style == "stl" ? pot_width : max(pot_width, pw_min)) : 2*bx + 2*pot_wall + 16;
+pw_note = pot_width > 0 && pot_style != "stl" && pot_width < pw_min - 0.01 ? str("pot_width ", pot_width, " leaves no room for the keyhole pins; made ", round(pw_min*10)/10, " wide. ") : "";
 pd = pot_depth  > 0 ? pot_depth  : (use_head ? z_hb + 0.75*hd : zt + 30);
 // pot pattern (round and box pots): the walls are a container_wall over the outline without its back edge
 pat_on = pot_pattern != "solid" && (pot_style == "round" || pot_style == "box" || pot_style == "bowl");
@@ -330,6 +332,7 @@ function opts_for(name) =
 pot_spec = pat_on ? pattern_sized(pot_pattern, 1, pot_cell, pot_strut, pot_angle, pot_seed, opts_for(pot_pattern), min_strut=min_strut, min_opening=min_opening) : undef;
 pot_mode0 = pot_style == "bowl" ? (pot_pattern_mode == "open_lattice" ? "through_cut" : pot_pattern_mode == "overlay" ? "raised" : pot_pattern_mode) : pot_pattern_mode;
 pot_mode = pat_on ? container_safe_mode(pot_mode0, pot_spec) : "solid";
+ko_g = pot_mode == "raised" || pot_mode == "overlay" ? pot_relief + 0.5 : 0;   // a raised relief standing out past a cut would leave specks: cut round the head that much wider
 pat_note = pot_pattern != "solid" && !pat_on ? str("pot_pattern: a ", pot_style, " pot takes no pattern (it stays as it is). ") :
            pat_on && pot_mode != pot_pattern_mode ? str("pot_pattern: ", pot_pattern_mode, " is made as ", pot_mode, " here", pot_mode0 == pot_pattern_mode ? " (cut through, the pattern would fall apart)" : " on the bowl", ". ") : "";
 // rough return check: the arms must not pass the vertical, or their weight stops pulling the hook back up
@@ -381,8 +384,8 @@ checks = [];
 report = [["indicator", indicator], ["gear teeth", gz], ["gear pitch diameter", 2*rp],
           ["swing rest / keys (deg)", sw ? str(swing_rest, " / ", round(sw_up*10)/10) : "-"],
           ["popup rise (mm)", sw ? "-" : stroke],
-          ["back plate w x h", str(2*bx, " x ", by1 - by0)], ["pot w x d x h", str(pw, " x ", pd, " x ", ph)],
-          ["pot pins", len(kp_xy)],
+          ["back plate w x h", str(2*bx, " x ", by1 - by0)], ["pot w x d x h", str(pw, " x ", pd, " x ", ph, pw_note != "" ? " (widened for the pins)" : "")],
+          ["pot pins", len(kp_xy)], ["pot end band (mm)", !pat_on ? "-" : pot_eb > pot_end_band + 0.01 ? str(pot_eb, " (raised from ", pot_end_band, " for the pin strips)") : pot_eb],
           ["return spring", !sp ? "none" : str(spring_d, " x ", spring_len, " mm, wire ", spring_wire, ": ", round(sp_lr*10)/10, " mm long with no keys, ", round(sp_in*10)/10, " with keys")],
           ["spring push no keys / keys (g)", !sp || spring_rate <= 0 ? "-" : str(round(spring_rate*sp_pre/0.00981), " / ", round(spring_rate*(sp_pre + stroke)/0.00981))], ["hook below pot / reach (mm)", str(hook_len, " / ", hook_reach)]];
 
@@ -626,7 +629,7 @@ module keepout() {
         } else {
             translate([0, 0, -50]) linear_extrude(z_hb + 50) translate([-8, ybr0 - 1]) square([16, 12 + stroke]);
         }
-        if (use_head) hull() for (d2=[0, sw ? 0 : stroke], z=[0, -60]) translate([0, d2, z]) head_placed();
+        if (use_head) hull() for (d2=[0, sw ? 0 : stroke], z=[0, -60], gx_=[-ko_g, ko_g], gy_=[-ko_g, ko_g], gz_=[0, ko_g]) translate([gx_, d2 + gy_, z + gz_]) head_placed();
     }
 }
 module head_placed() translate([0, y_peg - hp_h, z_hb]) rotate([-90, 0, 0]) head_shape();
@@ -670,6 +673,7 @@ attach_note(a_fit[2]);
 if (sw_note != "") echo(str("WARNING: ", sw_note));
 if (sp_note != "") echo(str("WARNING: ", sp_note));
 if (pat_note != "") echo(str("WARNING: ", pat_note));
+if (pw_note != "") echo(str("WARNING: ", pw_note));
 if (stl_note != "") echo(str("WARNING: ", stl_note));
 a_now = swing_rest + pp*turn;                      // arm angle now
 module at_arm(sd) translate([sd*gx, 0, 0]) rotate(sd > 0 ? a_now : -a_now) translate([-sd*gx, 0, 0]) if (sd > 0) children(); else mirror([1, 0, 0]) children();
