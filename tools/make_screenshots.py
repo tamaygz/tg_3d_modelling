@@ -10,6 +10,7 @@ Each project (and lib/examples) lists its pictures in a `shots.txt`, one per lin
   image.png   written to <folder>/images/
   assignments parameters for this picture (may be empty); passed to OpenSCAD with -D
   rx,rz       camera: tilt from above (0 = top view, 90 = from the side) and turn (default 60,25);
+              rx,ry,rz (three numbers) also turns about Y: for models in a wall frame (Y up, Z out of the wall)
               add `,ortho` for a view without perspective, `,render` for a full render instead of the preview
               (slower; shows cut faces of a cutaway as solid; in colour with the snapshot from setup_openscad.py)
   model.scad  optional; default is the project's own model (lib/examples: required)
@@ -50,8 +51,9 @@ def render(shot):
     img = folder / "images" / name
     img.parent.mkdir(exist_ok=True)
     v = [x.strip() for x in view.split(",")]
+    rot = v[:3] if len(v) > 2 and re.fullmatch(r"-?[\d.]+", v[2]) else [v[0], "0", v[1]]
     cmd = ["xvfb-run", "-a", "openscad", "-o", str(img), f"--imgsize={SIZE}", "--viewall", "--autocenter",
-           f"--camera=0,0,0,{v[0]},0,{v[1]},0", "--colorscheme=Tomorrow"]
+           f"--camera=0,0,0,{','.join(rot)},0", "--colorscheme=Tomorrow"]
     if "ortho" in v:
         cmd.append("--projection=o")
     if "render" in v:

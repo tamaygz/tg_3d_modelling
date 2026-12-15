@@ -1,0 +1,27 @@
+# parameter variants checked by: python3 tools/build.py key_holder --test
+# one variant per line: name = value; name = value
+
+# --- swing (octopus): released, half way, pulled ---
+pull = 0.5
+pull = 1
+swing_rest = 20; swing_angle = 60; pull = 1
+stroke = 30; swing_angle = 90; swing_rest = -20; arm_len = 40; pull = 1
+gear_module = 1.25; gear_width = 5; pull = 1
+tentacle_style = "fin"; head_style = "ball"; pot_style = "box"; pull = 1
+pot_style = "bowl"; head_style = "flower"; tentacle_style = "none"
+
+# --- popup ---
+indicator = "popup"
+indicator = "popup"; pull = 1
+indicator = "popup"; stroke = 35; popup_teeth = 24; pull = 1; head_style = "flower"
+indicator = "popup"; pot_style = "box"; head_style = "ball"; pull = 0.5
+
+# --- user STL files (pot, head, tentacle) ---
+pot_style = "stl"; pot_stl = "../key_holder/test/pot_test.stl"; head_style = "stl"; head_stl = "../key_holder/test/head_test.stl"; tentacle_style = "stl"; tentacle_stl = "../key_holder/test/tentacle_test.stl"; pull = 1
+pot_style = "stl"; pot_stl = ""
+
+# --- mounting ---
+attach_type = "keyhole"; attach_count = 2; attach_size = "S"
+attach_type = "slide"; slide_axis = "vertical"
+attach_type = "none"
+attach_type = "wall"; attach_joint = "ball"

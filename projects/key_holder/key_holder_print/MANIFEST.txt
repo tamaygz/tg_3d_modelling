@@ -1,0 +1,15 @@
+model key_holder.scad
+rev 9183ac8
+made 2026-12-15 14:07
+Arm_left.stl
+Arm_right.stl
+Attachment_plate.stl
+Back_plate.stl
+Gear_left.stl
+Gear_right.stl
+Hook.stl
+Hook_rack.stl
+Pot.stl
+Tentacle_left.stl
+Tentacle_right.stl
+head.3mf
