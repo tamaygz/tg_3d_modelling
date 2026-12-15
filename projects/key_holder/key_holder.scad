@@ -187,7 +187,6 @@ y_peg = sw ? yug0 + peg_s/2 + 1 : ybr0 + 5;       // head peg height (popup: at 
 bx  = max(sw ? gx + ro + 2 : gx + gw, gw + 22) + (sw ? 0 : 12);   // half width
 by0 = ylg0; by1 = yug1 + stroke + head_h + 3;
 kp_d = 4.5; kp_head = 8; kp_tk = 3; kp_drop = 6;  // keyhole pins that hold the pot: neck, head, pot plate, drop
-kp_xy = [for (sx=[-1, 1]) for (y=[by0 + 8, by1 - 8]) [sx*(bx - 7), y]];
 // visible parts
 hs   = head_size; hh = hs; hd = 0.85*hs;          // default head: width, height, depth
 hp_h = head_style == "stl" ? (head_peg_h > 0 ? head_peg_h : 0.45*hs) : 0.45*hh;   // peg above the head's bottom
@@ -197,6 +196,11 @@ use_tent = sw && tentacle_style != "none" && !(tentacle_style == "stl" && tentac
 pw = pot_width  > 0 ? pot_width  : 2*bx + 2*pot_wall + 16;
 pd = pot_depth  > 0 ? pot_depth  : (use_head ? z_hb + 0.75*hd : zt + 30);
 ph = pot_height > 0 ? pot_height : (sw ? 0.5*ro : y_peg) - ylg0;
+// pin rows: the pot's keyhole strip (pin - 8 to pin + 8 + drop) must lie inside the pot. swing: the arms sweep the
+// pot above the gears, so one row near the bottom (the bottom edge bears on the plate, the heads hold it)
+kp_hi = min(by1 - 8, ylg0 + ph - 8 - kp_drop);
+kp_ys = !sw && kp_hi - (by0 + 8) >= 12 ? [by0 + 8, kp_hi] : [by0 + 8];
+kp_xy = [for (sx=[-1, 1]) for (y=kp_ys) [sx*(bx - 7), y]];
 // rough return check: the arms must not pass the vertical, or their weight stops pulling the hook back up
 sw_note = sw && sw_up > 85 ? str("swing: the arms rise to ", round(sw_up), " degrees; above about 85 their weight no longer lifts the hook back. Lower swing_rest or swing_angle.") : "";
 stl_note = str(pot_style == "stl" && pot_stl == "" ? "pot_style stl needs pot_stl (a file name); no pot drawn. " : "",
@@ -247,7 +251,7 @@ report = [["indicator", indicator], ["gear teeth", gz], ["gear pitch diameter", 
           ["swing rest / keys (deg)", sw ? str(swing_rest, " / ", round(sw_up*10)/10) : "-"],
           ["popup rise (mm)", sw ? "-" : stroke],
           ["back plate w x h", str(2*bx, " x ", by1 - by0)], ["pot w x d x h", str(pw, " x ", pd, " x ", ph)],
-          ["hook below pot / reach (mm)", str(hook_len, " / ", hook_reach)]];
+          ["pot pins", len(kp_xy)], ["hook below pot / reach (mm)", str(hook_len, " / ", hook_reach)]];
 
 // ---------- 2D shapes ----------
 module rrect(x0, y0, x1, y1, r=3) { translate([x0 + r, y0 + r]) offset(r=r) square([x1 - x0 - 2*r, y1 - y0 - 2*r]); }
@@ -256,7 +260,7 @@ module rrect(x0, y0, x1, y1, r=3) { translate([x0 + r, y0 + r]) offset(r=r) squa
 module bar_2d(y0, y1, t0, t1, sides, phase=0) {
     difference() {
         translate([-bw, y0]) square([2*bw, y1 - y0]);
-        for (sd=sides) translate([sd*(rh - 1.25*m), t0]) translate([sd > 0 ? 0 : -2*m - 0.5, 0]) square([2.25*m + 0.5, t1 - t0]);
+        for (sd=sides) translate([sd*(rh - 1.25*m), t0]) translate([sd > 0 ? 0 : -2.25*m - 0.5, 0]) square([2.25*m + 0.5, t1 - t0]);
     }
     for (sd=sides) translate([sd*rh, phase]) mirror([sd < 0 ? 1 : 0, 0]) rack_2d(m, t0 - phase, t1 - phase, body=0.5);
 }

@@ -14,7 +14,8 @@
 - New library file `lib/gear.scad` (involute gear + rack in 2D, backlash and centre clearance built in; probe:
   no contact over a full turn, contact at 0.2 mm offset). Tooth count chosen from stroke and swing angle
   (`gear_teeth_for`), at least 12 teeth.
-- Pot held by four keyhole pins on the back plate (push on, drop 6 mm), so the pot can be any shape, including an
+- Pot held by keyhole pins on the back plate (popup two rows; swing one row near the bottom, the space above
+  is the arms' sweep) (push on, drop 6 mm), so the pot can be any shape, including an
   uploaded STL: the model subtracts a keep-out volume (every mechanism part, its travel and the arms' swept
   sectors, extruded to the wall) and joins keyhole plates (clipped to the pot's hull) to its back.
 - STL convention: print frame, Z up, front −Y; anchors per file so that a pot, head or tentacle lands where the

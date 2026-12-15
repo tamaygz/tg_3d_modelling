@@ -1,6 +1,6 @@
 model key_holder.scad
-rev 01dc0df
-made 2026-12-15 14:14
+rev d029d9f
+made 2026-12-15 15:10
 Arm_left.stl
 Arm_right.stl
 Attachment_plate.stl

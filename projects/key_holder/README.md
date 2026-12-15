@@ -65,12 +65,14 @@ See [MANIFEST](key_holder_print/MANIFEST.txt) for the print files.
 3. **swing:** lift the hook to its top stop, then put both gears on their posts with the arms on their hubs, both
    arms pointing straight out (`swing_rest`); pin each with filament through the post. Press the tentacles onto
    the arm pegs. **popup:** put the stem into its guide, the gear on its post (pin it) and the head on the stem.
-4. Hang the pot: its keyhole plates go over the four pins on the back plate, then it drops 6 mm.
+4. Hang the pot: its keyhole plates go over the pins on the back plate, then it drops 6 mm
+   (popup: two rows of pins; swing: one row near the bottom, as the arms sweep the space above).
 5. Hang a key: the hook should go down by the stroke and come back up when you take it off.
 
 Returning is by gravity: the tentacles (or the head) are heavier than the hook. If the hook does not come back,
 make the tentacles larger, lower `swing_rest` / `swing_angle` (above about 85° their weight no longer turns the
-gears back: the model warns), or add a few grams in the hook's tip.
+gears back: the model warns), or add a few grams of ballast to the tentacles (popup: the head), for example a nut glued into the socket
+   end. Weight on the hook works against the return.
 
 ## Print notes
 

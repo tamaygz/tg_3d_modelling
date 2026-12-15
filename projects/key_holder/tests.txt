@@ -7,6 +7,8 @@ pull = 1
 swing_rest = 20; swing_angle = 60; pull = 1
 stroke = 30; swing_angle = 90; swing_rest = -20; arm_len = 40; pull = 1
 gear_module = 1.25; gear_width = 5; pull = 1
+gear_module = 3; gear_width = 8; pull = 1
+indicator = "popup"; gear_module = 3; pull = 1
 tentacle_style = "fin"; head_style = "ball"; pot_style = "box"; pull = 1
 pot_style = "bowl"; head_style = "flower"; tentacle_style = "none"
 
