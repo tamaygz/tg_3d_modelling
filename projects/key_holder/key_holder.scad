@@ -10,6 +10,7 @@ use <../../lib/attach.scad>
 use <../../lib/spring.scad>
 use <../../lib/patterns.scad>
 use <../../lib/container.scad>
+use <../../lib/hanger.scad>
 
 part = "all";                    // which part to export ("all" = assembly); set by the build tools
 
@@ -82,7 +83,7 @@ pot_scale = 1; // [0.1:0.01:10]
 pot_offset = [0, 0, 0];
 
 /* [Pot pattern] */
-// pattern on the walls of the round and box pots (solid = none; as in custombox)
+// pattern on the pot walls (solid = none; as in custombox; bowl: cut through, recessed or raised)
 pot_pattern = "solid"; // [solid, hex_honeycomb, square_grid, diamond_lattice, triangular_lattice, cube_rosette, basket_weave, tri_weave, voronoi, fish_scales, truchet_arcs, girih_star_cross, asanoha, flowing_waves, concentric_ripples, fluted]
 // how the pattern is applied
 pot_pattern_mode = "through_cut"; // [through_cut, open_lattice, raised, recessed, overlay]
@@ -267,25 +268,32 @@ tent_z = zf + ta;                                 // tentacles' back face (on th
 z_hb = sw ? tent_z + tentacle_d + 1.5 : max(zt, post_top) + 1.5;   // head's back face (swing: in front of the tentacles)
 y_peg = sw ? yug0 + peg_s/2 + 1 : ybr0 + 5;       // head peg height (popup: at rest)
 // back plate
-bx  = max(max(sw ? gx + ro + 2 : gx + gw, gw + 22) + (sw ? 0 : 12), sp ? abs(sp_x) + sp_r + 1.6 + 3 : 0);   // half width
+bx0 = max(max(sw ? gx + ro + 2 : gx + gw, gw + 22) + (sw ? 0 : 12), sp ? abs(sp_x) + sp_r + 1.6 + 3 : 0);   // half width (mechanism)
 by0 = ylg0; by1 = y_hd + head_h + 3;
-kp_d = 4.5; kp_head = 8; kp_tk = 3; kp_drop = 6;  // keyhole pins that hold the pot: neck, head, pot plate, drop
+kp = hanger_spec(4.5, 8, 3, 6);                   // keyhole pins that hold the pot (lib/hanger.scad): neck, head, pot plate, drop
+kp_drop = hanger_drop(kp);
 // visible parts
 hs   = head_size; hh = hs; hd = 0.85*hs;          // default head: width, height, depth
 hp_h = head_style == "stl" ? (head_peg_h > 0 ? head_peg_h : 0.45*hs) : 0.45*hh;   // peg above the head's bottom
 use_pot  = pot_style != "none" && !(pot_style == "stl" && pot_stl == "");
 use_head = head_style != "none" && !(head_style == "stl" && head_stl == "");
 use_tent = sw && tentacle_style != "none" && !(tentacle_style == "stl" && tentacle_stl == "");
+ph = pot_height > 0 ? pot_height : (sw ? 0.5*ro : y_peg) - ylg0;
+// pin rows: the pot's keyhole strip must lie inside the pot (one row at the bottom, a second one under the rim
+// when the pot is tall enough). A pin next to a gear moves out until its head clears the gear.
+kp_sy = hanger_strip_y(kp);
+kp_lo = by0 - kp_sy[0] + 0.5;   // strips stop 0.5 inside the floor / rim: flush with them they met the pattern edge on edge
+kp_hi = min(by1 + kp_sy[0], ylg0 + ph - kp_sy[1] - 0.5);
+kp_ys = kp_hi - kp_lo >= 12 ? [kp_lo, kp_hi] : [kp_lo];
+pot_eb = max(pot_end_band, 1 + tb + c + hanger_plate_t(kp) + 2);   // the pin strips sit in the wall ends (in front of the back plate): keep them solid that deep
+kp_R  = ro + 1 + hanger_pin_r(kp, c) + 1;         // pin centre to gear centre, at least
+function kp_x(y) = max(bx0 - 7, max([for (gxx=gear_xs) abs(y) < kp_R ? abs(gxx) + sqrt(kp_R*kp_R - y*y) : 0]));
+kp_xy = [for (sx=[-1, 1]) for (y=kp_ys) [sx*kp_x(y), y]];
+bx  = max(bx0, max([for (p=kp_xy) abs(p[0])]) + 7);   // back plate half width
 pw = pot_width  > 0 ? pot_width  : 2*bx + 2*pot_wall + 16;
 pd = pot_depth  > 0 ? pot_depth  : (use_head ? z_hb + 0.75*hd : zt + 30);
-ph = pot_height > 0 ? pot_height : (sw ? 0.5*ro : y_peg) - ylg0;
-// pin rows: the pot's keyhole strip (pin - 8 to pin + 8 + drop) must lie inside the pot. swing: the arms sweep the
-// pot above the gears, so one row near the bottom (the bottom edge bears on the plate, the heads hold it)
-kp_hi = min(by1 - 8, ylg0 + ph - 8 - kp_drop);
-kp_ys = !sw && kp_hi - (by0 + 8) >= 12 ? [by0 + 8, kp_hi] : [by0 + 8];
-kp_xy = [for (sx=[-1, 1]) for (y=kp_ys) [sx*(bx - 7), y]];
 // pot pattern (round and box pots): the walls are a container_wall over the outline without its back edge
-pat_on = pot_pattern != "solid" && (pot_style == "round" || pot_style == "box");
+pat_on = pot_pattern != "solid" && (pot_style == "round" || pot_style == "box" || pot_style == "bowl");
 function opts_for(name) =
     name == "hex_honeycomb" ? [["orient", hex_orient]] :
     name == "basket_weave" || name == "tri_weave" ? [["style", strand_style]] :
@@ -295,9 +303,10 @@ function opts_for(name) =
     name == "cube_rosette" ? [["cubes", cube_density]] :
     name == "fluted" ? [["style", flute_style], ["orient", flute_orient]] : [];
 pot_spec = pat_on ? pattern_sized(pot_pattern, 1, pot_cell, pot_strut, pot_angle, pot_seed, opts_for(pot_pattern), min_strut=min_strut, min_opening=min_opening) : undef;
-pot_mode = pat_on ? container_safe_mode(pot_pattern_mode, pot_spec) : "solid";
-pat_note = pot_pattern != "solid" && !pat_on ? str("pot_pattern: only the round and box pots take a pattern (", pot_style, " stays plain). ") :
-           pat_on && pot_mode != pot_pattern_mode ? str("pot_pattern: ", pot_pattern, " would fall apart cut through; raised instead. ") : "";
+pot_mode0 = pot_style == "bowl" ? (pot_pattern_mode == "open_lattice" ? "through_cut" : pot_pattern_mode == "overlay" ? "raised" : pot_pattern_mode) : pot_pattern_mode;
+pot_mode = pat_on ? container_safe_mode(pot_mode0, pot_spec) : "solid";
+pat_note = pot_pattern != "solid" && !pat_on ? str("pot_pattern: a ", pot_style, " pot takes no pattern (it stays as it is). ") :
+           pat_on && pot_mode != pot_pattern_mode ? str("pot_pattern: ", pot_pattern_mode, " is made as ", pot_mode, " here", pot_mode0 == pot_pattern_mode ? " (cut through, the pattern would fall apart)" : " on the bowl", ". ") : "";
 // rough return check: the arms must not pass the vertical, or their weight stops pulling the hook back up
 sw_note = sw && sw_up > 85 ? str("swing: the arms rise to ", round(sw_up), " degrees; above about 85 their weight no longer lifts the hook back. Lower swing_rest or swing_angle.") : "";
 stl_note = str(pot_style == "stl" && pot_stl == "" ? "pot_style stl needs pot_stl (a file name); no pot drawn. " : "",
@@ -383,11 +392,6 @@ module post(x) {
         translate([0, 0, pin_z - tb]) rotate([0, 90, 0]) cylinder(d=pin_d + 0.2, h=post_d + 2, center=true, $fn=16);
     }
 }
-module kp_pin() {                                  // keyhole pin: neck, 45 degree cone, cap
-    cylinder(d=kp_d, h=kp_tk + 2*c + 0.01);
-    translate([0, 0, kp_tk + 2*c]) cylinder(d1=kp_d, d2=kp_head, h=(kp_head - kp_d)/2);
-    translate([0, 0, kp_tk + 2*c + (kp_head - kp_d)/2 - 0.01]) cylinder(d1=kp_head, d2=kp_head - 1, h=0.5 + 0.01);
-}
 module back_plate() {
     difference() {
         union() {
@@ -402,7 +406,7 @@ module back_plate() {
                 for (x=[hook_x, stem_x]) { guide(x, ylg0, ylg1); guide(x, yug0, yug1); }
             }
             for (x=gear_xs) post(x);
-            for (p=kp_xy) translate([p[0], p[1], tb - 0.01]) kp_pin();
+            for (p=kp_xy) translate([p[0], p[1], tb - 0.01]) hanger_pin(kp, c);
             if (sp) translate([sp_x, sp_y0, tb - 0.01]) spring_cup(spring_d, sp_in);
         }
         attach_sockets(a_type, a_size, a_x, a_y);
@@ -489,9 +493,14 @@ module hook_part() {                               // J hook below the bar: fork
 module pot_shape() {
     a = pw/2; b = pd; h = ph; w = pot_wall; r = min(10, h/4);
     if (pot_style == "stl") translate(pot_offset) scale(pot_scale) import(pot_stl);
-    else if (pot_style == "bowl") difference() {
-        intersection() { translate([0, 0, h]) scale([a, b, h/0.85]) sphere(1, $fn=96); translate([-a - 1, -b - 1, 0]) cube([2*a + 2, b + 1, h]); }
-        intersection() { translate([0, 0, h]) scale([a - w, b - w, h/0.85 - w]) sphere(1, $fn=96); translate([-a, -b, w + 0.15*h]) cube([2*a, b + 1, h]); }
+    else if (pot_style == "bowl") {
+        if (!pat_on) bowl();
+        else {                                     // a radial cutter of the pattern (lib/container.scad), see cut()
+            gr = pot_relief + 1;
+            if (pot_mode == "through_cut") difference() { bowl(); cut("cells"); }
+            else if (pot_mode == "recessed") difference() { bowl(); intersection() { cut("lines"); difference() { ell(0.01); ell(-pot_relief); } } }
+            else union() { bowl(); intersection() { cut("lines"); difference() { ell(pot_relief); ell(-0.01); } translate([-a - gr, -b - gr, 0]) cube([2*(a + gr), b + gr, h]); } }
+        }
     }
     else if (!pat_on) plain();
     else {                                         // the plain pot below the walls, then the patterned walls
@@ -499,10 +508,18 @@ module pot_shape() {
         zlo = r + w;                               // walls start above the chamfered foot
         difference() { plain(); translate([0, 0, zlo]) linear_extrude(h) difference() { offset(delta=1) polygon(pts); offset(delta=-w + 0.01) polygon(pts); } }
         intersection() {
-            container_wall(pts, 0, len(pts) - 2, w, h, function(p) h, pot_spec, pot_mode, [pot_end_band, zlo + pot_base_band, pot_rim_band],
+            container_wall(pts, 0, len(pts) - 2, w, h, function(p) h, pot_spec, pot_mode, [pot_eb, zlo + pot_base_band, pot_rim_band],
                            pot_mode == "overlay" ? min(pot_relief, 0.4) : pot_relief, pot_relief, fit=false);
-            union() { hull() plain(); translate([-a - 10, -b - 10, zlo]) cube([2*a + 20, b + 20, h]); }
+            translate([-a - 10, -b - 10, zlo - 0.05]) cube([2*a + 20, b + 20, h]);   // only above the foot: below it the wall's faces lay on the foot's and left seams
         }
+    }
+    // the pattern's cutter in the band where the bowl is at least 80 % of its rim (there it keeps its size)
+    module cut(kind) let(gr = pot_relief + 1, pts = pot_pts(a + gr, b + gr, "round"))
+        container_wall_cutter(pts, 0, len(pts) - 2, h, [max(0.3*h, w + 0.15*h + pot_base_band), h - pot_rim_band], pot_spec, 0.2*a + w + gr + 2, pot_eb, kind);
+    module ell(d) translate([0, 0, h]) scale([a + d, b + d, h/0.85 + d]) sphere(1, $fn=96);
+    module bowl() difference() {
+        intersection() { ell(0); translate([-a - 1, -b - 1, 0]) cube([2*a + 2, b + 1, h]); }
+        intersection() { translate([0, 0, h]) scale([a - w, b - w, h/0.85 - w]) sphere(1, $fn=96); translate([-a, -b, w + 0.15*h]) cube([2*a, b + 1, h]); }
     }
     module plain() difference() {
         hull() { translate([0, 0, r]) linear_extrude(h - r) outline_2d(a, b, 0); linear_extrude(0.01) outline_2d(a, b, r); }
@@ -515,7 +532,7 @@ module pot_shape() {
 }
 // the pot's outline (outer face, print frame) as points: from the back left round the front to the back right; the
 // last edge (back right to back left) is the open back against the back plate
-function pot_pts(a, b) = pot_style == "box"
+function pot_pts(a, b, style=pot_style) = style == "box"
     ? let(rr = min(12, a - 1, b - 1)) concat([[-a, 1]], [for (i=[0:6]) let(q = 180 + i*15) [-a + rr + rr*cos(q), -b + rr + rr*sin(q)]],
                                            [for (i=[0:6]) let(q = 270 + i*15) [a - rr + rr*cos(q), -b + rr + rr*sin(q)]], [[a, 1]])
     : concat([[-a, 1]], [for (i=[0:48]) let(q = 180 + i*3.75) [a*cos(q), b*sin(q)]], [[a, 1]]);
@@ -579,7 +596,7 @@ module keepout() {
             translate([0, 0, -50]) linear_extrude(z_hb + peg_l + 50) translate([-gw - c, yug0]) square([2*(gw + c), yug1 - yug0]);
             // arms and tentacles: the swept sector of each side, from the rest angle to the raised angle
             mg = atan((tentacle_d/2 + 2)/arm_len);
-            for (sd=[-1, 1]) translate([sd*gx, 0, -50]) linear_extrude(tent_z + tentacle_d + 1 + 50)
+            for (sd=[-1, 1]) translate([sd*gx, 0, zf - c]) linear_extrude(tent_z + tentacle_d + 1 - zf + c)   // (behind the arms the pot keeps its back: room for the pins' strips)
                 mirror([sd < 0 ? 1 : 0, 0]) rotate(swing_rest - mg) polygon([[0, 0], for (a=[0:5:sw_up - swing_rest + 2*mg]) polar(arm_len + tentacle_len + tentacle_d + 20, a), polar(arm_len + tentacle_len + tentacle_d + 20, sw_up - swing_rest + 2*mg)]);
         } else {
             translate([0, 0, -50]) linear_extrude(z_hb + 50) translate([-8, ybr0 - 1]) square([16, 12 + stroke]);
@@ -589,19 +606,10 @@ module keepout() {
 }
 module head_placed() translate([0, y_peg - hp_h, z_hb]) rotate([-90, 0, 0]) head_shape();
 // plates in the pot's back that hook onto the keyhole pins
-module kp_plates() {
-    for (p=kp_xy) translate([p[0], p[1], tb + c]) {
-        sx = sign(p[0]);
-        translate([sx > 0 ? -7 : -pw, -8, 0]) cube([pw + 7, 16 + kp_drop, kp_tk]);
-    }
-}
-module kp_cuts() {
-    for (p=kp_xy) translate([p[0], p[1], 0]) {
-        hull() for (d=[0, kp_drop]) translate([0, d, -1]) cylinder(d=kp_d + 2*c, h=tb + kp_tk + 3);
-        translate([0, kp_drop, -1]) cylinder(d=kp_head + 2*c, h=tb + kp_tk + 3);
-        hull() for (d=[0, kp_drop]) translate([0, d, tb + c + kp_tk - 0.01]) cylinder(d=kp_head + 2*c, h=kp_tk + 2*c + (kp_head - kp_d)/2 + 0.5 + c);   // the heads' room
-    }
-}
+module kp_plates() for (p=kp_xy) translate([p[0], p[1], tb])
+    hanger_plate(kp, p[0] > 0 ? -7 : kp_end - pw/2 - p[0], p[0] > 0 ? pw/2 - kp_end - p[0] : 7, c);
+kp_end = pot_wall/2 + 0.4;   // strips end inside the side walls (the pot has no back wall); through them they met pattern holes edge on edge
+module kp_cuts() for (p=kp_xy) translate([p[0], p[1], tb]) hanger_cut(kp, c, back=tb + 1);
 module pot_placed() translate([0, ylg0, 0]) rotate([-90, 0, 0]) pot_shape();
 module pot_part() {
     difference() {

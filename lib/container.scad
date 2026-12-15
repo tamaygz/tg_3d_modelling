@@ -144,6 +144,18 @@ module _container_walls(pts, t, h, hf, p, mode, bands, depth, lining_t, runs, po
         else container_wall(pts, r[1], r[2], t, h, hf, p, corner ? "solid" : mode, [corner ? 0 : post_w, bands[0], bands[1]], depth, lining_t, frame, plain, mount);
     }
 }
+// Openings ("cells") or ribs ("lines") of a pattern as a cutter for a curved wall that lies inside the outline pts
+// (bowls, domes, lofted walls): the 2D pattern is bent round the outline over edges e0..e1 like a container_wall
+// and reaches `reach` mm inward, perpendicular to each facet, so it cuts through any wall between pts and that
+// depth. h = reference height (strip frame), band = [z0, z1] heights it covers, border = plain strip at both ends.
+// The pattern keeps its size along pts: where the wall lies well inside pts it is squeezed sideways, so keep the band
+// where the wall is within about 80 % of the outline. Intersect a "lines" cutter with a skin to engrave or raise it.
+module container_wall_cutter(pts, e0, e1, h, band, p, reach, border=0, cut="cells") {
+    u = shell_dists(pts); L = u[e1 + 1] - u[e0];
+    shell_wrap(pts, reach, e0, e1, h=h)
+        linear_extrude(reach) pattern_cutout_2d(p, [L + 1, h], cut=cut)
+            translate([-L/2 + border, band[0] - h/2]) square([max(0.01, L - 2*border), max(0.01, band[1] - band[0])]);
+}
 function container_is_corner(name) = len(name) > 6 && name[0] == "c" && name[6] == "_";
 // a pattern that would fall apart when cut through is raised instead
 function container_safe_mode(mode, p) = (mode == "through_cut" || mode == "open_lattice") && !pattern_is_connected(p) ? "raised" : mode;

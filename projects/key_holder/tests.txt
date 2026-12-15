@@ -33,6 +33,10 @@ spring_d = 14; spring_len = 30; spring_solid = 8; spring_wire = 0.8; pull = 1
 spring_d = 7; spring_len = 60; spring_preload = 20; stroke = 30; pull = 1
 pot_pattern = "hex_honeycomb"
 indicator = "popup"; pot_style = "box"; pot_pattern = "voronoi"; pot_pattern_mode = "through_cut"
-pot_pattern = "fish_scales"; pot_pattern_mode = "raised"; pot_height = 60
+pot_pattern = "fish_scales"; pot_pattern_mode = "raised"; pot_height = 60 | ignore PIECES
 pot_style = "bowl"; pot_pattern = "square_grid"
 indicator = "popup"; pot_pattern = "flowing_waves"; pot_pattern_mode = "recessed"
+pot_height = 55; pot_pattern = "hex_honeycomb"
+pot_style = "bowl"; pot_pattern = "fish_scales"; pot_pattern_mode = "raised"
+pot_style = "bowl"; pot_pattern = "flowing_waves"; pot_pattern_mode = "recessed"
+pot_style = "box"; spring = "no"; pot_height = 50
