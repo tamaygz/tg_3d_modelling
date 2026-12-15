@@ -273,7 +273,7 @@ module _container_relief_cut(p, sz, t, h, flat=false, frame=0) {
                     intersection() {
                         children();
                         if (K == 1) _pat_place(sp) _pat_gen_2d(sp, _pat_cover(sp, w[1]), _pat_gcenter(sp, w[0]));
-                        else union() for (j=[k:K]) _pat_place(sp) _pat_level_2d(sp, _pat_cover(sp, w[1]), j, K, _pat_gcenter(sp, w[0]));
+                        else union() for (j=[k:(sp[0] == "sandy" ? k : K)]) _pat_place(sp) _pat_level_2d(sp, _pat_cover(sp, w[1]), j, K, _pat_gcenter(sp, w[0]));   // sandy's levels nest: level k holds the higher ones
                     }
                     if (frame > 0) difference() { children(); offset(delta=-frame) children(); }
                 }
