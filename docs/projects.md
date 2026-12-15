@@ -27,7 +27,7 @@ A model follows the order of [`projects/_template/`](../projects/_template):
    options, with a `style_preset` where there are many.
 3. `/* [Hidden] */`, derived values, and the `parts` / `checks` / `report` tables. Colours come from the `COL_*`
    palette in `lib/core.scad`. A part that only exists with some settings is still listed when `$all_parts` is
-   set (`if (has_label || all)`), so the configurators offer it; `build.py --test` checks this.
+   set (`if (has_label || all)`), so the configurators offer it; `build.py --test` warns when one is missing.
 4. 2D shapes, then solids, then the assembly through `pick()`.
 
 Hanging or standing projects expose the shared mounting options (`attach_type`, `attach_size`, `attach_count`,

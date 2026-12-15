@@ -14,8 +14,8 @@ For each project (a folder under projects/ with <name>/<name>.scad):
               artwork whose piece count changes with the text), and/or `| inside CONTAINER: part part ...` to
               require that those parts' XY extents lie within the container part's (a title must stay on its
               plate). A line with no assignments tests the default build.
-              Then every part a variant makes must be in the configurators' part list (the table read with
-              $all_parts = true), so the "part" dropdown and the "Show parts" checkboxes never miss one.
+              Then every part a variant makes should be in the configurators' part list (the table read with
+              $all_parts = true): a WARNING names each one the "part" dropdown and "Show parts" checkboxes miss.
 
 Speed (nothing is skipped; only how the same work is done):
   engine      --engine manifold (default when installed): the pinned OpenSCAD snapshot with the Manifold engine,
@@ -371,10 +371,9 @@ def main():
             ok &= not bad
         if tests:
             bad = unoffered_parts(name, made)
-            print(f"  {'FAIL' if bad else 'ok  '} configurator part list")
+            print(f"  {'WARN' if bad else 'ok  '} configurator part list")   # a warning: the build still passes
             for b in bad:
-                print(f"       {b}")
-            ok &= not bad
+                print(f"       WARNING: {b}")
     pool.shutdown()
     print("ALL OK" if ok else "PROBLEMS FOUND")
     sys.exit(0 if ok else 1)

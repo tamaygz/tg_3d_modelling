@@ -126,7 +126,7 @@ Read `docs/README.md` (index: quickstart, building and tools, project layout, ad
   `attach_all()` skip parts switched off there, so preview and export hold exactly the ticked parts.
   The tools evaluate the table with `$all_parts = true`, so optional parts (track, fin, ball joint) are always
   offered and drawn; any row (library or project: custombox's label plate) that only exists for some settings must
-  also be listed when `$all_parts` is set (`all = !is_undef($all_parts) && $all_parts;`): `build.py --test` fails
+  also be listed when `$all_parts` is set (`all = !is_undef($all_parts) && $all_parts;`): `build.py --test` warns
   when a test variant makes a part the configurators do not offer. Numbered parts (slide rail pieces) list a fixed
   maximum. The README's parts table between the `<!-- parts: ... -->` markers is written from the same table.
 - Web site + release: the manual workflow `.github/workflows/configurators.yml` stages projects with
