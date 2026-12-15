@@ -38,17 +38,17 @@ The elements live in the shared library, so other projects can use them: [`lib/e
 Every part the configurators offer (`part` dropdown, **Show parts** checkboxes); build.py keeps this table up to date.
 
 <!-- parts: written by tools/make_configurator.py -->
-| Part | id | Material | In the default build |
-|---|---|---|---|
-| Base | `base` | PLA black | yes |
-| Artwork | `art` | PLA white | yes |
-| Attachment plate | `attach` | PLA | yes |
-| Slide track / fin | `attach_track` | PLA / PETG | with some settings |
-| Clamp screw | `attach_screw` | PETG | with some settings |
-| Ball plate | `attach_ball` | PETG | with some settings |
-| Ball joint adapter | `attach_joint` | PETG | with some settings |
-| Ball joint lock ring | `attach_ring` | PETG | with some settings |
-| Angle adapter | `attach_angle` | PETG | with some settings |
+| Part | id | Material |
+|---|---|---|
+| Base | `base` | PLA black |
+| Artwork | `art` | PLA white |
+| Attachment plate | `attach` | PLA |
+| Slide track / fin | `attach_track` | PLA / PETG |
+| Clamp screw | `attach_screw` | PETG |
+| Ball plate | `attach_ball` | PETG |
+| Ball joint adapter | `attach_joint` | PETG |
+| Ball joint lock ring | `attach_ring` | PETG |
+| Angle adapter | `attach_angle` | PETG |
 <!-- /parts -->
 
 Files: `bolavuit_logo.scad`, `reference/` (original SVG and PNG), `bolavuit_logo_print/` (base + artwork 3MF),

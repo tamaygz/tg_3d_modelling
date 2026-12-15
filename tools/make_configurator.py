@@ -113,13 +113,13 @@ def parse_params(text):
     return params
 
 
-def eval_parts(scad: Path, all_parts=True):
+def eval_parts(scad: Path):
     """Ask OpenSCAD for the evaluated `parts` table (works when the table is built with expressions)."""
     import json as _json, subprocess, tempfile
     tmp = scad.with_name("_parts_probe.scad")
     # $all_parts: the model and the library then list parts that only exist with some settings too (label plate,
     # slide track, fin, ball joint): the configurators offer every part a model can have
-    tmp.write_text(("$all_parts = true;\n" if all_parts else "") + f'include <{scad.name}>\necho(PARTS_JSON=parts);\n')
+    tmp.write_text(f'$all_parts = true;\ninclude <{scad.name}>\necho(PARTS_JSON=parts);\n')
     try:
         out = subprocess.run(["openscad", "-o", str(tmp.with_suffix(".echo")), "-D", 'part="__none__"', str(tmp)],
                              capture_output=True, text=True, timeout=300)
@@ -151,15 +151,13 @@ README_START, README_END = "<!-- parts: written by tools/make_configurator.py --
 
 def readme_parts(scad: Path, parts):
     """Refresh the parts table between the README markers from the evaluated `parts` table, so the README lists the
-    same parts as the configurators. Parts missing from the default build only appear with some settings."""
+    same parts as the configurators."""
     readme = scad.with_name("README.md")
     text = readme.read_text() if readme.exists() else ""
     if README_START not in text or README_END not in text:
         return
-    default = {p["id"] for p in (eval_parts(scad, all_parts=False) or parts)}
-    rows = [f"| {p['label']} | `{p['id']}` | {p['note'] or '-'} | {'yes' if p['id'] in default else 'with some settings'} |"
-            for p in parts if p["id"] != "all"]
-    table = "\n".join([README_START, "| Part | id | Material | In the default build |", "|---|---|---|---|", *rows, README_END])
+    rows = [f"| {p['label']} | `{p['id']}` | {p.get('note') or '-'} |" for p in parts if p["id"] != "all"]
+    table = "\n".join([README_START, "| Part | id | Material |", "|---|---|---|", *rows, README_END])
     a, rest = text.split(README_START, 1)
     new = a + table + rest.split(README_END, 1)[1]
     if new != text:

@@ -141,20 +141,20 @@ walls, floor and lid are all settings, and every surface takes any of the 15 pat
 Every part the configurators offer (`part` dropdown, **Show parts** checkboxes); build.py keeps this table up to date.
 
 <!-- parts: written by tools/make_configurator.py -->
-| Part | id | Material | In the default build |
-|---|---|---|---|
-| Box | `box` | PLA / PETG | yes |
-| Lid | `lid` | PLA / PETG | yes |
-| Attachment plate | `attach` | PLA | yes |
-| Slide track / fin | `attach_track` | PLA / PETG | with some settings |
-| Clamp screw | `attach_screw` | PETG | with some settings |
-| Ball plate | `attach_ball` | PETG | with some settings |
-| Ball joint adapter | `attach_joint` | PETG | with some settings |
-| Ball joint lock ring | `attach_ring` | PETG | with some settings |
-| Angle adapter | `attach_angle` | PETG | with some settings |
-| Label plate | `label` | PLA / PETG | with some settings |
-| Label text | `label_text` | PLA / PETG, 2nd colour | with some settings |
-| Label icon | `label_icon` | PLA / PETG, 2nd colour | with some settings |
+| Part | id | Material |
+|---|---|---|
+| Box | `box` | PLA / PETG |
+| Lid | `lid` | PLA / PETG |
+| Attachment plate | `attach` | PLA |
+| Slide track / fin | `attach_track` | PLA / PETG |
+| Clamp screw | `attach_screw` | PETG |
+| Ball plate | `attach_ball` | PETG |
+| Ball joint adapter | `attach_joint` | PETG |
+| Ball joint lock ring | `attach_ring` | PETG |
+| Angle adapter | `attach_angle` | PETG |
+| Label plate | `label` | PLA / PETG |
+| Label text | `label_text` | PLA / PETG, 2nd colour |
+| Label icon | `label_icon` | PLA / PETG, 2nd colour |
 <!-- /parts -->
 
 ## Printing

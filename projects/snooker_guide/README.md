@@ -35,32 +35,32 @@ Notes
 Every part the configurators offer (`part` dropdown, **Show parts** checkboxes); build.py keeps this table up to date.
 
 <!-- parts: written by tools/make_configurator.py -->
-| Part | id | Material | In the default build |
-|---|---|---|---|
-| Surround plate | `plate` | PLA | yes |
-| Table rails | `wood` | PLA | yes |
-| Cloth | `cloth` | PLA | yes |
-| Cushions | `cushions` | PLA | yes |
-| Pockets | `pockets` | PLA | yes |
-| Pocket rims | `rims` | PLA | yes |
-| Baulk line and D | `markings` | PLA | yes |
-| red balls | `ball_red` | PLA | yes |
-| yellow ball | `ball_yellow` | PLA | yes |
-| green ball | `ball_green` | PLA | yes |
-| brown ball | `ball_brown` | PLA | yes |
-| blue ball | `ball_blue` | PLA | yes |
-| pink ball | `ball_pink` | PLA | yes |
-| black ball | `ball_black` | PLA | yes |
-| white ball | `ball_white` | PLA | yes |
-| Point numbers | `labels` | PLA | yes |
-| Title | `title` | PLA | yes |
-| Attachment plate | `attach` | PLA | yes |
-| Slide track / fin | `attach_track` | PLA / PETG | with some settings |
-| Clamp screw | `attach_screw` | PETG | with some settings |
-| Ball plate | `attach_ball` | PETG | with some settings |
-| Ball joint adapter | `attach_joint` | PETG | with some settings |
-| Ball joint lock ring | `attach_ring` | PETG | with some settings |
-| Angle adapter | `attach_angle` | PETG | with some settings |
+| Part | id | Material |
+|---|---|---|
+| Surround plate | `plate` | PLA |
+| Table rails | `wood` | PLA |
+| Cloth | `cloth` | PLA |
+| Cushions | `cushions` | PLA |
+| Pockets | `pockets` | PLA |
+| Pocket rims | `rims` | PLA |
+| Baulk line and D | `markings` | PLA |
+| red balls | `ball_red` | PLA |
+| yellow ball | `ball_yellow` | PLA |
+| green ball | `ball_green` | PLA |
+| brown ball | `ball_brown` | PLA |
+| blue ball | `ball_blue` | PLA |
+| pink ball | `ball_pink` | PLA |
+| black ball | `ball_black` | PLA |
+| white ball | `ball_white` | PLA |
+| Point numbers | `labels` | PLA |
+| Title | `title` | PLA |
+| Attachment plate | `attach` | PLA |
+| Slide track / fin | `attach_track` | PLA / PETG |
+| Clamp screw | `attach_screw` | PETG |
+| Ball plate | `attach_ball` | PETG |
+| Ball joint adapter | `attach_joint` | PETG |
+| Ball joint lock ring | `attach_ring` | PETG |
+| Angle adapter | `attach_angle` | PETG |
 <!-- /parts -->
 
 Files: `snooker_guide.scad`, `snooker_guide_print/` (guide.3mf + attachment plate), `snooker_guide_parts/`,

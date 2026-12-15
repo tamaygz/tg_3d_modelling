@@ -88,6 +88,7 @@ test_plate = "yes"; // [yes, no]
 /* [Hidden] */
 $fn = 48;
 all = !is_undef($all_parts) && $all_parts;       // the tools ask for every part the model can have
+RAIL_OFFER = 16;                                  // rail pieces the configurators offer: the longest rail at the default max_piece
 runner_open = 0;                                  // how far the runner is drawn pulled out (0 .. 1, pictures)
 dims = slide_dims(); H = dims[2];                   // [track width, wall width, height, play, plate gap]
 // [name, shank hole, head diameter, head shape, pan head height]
@@ -205,14 +206,14 @@ s_on = _s_place(n_stop);                                             // at stopp
 stop_xs = concat(s_on, [for (k=[0:1:n_stop - len(s_on) - 1]) length + 15 + stopper_len/2 + k*(stopper_len + 5)]);
 
 parts = concat(
-  // the configurators get rows for up to 8 pieces (their part list is fixed when the page is built)
-  [for (i=[0:(all ? max(n_pieces, 8) : n_pieces) - 1]) [str("rail", i + 1), n_pieces == 1 && !all ? "Rail" : str("Rail piece ", i + 1), "PETG / PLA", [0, 0, -10], COL_BRASS, "pieces=1",
+  // the configurators get rows for RAIL_OFFER pieces (their part list is fixed when the page is built)
+  [for (i=[0:(all ? max(n_pieces, RAIL_OFFER) : n_pieces) - 1]) [str("rail", i + 1), n_pieces == 1 && !all ? "Rail" : str("Rail piece ", i + 1), "PETG / PLA", [0, 0, -10], COL_BRASS, "pieces=1",
       run_on ? "print=x0" : "print=x180"]],   // with a runner the end stop's tooth stands on the top face: printed back down
   n_stop > 0 ? [["stopper", "Stopper", "PETG", [0, 0, 20], COL_SILVER, str("pieces=", n_stop), "print=x0"]] : [],
   run_on || all ? [["runner", "Runner", "PETG", [0, 0, 15], "#c98a2e", "pieces=1", "print=x0"]] : [],
   plate_on ? [["plate", "Slide plate (fit test)", "PLA", [0, 0, 30], COL_FIXTURE, "pieces=1", "print=x180"]] : []);
 checks = [];
-report = concat([["pieces", n_pieces], ["piece length", seg], ["holes per piece", [for (h=holes) len(h)]], ["screw", sc[0]],
+report = concat([["pieces", n_pieces], ["pieces the configurators can export", min(n_pieces, RAIL_OFFER)], ["piece length", seg], ["holes per piece", [for (h=holes) len(h)]], ["screw", sc[0]],
     ["screw length at least", H + spacer_h + 25], ["snap points", detents], ["snap spring strain %", round(d_strain*1000)/10],
     ["stand-off from the wall", spacer_h + H + dims[4]], ["room behind the rail", spacer_h], ["stopper grooves", len(stops)], ["stopper clip strain %", round(slide_clip_strain()*1000)/10]],
     head_note != "" ? [["screw head", head_note]] : [],
@@ -226,6 +227,7 @@ report = concat([["pieces", n_pieces], ["piece length", seg], ["holes per piece"
     run_on && !cr[0] ? [["runner", "both rail ends are open: nothing stops the runner when pushed in, close the back end"]] : []);
 
 if (head_note != "") echo(str("WARNING: ", head_note));
+if (n_pieces > RAIL_OFFER) echo(str("WARNING: ", n_pieces, " rail pieces: the configurators offer only the first ", RAIL_OFFER, ", raise max_piece or build the rest with build.py"));
 if (len(detents) < detent_count) echo(str("WARNING: ", detent_count - len(detents), " of ", detent_count, " snap points left out (they need room for their springs, off the ends, joints and each other)"));
 if (len(few_holes) > 0) echo(str("WARNING: rail pieces ", few_holes, " have fewer than 2 screw holes"));
 if (tb < ta) echo(str("WARNING: the rail is shorter than the plate (", Lc, " mm)"));

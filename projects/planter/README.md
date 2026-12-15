@@ -84,26 +84,26 @@ fill tower in the way turns it to the opposite side. Small pots get fewer or sma
 Every part the configurators offer (`part` dropdown, **Show parts** checkboxes); build.py keeps this table up to date.
 
 <!-- parts: written by tools/make_configurator.py -->
-| Part | id | Material | In the default build |
-|---|---|---|---|
-| Pot | `pot` | PETG, 4+ perimeters | yes |
-| Soil insert | `insert` | PETG / PLA | yes |
-| Wick basket | `wick` | PETG / PLA | yes |
-| Float | `float` | PETG, 0% infill | yes |
-| Rod | `rod` | PETG / PLA | yes |
-| Topper | `topper` | PLA | yes |
-| Topper face | `face` | PLA black | yes |
-| Tank cap | `cap` | PETG | yes |
-| Saucer | `saucer` | PETG | yes |
-| Rim collar | `collar` | PETG / PLA | yes |
-| Riser ring | `riser` | PETG / PLA | yes |
-| Attachment plate | `attach` | PLA | yes |
-| Slide track / fin | `attach_track` | PLA / PETG | with some settings |
-| Clamp screw | `attach_screw` | PETG | with some settings |
-| Ball plate | `attach_ball` | PETG | with some settings |
-| Ball joint adapter | `attach_joint` | PETG | with some settings |
-| Ball joint lock ring | `attach_ring` | PETG | with some settings |
-| Angle adapter | `attach_angle` | PETG | with some settings |
+| Part | id | Material |
+|---|---|---|
+| Pot | `pot` | PETG, 4+ perimeters |
+| Soil insert | `insert` | PETG / PLA |
+| Wick basket | `wick` | PETG / PLA |
+| Float | `float` | PETG, 0% infill |
+| Rod | `rod` | PETG / PLA |
+| Topper | `topper` | PLA |
+| Topper face | `face` | PLA black |
+| Tank cap | `cap` | PETG |
+| Saucer | `saucer` | PETG |
+| Rim collar | `collar` | PETG / PLA |
+| Riser ring | `riser` | PETG / PLA |
+| Attachment plate | `attach` | PLA |
+| Slide track / fin | `attach_track` | PLA / PETG |
+| Clamp screw | `attach_screw` | PETG |
+| Ball plate | `attach_ball` | PETG |
+| Ball joint adapter | `attach_joint` | PETG |
+| Ball joint lock ring | `attach_ring` | PETG |
+| Angle adapter | `attach_angle` | PETG |
 <!-- /parts -->
 
 ## Printing
