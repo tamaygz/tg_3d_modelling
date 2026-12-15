@@ -12,3 +12,4 @@ planter_leaves.png | topper = "leaf"; leaf_form = "sprig"; topper_size = 30; sty
 planter_liner.png | outer_pot = "liner" | 62,28
 planter_liner_tank.png | outer_pot = "liner"; reservoir = "side"; topper = "drop" | 62,200
 planter_mount.png | attach_type = "wall"; attach_size = "M" | 62,200,render
+planter_reef.png | style_preset = "reef"; band_from = 20; band_relief = 1.6; topper = "heart" | 62,28
