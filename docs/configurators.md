@@ -10,7 +10,9 @@ file it includes and the fonts embedded: change the settings, look at the result
 
 - Every Customizer section starts collapsed and shows a summary of its values next to its name.
 - Pick a **part** to show and export one printable piece. With `part = all`, the **Show parts** checkboxes pick
-  any set of parts to show and export together.
+  any set of parts to show and export together. Both list every part the model can have, also the ones that
+  only appear with some settings (a label plate needs a label, a ball joint needs `attach_joint = ball`): picking
+  such a part shows nothing until its setting is on. Each project README lists the same parts.
 - The web OpenSCAD clamps every number to its Customizer range (`// [min:step:max]`). If a value seems stuck, the
   range is too small: the models give sizes generous ranges and warn about the printer bed instead.
 

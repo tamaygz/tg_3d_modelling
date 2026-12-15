@@ -12,6 +12,27 @@ put a cut can inside it as a metal liner. Concept: [issue 9](https://github.com/
 
 ## Parts
 
+Every part the configurators offer (`part` dropdown, **Show parts** checkboxes); build.py keeps this table up to date.
+
+<!-- parts: written by tools/make_configurator.py -->
+| Part | id | Material |
+|---|---|---|
+| Ashtray top | `tray` | PETG / ASA |
+| Mounting lip + connector | `mount` | PETG / ASA |
+| Funnel insert | `funnel` | PETG / ASA |
+| Lid | `lid` | PETG / PLA |
+| Screw container | `container` | PETG |
+| Attachment plate | `attach` | PLA |
+| Slide track / fin | `attach_track` | PLA / PETG |
+| Clamp screw | `attach_screw` | PETG |
+| Ball plate | `attach_ball` | PETG |
+| Ball joint adapter | `attach_joint` | PETG |
+| Ball joint lock ring | `attach_ring` | PETG |
+| Angle adapter | `attach_angle` | PETG |
+<!-- /parts -->
+
+How they print:
+
 | Part | Print | Notes |
 |---|---|---|
 | Ashtray top (`tray`) | flat on its underside, no support | bowl, rests, opening; lies on the lip, centred by 3 pins |

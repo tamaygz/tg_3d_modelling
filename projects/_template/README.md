@@ -14,6 +14,13 @@ download the parts.
 Notes
 - Sizes, print notes, anything the user must know.
 
+## Parts
+
+Every part the configurators offer (`part` dropdown, **Show parts** checkboxes); build.py keeps this table up to date.
+
+<!-- parts: written by tools/make_configurator.py -->
+<!-- /parts -->
+
 Files: `<name>.scad` (model), `<name>_print/` (print files), `<name>_configurator.html`, `tests.txt` (checked
 variants), `shots.txt` + `images/` (README pictures: `python3 tools/make_screenshots.py <name>`), `<name>_log.md`.
 

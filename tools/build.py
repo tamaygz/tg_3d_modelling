@@ -14,6 +14,8 @@ For each project (a folder under projects/ with <name>/<name>.scad):
               artwork whose piece count changes with the text), and/or `| inside CONTAINER: part part ...` to
               require that those parts' XY extents lie within the container part's (a title must stay on its
               plate). A line with no assignments tests the default build.
+              Then every part a variant makes should be in the configurators' part list (the table read with
+              $all_parts = true): a WARNING names each one the "part" dropdown and "Show parts" checkboxes miss.
 
 Speed (nothing is skipped; only how the same work is done):
   engine      --engine manifold (default when installed): the pinned OpenSCAD snapshot with the Manifold engine,
@@ -31,7 +33,7 @@ Speed (nothing is skipped; only how the same work is done):
 Needs the OpenSCAD skill's scripts (asm.py). They are found under ~/.claude/skills, or set OSCAD_SCRIPTS.
 Exit code 0 = everything passed.
 """
-import glob, hashlib, os, re, shutil, subprocess, sys
+import glob, hashlib, json, os, re, shutil, subprocess, sys
 from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 
@@ -289,7 +291,27 @@ def run_variant(name, variant):
         bad = [str(e)]
     finally:
         tmp.unlink(missing_ok=True)
-    return bad
+    return bad, made_parts(tmp.parent / f"{tmp.stem}_parts")
+
+
+def made_parts(parts_dir):
+    """ids in the parts table asm.py evaluated for a variant (its cache, .tables.json)"""
+    try:
+        rows = json.loads((parts_dir / ".tables.json").read_text())["t"]["parts"]
+        return {r[0] for r in rows if r and isinstance(r[0], str)}
+    except (OSError, ValueError, KeyError, TypeError):
+        return set()
+
+
+def unoffered_parts(name, made):
+    """parts a test variant makes that the configurators would not offer: their rows must also be listed when the
+    tools set $all_parts (the "part" dropdown and the "Show parts" checkboxes come from that table)"""
+    offered = make_configurator.eval_parts(ROOT / "projects" / name / f"{name}.scad")
+    if offered is None:
+        return ["could not read the parts table with $all_parts = true"]
+    ids = {p["id"] for p in offered}
+    return [f"part `{i}` (made by: {made[i][:80]}) is missing from the configurators: list its row when $all_parts is set"
+            for i in sorted(made) if i not in ids and not i.startswith("hw_")]
 
 
 def tidy_tests(name, variants):
@@ -338,12 +360,20 @@ def main():
             ok &= not bad
         if "--test" in sys.argv and not tests:
             print("  (no tests.txt)")
+        made = {}
         for label, fut in tests:
-            bad = fut.result()
+            bad, ids = fut.result()
+            for i in ids:
+                made.setdefault(i, label)
             print(f"  {'FAIL' if bad else 'ok  '} {label}", flush=True)
             for b in bad:
                 print(f"       {b}")
             ok &= not bad
+        if tests:
+            bad = unoffered_parts(name, made)
+            print(f"  {'WARN' if bad else 'ok  '} configurator part list")   # a warning: the build still passes
+            for b in bad:
+                print(f"       WARNING: {b}")
     pool.shutdown()
     print("ALL OK" if ok else "PROBLEMS FOUND")
     sys.exit(0 if ok else 1)
