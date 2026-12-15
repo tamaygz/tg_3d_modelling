@@ -40,3 +40,16 @@
 - Tamay: wall patterns for the built-in pots like custombox, default solid. The round and box pots get their walls
   from `container_wall()` over the pot outline without its back edge (open against the back plate), above the
   chamfered foot; same pattern settings and per-pattern options as custombox. The bowl stays plain (warning).
+
+## v1.3 (2026-12-15) – pot pins in every variant, patterned bowl, sandy
+- Tamay: some pots had no keyhole slots at the top, and the bowl showed no pattern. Root causes: in swing mode the
+  pins sat in one row only, because the arms' swept space was cut from the pot right back to the wall (taking the
+  back strips with it); the bowl is not a prism, so `container_wall()` could not pattern it.
+- The keyhole hanger is now `lib/hanger.scad` (pin, strip, slot). Pin rows follow the pot height in both modes; a pin
+  next to a gear moves out until its head clears the gear (the default swing pot grows from 95 to 115 mm wide). The
+  arms' cut starts in front of the strips, which run into the side walls (the pot has no back wall), and the wall
+  ends stay solid as deep as the strips reach.
+- The bowl's pattern comes from `container_wall_cutter()` (lib/container.scad): the pattern on the unrolled outline,
+  wrapped round as a radial cutter; through_cut, recessed or raised.
+- The patterned walls start only above the foot: below it their faces lay on the foot's and left seams.
+- `sandy` (from the pattern library) added to the pot patterns with its settings.

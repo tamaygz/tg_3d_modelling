@@ -40,3 +40,5 @@ pot_height = 55; pot_pattern = "hex_honeycomb"
 pot_style = "bowl"; pot_pattern = "fish_scales"; pot_pattern_mode = "raised"
 pot_style = "bowl"; pot_pattern = "flowing_waves"; pot_pattern_mode = "recessed"
 pot_style = "box"; spring = "no"; pot_height = 50
+pot_pattern = "sandy"
+pot_style = "bowl"; pot_pattern = "sandy"; pot_pattern_mode = "recessed"

@@ -1,6 +1,6 @@
 # Key holder with presence indicator
 
-<table><tr><td align="center"><img src="images/key_holder.png" width="250" alt="Octopus pot, nobody home"><br><sub>nobody home: tentacles out</sub></td><td align="center"><img src="images/pulled.png" width="250" alt="Keys on the hook: tentacles up"><br><sub>keys on the hook: tentacles up</sub></td><td align="center"><img src="images/popup.png" width="250" alt="Pop-up flower"><br><sub>pop-up indicator: the flower rises</sub></td><td align="center"><img src="images/pattern.png" width="250" alt="Honeycomb pot"><br><sub>honeycomb pot walls</sub></td></tr></table>
+<table><tr><td align="center"><img src="images/key_holder.png" width="250" alt="Octopus pot, nobody home"><br><sub>nobody home: tentacles out</sub></td><td align="center"><img src="images/pulled.png" width="250" alt="Keys on the hook: tentacles up"><br><sub>keys on the hook: tentacles up</sub></td><td align="center"><img src="images/popup.png" width="250" alt="Pop-up flower"><br><sub>pop-up indicator: the flower rises</sub></td><td align="center"><img src="images/pattern.png" width="250" alt="Honeycomb pot"><br><sub>honeycomb pot walls</sub></td><td align="center"><img src="images/bowl.png" width="250" alt="Bowl with sandy pattern"><br><sub>bowl with the sandy pattern</sub></td></tr></table>
 
 **[Open the online configurator](https://tamaygz.github.io/tg_3d_modelling/key_holder)** ·
 **[studio page](https://tamaygz.github.io/tg_3d_modelling/studio/key_holder.html)** (animation and your own STL files) ·
@@ -25,7 +25,7 @@ the model does the mechanism and the fit, and the visible parts are yours to cho
 | Hook | `hook_len` (below the pot), `hook_reach` (out from the wall), `hook_t` |
 | Return spring | `spring` (auto = with swing, yes, no), `spring_d` (outer diameter), `spring_wire`, `spring_len` (free length), `spring_solid` (fully compressed), `spring_preload`, `spring_rate` (only for the force report) |
 | Pot | `pot_style` (round, bowl, box, stl, none), `pot_width` / `pot_depth` / `pot_height` (0 = sized to the mechanism), `pot_wall`, `pot_stl`, `pot_scale`, `pot_offset` |
-| Pot pattern | `pot_pattern` (solid = none, or any library pattern as in custombox), `pot_pattern_mode` (through_cut, open_lattice, raised, recessed, overlay), `pot_cell`, `pot_strut`, `pot_angle`, `pot_seed`, `pot_relief`, `pot_rim_band`, `pot_base_band`, `pot_end_band`, and the per-pattern options (`hex_orient`, `strand_style`, `voronoi_round`, `cube_density`, `flute_style` / `flute_orient`, `wave_amplitude` / `wave_length`, `ripple_spokes`, `min_strut`, `min_opening`). Round and box pots only |
+| Pot pattern | `pot_pattern` (solid = none, or any library pattern as in custombox), `pot_pattern_mode` (through_cut, open_lattice, raised, recessed, overlay), `pot_cell`, `pot_strut`, `pot_angle`, `pot_seed`, `pot_relief`, `pot_rim_band`, `pot_base_band`, `pot_end_band`, and the per-pattern options (`hex_orient`, `strand_style`, `voronoi_round`, the `sandy_*` settings, `cube_density`, `flute_style` / `flute_orient`, `wave_amplitude` / `wave_length`, `ripple_spokes`, `min_strut`, `min_opening`). Round, box and bowl pots (the bowl takes through_cut, raised or recessed) |
 | Head | `head_style` (octopus, ball, flower, stl, none), `head_size`, `head_stl`, `head_scale`, `head_peg_h`, `head_offset` |
 | Tentacles | `tentacle_style` (tentacle, fin, stl, none), `tentacle_len`, `tentacle_d`, `tentacle_curl`, `tentacle_stl`, `tentacle_scale`, `tentacle_offset` |
 | Mounting | `attach_type` (none, wall, keyhole, skadis, hook, magnet, stand, flat, roof, slide, clamp, pipe), `attach_size`, `attach_count`, `attach_joint` + `attach_angle` / `attach_angle_axis`, `slide_axis`, and the per-type settings every project has |
@@ -94,7 +94,7 @@ its middle to the cut-outs.
    arms pointing straight out (`swing_rest`); pin each with filament through the post. Press the tentacles onto
    the arm pegs. **popup:** put the stem into its guide, the gear on its post (pin it) and the head on the stem.
 4. Hang the pot: its keyhole plates go over the pins on the back plate, then it drops 6 mm
-   (popup: two rows of pins; swing: one row near the bottom, as the arms sweep the space above).
+   (two rows of pins when the pot is tall enough, else one; a pin next to a gear moves outwards until its head clears the gear).
 5. Hang a key: the hook should go down by the stroke and come back up when you take it off.
 
 ## Return spring
