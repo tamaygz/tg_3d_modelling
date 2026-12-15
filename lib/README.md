@@ -498,14 +498,16 @@ the rail's stopper grooves (`stops` in `slide_rail()`: across the back, narrow i
 the centre on each side) and pulls off by hand; `slide_clip_strain()` is the legs' bending (0.3%). It sits in the
 carriage's path, so it stops the plate under the host. Helpers: `slide_dims()`,
 `slide_carriage_len(size)`, `slide_end_len()`, `slide_joint_len()`, `slide_stop_out()`.
-`slide_runner(L, size, depth, ends, detents, fit, clicks)` is a rail that slides on a rail (telescopic): the slide
+`slide_runner(L, size, depth, ends, detents, fit, clicks, joints, x0)` is a rail that slides on a rail (telescopic): the slide
 channel on its wall side, a `slide_rail(L, ends=ends, detents=detents)` on top of a 2.75 mm web
 (`slide_runner_h()` = 7.5 mm from the wall to its own rail's back). Its end stop needs `latch = [x, dir]` in the
 `slide_rail()` it rides on: a tooth (stop face at x, ramp towards `dir`) on a spring tongue in the top face
 (`slide_latch_zone()` from x, keep screw holes out; `slide_latch_strain(fit)` 0.7%) runs in a groove in the runner's
 roof from `slide_latch_offset()` (12 mm) to its front end, so the runner stops with its back end at x − 12; a release
 hole lets a pin push the tooth down. With `clicks` the channel has pockets for the rail's snap bumps: the runner
-clicks in where its back end is at d − `slide_runner_q(size)` for a snap point d.
+clicks in where its back end is at d − `slide_runner_q(size)` for a snap point d. Pieces: `joints = [back, front]` ("none" | "tab" |
+"socket") join runner pieces end to end with puzzle tabs in the channel's side walls (they stand on the print bed);
+pass `x0` = where the piece starts in the runner, so the latch groove and the release hole land in the right piece.
 
 **Ball joint** (`attach_joint = "ball"`, with any type): the host's socket takes a plate with a ball on a neck
 (`attach_ball`); the plate of the chosen type snaps into an adapter (`attach_joint`) whose slotted cup grips the
@@ -544,7 +546,9 @@ Parts that stand out from a host (slide carriage, ball-joint adapter, angle adap
 
 `attach_rows()` lists the track, fin, ball-joint and angle-adapter rows only when they are used. The build tools set
 `$all_parts = true` when they read a model's parts table, so the configurators can offer and draw every part a
-model can have (this is why the fin used to be missing in the configurator).
+model can have (this is why the fin used to be missing in the configurator). Projects do the same for their own
+optional rows (`if (has_label || all)` in custombox); `build.py --test` warns when a variant makes a part that the
+table read with `$all_parts` lacks.
 
 In a project, place sockets with the host helpers (see `projects/_template/_template.scad`):
 

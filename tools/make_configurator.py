@@ -126,7 +126,8 @@ def eval_parts(scad: Path):
     """Ask OpenSCAD for the evaluated `parts` table (works when the table is built with expressions)."""
     import json as _json, subprocess, tempfile
     tmp = scad.with_name("_parts_probe.scad")
-    # $all_parts: the library then lists parts that only exist with some settings too (slide track, fin, ball joint)
+    # $all_parts: the model and the library then list parts that only exist with some settings too (label plate,
+    # slide track, fin, ball joint): the configurators offer every part a model can have
     tmp.write_text(f'$all_parts = true;\ninclude <{scad.name}>\necho(PARTS_JSON=parts);\n')
     try:
         out = subprocess.run(["openscad", "-o", str(tmp.with_suffix(".echo")), "-D", 'part="__none__"', str(tmp)],
@@ -149,7 +150,8 @@ def eval_parts(scad: Path):
             continue
         vec = r[3] if len(r) > 3 and isinstance(r[3], list) else [0, 0, 0]
         col = r[4] if len(r) > 4 and isinstance(r[4], str) and r[4].startswith("#") else pal[len(parts) % len(pal)]
-        p = {"id": r[0], "label": r[1] if len(r) > 1 and r[1] else r[0], "color": col, "explode": [float(v) for v in vec]}
+        p = {"id": r[0], "label": r[1] if len(r) > 1 and r[1] else r[0], "color": col, "explode": [float(v) for v in vec],
+             "note": r[2] if len(r) > 2 and isinstance(r[2], str) else ""}
         for t in r[5:]:                                   # motion tags for the page's animation
             m2 = re.fullmatch(r"(move|turn)=([-\d.e,\s]+)", t) if isinstance(t, str) else None
             if m2:
@@ -185,6 +187,24 @@ def eval_extras(scad: Path):
         elif r and r[0] == "upload" and len(r) > 4:
             cfg["uploads"][r[1]] = r[2:5]
     return cfg
+
+
+README_START, README_END = "<!-- parts: written by tools/make_configurator.py -->", "<!-- /parts -->"
+
+
+def readme_parts(scad: Path, parts):
+    """Refresh the parts table between the README markers from the evaluated `parts` table, so the README lists the
+    same parts as the configurators."""
+    readme = scad.with_name("README.md")
+    text = readme.read_text() if readme.exists() else ""
+    if README_START not in text or README_END not in text:
+        return
+    rows = [f"| {p['label']} | `{p['id']}` | {p.get('note') or '-'} |" for p in parts if p["id"] != "all"]
+    table = "\n".join([README_START, "| Part | id | Material |", "|---|---|---|", *rows, README_END])
+    a, rest = text.split(README_START, 1)
+    new = a + table + rest.split(README_END, 1)[1]
+    if new != text:
+        readme.write_text(new)
 
 
 def parse_parts(text):
@@ -237,6 +257,7 @@ def build(scad):
         raise SystemExit(f"{scad.name}: rename {', '.join(clash)}: the web configurator adds a variable of that name per part")
     out = scad.with_name(scad.stem + "_configurator.html")
     out.write_text(html)
+    readme_parts(scad, model["parts"])
     print(f"{out}: {len(model['params'])} parameters, {len(model['parts'])} parts, "
           f"{len(model['files'])} embedded files, {out.stat().st_size // 1024} kB")
     return out

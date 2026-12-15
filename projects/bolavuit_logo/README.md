@@ -33,6 +33,24 @@ slab serif with a round O. If the real font turns up, see `fitting/README.md` to
 The elements live in the shared library, so other projects can use them: [`lib/emblems/bolavuit.scad`](../../lib/emblems/bolavuit.scad)
 (exact) and [`lib/emblem.scad`](../../lib/emblem.scad) (generic generators).
 
+## Parts
+
+Every part the configurators offer (`part` dropdown, **Show parts** checkboxes); build.py keeps this table up to date.
+
+<!-- parts: written by tools/make_configurator.py -->
+| Part | id | Material |
+|---|---|---|
+| Base | `base` | PLA black |
+| Artwork | `art` | PLA white |
+| Attachment plate | `attach` | PLA |
+| Slide track / fin | `attach_track` | PLA / PETG |
+| Clamp screw | `attach_screw` | PETG |
+| Ball plate | `attach_ball` | PETG |
+| Ball joint adapter | `attach_joint` | PETG |
+| Ball joint lock ring | `attach_ring` | PETG |
+| Angle adapter | `attach_angle` | PETG |
+<!-- /parts -->
+
 Files: `bolavuit_logo.scad`, `reference/` (original SVG and PNG), `bolavuit_logo_print/` (base + artwork 3MF),
 `bolavuit_logo_configurator.html`, `bolavuit_logo_<rev>.zip` (bundle with lib).
 

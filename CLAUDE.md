@@ -125,7 +125,10 @@ Read `docs/README.md` (index: quickstart, building and tools, project layout, ad
   `show_<part id>`: never name a model variable that way (the web build fails: "Parameter metadata not found"); `pick()` and
   `attach_all()` skip parts switched off there, so preview and export hold exactly the ticked parts.
   The tools evaluate the table with `$all_parts = true`, so optional parts (track, fin, ball joint) are always
-  offered and drawn; a library function that adds part rows only for some settings must honour that flag.
+  offered and drawn; any row (library or project: custombox's label plate) that only exists for some settings must
+  also be listed when `$all_parts` is set (`all = !is_undef($all_parts) && $all_parts;`): `build.py --test` warns
+  when a test variant makes a part the configurators do not offer. Numbered parts (slide rail pieces) list a fixed
+  maximum. The README's parts table between the `<!-- parts: ... -->` markers is written from the same table.
 - Web site + release: the manual workflow `.github/workflows/configurators.yml` stages projects with
   `tools/make_pages.py`, builds pages with yawkat/web-openscad-editor (pinned commit, OpenSCAD snapshot 2026.01.19),
   deploys to GitHub Pages and creates a release (`tools/release_notes.py`). That generator only bundles files from
@@ -176,6 +179,7 @@ compartment follow-ups #25. Run the web workflow after model changes.
 | `projects/planter` | v1.4.1, not printed yet | self-watering pot: tapered outline, reservoir below / side tower / sealed side tank (fill shaft narrows itself on narrow pots), soil insert + wick basket, float with toppers, styled band and rim, sensor / drip / hanger / saucer; liner mode for a container the user already has (stacked tub + insert or full liner, rim collar, floor ribs, riser); attachment plates on a pad on the pot back above the water |
 | `projects/ashtray` | v1.3, not printed yet | table ashtray in a tabletop hole (issue 9): tray + rests on a mounting lip, threaded connector onto a glass jar (Mason presets, any thread from lib/thread.scad, lug / twist-off via thread_segment) or a printed screw container with rails for a cut-can liner; tray outline (round, polygon, wavy) + library patterns on the wall, over the rim and down its inner wall; one-piece option (tray + connector, printed upside down); fixed / insert funnel, snuffer, lid, centring pins of filament. hangs in the table hole, or (attach_type) on attachment plates from a pad on the tube, then the tube grows and no hole is needed |
 | `projects/key_holder` | v1, not printed yet | wall pot + key hook; keys pull a rack: swing (two gears turn arms with tentacles beside an octopus head) or popup (one gear lifts the head); `lib/gear.scad`; pot / head / tentacle styles or uploaded STL (keep-out cut from the pot, keyhole pins hold it); configurator animation (`move=` / `turn=` tags) and uploads via the `configurator` table, see docs/configurators.md |
+| `projects/tool_hanger` | v1, not printed yet | undershelf tool hanger: channel / hook / pocket / rack shapes with tool presets (drill, heat gun, jigsaw, sander, staple gun, stapler, screwdriver rack), countersunk top screws in ears beside the walls (NOT the attachment system: heavy loads), back stop, front click ridge, cord hook arm with screwdriver access holes, separate coil clip; printed on its back (`print=x-90`) |
 | `projects/scoreboard` | v3.2, not printed yet | sliding-pin scoreboard; styles, presets, attachment plates |
 | `projects/led_kit` | v1, not printed yet | LED tracks, diffusers, corners, cable parts |
 | `projects/snooker_guide` | v1, not printed yet | multi-colour relief plaque of the snooker setup with points |

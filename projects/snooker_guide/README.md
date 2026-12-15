@@ -30,6 +30,39 @@ Notes
   or print in one colour and paint.
 - The pink's number moves above the ball when it would otherwise land on the reds.
 
+## Parts
+
+Every part the configurators offer (`part` dropdown, **Show parts** checkboxes); build.py keeps this table up to date.
+
+<!-- parts: written by tools/make_configurator.py -->
+| Part | id | Material |
+|---|---|---|
+| Surround plate | `plate` | PLA |
+| Table rails | `wood` | PLA |
+| Cloth | `cloth` | PLA |
+| Cushions | `cushions` | PLA |
+| Pockets | `pockets` | PLA |
+| Pocket rims | `rims` | PLA |
+| Baulk line and D | `markings` | PLA |
+| red balls | `ball_red` | PLA |
+| yellow ball | `ball_yellow` | PLA |
+| green ball | `ball_green` | PLA |
+| brown ball | `ball_brown` | PLA |
+| blue ball | `ball_blue` | PLA |
+| pink ball | `ball_pink` | PLA |
+| black ball | `ball_black` | PLA |
+| white ball | `ball_white` | PLA |
+| Point numbers | `labels` | PLA |
+| Title | `title` | PLA |
+| Attachment plate | `attach` | PLA |
+| Slide track / fin | `attach_track` | PLA / PETG |
+| Clamp screw | `attach_screw` | PETG |
+| Ball plate | `attach_ball` | PETG |
+| Ball joint adapter | `attach_joint` | PETG |
+| Ball joint lock ring | `attach_ring` | PETG |
+| Angle adapter | `attach_angle` | PETG |
+<!-- /parts -->
+
 Files: `snooker_guide.scad`, `snooker_guide_print/` (guide.3mf + attachment plate), `snooker_guide_parts/`,
 `snooker_guide_configurator.html`, `snooker_guide_<rev>.zip` (bundle with lib).
 

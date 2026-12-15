@@ -57,7 +57,8 @@ its middle to the cut-outs.
 
 ## Parts and assembly
 
-See [MANIFEST](key_holder_print/MANIFEST.txt) for the print files.
+<!-- parts: written by tools/make_configurator.py -->
+<!-- /parts -->
 
 1. Print the back plate flat on its back. Screw or snap it to the wall with the attachment plate.
 2. Push the hook rack down into its guide from the top until its head rests on the upper guide; slide the hook's fork

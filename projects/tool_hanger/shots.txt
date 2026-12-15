@@ -1,0 +1,7 @@
+# pictures for README.md: python3 tools/make_screenshots.py tool_hanger
+# image | parameters | camera tilt,turn
+tool_hanger.png | | 75,30
+tool_hanger_heat_gun.png | preset = "heat gun"; ghosts = "shelf and tool" | 85,20
+tool_hanger_jigsaw.png | preset = "jigsaw" | 75,330
+tool_hanger_rack.png | preset = "screwdriver rack"; ghosts = "shelf and tool" | 70,25
+tool_hanger_under.png | part = "hanger"; preset = "heat gun"; ghosts = "none" | 125,30
