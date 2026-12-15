@@ -1,4 +1,4 @@
-// Pattern gallery: catalogue and test bench for the 15 patterns in lib/patterns.scad
+// Pattern gallery: catalogue and test bench for the 16 patterns in lib/patterns.scad
 // Views: a tile of every pattern, one sample you can tune, one pattern in every application mode, and a small
 // box whose walls, floor and lid each get their own pattern. See README.md.
 include <../../lib/core.scad>
@@ -8,12 +8,12 @@ use <../../lib/patterns.scad>
 part = "all";                    // which part to export ("all" = assembly); set by the build tools
 
 /* [View] */
-// gallery = all 15 patterns, sample = one pattern in one mode, modes = one pattern in every mode, box = container demo
+// gallery = all 16 patterns, sample = one pattern in one mode, modes = one pattern in every mode, box = container demo
 view = "gallery"; // [gallery, sample, modes, box]
 
 /* [Pattern (sample and modes views)] */
 // which pattern
-pattern = "hex_honeycomb"; // [hex_honeycomb, square_grid, diamond_lattice, triangular_lattice, cube_rosette, basket_weave, tri_weave, voronoi, fish_scales, truchet_arcs, girih_star_cross, asanoha, flowing_waves, concentric_ripples, fluted]
+pattern = "hex_honeycomb"; // [hex_honeycomb, square_grid, diamond_lattice, triangular_lattice, cube_rosette, basket_weave, tri_weave, voronoi, sandy, fish_scales, truchet_arcs, girih_star_cross, asanoha, flowing_waves, concentric_ripples, fluted]
 // how it is applied to the sample (sample view)
 mode = "open_lattice"; // [solid, through_cut, open_lattice, raised, recessed, overlay]
 // repeat size in mm (0 = the pattern's default)
@@ -30,7 +30,7 @@ density = 1; // [0.5:0.1:3]
 offset_x = 0; // [-30:0.5:30]
 // shift of the pattern up / down (mm)
 offset_y = 0; // [-30:0.5:30]
-// seed for Voronoi and Truchet (same seed = same pattern)
+// seed for Voronoi, sandy and Truchet (same seed = same pattern)
 seed = 1; // [1:1:999]
 // smallest printable rib (mm; 0 = no check)
 min_strut = 0.8; // [0:0.1:3]
@@ -82,6 +82,20 @@ voronoi_irregularity = 1; // [0:0.05:1]
 voronoi_round = 0; // [0:0.1:4]
 // Voronoi: fill cells smaller than this (mm)
 voronoi_min_cell = 0; // [0:0.5:20]
+// sandy: share of the grid cells that get a pit (0..1; fewer = more plain stone)
+sandy_holes = 0.75; // [0:0.05:1]
+// sandy: smallest pit, as a share of the largest that fits between two ribs
+sandy_hole_min = 0.25; // [0.05:0.05:1]
+// sandy: largest pit, as a share of the largest that fits between two ribs
+sandy_hole_max = 1; // [0.1:0.05:1]
+// sandy: shallowest pit, as a share of the relief height (raised / overlay; through_cut cuts every pit through)
+sandy_depth_min = 0.3; // [0:0.05:1]
+// sandy: grain dimples per pit cell on top of a relief (0 = smooth stone)
+sandy_grain = 4; // [0:1:20]
+// sandy: size of a grain dimple (mm)
+sandy_grain_size = 1.2; // [1:0.1:4]
+// sandy: depth steps of the relief (pits are bowls in this many steps; the grain is one step deep)
+sandy_steps = 4; // [1:1:8]
 // fish scales: share of a scale hidden under the row above
 scale_overlap = 0.4; // [0:0.05:0.7]
 // fish scales: roundness of the tip
@@ -125,19 +139,19 @@ tile_gap = 6; // [2:1:20]
 
 /* [Box demo] */
 // inner pattern choices for the four walls, the floor and the lid
-wall_pattern = "hex_honeycomb"; // [hex_honeycomb, square_grid, diamond_lattice, triangular_lattice, cube_rosette, basket_weave, tri_weave, voronoi, fish_scales, truchet_arcs, girih_star_cross, asanoha, flowing_waves, concentric_ripples, fluted]
+wall_pattern = "hex_honeycomb"; // [hex_honeycomb, square_grid, diamond_lattice, triangular_lattice, cube_rosette, basket_weave, tri_weave, voronoi, sandy, fish_scales, truchet_arcs, girih_star_cross, asanoha, flowing_waves, concentric_ripples, fluted]
 // how the wall pattern is applied
 wall_mode = "through_cut"; // [solid, through_cut, open_lattice, raised, recessed, overlay]
 // the front wall can differ from the other three
-front_pattern = "flowing_waves"; // [same, hex_honeycomb, square_grid, diamond_lattice, triangular_lattice, cube_rosette, basket_weave, tri_weave, voronoi, fish_scales, truchet_arcs, girih_star_cross, asanoha, flowing_waves, concentric_ripples, fluted]
+front_pattern = "flowing_waves"; // [same, hex_honeycomb, square_grid, diamond_lattice, triangular_lattice, cube_rosette, basket_weave, tri_weave, voronoi, sandy, fish_scales, truchet_arcs, girih_star_cross, asanoha, flowing_waves, concentric_ripples, fluted]
 // how the front pattern is applied
 front_mode = "raised"; // [solid, through_cut, open_lattice, raised, recessed, overlay]
 // pattern on the floor
-floor_pattern = "concentric_ripples"; // [hex_honeycomb, square_grid, diamond_lattice, triangular_lattice, cube_rosette, basket_weave, tri_weave, voronoi, fish_scales, truchet_arcs, girih_star_cross, asanoha, flowing_waves, concentric_ripples, fluted]
+floor_pattern = "concentric_ripples"; // [hex_honeycomb, square_grid, diamond_lattice, triangular_lattice, cube_rosette, basket_weave, tri_weave, voronoi, sandy, fish_scales, truchet_arcs, girih_star_cross, asanoha, flowing_waves, concentric_ripples, fluted]
 // how the floor pattern is applied
 floor_mode = "raised"; // [solid, through_cut, open_lattice, raised, recessed, overlay]
 // pattern on the lid
-roof_pattern = "girih_star_cross"; // [hex_honeycomb, square_grid, diamond_lattice, triangular_lattice, cube_rosette, basket_weave, tri_weave, voronoi, fish_scales, truchet_arcs, girih_star_cross, asanoha, flowing_waves, concentric_ripples, fluted]
+roof_pattern = "girih_star_cross"; // [hex_honeycomb, square_grid, diamond_lattice, triangular_lattice, cube_rosette, basket_weave, tri_weave, voronoi, sandy, fish_scales, truchet_arcs, girih_star_cross, asanoha, flowing_waves, concentric_ripples, fluted]
 // how the lid pattern is applied
 roof_mode = "through_cut"; // [solid, through_cut, open_lattice, raised, recessed, overlay]
 // box width (mm)
@@ -160,14 +174,14 @@ box_relief = 0.6; // [0.2:0.1:2]
 /* [Hidden] */
 $fn = 48;
 NAMES = ["hex_honeycomb", "square_grid", "diamond_lattice", "triangular_lattice", "cube_rosette",
-         "basket_weave", "tri_weave", "voronoi", "fish_scales", "truchet_arcs",
+         "basket_weave", "tri_weave", "voronoi", "sandy", "fish_scales", "truchet_arcs",
          "girih_star_cross", "asanoha", "flowing_waves", "concentric_ripples", "fluted"];
 LABELS = ["Hex honeycomb", "Square grid", "Diamond lattice", "Triangular lattice", "Cube rosette",
-          "Basket weave", "Tri-weave", "Voronoi", "Fish scales", "Truchet arcs",
+          "Basket weave", "Tri-weave", "Voronoi", "Sandy", "Fish scales", "Truchet arcs",
           "Girih star & cross", "Asanoha", "Flowing waves", "Concentric ripples", "Fluted"];
 // how each pattern is shown in the gallery: its natural use
 GALLERY_MODES = ["open_lattice", "open_lattice", "open_lattice", "open_lattice", "open_lattice",
-                 "open_lattice", "open_lattice", "open_lattice", "raised", "recessed",
+                 "open_lattice", "open_lattice", "open_lattice", "raised", "raised", "recessed",
                  "overlay", "open_lattice", "raised", "raised", "raised"];
 MODES = ["through_cut", "open_lattice", "raised", "recessed", "overlay"];
 
@@ -178,6 +192,7 @@ function opts_for(name, h) =
     name == "triangular_lattice" ? [["alternate", tri_alternate]] :
     name == "basket_weave" || name == "tri_weave" ? [["style", strand_style], ["lift", h*weave_lift/(1 + weave_lift)]] :
     name == "voronoi" ? [["irregularity", voronoi_irregularity], ["round", voronoi_round], ["min_cell", voronoi_min_cell]] :
+    name == "sandy" ? pattern_sandy_opts(sandy_holes, sandy_hole_min, sandy_hole_max, sandy_depth_min, sandy_grain, sandy_grain_size, sandy_steps) :
     name == "fish_scales" ? [["overlap", scale_overlap], ["curvature", scale_curvature], ["stagger", scale_stagger], ["shingle", scale_shingle]] :
     name == "truchet_arcs" ? [["variation", truchet_variation]] :
     name == "girih_star_cross" ? [] :
@@ -207,11 +222,11 @@ tp = tile + tile_gap;                                 // tile pitch
 mp = sample_w + 8;                                    // pitch of the mode samples
 post = 6;                                             // corner posts of the box (carry the lid pins)
 pin_d = 3; pin_h = 2; pin_clr = 0.2;                  // lid pins on the posts
-function tile_pos(i) = [(i%5 - 2)*tp, (1 - floor(i/5))*tp];      // 5 columns, 3 rows
+function tile_pos(i) = [(i%4 - 1.5)*tp, (1.5 - floor(i/4))*tp];  // 4 columns, 4 rows
 
 feat = pattern_features(user_spec(mode));
 parts = concat(
-  [for (i=[0:len(NAMES)-1]) [str("g_", NAMES[i]), LABELS[i], "PLA", [0,0,0], i < 5 ? COL_GREY : i < 7 ? COL_TAN : i == 7 ? COL_FIXTURE : i < 12 ? COL_BRASS : COL_GREY_DARK]],
+  [for (i=[0:len(NAMES)-1]) [str("g_", NAMES[i]), LABELS[i], "PLA", [0,0,0], i < 5 ? COL_GREY : i < 7 ? COL_TAN : i == 7 ? COL_FIXTURE : i == 8 ? COL_TAN : i < 13 ? COL_BRASS : COL_GREY_DARK]],
   [["sample", "Sample", "PLA", [0,0,0], COL_GOLD],
    ["m_flat", "Pattern alone", "PLA", [0,0,0], COL_GREY],
    ["m_through_cut", "Through-cut", "PLA", [0,0,0], COL_GREY],
@@ -244,7 +259,7 @@ module gallery_tile(i) {
     n = NAMES[i]; m = GALLERY_MODES[i];
     k = tile/56*(n == "tri_weave" ? 0.7 : 1);          // patterns grow with the tile (tri-weave: more strands)
     s = pattern_sized(n, k, opts=n == "concentric_ripples" ? [["falloff", 0.6]] : n == "voronoi" ? [["round", 0.8*k]] : []);
-    pattern_panel(m, s, [tile, tile], t=m == "open_lattice" ? 2.4 : 2, depth=m == "recessed" ? 0.8 : 1.2, border=2.5,
+    pattern_panel(m, s, [tile, tile], t=m == "open_lattice" ? 2.4 : 2, depth=m == "recessed" ? 0.8 : n == "sandy" ? 1.6 : 1.2, border=2.5,
                   profile=n == "flowing_waves" ? "round" : "flat", lining_t=0.8) plaque_2d([tile, tile], "rounded", r=4);
 }
 // a wall / floor / roof panel of the box: any pattern, any mode, on a plain rectangle

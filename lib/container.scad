@@ -239,7 +239,7 @@ module _container_wall_taper(pts, s, ht, t, h, hf, p, mode, border, depth, linin
             if (q == "through_cut") translate([0, 0, -1]) linear_extrude(t + up + 2) _container_taper_cut(t)
                 pattern_cutout_2d(sp, sz, inset=0) field_2d() children();
             if (q == "recessed") translate([0, 0, t - depth]) linear_extrude(depth + up + 1) _container_taper_cut(depth)
-                pattern_cutout_2d(sp, sz, inset=0, cut="lines") field_2d() children();
+                pattern_cutout_2d(sp, sz, inset=0, cut=pattern_engrave_cut(sp)) field_2d() children();
             // raised: the relief layer minus the spaces between the ribs; overlay: the same inside a 1.5 mm frame
             if (q == "raised") _container_relief_cut(sp, sz, t, depth) field_2d() children();
             if (q == "overlay") _container_relief_cut(sp, sz, t, lining_t, true, 1.5) field_2d() children();

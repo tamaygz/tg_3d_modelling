@@ -112,7 +112,7 @@ tray_wave = 2; // [0.5:0.25:8]
 // wavy: number of waves round the tray
 tray_wave_count = 12; // [3:1:40]
 // pattern on the outer wall of the tray (none = plain)
-tray_pattern = "none"; // [none, hex_honeycomb, square_grid, diamond_lattice, triangular_lattice, cube_rosette, basket_weave, tri_weave, voronoi, fish_scales, truchet_arcs, girih_star_cross, asanoha, flowing_waves, concentric_ripples, fluted]
+tray_pattern = "none"; // [none, hex_honeycomb, square_grid, diamond_lattice, triangular_lattice, cube_rosette, basket_weave, tri_weave, voronoi, sandy, fish_scales, truchet_arcs, girih_star_cross, asanoha, flowing_waves, concentric_ripples, fluted]
 // where the pattern goes: the outer wall, also over the rim's top, or also down the rim's inner wall into the bowl
 tray_pattern_area = "wall"; // [wall, wall_top, wall_top_inner]
 // how the pattern is applied (the wall is solid behind it: nothing is cut through)
@@ -127,8 +127,22 @@ tray_angle = 0; // [-90:5:90]
 tray_relief = 0.8; // [0.3:0.1:2.5]
 // plain band above the lip and below the rim's edge (mm)
 tray_band = 2.5; // [0.5:0.5:10]
-// seed for Voronoi and Truchet
+// seed for Voronoi, sandy and Truchet
 tray_seed = 1; // [1:1:999]
+// sandy: share of the grid cells that get a pit (0..1; fewer = more plain stone)
+sandy_holes = 0.75; // [0:0.05:1]
+// sandy: smallest pit, as a share of the largest that fits between two ribs
+sandy_hole_min = 0.25; // [0.05:0.05:1]
+// sandy: largest pit, as a share of the largest that fits between two ribs
+sandy_hole_max = 1; // [0.1:0.05:1]
+// sandy: shallowest pit, as a share of the relief height (raised / overlay; through_cut cuts every pit through)
+sandy_depth_min = 0.3; // [0:0.05:1]
+// sandy: grain dimples per pit cell on top of a relief (0 = smooth stone)
+sandy_grain = 4; // [0:1:20]
+// sandy: size of a grain dimple (mm)
+sandy_grain_size = 1.2; // [1:0.1:4]
+// sandy: depth steps of the relief (pits are bowls in this many steps; the grain is one step deep)
+sandy_steps = 4; // [1:1:8]
 
 /* [Funnel] */
 // funnel that guides ash into the jar: none = straight drop, fixed = part of the mount, insert = removable
@@ -419,7 +433,7 @@ c_ml = printed ? PI*r_ci*r_ci*((z_neck - sh_c) - z_cft)/1000 : 0;
 assert(!printed || c_h >= neck_c + sh_c + cont_floor + 10, str("the container is too short: make cont_h at least ", ceil(neck_c + sh_c + cont_floor + 10), " mm"));
 
 // pattern on the tray's outer wall
-function tray_opts(name) = name == "flowing_waves" ? [["amplitude", 1.5], ["wavelength", 16]] : name == "concentric_ripples" ? [["spokes", 6]] : [];
+function tray_opts(name) = name == "sandy" ? pattern_sandy_opts(sandy_holes, sandy_hole_min, sandy_hole_max, sandy_depth_min, sandy_grain, sandy_grain_size, sandy_steps) : name == "flowing_waves" ? [["amplitude", 1.5], ["wavelength", 16]] : name == "concentric_ripples" ? [["spokes", 6]] : [];
 want_pat = tray_pattern != "none";
 tp_spec = want_pat ? pattern_sized(tray_pattern, 0.6, tray_cell, tray_strut, tray_angle, tray_seed, tray_opts(tray_pattern), strut_min=0.8, min_strut=0.8, min_opening=1) : undef;
 tp_t = tray_mode == "recessed" ? tray_relief + 0.8 : 1.2;        // the patterned wall's thickness (the core fills the rest)
@@ -583,7 +597,7 @@ module tray_body() {
             if (pa_in) inner_wall();
             if (pa_top && raised) translate([0, 0, z_rt - 0.01]) pattern_relief(tp_spec, [2*r_tr + 2, 2*r_tr + 2], h=tray_relief + 0.01) top_area_2d();
         }
-        if (pa_top && !raised) translate([0, 0, z_rt]) pattern_cutter(tp_spec, [2*r_tr + 2, 2*r_tr + 2], depth=tray_relief) top_area_2d();
+        if (pa_top && !raised) translate([0, 0, z_rt]) pattern_cutter(tp_spec, [2*r_tr + 2, 2*r_tr + 2], depth=tray_relief, cut=pattern_engrave_cut(tp_spec)) top_area_2d();
     }
 }
 module tray_shell() {

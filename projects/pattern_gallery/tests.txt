@@ -67,3 +67,12 @@ view = "sample"; pattern = "fluted"; mode = "raised"; flute_style = "fluted"; ce
 view = "sample"; pattern = "fluted"; mode = "open_lattice"; cell = 6; strut = 3
 view = "sample"; pattern = "fluted"; mode = "recessed"; flute_style = "ribbed"; flute_orient = "horizontal"; cell = 5; strut = 2.5
 view = "modes"; pattern = "asanoha"; sample_w = 60; sample_h = 60
+
+# --- sandy: pits of mixed sizes and depths, grain on the relief ---
+view = "sample"; pattern = "sandy"; mode = "raised"; relief = 1.6
+view = "sample"; pattern = "sandy"; mode = "through_cut"; seed = 5; sandy_holes = 0.5; sample_shape = "round"
+view = "sample"; pattern = "sandy"; mode = "recessed"; cell = 12; sandy_hole_min = 0.5; angle = 20
+view = "sample"; pattern = "sandy"; mode = "overlay"; lining_mode = "raised"; sandy_grain = 0; sandy_steps = 1
+view = "sample"; pattern = "sandy"; mode = "raised"; density = 2; strut = 0.8; sandy_grain = 12; sandy_grain_size = 1; sandy_steps = 6; relief = 2
+view = "modes"; pattern = "sandy"; sample_w = 60; sample_h = 60
+view = "box"; wall_pattern = "sandy"; wall_mode = "raised"; front_pattern = "sandy"; front_mode = "through_cut"; floor_pattern = "sandy"; floor_mode = "recessed"; roof_pattern = "sandy"; roof_mode = "raised"

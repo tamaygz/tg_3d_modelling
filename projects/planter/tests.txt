@@ -63,3 +63,6 @@ attach_type = "pipe"; style_preset = "terracotta"; attach_joint = "angle"; attac
 attach_type = "wall"; outer_pot = "liner"
 attach_type = "wall"; attach_size = "L"; pot_height = 80
 shape = "polygon"; sides = 4; fill_dir = 45; aspect = 0.6
+# sandy pattern
+style_preset = "reef"
+band_pattern = "sandy"; band_mode = "through_cut"; sandy_holes = 0.5

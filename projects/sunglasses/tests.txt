@@ -58,3 +58,5 @@ attach_type = "magnet"; rise_back = 30; attach_joint = "angle"; attach_angle = 2
 # --- mounting face (back / floor), margin, zone snapped to the pattern ---
 attach_type = "skadis"; mount_face = "floor"
 attach_type = "wall"; rise_back = 20; mount_margin = 2; wall_pattern = "hex_honeycomb"
+# sandy pattern
+wall_pattern = "sandy"; wall_mode = "through_cut"; floor_pattern = "sandy"

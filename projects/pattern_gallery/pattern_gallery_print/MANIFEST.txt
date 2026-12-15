@@ -1,6 +1,6 @@
 model pattern_gallery.scad
-rev af1439d
-made 2026-11-29 15:05
+rev 52d7607
+made 2026-12-15 16:30
 Asanoha.stl
 Basket_weave.stl
 Concentric_ripples.stl
@@ -11,6 +11,7 @@ Flowing_waves.stl
 Fluted.stl
 Girih_star_cross.stl
 Hex_honeycomb.stl
+Sandy.stl
 Square_grid.stl
 Tri-weave.stl
 Triangular_lattice.stl

@@ -65,11 +65,11 @@ side_wave_count = 12; // [3:1:40]
 
 /* [Style] */
 // a preset sets the outline, band pattern, lines and lip below; custom = use the settings as they are
-style_preset = "custom"; // [custom, terracotta, honeycomb, scallop, fluted, crown, blossom]
+style_preset = "custom"; // [custom, terracotta, honeycomb, scallop, fluted, crown, blossom, reef]
 // where the decorated band starts, in % of the pot height (the visible upper part; 66 = the upper third)
 band_from = 66; // [0:1:95]
 // pattern in the band
-band_pattern = "hex_honeycomb"; // [hex_honeycomb, square_grid, diamond_lattice, triangular_lattice, cube_rosette, basket_weave, tri_weave, voronoi, fish_scales, truchet_arcs, girih_star_cross, asanoha, flowing_waves, concentric_ripples, fluted]
+band_pattern = "hex_honeycomb"; // [hex_honeycomb, square_grid, diamond_lattice, triangular_lattice, cube_rosette, basket_weave, tri_weave, voronoi, sandy, fish_scales, truchet_arcs, girih_star_cross, asanoha, flowing_waves, concentric_ripples, fluted]
 // how the band pattern is applied (through_cut only above the reservoir: the insert holds the soil)
 band_mode = "raised"; // [solid, through_cut, raised, recessed, overlay]
 // band pattern repeat size (mm; 0 = the pattern's default)
@@ -80,8 +80,22 @@ band_strut = 0; // [0:0.1:12]
 band_angle = 0; // [-90:5:90]
 // relief height (raised), engraving depth (recessed), lining thickness (overlay) (mm)
 band_relief = 1; // [0.2:0.1:3]
-// seed for Voronoi and Truchet
+// seed for Voronoi, sandy and Truchet
 seed = 1; // [1:1:999]
+// sandy: share of the grid cells that get a pit (0..1; fewer = more plain stone)
+sandy_holes = 0.75; // [0:0.05:1]
+// sandy: smallest pit, as a share of the largest that fits between two ribs
+sandy_hole_min = 0.25; // [0.05:0.05:1]
+// sandy: largest pit, as a share of the largest that fits between two ribs
+sandy_hole_max = 1; // [0.1:0.05:1]
+// sandy: shallowest pit, as a share of the relief height (raised / overlay; through_cut cuts every pit through)
+sandy_depth_min = 0.3; // [0:0.05:1]
+// sandy: grain dimples per pit cell on top of a relief (0 = smooth stone)
+sandy_grain = 4; // [0:1:20]
+// sandy: size of a grain dimple (mm)
+sandy_grain_size = 1.2; // [1:0.1:4]
+// sandy: depth steps of the relief (pits are bowls in this many steps; the grain is one step deep)
+sandy_steps = 4; // [1:1:8]
 // shape of the line where the band starts
 band_line = "wave"; // [straight, wave, zigzag, scallop, petal]
 // band line: how far it rises and falls (mm)
@@ -273,7 +287,8 @@ PRESETS = [
   ["scallop",    ["round", "fish_scales", "raised", "scallop", "none", "scallop", 0, 0]],
   ["fluted",     ["round", "fluted", "raised", "straight", "groove", "straight", 0, 0]],
   ["crown",      ["polygon", "asanoha", "recessed", "petal", "groove", "petal", 0, 0]],
-  ["blossom",    ["round", "voronoi", "through_cut", "wave", "bead", "wave", 0, 1.5]]
+  ["blossom",    ["round", "voronoi", "through_cut", "wave", "bead", "wave", 0, 1.5]],
+  ["reef",       ["round", "sandy", "raised", "wave", "none", "wave", 0, 0]]
 ];
 custom_style = [shape, band_pattern, band_mode, band_line, band_edge, rim_line, lip_h, side_wave];
 pi_ = search([style_preset], PRESETS)[0];
@@ -376,7 +391,7 @@ band_lf = function(p) shell_rim_round(p, band_z, [band_line_tilt, 90], [b_amp, b
 has_band = s_mode != "solid" || s_edge != "none";
 
 // ---------- pattern ----------
-function opts_for(name) = name == "flowing_waves" ? [["amplitude", 3], ["wavelength", 30]] : name == "concentric_ripples" ? [["spokes", 6]] : [];
+function opts_for(name) = name == "sandy" ? pattern_sandy_opts(sandy_holes, sandy_hole_min, sandy_hole_max, sandy_depth_min, sandy_grain, sandy_grain_size, sandy_steps) : name == "flowing_waves" ? [["amplitude", 3], ["wavelength", 30]] : name == "concentric_ripples" ? [["spokes", 6]] : [];
 band_spec = pattern_sized(s_pat, 1, band_cell, band_strut, band_angle, seed, opts_for(s_pat), min_strut=0.8, min_opening=1);
 band_mode_used = container_safe_mode(s_mode, band_spec);
 F = shell_taper_frame(pts, sc, ht, 0, len(pts) - 1, h_ref);      // the unrolled wall (fan frame), as the wall uses it

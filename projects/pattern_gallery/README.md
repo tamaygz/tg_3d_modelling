@@ -90,6 +90,7 @@ Every part the configurators offer (`part` dropdown, **Show parts** checkboxes);
 | Basket weave | `g_basket_weave` | PLA |
 | Tri-weave | `g_tri_weave` | PLA |
 | Voronoi | `g_voronoi` | PLA |
+| Sandy | `g_sandy` | PLA |
 | Fish scales | `g_fish_scales` | PLA |
 | Truchet arcs | `g_truchet_arcs` | PLA |
 | Girih star & cross | `g_girih_star_cross` | PLA |
