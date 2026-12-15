@@ -27,3 +27,7 @@ attach_type = "keyhole"; attach_count = 2; attach_size = "S"
 attach_type = "slide"; slide_axis = "vertical"
 attach_type = "none"
 attach_type = "wall"; attach_joint = "ball"
+spring = "no"; pull = 1
+indicator = "popup"; spring = "yes"; pull = 1
+spring_d = 14; spring_len = 30; spring_solid = 8; spring_wire = 0.8; pull = 1
+spring_d = 7; spring_len = 60; spring_preload = 20; stroke = 30; pull = 1

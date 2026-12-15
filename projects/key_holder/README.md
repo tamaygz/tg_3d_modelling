@@ -23,6 +23,7 @@ the model does the mechanism and the fit, and the visible parts are yours to cho
 |---|---|
 | Mechanism | `indicator` (swing / popup), `pull` (0 = no keys, 1 = keys on; preview only), `stroke` (hook travel, mm), `swing_rest` (arm angle with no keys, 0 = straight out sideways, negative = drooping), `swing_angle` (turn the keys make), `popup_teeth`, `gear_module`, `gear_width`, `arm_len`, `clearance`, `peg_clearance`, `pin_d` |
 | Hook | `hook_len` (below the pot), `hook_reach` (out from the wall), `hook_t` |
+| Return spring | `spring` (auto = with swing, yes, no), `spring_d` (outer diameter), `spring_wire`, `spring_len` (free length), `spring_solid` (fully compressed), `spring_preload`, `spring_rate` (only for the force report) |
 | Pot | `pot_style` (round, bowl, box, stl, none), `pot_width` / `pot_depth` / `pot_height` (0 = sized to the mechanism), `pot_wall`, `pot_stl`, `pot_scale`, `pot_offset` |
 | Head | `head_style` (octopus, ball, flower, stl, none), `head_size`, `head_stl`, `head_scale`, `head_peg_h`, `head_offset` |
 | Tentacles | `tentacle_style` (tentacle, fin, stl, none), `tentacle_len`, `tentacle_d`, `tentacle_curl`, `tentacle_stl`, `tentacle_scale`, `tentacle_offset` |
@@ -84,7 +85,9 @@ its middle to the cut-outs.
 <!-- /parts -->
 
 1. Print the back plate flat on its back. Screw or snap it to the wall with the attachment plate.
-2. Push the hook rack down into its guide from the top until its head rests on the upper guide; slide the hook's fork
+2. With a return spring: drop the spring into its cup (beside the rack, above the upper guide). Push the hook rack
+   down into its guide from the top until its head rests on the upper guide (spring: the pin on its arm goes into the
+   spring); slide the hook's fork
    over the rack's lower end and push a piece of filament (`pin_d`, 1.75 mm) through both.
 3. **swing:** lift the hook to its top stop, then put both gears on their posts with the arms on their hubs, both
    arms pointing straight out (`swing_rest`); pin each with filament through the post. Press the tentacles onto
@@ -93,10 +96,23 @@ its middle to the cut-outs.
    (popup: two rows of pins; swing: one row near the bottom, as the arms sweep the space above).
 5. Hang a key: the hook should go down by the stroke and come back up when you take it off.
 
-Returning is by gravity: the tentacles (or the head) are heavier than the hook. If the hook does not come back,
-make the tentacles larger, lower `swing_rest` / `swing_angle` (above about 85° their weight no longer turns the
-gears back: the model warns), or add a few grams of ballast to the tentacles (popup: the head), for example a nut glued into the socket
-   end. Weight on the hook works against the return.
+## Return spring
+
+The hook has to come back up when you take the keys off. In **popup** mode the head's weight (about 25 g) does it.
+In **swing** mode the tentacles are too light: with the arms up they push the rack up with only about 8 g, while
+the hook and rack weigh about 12 g. So swing gets a bought compression spring by default (`spring = auto`): it
+stands in a closed cup beside the rack, and an arm on the rack's head presses a pin into it. The arm lands on the
+cup's top at full travel, so the spring is never pressed solid.
+
+The spring must be **soft**: every gram it pushes, your keys have to outweigh. The default is a
+**10 mm × 40 mm spring of 0.3 mm wire** (about 0.008 N/mm, from a compression spring assortment): it pushes about
+7 g with no keys and 23 g with keys, so a key bunch of about 40 g or more works. Enter your spring's sizes and, if
+the seller gives it, its rate: the report shows the push with and without keys. A stiffer spring needs heavier
+keys; a longer one with less preload pushes more evenly.
+
+Without a spring (`spring = no`) the hook returns only if the tentacles are heavy enough: make them larger, lower
+`swing_rest` / `swing_angle` (above about 85° their weight no longer turns the gears back: the model warns), or glue
+a nut into each tentacle. Weight on the hook works against the return.
 
 ## Print notes
 

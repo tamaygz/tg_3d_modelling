@@ -24,3 +24,14 @@
   wall view, uploads); the online generator supports neither, so the workflow publishes the single-file page as
   `studio/<name>.html` and the online page links to it.
 - Not printed yet: check the gear mesh, the return under real key weights and the pot drop on the keyhole pins.
+
+## v1.1 (2026-12-15) – return spring
+- Review of the return forces (volumes of the print files, PLA at about 60 % fill): in swing the raised tentacles push
+  the rack up with about 8 g, the hook and rack weigh about 12 g, so gravity alone does not bring the hook back.
+  Popup is fine (head about 25 g).
+- Tamay chose a compression spring in a cup (options were an extension spring above the rack, a torsion spring on a
+  gear post, nut ballast). New `lib/spring.scad`: closed cup on the plate with a 45° roof, guide pin size, rate.
+- The cup stands beside the rack above the upper guide (swing: above the arms' reach, popup: above the pot's rim);
+  an arm on the rack's head carries a pin into the spring and lands on the cup at full stroke (down stop). The
+  mechanism stands off the plate so the rack's plane meets the spring's axis and (swing) the tentacles clear the cup.
+- The spring has to be very soft (about 0.01 N/mm for 20 mm travel), or light keys no longer pull the hook down.
