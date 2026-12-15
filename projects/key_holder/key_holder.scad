@@ -215,6 +215,12 @@ function mv(dy) = str("move=0,", dy, ",0");
 function tn(x, deg) = str("turn=0,0,1,", x, ",0,0,", deg);
 all = !is_undef($all_parts) && $all_parts;        // the tools ask for every part the model can have
 
+// browser configurator: animate the hook (no re-render), wall view, file pickers for the STL settings (each file is
+// moved so that [x, y, z] side of its box is at 0: the pot and head sit on their bottom with the wall side at 0, a
+// tentacle starts at its left end)
+configurator = [["animate", "pull"], ["view", "wall"],
+                ["upload", "pot_stl", "mid", "max", "min"], ["upload", "head_stl", "mid", "max", "min"],
+                ["upload", "tentacle_stl", "min", "max", "min"]];
 // tables read by the tools: parts (id, label, note, pull-apart, colour, tags), checks, report
 parts = [
   ["back", "Back plate", "PLA / PETG", [0, 0, -40], COL_GREY, "print=x0"],
