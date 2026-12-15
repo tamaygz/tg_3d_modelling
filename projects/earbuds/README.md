@@ -35,6 +35,23 @@ side by default), or use `custom`.
 | Pixel Buds Pro 2 | 65.0 × 25.0 × 49.9 | not re-checked: verify |
 | Nothing Ear | 55.5 × 22.0 × 55.5 | not re-checked: verify |
 
+## Parts
+
+Every part the configurators offer (`part` dropdown, **Show parts** checkboxes); build.py keeps this table up to date.
+
+<!-- parts: written by tools/make_configurator.py -->
+| Part | id | Material | In the default build |
+|---|---|---|---|
+| Earbuds holder | `holder` | PLA / PETG | yes |
+| Attachment plate | `attach` | PLA | yes |
+| Slide track / fin | `attach_track` | PLA / PETG | with some settings |
+| Clamp screw | `attach_screw` | PETG | with some settings |
+| Ball plate | `attach_ball` | PETG | with some settings |
+| Ball joint adapter | `attach_joint` | PETG | with some settings |
+| Ball joint lock ring | `attach_ring` | PETG | with some settings |
+| Angle adapter | `attach_angle` | PETG | with some settings |
+<!-- /parts -->
+
 ## Notes
 
 - **Pose:** `upright` holds the case as it stands on a desk; `flat` lays it on its back; `side` stands it on its

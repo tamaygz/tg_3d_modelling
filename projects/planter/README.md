@@ -79,6 +79,33 @@ to the curve (45 degrees above and below, steeper at the sides, which stand upri
 fill tower in the way turns it to the opposite side. Small pots get fewer or smaller plates, or none, with a
 `WARNING`. Not in liner mode (your own container carries the weight).
 
+## Parts
+
+Every part the configurators offer (`part` dropdown, **Show parts** checkboxes); build.py keeps this table up to date.
+
+<!-- parts: written by tools/make_configurator.py -->
+| Part | id | Material | In the default build |
+|---|---|---|---|
+| Pot | `pot` | PETG, 4+ perimeters | yes |
+| Soil insert | `insert` | PETG / PLA | yes |
+| Wick basket | `wick` | PETG / PLA | yes |
+| Float | `float` | PETG, 0% infill | yes |
+| Rod | `rod` | PETG / PLA | yes |
+| Topper | `topper` | PLA | yes |
+| Topper face | `face` | PLA black | yes |
+| Tank cap | `cap` | PETG | yes |
+| Saucer | `saucer` | PETG | yes |
+| Rim collar | `collar` | PETG / PLA | yes |
+| Riser ring | `riser` | PETG / PLA | yes |
+| Attachment plate | `attach` | PLA | yes |
+| Slide track / fin | `attach_track` | PLA / PETG | with some settings |
+| Clamp screw | `attach_screw` | PETG | with some settings |
+| Ball plate | `attach_ball` | PETG | with some settings |
+| Ball joint adapter | `attach_joint` | PETG | with some settings |
+| Ball joint lock ring | `attach_ring` | PETG | with some settings |
+| Angle adapter | `attach_angle` | PETG | with some settings |
+<!-- /parts -->
+
 ## Printing
 
 - **Pot (water-tight):** PETG, at least 4 perimeters (`wall_t` 2.4 mm = 5 to 6 lines of 0.45 mm), 5 or more

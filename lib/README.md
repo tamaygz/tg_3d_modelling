@@ -543,7 +543,9 @@ Parts that stand out from a host (slide carriage, ball-joint adapter, angle adap
 
 `attach_rows()` lists the track, fin, ball-joint and angle-adapter rows only when they are used. The build tools set
 `$all_parts = true` when they read a model's parts table, so the configurators can offer and draw every part a
-model can have (this is why the fin used to be missing in the configurator).
+model can have (this is why the fin used to be missing in the configurator). Projects do the same for their own
+optional rows (`if (has_label || all)` in custombox); `build.py --test` fails when a variant makes a part that the
+table read with `$all_parts` lacks.
 
 In a project, place sockets with the host helpers (see `projects/_template/_template.scad`):
 

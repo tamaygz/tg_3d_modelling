@@ -75,6 +75,39 @@ translate([0, 0, 40]) pattern_panel("through_cut", roof, [70, 50], t=2, border=4
 
 The `box` view of this project is exactly case 4 (`box_panel()` and `box_body()` in `pattern_gallery.scad`).
 
+## Parts
+
+Every part the configurators offer (`part` dropdown, **Show parts** checkboxes); build.py keeps this table up to date.
+
+<!-- parts: written by tools/make_configurator.py -->
+| Part | id | Material | In the default build |
+|---|---|---|---|
+| Hex honeycomb | `g_hex_honeycomb` | PLA | yes |
+| Square grid | `g_square_grid` | PLA | yes |
+| Diamond lattice | `g_diamond_lattice` | PLA | yes |
+| Triangular lattice | `g_triangular_lattice` | PLA | yes |
+| Cube rosette | `g_cube_rosette` | PLA | yes |
+| Basket weave | `g_basket_weave` | PLA | yes |
+| Tri-weave | `g_tri_weave` | PLA | yes |
+| Voronoi | `g_voronoi` | PLA | yes |
+| Fish scales | `g_fish_scales` | PLA | yes |
+| Truchet arcs | `g_truchet_arcs` | PLA | yes |
+| Girih star & cross | `g_girih_star_cross` | PLA | yes |
+| Asanoha | `g_asanoha` | PLA | yes |
+| Flowing waves | `g_flowing_waves` | PLA | yes |
+| Concentric ripples | `g_concentric_ripples` | PLA | yes |
+| Fluted | `g_fluted` | PLA | yes |
+| Sample | `sample` | PLA | yes |
+| Pattern alone | `m_flat` | PLA | yes |
+| Through-cut | `m_through_cut` | PLA | yes |
+| Open lattice | `m_open_lattice` | PLA | yes |
+| Raised | `m_raised` | PLA | yes |
+| Recessed | `m_recessed` | PLA | yes |
+| Overlay | `m_overlay` | PLA | yes |
+| Box | `box` | PLA | yes |
+| Lid | `lid` | PLA | yes |
+<!-- /parts -->
+
 ## Notes
 
 - **Printability:** every module checks the pattern against `min_strut` (0.8 mm) and `min_opening` (1 mm) and stops with

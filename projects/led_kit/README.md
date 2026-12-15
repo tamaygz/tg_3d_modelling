@@ -20,6 +20,27 @@ Open `led_kit_configurator.html`, pick your strip, track, corner and cable sizes
 Strip sizes are typical values; measure your strip, or set `strip_type = custom` and `custom_strip = [w, t]`.
 For a flat corner, cut the strip at a cut mark and bridge the corner with a solderless L-connector or two short wires.
 
+## Parts
+
+Every part the configurators offer (`part` dropdown, **Show parts** checkboxes); build.py keeps this table up to date.
+
+<!-- parts: written by tools/make_configurator.py -->
+| Part | id | Material | In the default build |
+|---|---|---|---|
+| Track | `track` | PLA / PETG | yes |
+| Diffuser | `diffuser` | clear PETG | yes |
+| End cap | `end_cap` | PLA | yes |
+| Joiner key | `key` | PLA | yes |
+| Corner | `corner` | PLA / PETG | yes |
+| Corner diffuser | `corner_diff` | clear PETG | yes |
+| Cable clip | `clip` | PLA | yes |
+| Flat cable clip | `flat_clip` | PLA | yes |
+| Zip-tie mount | `tie_mount` | PLA | yes |
+| Cable duct | `duct` | PLA | yes |
+| Duct lid | `duct_lid` | PLA | yes |
+| Grommet | `grommet` | TPU / PLA | yes |
+<!-- /parts -->
+
 Files: `led_kit.scad`, `led_kit_print/` (oriented for printing), `led_kit_configurator.html`, `led_kit_<rev>.zip` (bundle with lib).
 
 Rebuild and check with `python3 tools/build.py led_kit --test` (variants in `tests.txt`).
