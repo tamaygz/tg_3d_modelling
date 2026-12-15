@@ -636,10 +636,11 @@ module keepout() {
         } else {
             translate([0, 0, -50]) linear_extrude(z_hb + 50) translate([-8, ybr0 - 1]) square([16, 12 + stroke]);
         }
-        if (use_head) hull() for (d2=[0, sw ? 0 : stroke], z=[0, -60], gx_=[-ko_g, ko_g], gy_=[-ko_g, ko_g], gz_=[0, ko_g]) translate([gx_, d2 + gy_, z + gz_]) head_placed();
+        if (use_head) hull() for (d2=[0, sw ? 0 : stroke], z=[0, -60]) translate([0, d2, z]) head_placed(ko_g);   // two copies only: each one renders the whole head
     }
 }
-module head_placed() translate([0, y_peg - hp_h, z_hb]) rotate([-90, 0, 0]) head_shape();
+module head_placed(g=0) translate([0, y_peg - hp_h, z_hb]) rotate([-90, 0, 0])   // g: grown by about g mm all round (scaled about its centre)
+    translate([0, -hd/2, hh/2]) scale([1 + 2*g/hs, 1 + 2*g/hd, 1 + 2*g/hh]) translate([0, hd/2, -hh/2]) head_shape();
 // plates in the pot's back that hook onto the keyhole pins
 module kp_plates() for (p=kp_xy) translate([p[0], p[1], tb])
     hanger_plate(kp, p[0] > 0 ? -7 : kp_end - pw/2 - p[0], p[0] > 0 ? pw/2 - kp_end - p[0] : 7, c);
