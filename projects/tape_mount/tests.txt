@@ -1,0 +1,33 @@
+# parameter variants checked by: python3 tools/build.py tape_mount --test
+# one variant per line: name = value; name = value
+preset = "duct tape 50 mm x 25 m"; attach_type = "wall"
+preset = "painter's tape 25 mm x 50 m"; attach_type = "keyhole"; attach_count = 2
+preset = "packing tape 48 mm x 66 m"; attach_type = "skadis"; attach_size = "M"
+preset = "electrical tape 19 mm x 20 m"; attach_type = "hook"
+preset = "office tape 19 mm x 33 m"; attach_type = "flat"
+preset = "washi tape 15 mm x 10 m"; lip_h = 0
+preset = "FrogTape 36 mm x 41 m"; attach_type = "slide"; attach_count = 2
+preset = "custom"; custom_width = 100; custom_core_d = 50; custom_outer_d = 90; hook_depth = 15
+attach_type = "none"; plate_t = 3
+
+# --- top (under a shelf) and bottom (on a desk) ---
+mount_face = "top"
+mount_face = "top"; attach_type = "wall"; attach_count = 2; preset = "electrical tape 15 mm x 10 m"
+mount_face = "top"; attach_type = "roof"
+mount_face = "bottom"; attach_type = "flat"; preset = "painter's tape 38 mm x 50 m"
+mount_face = "bottom"; attach_type = "slide"; preset = "office tape 15 mm x 10 m"
+
+# --- joints, clamp, pipe ---
+attach_joint = "ball"; attach_type = "wall"
+attach_joint = "angle"; attach_type = "magnet"; attach_angle = -30
+mount_face = "top"; attach_type = "clamp"
+attach_type = "pipe"; pipe_d = 25; preset = "electrical tape 19 mm x 20 m"
+
+# --- settings that do not fit are reduced or left out (WARNING, no error) ---
+lip_h = 10; preset = "washi tape 15 mm x 10 m"
+plate_d = 40; attach_size = "L"
+preset = "office tape 15 mm x 10 m"; plate_d = 30
+attach_count = 4; attach_size = "L"; preset = "electrical tape 15 mm x 10 m"
+mount_face = "top"; flange_t = 5.2; attach_size = "L"; preset = "office tape 15 mm x 10 m"
+mount_face = "top"; roll_gap = 1
+hook_clearance = 0.5; lip_h = 10; hook_depth = 9; preset = "electrical tape 19 mm x 20 m"
