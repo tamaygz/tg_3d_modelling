@@ -180,7 +180,7 @@ for (const p of MODEL.params) {
   if (CFG.uploads[p.name]) {             // file picker: the STL is moved into the model's frame and handed to OpenSCAD
     row.classList.add("wide");
     if (/^uploads\//.test(inp.value)) inp.value = "";   // files are not kept between visits
-    const f = document.createElement("input"); f.type = "file"; f.accept = ".stl,model/stl"; f.id = "file_" + p.name;
+    const f = document.createElement("input"); f.type = "file"; f.accept = CFG.uploads[p.name][0] === "svg" ? ".svg,image/svg+xml" : ".stl,model/stl"; f.id = "file_" + p.name;
     f.setAttribute("aria-label", "Upload an STL file for " + p.name);
     f.onchange = () => f.files[0] && upload(p, f.files[0], CFG.uploads[p.name]);
     row.appendChild(f);
@@ -192,6 +192,13 @@ for (const p of MODEL.params) {
 }
 async function upload(p, file, anchor) {
   const st = $("status");
+  if (anchor[0] === "svg") {            // an SVG goes to OpenSCAD as it is (the model sizes it)
+    const name = "uploads/" + p.name + ".svg";
+    UPLOADS[(MAIN_DIR ? MAIN_DIR + "/" : "") + name] = new Uint8Array(await file.arrayBuffer());
+    $("p_" + p.name).value = name; markChanged();
+    st.textContent = `${file.name}: loaded. Press Generate.`; st.hidden = false;
+    return;
+  }
   try {
     let geo = loader.parse(await file.arrayBuffer());
     if (geo.index) geo = geo.toNonIndexed();

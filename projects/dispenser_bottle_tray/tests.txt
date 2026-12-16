@@ -33,5 +33,7 @@ emblem = "text and icon"
 emblem = "text and icon"; emblem_text = ""
 emblem = "text and icon"; emblem_text = "DISPENSER BOTTLE TRAY"; emblem_icon_side = "right"; tray_w = 120
 emblem = "text and icon"; emblem_icon = "none"; emblem_pt = 20; emblem_relief = 2
-emblem = "stl"; emblem_stl = "test/emblem_test.stl"
+emblem = "stl"; emblem_stl = "../dispenser_bottle_tray/test/emblem_test.stl"
 emblem = "stl"
+emblem = "svg"; emblem_svg = "../dispenser_bottle_tray/test/emblem_test.svg" | ignore PIECES
+emblem = "svg"

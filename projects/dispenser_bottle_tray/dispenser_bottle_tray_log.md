@@ -73,3 +73,10 @@
   leaning bottle. STL: the page's file button (centred, raised along +Z), scaled to the window height. Test STL in
   test/. Note: a block that used hook_t before its definition rendered no emblem and build.py --test still passed
   (it doesn't fail on "unknown variable" warnings).
+
+## v1.8 (2026-12-16)
+- Tamay: accept SVGs for the emblem. `emblem = "svg"` + `emblem_svg`: import(center=true) then resize() to the window
+  height (CLAUDE.md's "never import an SVG" is about exact artwork sizes; resize makes the size engine-independent).
+  The studio page's file button takes SVGs unchanged (`["upload", param, "svg", "", ""]` in tools/configurator_template.html).
+- Test files are referenced as ../dispenser_bottle_tray/test/... : the tests run from projects/_test_<name>/, and the
+  earlier STL test had silently drawn nothing (missing file is only a warning).

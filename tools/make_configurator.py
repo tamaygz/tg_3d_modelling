@@ -25,6 +25,7 @@ What it reads from the .scad (OpenSCAD Customizer conventions, so the built-in C
       ["upload", "<parameter>", "min|mid|max|keep", x3]   a string parameter that names an STL file: the page gets a
                                    file picker; the file is moved so the given side of its bounding box (x, y, z) is
                                    at 0 and handed to OpenSCAD as uploads/<parameter>.stl
+      ["upload", "<parameter>", "svg", "", ""]   the same for an SVG file, handed over unchanged as uploads/<parameter>.svg
 """
 import base64, json, re, sys
 from pathlib import Path
