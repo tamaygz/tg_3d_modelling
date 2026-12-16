@@ -43,8 +43,8 @@ drop = 0; // [0:1:300]
 tray_angle = -1; // [-1:1:60]
 // height of the lip at the front of the cradle floor (mm; 0 = none)
 tray_lip = 15; // [0:1:80]
-// angle of the links below horizontal when open (degrees; steeper = the cradle sits closer to the fridge)
-deploy_angle = 55; // [30:1:65]
+// angle of the links below horizontal when open (degrees; 0 = automatic: the folded cradle just fits on the plate)
+deploy_angle = 0; // [0:1:65]
 // thickness of the plate and the snap arm (mm)
 wall = 3; // [2:0.5:6]
 // width of the links (mm)
@@ -72,19 +72,15 @@ t = wall; pt = t; ta = t;                                      // plate thicknes
 D = tray_d - 1;                                                // plate depth (1 mm short of the back wall)
 r = link_w/2;                                                  // link end radius
 ft = 3;                                                        // cradle floor thickness
-f0 = max(4, pin_d/2 + 2);                                      // lower cradle pin above the floor top (level floor)
 g = 0.5;                                                       // gap between moving parts side by side
 pw = 5; ct = 6;                                                // cradle side wall, cheek thickness
 pin_tap = pin_d - 0.2; pin_clr = pin_d + 0.3;                  // screw taps into / turns in
-a = deploy_angle;
 // X layout from the middle out: cup, side wall, lower link, upper link, cheek. The two links of a pair turn in
 // planes side by side: on the way over the top they pass each other (the parallelogram's dead point)
 ci = bottle_d/2 + 4;                                           // (the cradle screw heads sit inside the cup)
 x_lo = ci + pw + g;                                            // inner face of a lower link
 x_up = x_lo + link_t + g;                                      // inner face of an upper link
 x_cheek = x_up + link_t + g;                                   // inner face of a cheek
-// pin spacing in a pair (vertical): the screw that crosses the other link's plane must miss that link when open
-s = max(r + pin_d/2 + 1, (r + pin_d/2 + 0.6)/cos(a));
 x_out = x_cheek + ct;                                          // outer face of a cheek
 W = max(tray_w, 2*x_out + 20);                                 // plate width (raised to hold the cradle)
 // the bottle leans on C; its back bottom edge stands on the floor (top at Zf); solve the lean phi so the mouth is under the spout
@@ -102,41 +98,47 @@ phi = phi_for(Dr);                                             // bottle lean fr
 Yk = ta + (pt + Dr)*tan(phi);                                  // back bottom edge of the bottle (on the floor)
 top_z = top_for(Dr);
 front_y = Yk + bottle_d*cos(phi);                              // front bottom edge
-rim_h = 10;                                                    // side walls above the floor
-th = tray_angle < 0 ? phi : tray_angle;                        // floor tilt, rising to the front
-f = f0 + 3*tan(th);                                            // the floor rises past the lower pin: room for the screw head
-// Cradle frame: origin at the lower pin; the floor top is the line z = -f + y*tan(th) (floor frame: u up the slope).
-// Pivots on the cheeks: the lower link rests on the plate's front edge C = [ta, pt] when open. For a lower pivot
-// height z: [pivot y, link length, open pin y, floor's back end y]; the link length puts the bottle's back edge
-// (Yk, -Dr) on the floor line.
-function geo(z) = let(p = ta - ((z - pt)*cos(a) - (r + 0.05))/sin(a),
-                      l = (z - f + (Yk - p)*tan(th) + Dr)/(sin(a) + cos(a)*tan(th)), q = p + l*cos(a))
-  [p, l, q, max(min(Yk - 3 - q, -r - 1.5), ta + 1 - q + rim_h*sin(th))];   // (the side walls' top back corner stays in front of the fridge)
-// folded, the floor's lowest point (its back end) clears the plate by 0.5: that sets the pivot height (fixed point)
-function zfix(z, n) = n == 0 ? z : zfix(pt + 0.5 + f + ft/cos(th) + max(0, -geo(z)[3])*tan(th), n - 1);
-P2z = zfix(pt + 0.5 + ft + f, 10);
-G = geo(P2z);
-py = G[0];                                                     // pivot Y
-L = G[1];                                                      // link length (pin to pin)
+th = tray_angle < 0 ? phi : tray_angle;                        // tray tilt when open, rising to the front
+// The cradle is a frame (two side walls on the link pins + a cross bar) and a tray hinged to it at the front. The
+// links keep the frame level all the way; the tray hangs from its hinge and tips back until its front lip block meets
+// the cross bar at th (open), and lies flat when the folded cradle rests on the plate (the plate pushes it level).
+// Cradle frame: origin at the lower link pin Q2, hinge H at [yH, 0]. Tray frame: origin at the hinge pin, u forward
+// along the floor, floor top at v = -vh; the lip block spans u = -4..4 round the pin.
+vh = 4;                                                        // hinge pin above the tray's floor top
+lip_top = max(tray_lip, vh + 4);                               // front lip height above the floor (holds the hinge pin)
+seat_h = 8;                                                    // wedge in front of the bottle's back edge (tray flatter than the bottle)
+uK = -6 - bottle_d*cos(phi - th);                              // bottle's back bottom edge on the tray (2 mm in front of the lip)
+u0 = uK - 3;                                                   // tray's back end
+R = function(p, an) [p[0]*cos(an) - p[1]*sin(an), p[0]*sin(an) + p[1]*cos(an)];   // rotate a 2D point
+dK = R([uK, -vh], th);                                         // back edge from the hinge, open
+// pivots on the cheeks: the lower link rests on the plate's front edge C = [ta, pt] when open
+P2z = pt + 0.5 + vh + ft;                                      // folded, the flat tray and the frame clear the plate by 0.5
+Fs = R([4, -vh - ft], th);                                     // lip block's front bottom corner at th: the stop touches it here
+q2z = -Dr - dK[1];                                             // open lower pin height: puts the bottle's back edge at -Dr
+// folded, the cradle reaches from its open position back by L*(1 + cos(a)); the automatic angle puts its front 1 mm
+// behind the plate's front edge
+a_auto = 2*atan((P2z - q2z)/(Yk - dK[0] + Fs[0] + 5.05 - (ta - 1)));
+a = deploy_angle > 0 ? deploy_angle : min(65, max(15, a_auto));
+// pin spacing in a pair (vertical): the screw that crosses the other link's plane must miss that link when open
+s = max(r + pin_d/2 + 1, (r + pin_d/2 + 0.6)/cos(a));
 P1z = P2z + s;
-open_q2 = [G[2], P2z - L*sin(a)];                              // lower cradle pin, open
+py = ta - ((P2z - pt)*cos(a) - (r + 0.05))/sin(a);             // pivot Y: the open lower link touches C
+L = (P2z - q2z)/sin(a);                                        // link length
+open_q2 = [py + L*cos(a), P2z - L*sin(a)];                     // lower cradle pin, open
 fold_q2 = [py - L, P2z];                                       // and folded
-y0 = G[3];                                                     // floor's back end (Y, cradle frame)
-u0 = y0/cos(th);
-uK = (Yk - open_q2[0])/cos(th);                                // bottle's back bottom edge along the floor
-u_li = uK + bottle_d*cos(phi - th) + 2;                        // inner face of the front lip
-u1 = max(u_li + (tray_lip > 0 ? 3 : 1), (r + 1.5)/cos(th));     // floor's front end (at least past the pins)
-y1 = u1*cos(th);
-seat_h = 8;                                                    // wedge in front of the bottle's back edge (floor flatter than the bottle)
-H_fold = P2z + max(s + r, -f + u1*sin(th) + max(tray_lip, rim_h)*cos(th));   // folded height above the drip tray
+yH = Yk - open_q2[0] - dK[0];                                  // hinge, forward of the lower pin
+yc0 = yH + Fs[0] + 0.05; yc1 = yc0 + 5;                        // cross bar (stop) in front of the lip block
+zb = -vh - ft;                                                 // frame and flat tray bottom
+H_fold = P2z + max(s + r, -vh + lip_top);                      // folded height above the drip tray
 // links: id, side, inner face x, pivot height, label
 LINKS = [["link_lower_left", -1, x_lo, P2z, "Lower link, left"], ["link_lower_right", 1, x_lo, P2z, "Lower link, right"],
          ["link_upper_left", -1, x_up, P1z, "Upper link, left"], ["link_upper_right", 1, x_up, P1z, "Upper link, right"]];
 screw_l = function(n) ceil(n/2)*2;                             // screw length rounded to even mm
 screws = str("M", pin_d, " screws: 2 x ", screw_l(ct + g + link_t*0.8), " (cheek -> upper link), 2 x ", screw_l(ct + 2*g + link_t*1.8),
   " (cheek -> lower link), 2 x ", screw_l(pw + g + link_t*0.8), " and 2 x ", screw_l(pw + 2*g + link_t*1.8), " (from inside the cradle -> lower / upper link)");
-fold_front = fold_q2[0] + y1;                                  // folded floor front (Y)
-fold_back = fold_q2[0] + min(y0, -r);
+fold_front = fold_q2[0] + yc1;                                 // folded cradle front (Y)
+fold_back = fold_q2[0] + min(yH + u0, -r);
+tray_back_y = open_q2[0] + yH + R([u0, -vh + seat_h], th)[0];  // open, the tray's back end stays in front of the fridge
 // snap arm: a cantilever from the plate down the front face; bend it 2% at most
 La = lip_h + pt;
 hook_t0 = clip == "snap" ? 3 : 8;
@@ -161,21 +163,24 @@ notes = concat(
   top_z > spout_h + 0.01 ? [str("the bottle top (", round(top_z), " mm) is above the spout tip (", spout_h, "): set drop to ", ceil(dr_auto), " or more")] : [],
   tf < bottle_h && z_at_opening > opening_h ? [str("the bottle would hit the top edge of the opening (", round(z_at_opening), " mm > ", opening_h, ")")] : [],
   fold_back < -D - 0.01 ? [str("folded, the cradle reaches ", round(-fold_back), " mm back: deeper than the ", D, " mm plate (lower deploy_angle or drop)")] : [],
-  th > phi + 1 ? [str("the floor (", round(th), "°) is tilted more than the bottle leans (", round(phi), "°): the bottle stands on its front edge")] : [],
-  fold_front > ta + 0.01 ? [str("folded, the cradle floor sticks out ", round(fold_front - ta), " mm in front of the plate")] : [],
+  th > phi + 1 ? [str("the tray (", round(th), "°) is tilted more than the bottle leans (", round(phi), "°): the bottle stands on its front edge")] : [],
+  tray_back_y < ta + 0.5 ? [str("the open tray's back end reaches the fridge's front face: tilt it less")] : [],
+  tray_lip > 0 && lip_top > tray_lip + 0.01 ? [str("front lip raised from ", tray_lip, " to ", lip_top, " mm to hold the hinge pin")] : [],
+  fold_front > ta + 0.01 ? [str("folded, the cradle sticks out ", round(fold_front - ta), " mm in front of the plate")] : [],
   W > bed + 0.01 ? [str("the plate prints on its side ", W, " mm tall: more than a ", bed, " mm printer")] : []);
 for (n=notes) echo(str("WARNING: ", n));
 
 // tables read by the tools: parts (id, label, note, pull-apart, colour, tags), checks, report
 parts = concat([
   ["plate", "Base plate", "PETG, printed on its side (the snap arm bends along the layers)", [0,0,0], COL_FIXTURE, "print=y90", "mat=PETG"],
-  ["cradle", "Cradle", "PETG; the bottle stands in it", [0,40,0], COL_GOLD, "mat=PETG"],
+  ["cradle", "Cradle frame", "PETG; side walls on the link pins, cross bar = the tray's stop", [0,40,0], COL_BRASS, "mat=PETG"],
+  ["tray", "Tray", str("PETG, printed flat; the bottle stands on it; 2 M", pin_d, " x ", screw_l(pw + g + 6), " countersunk screws as hinge pins"), [0,60,10], COL_GOLD, str("print=x", -round((pose == "open" ? th : 0)*10)/10), "mat=PETG"],
   for (k=LINKS) [k[0], k[4], "PETG; the M3 screws tap into both holes", [k[1]*12, 20, 0], COL_SILVER, "print=y90", "mat=PETG"]],
   screw_ok || all ? [["screws", "Thumb screws", str("PETG, 2 printed ", clamp_screw, " screws pressing up into the step"), [0,0,-20], COL_GREY, "pieces=2", "mat=PETG"]] : []);
 checks = [];
 report = concat([["plate", str(W, " x ", D, " mm")], ["cradle drop", str(round(Dr*10)/10, " mm below the drip tray")],
-  ["link length", round(L*10)/10], ["bottle lean", str(round(phi*10)/10, "°")], ["bottle top", str(round(top_z), " mm (spout ", spout_h, ")")],
-  ["floor tilt", str(round(th*10)/10, "°")], ["folded height", round(H_fold*10)/10], ["hook depth", round(hook_d*10)/10], ["snap strain %", round(strain*100)/100], ["thumb screws", screw_ok ? 2 : 0], ["pivot screws", screws]],
+  ["link length", round(L*10)/10], ["deploy angle", str(round(a*10)/10, "°")], ["bottle lean", str(round(phi*10)/10, "°")], ["bottle top", str(round(top_z), " mm (spout ", spout_h, ")")],
+  ["tray tilt", str(round(th*10)/10, "° open, flat folded")], ["folded height", round(H_fold*10)/10], ["hook depth", round(hook_d*10)/10], ["snap strain %", round(strain*100)/100], ["thumb screws", screw_ok ? 2 : 0], ["pivot screws", screws]],
   [for (n=notes) ["note", n]]);
 
 // ---------- 2D profiles (Y, Z) ----------
@@ -195,12 +200,12 @@ module link_2d() difference() {                                    // pin to pin
   hull() { circle(r=r); translate([L, 0]) circle(r=r); }
   for (y=[0, L]) translate([y, 0]) circle(d=pin_tap);
 }
-module band_2d() translate([0, -f]) rotate(th) translate([u0, -ft]) square([u1 - u0, ft + rim_h]);   // floor + rim height, tilted
-module wall_2d() {                                                 // cradle side wall: low rim + post round both pins
-  band_2d();
-  hull() { translate([0, s]) circle(r=r); circle(r=r); intersection() { band_2d(); translate([-r, -100]) square([2*r, 200]); } }
-}
-// drain slot seen from above: narrow in Y, pointed along X (prints as a self-supporting hole on the plate's side)
+module wall_2d() hull() {                                          // frame side wall: both link pins, the hinge, the stop bar
+  translate([0, s]) circle(r=r); circle(r=r);
+  translate([yH, 0]) circle(r=r);
+  translate([min(0, yH) - r, zb]) square([max(yc1, yH + r) - min(0, yH) + r, 1]);   // flat bottom (prints on it)
+  translate([yc0, zb]) square([yc1 - yc0, -1 - zb]);
+}// drain slot seen from above: narrow in Y, pointed along X (prints as a self-supporting hole on the plate's side)
 module slot_2d() { polygon([[-7, 0], [-5.5, -1.5], [5.5, -1.5], [7, 0], [5.5, 1.5], [-5.5, 1.5]]); }
 
 // ---------- solids ----------
@@ -217,23 +222,31 @@ module plate() difference() {
   if (screw_ok) for (sg=[-1, 1]) translate([sg*sc_x, -hook_d/2, -lip_h - hook_t - 0.2]) thread_cutter(clamp_screw, hook_t + 0.4);
 }
 module link() rotate([90, 0, 90]) linear_extrude(link_t) link_2d();   // in the YZ plane from x = 0, along +Y
-module floor_frame() translate([0, 0, -f]) rotate([th, 0, 0]) children();   // floor frame: u along +Y up the slope, top at z = 0
-module cradle() difference() {                                     // origin at the lower pin
+module cradle() difference() {                                     // frame; origin at the lower pin
   union() {
-    floor_frame() {
-      translate([-ci - pw, u0, -ft]) cube([2*(ci + pw), u1 - u0, ft]);                  // floor
-      if (tray_lip > 0) translate([-ci, u_li, -0.01]) cube([2*ci, u1 - u_li, tray_lip + 0.01]);   // front lip
-      // wedge in front of the bottle's back edge when the floor is flatter than the bottle: its bottom rests on it
-      if (phi - th > 1) translate([-ci, 0, -0.01]) rotate([90, 0, 90]) linear_extrude(2*ci)
-        intersection() {                                           // a near-upright bottle makes a long wedge: end it at the lip
-          polygon([[uK, 0], [uK + seat_h/tan(phi - th), seat_h], [uK + seat_h/tan(phi - th) + seat_h, 0]]);
-          translate([u0, 0]) square([u_li - u0, seat_h]);
-        }
-    }
     for (sg=[-1, 1]) yz(sg < 0 ? -ci - pw : ci, pw) wall_2d();
+    translate([-ci - 0.01, yc0, zb]) cube([2*ci + 0.02, yc1 - yc0, -1 - zb]);             // cross bar: the tray's stop
   }
   for (sg=[-1, 1]) for (z=[0, s]) translate([sg < 0 ? -ci - pw - 1 : ci - 1, 0, z]) rotate([0, 90, 0]) cylinder(d=pin_clr, h=pw + 2);   // screws from inside the cup
-  floor_frame() for (u=[u0 + 6:10:u_li - 6], x=[-ci + 8:12:ci - 8]) translate([x, u, -ft - 1]) cylinder(d=5, h=ft + 2);   // drain holes
+  for (sg=[-1, 1]) translate([0, yH, 0]) rotate([0, sg*90, 0]) {                          // hinge: countersunk screw from outside
+    cylinder(d=pin_clr, h=ci + pw + 1);
+    translate([0, 0, ci + pw - pin_d*0.55]) cylinder(d1=pin_clr, d2=pin_d*2 + 0.4, h=pin_d*0.55 + 0.01);
+  }
+}
+module tray() difference() {                                       // tray frame: origin at the hinge pin
+  tw = ci - g;                                                     // half width (side walls of the frame either side)
+  union() {
+    translate([-tw, u0, -vh - ft]) cube([2*tw, 4 - u0, ft]);                               // floor
+    translate([-tw, -4, -vh - ft]) cube([2*tw, 8, ft + lip_top]);                          // front lip, holds the hinge pin
+    // wedge in front of the bottle's back edge when the tray is flatter than the bottle: its bottom rests on it
+    if (phi - th > 1) translate([-tw, 0, -vh - 0.01]) rotate([90, 0, 90]) linear_extrude(2*tw)
+      intersection() {                                             // a near-upright bottle makes a long wedge: end it at the lip
+        polygon([[uK, 0], [uK + seat_h/tan(phi - th), seat_h], [uK + seat_h/tan(phi - th) + seat_h, 0]]);
+        translate([u0, 0]) square([-4 - u0, seat_h]);
+      }
+  }
+  for (sg=[-1, 1]) translate([0, 0, 0]) rotate([0, sg*90, 0]) translate([0, 0, tw - 10]) cylinder(d=pin_tap, h=11);   // hinge holes (tapped)
+  for (u=[u0 + 6:10:-10], x=[-tw + 8:12:tw - 8]) translate([x, u, -vh - ft - 1]) cylinder(d=5, h=ft + 2);   // drain holes
 }
 module screw() {                                                   // knob below, tip up against the step ceiling
   kh = 6;
@@ -263,6 +276,7 @@ if (probe == 1) intersection() {                                 // overlap dept
 } else {
 pick("plate") plate();
 pick("cradle") translate([0, q2[0], q2[1]]) cradle();
+pick("tray") translate([0, q2[0] + yH, q2[1]]) rotate([pose == "open" ? th : 0, 0, 0]) tray();
 for (k=LINKS) pick(k[0]) translate([k[1] < 0 ? -k[2] - link_t : k[2], py, k[3]]) rotate([ang, 0, 0]) link();
 if (screw_ok || (all && part == "screws")) pick("screws") for (sg=[-1, 1])
   translate([sg*sc_x, -hook_d/2, -lip_h - hook_t - 0.2 - 6 - 0.3]) screw();

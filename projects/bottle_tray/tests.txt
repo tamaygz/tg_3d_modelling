@@ -22,4 +22,5 @@ tray_w = 300
 # --- tilted floor and front lip ---
 tray_angle = 0; tray_lip = 0
 tray_angle = 10; tray_lip = 25; pose = "folded"
+tray_lip = 4; deploy_angle = 40
 tray_angle = 40

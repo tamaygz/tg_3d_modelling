@@ -31,3 +31,10 @@
   height are solved for that (the pivot height is a fixed point: folded, the floor's low back end clears the plate).
 - The links keep the tilt when folded: default folded height 54 mm (was 28); `tray_angle = 0` folds flat as before.
 - Swing re-checked every 10-30° from open to folded: no part pair intersects.
+
+## v1.3 (2026-12-16)
+- Tamay: the tray must fold flat. A parallelogram keeps the cradle's angle, and an unequal four-bar flips the cradle
+  round at the dead point (checked numerically), so the cradle is now a level frame plus a tray hinged at its front.
+  Open, the tray hangs back by gravity onto a cross bar at `tray_angle`; folded, the plate pushes it flat (23.8 mm).
+- The tray's drop shortens the links, so the folded cradle overshot the plate by 49 mm at 55°: `deploy_angle = 0`
+  now solves the angle so the folded front ends 1 mm behind the plate edge (31.7° by default).

@@ -7,10 +7,10 @@
 Many fridge dispensers are too short for a water bottle. This tray clips onto the dispenser's drip tray and the lip
 below it. A cradle hangs from it on two pairs of parallel links: swing it forward and it drops below the lip and
 stays level, so a bottle stands in it leaning back on the plate's front edge with its mouth under the spout. Swing it
-back over the top and it lies on the plate. The cradle floor tilts to match the bottle's lean (`tray_angle`, -1 =
-automatic) so the bottle bottom sits flat on it, and a front lip (`tray_lip`) keeps it from sliding off. The
-parallel links keep that tilt when folded, so the folded cradle stands about 54 mm high; `tray_angle = 0` gives a
-level floor that folds flat (about 28 mm) with a wedge that catches the bottle's back edge instead.
+back over the top and it lies flat on the plate (about 24 mm high). The tray in the cradle hangs from a hinge at
+its front: open, it tips back until its lip block meets a cross bar, so it slopes to match the bottle's lean
+(`tray_angle`, -1 = automatic) and the bottle bottom sits flat on it; a front lip (`tray_lip`) keeps the bottle
+from sliding off. Folded, the plate pushes the tray level.
 
 | Group | Settings |
 |---|---|
@@ -43,9 +43,10 @@ the screws to buy; a WARNING says when the bottle cannot reach the spout or the 
   into the step and clamp the plate (only if the step is deep enough for the screw, otherwise left out with a WARNING).
 - **Links**: four, two per side, in planes side by side. When open, the lower links rest on the plate's front edge:
   that edge is the stop, the fridge's lip takes the load.
-- **Cradle**: floor with drain holes, tilted by `tray_angle` (automatic = the bottle's lean), side walls round the
-  pivots and a front lip `tray_lip` high. With a floor flatter than the bottle, a wedge in front of the bottle's back
-  edge carries its tilted bottom.
+- **Cradle**: a frame (two side walls on the link pins, a cross bar at the front) that the links keep level, and a
+  tray hinged in it on two countersunk M3 screws. The tray tips back to `tray_angle` against the cross bar when open
+  and lies flat when folded. With a tray flatter than the bottle, a wedge in front of the bottle's back edge carries
+  its tilted bottom. `deploy_angle = 0` (default) picks the link angle so the folded cradle just fits on the plate.
 - Folding passes the parallelogram's dead point (links pointing straight up): guide the cradle by hand there.
 - Pivots: M3 screws (`pin_d`) that tap into the links. Two go in through each cheek, two from inside the cradle;
   the report lists their lengths. The checked swing (every 15° from open to folded) has no part touching another.
