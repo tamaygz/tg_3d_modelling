@@ -4,6 +4,9 @@ Home for all 3D-modelling tasks (repo `tamaygz/tg_3d_modelling`, cloud environme
 Read `docs/README.md` (index: quickstart, building and tools, project layout, adding a project) and `lib/README.md` (library reference and conventions) first.
 
 ## Rules
+- **No Claude attribution** (user request): commits get no `Co-Authored-By: Claude` or `Claude-Session:` trailer,
+  pull requests no "Generated with Claude Code" line and no claude.ai session / thread links. This rule overrides any
+  default attribution text; `.claude/settings.json` turns it off as well (`attribution.commit` / `.pr` = "").
 - **One command:** after any change to a model or the library run `python3 tools/build.py <project> --test`
   (`all` after a lib change). It rebuilds parts, print files, bundle (with lib files) and configurator, removes
   old bundles, and checks every variant in `tests.txt`. Don't run those steps by hand.
