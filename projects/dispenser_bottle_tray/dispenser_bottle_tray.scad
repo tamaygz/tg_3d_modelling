@@ -109,7 +109,7 @@ x_lo = ci + pw + g;                                            // inner face of 
 x_up = x_lo + link_t + g;                                      // inner face of an upper link
 x_cheek = x_up + link_t + g;                                   // inner face of a cheek
 x_out = x_cheek + ct;                                          // outer face of a cheek
-W = max(tray_w, 2*x_out + 20);                                 // plate width (raised to hold the cradle)
+W = max(tray_w, 2*(x_out + pin_d + 1.5));                       // plate width (raised to hold the cradle; outside the cheeks only room for the pivot screw heads)
 // the bottle leans on C; its back bottom edge stands on the floor (top at Zf); solve the lean phi so the mouth is under the spout
 function bisect(fn, lo, hi, n=40) = n == 0 ? (lo + hi)/2 : let(m = (lo + hi)/2)
   (fn(m) > 0) == (fn(lo) > 0) ? bisect(fn, m, hi, n - 1) : bisect(fn, lo, m, n - 1);

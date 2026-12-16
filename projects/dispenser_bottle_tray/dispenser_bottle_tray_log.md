@@ -98,3 +98,5 @@
 - Tamay: cut the tray at the recess depth instead of letting it stick out. u0 = max(full, what fits) (at least 30 mm of
   floor); the bottle's back edge then overhangs the cut end, it still leans on the plate edge. Tamay's settings: tray cut
   26 mm, folded front 2 mm behind the plate edge, no overhang.
+- Tamay: 150 mm is the max plate width. The plate kept 10 mm outside each cheek; now only pin_d + 1.5 (room for the pivot
+  screw head). 86 mm bottle: needs 148 mm, so 150 holds.
