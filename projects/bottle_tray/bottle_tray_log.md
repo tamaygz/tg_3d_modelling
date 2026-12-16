@@ -15,3 +15,12 @@
   spacing keeps the crossing screw clear of the other link when open: s >= (r + pin/2 + 0.6) / cos(deploy_angle).
 - Checked: every test variant, and the swing every 15° from open to folded (no part pair intersects).
 - Not printed yet.
+
+## v1.1 (2026-12-16, review fixes)
+- Thumb-screw knob limited so it stays 0.5 mm in front of the step's back wall (it reached 12 mm behind the face).
+- Lean solver: takes the first 1° step where the bottle reaches the spout (the curve can turn back up, so the old
+  check at 70° missed answers such as bottle 400 mm with drop 150).
+- Wedge under the bottle ends at the floor front (a near-upright bottle made it very long).
+- WARNING when the plate (printed on its side) is taller than a 250 mm printer.
+- Snap probe (`probe = 1`: plate pushed down until the hook is level with the face edge): the arm bends 7.5 mm by
+  default = 1.83 %, and 8.2 mm = 2.00 % with a 12 mm step (hook depth capped).

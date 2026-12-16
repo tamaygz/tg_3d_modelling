@@ -15,3 +15,7 @@ tray_w = 80
 bottle_h = 400
 drop = 150
 spout_y = 150
+# --- review fixes: lean solver first root, wedge capped at the floor, bed warning ---
+bottle_h = 400; drop = 150
+spout_y = 0; bottle_d = 30; bottle_h = 600
+tray_w = 300

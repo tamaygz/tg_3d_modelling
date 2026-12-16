@@ -62,6 +62,7 @@ ghosts = "fridge and bottle"; // [none, fridge, fridge and bottle]
 
 /* [Hidden] */
 $fn = 40;
+probe = 0;   // 1 = plate pressed onto the lip with the hook level with the face edge (snap deflection check)
 all = !is_undef($all_parts) && $all_parts;                     // the tools list every optional part
 t = wall; pt = t; ta = t;                                      // plate thickness = plate top; snap arm thickness = its front face
 D = tray_d - 1;                                                // plate depth (1 mm short of the back wall)
@@ -90,8 +91,10 @@ py = ta - (h2*cos(a) - (r + 0.05))/sin(a);                     // pivot Y: the o
 // the bottle leans on C; its back bottom edge stands on the floor (top at Zf); solve the lean phi so the mouth is under the spout
 function bisect(fn, lo, hi, n=40) = n == 0 ? (lo + hi)/2 : let(m = (lo + hi)/2)
   (fn(m) > 0) == (fn(lo) > 0) ? bisect(fn, m, hi, n - 1) : bisect(fn, lo, m, n - 1);
-function phi_for(dr) = let(gf = function(p) ta + (pt + dr)*tan(p) + bottle_d/2*cos(p) - bottle_h*sin(p) + spout_y)
-  gf(70) > 0 ? 70 : bisect(gf, 0, 70);
+// gf can dip below 0 and rise again: take the first 1° step where it turns negative, then refine in that step
+function phi_for(dr) = let(gf = function(p) ta + (pt + dr)*tan(p) + bottle_d/2*cos(p) - bottle_h*sin(p) + spout_y,
+                           p0 = [for (p=[1:1:70]) if (gf(p) <= 0) p][0])
+  is_undef(p0) ? 70 : bisect(gf, p0 - 1, p0);
 function top_for(dr) = let(p = phi_for(dr)) -dr + bottle_d/2*sin(p) + bottle_h*cos(p);   // height of the bottle top
 target = spout_h - spout_gap;
 dr_auto = top_for(5) <= target ? 5 : bisect(function(d) top_for(d) - target, 5, 400);
@@ -107,7 +110,7 @@ fold_q2 = [py - L, P2z];                                       // and folded
 y0 = max(min(Yk - 3 - open_q2[0], -r - 1.5), ta + 1 - open_q2[0]);
 y1 = max(front_y + 6 - open_q2[0], r + 1.5);
 rim_h = 10;                                                    // side walls and front rim above the floor
-seat_h = min(8, rim_h);                                        // wedge in front of the bottle's back edge
+seat_h = 8;                                                    // wedge in front of the bottle's back edge
 H_fold = P1z + r;                                              // folded height above the drip tray
 // links: id, side, inner face x, pivot height, label
 LINKS = [["link_lower_left", -1, x_lo, P2z, "Lower link, left"], ["link_lower_right", 1, x_lo, P2z, "Lower link, right"],
@@ -127,6 +130,8 @@ strain = 1.5*t*hook_d/(La*La)*100;
 sc_d = thread_d(clamp_screw);
 screw_ok = clip != "snap" && hook_d >= sc_d + 1.5 - 0.01 && hook_t >= 6 - 0.01;
 sc_x = W/2 - 12;                                               // thumb screws near both ends
+knob_d = min(sc_d*2 + 4, 2*(step_d - hook_d/2) - 1);           // the knob stays in front of the step's back wall
+bed = 250;                                                     // printer bed: the plate prints on its side, W tall
 // bottle top must not hit the opening's top edge (front surface where it passes Y = 0)
 tf = (front_y)/sin(phi);                                       // distance up the bottle's front surface to Y = 0
 z_at_opening = -Dr + bottle_d*sin(phi) + tf*cos(phi);
@@ -139,7 +144,8 @@ notes = concat(
   top_z > spout_h + 0.01 ? [str("the bottle top (", round(top_z), " mm) is above the spout tip (", spout_h, "): set drop to ", ceil(dr_auto), " or more")] : [],
   tf < bottle_h && z_at_opening > opening_h ? [str("the bottle would hit the top edge of the opening (", round(z_at_opening), " mm > ", opening_h, ")")] : [],
   fold_back < -D - 0.01 ? [str("folded, the cradle reaches ", round(-fold_back), " mm back: deeper than the ", D, " mm plate (lower deploy_angle or drop)")] : [],
-  fold_front > ta + 0.01 ? [str("folded, the cradle floor sticks out ", round(fold_front - ta), " mm in front of the plate")] : []);
+  fold_front > ta + 0.01 ? [str("folded, the cradle floor sticks out ", round(fold_front - ta), " mm in front of the plate")] : [],
+  W > bed + 0.01 ? [str("the plate prints on its side ", W, " mm tall: more than a ", bed, " mm printer")] : []);
 for (n=notes) echo(str("WARNING: ", n));
 
 // tables read by the tools: parts (id, label, note, pull-apart, colour, tags), checks, report
@@ -200,14 +206,17 @@ module cradle() difference() {                                     // origin at 
     // wedge in front of the bottle's back edge: the tilted bottom rests on it, so the bottle cannot slide out
     yk = Yk - open_q2[0];
     translate([-ci, 0, -f - 0.01]) rotate([90, 0, 90]) linear_extrude(2*ci)
-      polygon([[yk, 0], [yk + seat_h/tan(phi), seat_h], [yk + seat_h/tan(phi) + seat_h, 0]]);
+      intersection() {                                             // a near-upright bottle makes a long wedge: end it at the floor front
+        polygon([[yk, 0], [yk + seat_h/tan(phi), seat_h], [yk + seat_h/tan(phi) + seat_h, 0]]);
+        translate([y0, 0]) square([y1 - 3 - y0, seat_h]);
+      }
   }
   for (sg=[-1, 1]) for (z=[0, s]) translate([sg < 0 ? -ci - pw - 1 : ci - 1, 0, z]) rotate([0, 90, 0]) cylinder(d=pin_clr, h=pw + 2);   // screws from inside the cup
   for (y=[y0 + 6:10:y1 - 6], x=[-ci + 8:12:ci - 8]) translate([x, y, -f - ft - 1]) cylinder(d=5, h=ft + 2);   // drain holes
 }
 module screw() {                                                   // knob below, tip up against the step ceiling
   kh = 6;
-  thread_knob(d=sc_d*2 + 4, h=kh, style="knurl");
+  thread_knob(d=knob_d, h=kh, style="knurl");
   translate([0, 0, kh - 0.01]) thread_rod(clamp_screw, hook_t + 1.2);
 }
 
@@ -227,9 +236,14 @@ module ghosts() {
 // ---------- assembly ----------
 ang = pose == "open" ? -a : 180;                                   // link angle about the cheek pivots
 q2 = [py, P2z] + L*[cos(ang), sin(ang)];
+if (probe == 1) intersection() {                                 // overlap depth in Y = how far the snap arm bends
+  translate([0, 0, hook_t + 0.2]) plate();
+  yz(-W/2, W) translate([-step_d - 5, -lip_h]) square([step_d + 5, lip_h]);   // the lip's 40 mm face block
+} else {
 pick("plate") plate();
 pick("cradle") translate([0, q2[0], q2[1]]) cradle();
 for (k=LINKS) pick(k[0]) translate([k[1] < 0 ? -k[2] - link_t : k[2], py, k[3]]) rotate([ang, 0, 0]) link();
 if (screw_ok || (all && part == "screws")) pick("screws") for (sg=[-1, 1])
   translate([sg*sc_x, -hook_d/2, -lip_h - hook_t - 0.2 - 6 - 0.3]) screw();
 if (ghosts != "none" && part == "all" && $preview) ghosts();
+}
