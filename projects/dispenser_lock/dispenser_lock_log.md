@@ -55,6 +55,8 @@
   locking with friction 0.3), then a 3 mm flat foot where it sits when locked (no back-push on the notch). Hand
   force ~0.62 x paddle force. Pusher axis at least 3 mm below the paddle's top edge.
 - `notch_side` left / right: which way the handle goes into the notch (Tamay).
+- The housing grows right past the bar when the paddle's edge is far right (it ended at the bar and the slot cut
+  its side open, Tamay's screenshot); `housing_wall` sets its wall all round, report shows its x range.
 - `mechanism = "cam"` keeps v1.4 unchanged. Tests marked per mechanism (35 variants).
 
 - (none yet)

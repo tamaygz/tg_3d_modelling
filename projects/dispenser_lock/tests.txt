@@ -42,3 +42,5 @@ paddle_edge = 0; reach = 30
 mechanism = "cam"
 notch_side = "right"
 notch_side = "right"; show_locked = false; notch_len = 15
+paddle_edge = 45
+paddle_edge = 45; notch_side = "right"; housing_wall = 5

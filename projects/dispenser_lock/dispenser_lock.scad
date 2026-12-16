@@ -53,6 +53,8 @@ wedge_angle = 15; // [8:1:30]
 notch_len = 6; // [4:0.5:15]
 // wedge: which way the handle moves into the notch at the top (the way back to open is the other way)
 notch_side = "left"; // [left, right]
+// wedge: wall of the housing round the wedge and pusher, every side (mm; the housing grows round the lock wherever the paddle is)
+housing_wall = 2.5; // [1.5:0.5:8]
 // cam: height of the axle below the ring's bottom (mm; lowered automatically so the cam clears the dispenser)
 lock_drop = 22; // [5:0.5:120]
 // cam: x of the axle (mm; 0 = automatic: just right of the paddle)
@@ -126,7 +128,7 @@ w_dwell = 3;                                                        // flat at t
 w_drop = 1;                                                         // the handle drops this much into the notch
 w_rise = w_S + w_drop + 0.5;                                        // top of the slot (rise from open)
 w_lock = w_rise - w_drop;                                           // rise when locked (inside the dwell)
-wall = 2.5; cw = 0.3;                                               // housing wall, sliding clearance
+wall = housing_wall; cw = 0.3;                                      // housing wall, sliding clearance
 pu_w = 8; p_hh = 6;                                                 // pusher body width (X), height (Z)
 p_x = paddle_edge - max(reach/2, pu_w/2 + 1);                        // pusher x: on the paddle, near its right edge
 y_hb1 = paddle_front - 1;                                           // housing back face (clear of the paddle); the pusher runs out through it
@@ -178,6 +180,7 @@ rib = rib_d >= 2;
 ch = 0.6;                                                           // chamfer on the outer edges of every part
 // rough flex at the axle for a 10 N paddle: the neck at z = 0 as a cantilever (PETG, E = 2000 MPa)
 t_neck = bar_t + (rib ? min(rib_d, max(0, -z_k)) : 0);
+hx1 = max(bx1, w_cx0 + w_cw + wall);                                // housing right (past the bar if the lock needs it)
 flex = 4*10*pow(cam ? drop : -p_z, 3)/(2000*(bx1 - x_in)*pow(t_neck, 3));
 // ---- opening at the back: it widens 45° behind op_y (lead-in), so it must leave the ring wall where the bar joins ----
 cut_x = function(a, y) a + max(0, y - sqrt(max(0, r_in*r_in - a*a)));   // half width of the cut at depth y
@@ -208,6 +211,7 @@ notes = concat(
   cam && strain > 0.02 ? [str("click tongue strain ", round(strain*1000)/10, " % (over 2 %)")] : [],
   flex > 0.15 ? [str("the bar flexes about ", round(flex*100)/100, " mm at the axle under a 10 N paddle: less lock_drop or a smaller knob (room for the rib)")] : [],
   !cam && wedge_angle > 16.7 + 0.01 ? [str("wedge angle ", wedge_angle, "°: the ramp would slide back on friction alone; the notch and the flat at its foot hold it")] : [],
+  !cam && hx1 > side_wall - 0.5 + 0.01 ? [str("the housing reaches x = ", hx1, " mm, past the side wall at ", side_wall, " mm (paddle_edge, notch_side or housing_wall)")] : [],
   !cam && hx0 < -paddle_edge + 0.01 ? [str("the housing reaches past the paddle's left side")] : []);
 for (n=notes) echo(str("WARNING: ", n));
 
@@ -232,7 +236,8 @@ report = concat([["mechanism", mechanism], ["presses the paddle in", press]],
   ["click strain (%)", round(strain*1000)/10], ["shaft length", sh_len]]
   : [[str("handle travel up, then ", notch_side, " (mm)"), str(round(w_rise*10)/10, " / ", notch_len)], ["pusher x / below the ring", str(p_x, " / ", round(-p_z*10)/10)],
   ["hand force while pushing, x paddle force", round(w_force*100)/100], ["holds on friction alone", wedge_angle <= 16.7 ? "yes" : "no: the notch holds it"]],
-  [["bar right edge (x)", bx1], ["bar flex at 10 N (mm, rough)", round(flex*100)/100], ["clip opening", round(op*10)/10], ["clip height", hr], ["grip bead (height, depth, width)", bd > 0 ? str(bz, " / ", bd, " / ", bead_w) : "none"], ["clip snap strain (%)", round(clip_strain*1000)/10]],
+  [["bar right edge (x)", bx1]], cam ? [] : [["housing x (left / right)", str(round(hx0*10)/10, " / ", round(hx1*10)/10)]],
+  [["bar flex at 10 N (mm, rough)", round(flex*100)/100], ["clip opening", round(op*10)/10], ["clip height", hr], ["grip bead (height, depth, width)", bd > 0 ? str(bz, " / ", bd, " / ", bead_w) : "none"], ["clip snap strain (%)", round(clip_strain*1000)/10]],
   [for (n=notes) ["note", n]]);
 
 // ---------- helpers ----------
@@ -362,7 +367,7 @@ module gate_2d(d) {                                                 // the handl
   pts = [[w_xc, w_hz], [w_xc, w_hz + w_rise], [w_xc + n_s*notch_len, w_hz + w_rise], [w_xc + n_s*notch_len, w_hz + w_lock]];
   for (i=[0:2]) hull() { translate(pts[i]) circle(d=d); translate(pts[i + 1]) circle(d=d); }
 }
-module housing() { cslab(y_hb1, y_hb1 - y_ff) offset(r=1.5) offset(delta=-1.5) translate([hx0, hz0]) square([bx1 - hx0, z_ht - hz0]); }
+module housing() { cslab(y_hb1, y_hb1 - y_ff) offset(r=1.5) offset(delta=-1.5) translate([hx0, hz0]) square([hx1 - hx0, z_ht - hz0]); }
 module housing_cuts() {                                             // cut from the whole ring part (the bar may reach into them)
   union() {
     // wedge cavity, open at the bottom; room to the notch side

@@ -23,7 +23,7 @@ right (open).
 |---|---|
 | Dispenser | `head_d` (91 mm), `ring_h`, `ring_clear`, `ring_wall`, `opening` (wider than the beam), grip bead `bead_z`, `bead_depth`, `bead_w` |
 | Paddle: measure yours | `paddle_edge`, `paddle_front`, `press`, `paddle_proud`, `paddle_top`, `side_wall` |
-| Lock | `mechanism` (wedge / cam), `wedge_angle`, `notch_len`, `notch_side` (left / right), `reach`; cam: `lock_drop`, `axle_x` (0 = automatic), `cam_w`, `knob_d`, `clicks` |
+| Lock | `mechanism` (wedge / cam), `wedge_angle`, `notch_len`, `notch_side` (left / right), `housing_wall`, `reach`; cam: `lock_drop`, `axle_x` (0 = automatic), `cam_w`, `knob_d`, `clicks` |
 | Preview | `show_locked` (wedge), `turn` (cam: 180 = locked, 0 = open), `ghosts` |
 
 ## Measure before printing
