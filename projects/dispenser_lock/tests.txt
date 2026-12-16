@@ -21,3 +21,4 @@ ring_clear = -1.5
 ring_clear = 0.5
 opening = 80; paddle_front = 40
 reach = 4
+head_d = 80; press = 20; reach = 20; knob_d = 40; side_wall = 60

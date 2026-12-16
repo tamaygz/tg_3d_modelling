@@ -25,6 +25,12 @@
   paddle far back cut the clip off the bar: the opening is narrowed until 2 mm of wall stay beside the bar (WARNING).
   WARNING when the presser's slope is over 50° (short reach jams on the paddle's edge). Tests for all three.
 
+## v1.2 (2026-12-16)
+- Tamay's first try (press 20, reach 20, head 80): the presser tip scratched the fridge. Its hull ended in a sharp
+  ridge (offset-shrunk top). Now a hull from a rounded base outline up to a ball: the largest ball that keeps the
+  flank at 40° (default 2.7 mm), or the fattest ball that fits when 40° is impossible (large press). WARNING over
+  50°. README: fine layers, wet sanding, optional PTFE tape.
+
 ## Prints and feedback
 - (none yet)
 

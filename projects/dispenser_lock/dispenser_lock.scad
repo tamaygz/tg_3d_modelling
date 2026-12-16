@@ -77,8 +77,17 @@ cl = 0.8;                                                           // cam body 
 a_x = axle_x != 0 ? axle_x : paddle_edge + hub_r + 1.5;             // axle x
 d_edge = a_x - paddle_edge;                                         // axle to the paddle's edge
 hp = press + cl;                                                    // presser height behind the cam body
-ramp = min(1.2*hp, (cam_w - 4)/2, reach - 2.5);                     // presser's sloped edges (width)
-slope = atan(hp/ramp);                                              // steeper than ~50° the presser jams on the paddle's edge
+// presser: a hull from the cam body up to a ball (rounded base outline, so no edges where it can touch the paddle).
+// The paddle's edge first meets its flank; the ball is the largest that keeps that flank at 40° or less.
+// Printed ball-up as the top surface: print it with fine layers (0.12 mm) and sand it smooth.
+p_c = d_edge + 0.5 + reach/2;                                       // presser centre, from the axle (middle of the reach)
+p_w = min(cam_w/2 - 0.5, reach/2 + 0.5);                            // half the base, on the narrower side
+flank = function(r) let(h = hp - r, d = sqrt(h*h + p_w*p_w)) min(90, atan2(h, p_w) + asin(min(1, r/d)));   // flank angle (deg)
+fit_r = function(lo, hi, n=20) n == 0 ? lo : let(m = (lo + hi)/2) flank(m) <= 40 ? fit_r(m, hi, n - 1) : fit_r(lo, m, n - 1);
+p_rmax = max(1, min(p_w - 0.5, hp));
+p_r = flank(p_rmax) <= 40 || flank(1) > 40 ? p_rmax : fit_r(1, p_rmax);   // ball radius (no 40° flank possible: the fattest ball, never a point)
+p_h = hp - p_r;                                                     // ball centre's height above the cam body's back face
+slope = flank(p_r);                                                 // over ~50° it pushes hard on the paddle's edge
 lobe = d_edge + reach;                                              // axle to the presser's tip
 L = lobe - cam_w/2;                                                 // axle to the tip circle's centre
 drop = max(lock_drop, lobe + 1.5, paddle_top + cam_w/2 + 1);      // cam clears the dispenser at the top; presser below the paddle's top
@@ -124,7 +133,7 @@ notes = concat(
   tip_right > side_wall - 1 + 0.01 ? [str("the cam's tip reaches x = ", tip_right, " mm when open: it hits the side wall at ", side_wall, " mm (less reach or a smaller axle x)")] : [],
   bx1 > side_wall - 0.5 + 0.01 ? [str("the bar reaches x = ", bx1, " mm, past the side wall at ", side_wall, " mm")] : [],
   hp > paddle_proud - 0.5 + 0.01 ? [str("the presser goes ", hp, " mm behind the paddle's face: it rubs the wall beside the paddle (paddle stands out ", paddle_proud, " mm)")] : [],
-  slope > 50 ? [str("the presser's slope is ", round(slope), "° (over 50°): it may jam on the paddle's edge; more reach or less press")] : [],
+  slope > 50 ? [str("the presser's flank is ", round(slope), "° steep (over 50°): it pushes hard on the paddle's edge while turning; more reach and cam_w, or less press")] : [],
   d_edge < hub_r + 0.5 - 0.01 ? [str("the axle is ", d_edge, " mm from the paddle's edge: the cam hub rubs the paddle")] : [],
   strain > 0.02 ? [str("click tongue strain ", round(strain*1000)/10, " % (over 2 %)")] : []);
 for (n=notes) echo(str("WARNING: ", n));
@@ -139,7 +148,7 @@ parts = [
 ];
 checks = [["cam", "ring", "clear"], ["knob", "ring", "clear"], ["shaft", "ring", "clear"]];
 report = concat([["axle x", a_x], ["axle below the ring", drop], ["cam reach onto the paddle", reach], ["presses the paddle in", press],
-  ["presser slope (deg)", round(slope)], ["cam tip when open (x)", tip_right], ["bar right edge (x)", bx1],
+  ["presser ball radius", round(p_r*10)/10], ["presser flank (deg)", round(slope)], ["cam tip when open (x)", tip_right], ["bar right edge (x)", bx1],
   ["click strain (%)", round(strain*1000)/10], ["shaft length", sh_len], ["clip opening", round(op*10)/10], ["clip snap strain (%)", round(clip_strain*1000)/10]],
   [for (n=notes) ["note", n]]);
 
@@ -191,14 +200,17 @@ module ring() {
 
 // ---------- cam, shaft, knob (drawn at turn = 0: arm pointing right) ----------
 module lobe_2d() { hull() { translate([a_x, a_z]) circle(r=hub_r); translate([a_x + L, a_z]) circle(d=cam_w); } }
-module pad_2d() { intersection() { lobe_2d(); translate([a_x + d_edge + 0.5 - ramp, a_z - cam_w]) square([lobe, 2*cam_w]); } }   // contact face starts past the paddle's edge
+module pad_2d() { offset(r=min(2, 0.4*p_w)) offset(delta=-min(2, 0.4*p_w)) intersection() { lobe_2d(); translate([a_x + p_c - p_w, a_z - cam_w]) square([2*p_w, 2*cam_w]); } }   // the presser's base, corners rounded
 module cam() {
   difference() {
     union() {
       front_at(y_cb) linear_extrude(c_t) lobe_2d();
-      hull() {                                                      // presser: sloped on every side, so it rides onto the paddle
-        front_at(y_cb - 0.3) linear_extrude(0.01) offset(delta=-0.05) pad_2d();
-        front_at(y_cb + hp) linear_extrude(0.01) offset(delta=-ramp) pad_2d();
+      intersection() {                                              // presser: smooth hull up to a ball, it rides up onto the paddle's edge
+        hull() {
+          front_at(y_cb - 0.3) linear_extrude(0.01) offset(delta=-0.05) pad_2d();
+          translate([a_x + p_c, y_cb + p_h, a_z]) sphere(r=p_r, $fn=96);
+        }
+        translate([a_x - lobe - 1, y_cb - 0.5, a_z - lobe - 1]) cube([2*lobe + 2, hp + 1, 2*lobe + 2]);   // nothing in front of the body's back face
       }
     }
     front_at(y_cb + 0.01) linear_extrude(c_t + 0.02) translate([a_x, a_z]) d_2d(sh_d, sh_flat, 0.3);

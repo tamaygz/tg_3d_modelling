@@ -46,6 +46,12 @@ Settings that do not fit are adjusted and reported (WARNING lines in the console
 ## Print
 
 PETG. Ring with bar upside down (as in the print file), cam on its front face, shaft on its flat, knob on its back.
+
+The presser (the part that rides on the paddle) has no edges: a rounded base, smooth flanks and a ball on top, the
+largest ball that keeps the flank at 40° (with a large `press` it can't stay that gentle: then it is the fattest ball
+that fits, and a WARNING asks for more `reach` and `cam_w`). For the smoothest finish print the cam with 0.12 mm
+layers, sand the presser (400 then 800 grit, wet) and, if you like, cover it with a piece of PTFE (Teflon) tape.
+Keep `press` at the paddle's real travel at the lock's height: every extra mm makes the presser taller and steeper.
 The click tongue in the bar bends 1.5 % at most (2 % limit), checked with `probe = 1`.
 
 ## Parts
