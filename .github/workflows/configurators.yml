@@ -73,6 +73,16 @@ jobs:
           PY
           touch build/site/.nojekyll
 
+      - name: Add the studio pages (single-file configurators with animation and STL upload)
+        run: |
+          mkdir -p build/site/studio
+          for f in projects/*/*.scad; do
+            n=$(basename "$f" .scad)
+            if [ "$(basename "$(dirname "$f")")" = "$n" ] && grep -q '^configurator *=' "$f" && [ -f "projects/$n/${n}_configurator.html" ]; then
+              cp "projects/$n/${n}_configurator.html" "build/site/studio/$n.html" && echo "studio/$n.html"
+            fi
+          done
+
       - name: Zip the site (offline copy for the release)
         run: cd build/site && zip -q -r ../configurators-site.zip .
 

@@ -2,5 +2,5 @@
 # image | parameters | camera tilt,turn
 dispenser_bottle_tray.png | ghosts = "none" | 55,215
 dispenser_bottle_tray_side.png | | 90,90
-dispenser_bottle_tray_folded.png | pose = "folded"; ghosts = "none" | 50,215
+dispenser_bottle_tray_folded.png | fold = 1; ghosts = "none" | 50,215
 dispenser_bottle_tray_screws.png | clip = "snap + screw"; step_d = 12; ghosts = "none" | 110,20

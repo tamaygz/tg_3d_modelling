@@ -2,7 +2,7 @@
 
 <table><tr><td align="center"><img src="images/dispenser_bottle_tray.png" width="250" alt="cradle open, hanging from the base"><br><sub>cradle open, hanging from the base</sub></td><td align="center"><img src="images/dispenser_bottle_tray_side.png" width="250" alt="side view: bottle leaning on the base's front edge, mouth under the spout"><br><sub>side view: bottle leaning on the base's front edge, mouth under the spout</sub></td></tr><tr><td align="center"><img src="images/dispenser_bottle_tray_folded.png" width="250" alt="folded into the base's pocket, flush with its top"><br><sub>folded into the base's pocket, flush with its top</sub></td><td align="center"><img src="images/dispenser_bottle_tray_screws.png" width="250" alt="from below: snap hook and the optional thumb screws"><br><sub>from below: snap hook and the optional thumb screws</sub></td></tr></table>
 
-**[Open the online configurator](https://tamaygz.github.io/tg_3d_modelling/dispenser_bottle_tray)** · or open `dispenser_bottle_tray_configurator.html` from this folder · [model](dispenser_bottle_tray.scad) · [print files](dispenser_bottle_tray_print) · [design log](dispenser_bottle_tray_log.md)
+**[Open the online configurator](https://tamaygz.github.io/tg_3d_modelling/dispenser_bottle_tray)** · **[studio page](https://tamaygz.github.io/tg_3d_modelling/studio/dispenser_bottle_tray.html)** (plays the fold / unfold) · or open `dispenser_bottle_tray_configurator.html` from this folder · [model](dispenser_bottle_tray.scad) · [print files](dispenser_bottle_tray_print) · [design log](dispenser_bottle_tray_log.md)
 
 Many fridge dispensers are too short for a water bottle. This tray clips onto the dispenser's drip tray and the lip
 below it. A cradle hangs from it on two pairs of parallel links: swing it forward and it drops below the lip and
@@ -18,7 +18,7 @@ from sliding off. Folded, the pocket floor pushes the tray level.
 | Fridge | `tray_w`, `tray_d`, `spout_h`, `spout_y`, `opening_h`, `lip_h`, `step_h`, `step_d` |
 | Bottle | `bottle_d`, `bottle_h`, `spout_gap`, `drop` (0 = automatic) |
 | Cradle | `tray_angle`, `tray_lip`, `deploy_angle`, `wall`, `link_w`, `link_t`, `pin_d`, `clip` (snap, snap + screw), `clamp_screw` |
-| Preview | `pose` (open, folded), `ghosts` |
+| Preview | `fold` (0 = open … 1 = folded), `ghosts` |
 
 ## Measure your fridge
 

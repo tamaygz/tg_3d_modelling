@@ -60,8 +60,8 @@ clip = "snap"; // [snap, snap + screw]
 clamp_screw = "M6"; // [M6, M8, M10]
 
 /* [Preview] */
-// cradle open (bottle in) or folded onto the plate
-pose = "open"; // [open, folded]
+// how far folded: 0 = open (bottle in), 1 = folded into the base (the studio page plays it)
+fold = 0; // [0:0.01:1]
 // grey stand-ins for the fridge and a bottle (preview only, never exported)
 ghosts = "fridge and bottle"; // [none, fridge, fridge and bottle]
 
@@ -133,6 +133,15 @@ zb = -vh - ft;                                                 // frame and flat
 H_fold = P2z + max(s + r, -vh + lip_top);                      // folded cradle top above the drip tray
 Hb = ceil((H_fold + 0.5)*2)/2;                                         // base slab height: the folded cradle sits 0.5 below its top
 acc_d = pin_d*2 + 1.5;                                         // bore from the slab's side to the pivot screw heads
+ang = -a + fold*(180 + a);                                     // link angle about the cheek pivots
+q2 = [py, P2z] + L*[cos(ang), sin(ang)];                       // lower cradle pin
+tt = th*(1 - fold);                                            // tray tilt (shown flattening evenly while it folds)
+// motion tags for the studio page's animation (from this pose to fully folded): links turn about their pivots,
+// the cradle swings round with the lower pin without turning, the tray as well and turns flat about its hinge
+sw = 180 + a;
+orb = str("orbit=1,0,0,0,", py, ",", P2z, ",", sw, ",0,", q2[0], ",", q2[1]);
+tray_mo = [orb, str("turn=1,0,0,0,", q2[0] + yH, ",", q2[1], ",", -th)];
+configurator = [["animate", "fold"]];
 // links: id, side, inner face x, pivot height, label
 LINKS = [["link_lower_left", -1, x_lo, P2z, "Lower link, left"], ["link_lower_right", 1, x_lo, P2z, "Lower link, right"],
          ["link_upper_left", -1, x_up, P1z, "Upper link, left"], ["link_upper_right", 1, x_up, P1z, "Upper link, right"]];
@@ -176,9 +185,9 @@ for (n=notes) echo(str("WARNING: ", n));
 // tables read by the tools: parts (id, label, note, pull-apart, colour, tags), checks, report
 parts = concat([
   ["plate", "Base", "PETG, printed on its side (the snap arm bends along the layers); the cradle folds into its pocket", [0,0,0], COL_FIXTURE, "print=y90", "mat=PETG"],
-  ["cradle", "Cradle frame", "PETG; side walls on the link pins, cross bar = the tray's stop", [0,40,0], COL_BRASS, "mat=PETG"],
-  ["tray", "Tray", str("PETG, printed flat; the bottle stands on it; 2 M", pin_d, " x ", screw_l(pw + g + 6), " countersunk screws as hinge pins"), [0,60,10], COL_GOLD, str("print=x", -round((pose == "open" ? th : 0)*10)/10), "mat=PETG"],
-  for (k=LINKS) [k[0], k[4], "PETG; the M3 screws tap into both holes", [k[1]*12, 20, 0], COL_SILVER, "print=y90", "mat=PETG"]],
+  ["cradle", "Cradle frame", "PETG; side walls on the link pins, cross bar = the tray's stop", [0,40,0], COL_BRASS, "mat=PETG", orb],
+  ["tray", "Tray", str("PETG, printed flat; the bottle stands on it; 2 M", pin_d, " x ", screw_l(pw + g + 6), " countersunk screws as hinge pins"), [0,60,10], COL_GOLD, str("print=x", -round(tt*10)/10), "mat=PETG", tray_mo[0], tray_mo[1]],
+  for (k=LINKS) [k[0], k[4], "PETG; the M3 screws tap into both holes", [k[1]*12, 20, 0], COL_SILVER, "print=y90", "mat=PETG", str("turn=1,0,0,0,", py, ",", k[3], ",", sw)]],
   screw_ok || all ? [["screws", "Thumb screws", str("PETG, 2 printed ", clamp_screw, " screws pressing up into the step"), [0,0,-20], COL_GREY, "pieces=2", "mat=PETG"]] : []);
 checks = [];
 report = concat([["plate", str(W, " x ", D, " mm")], ["cradle drop", str(round(Dr*10)/10, " mm below the drip tray")],
@@ -267,20 +276,18 @@ module ghosts() {
     translate([0, -spout_y, spout_h]) cylinder(d=24, h=25);
     translate([-W/2 - 60, -20, opening_h]) cube([W + 120, 20, 25]);   // top edge of the opening
   }
-  if (ghosts == "fridge and bottle" && pose == "open")             // bottle on its back edge, leaning on the plate's front edge
+  if (ghosts == "fridge and bottle" && fold == 0)                 // bottle on its back edge, leaning on the plate's front edge
     %translate([0, Yk, -Dr]) rotate([phi, 0, 0]) translate([0, bottle_d/2, 0]) cylinder(d=bottle_d, h=bottle_h, $fn=48);
 }
 
 // ---------- assembly ----------
-ang = pose == "open" ? -a : 180;                                   // link angle about the cheek pivots
-q2 = [py, P2z] + L*[cos(ang), sin(ang)];
 if (probe == 1) intersection() {                                 // overlap depth in Y = how far the snap arm bends
   translate([0, 0, hook_t + 0.2]) plate();
   yz(-W/2, W) translate([-step_d - 5, -lip_h]) square([step_d + 5, lip_h]);   // the lip's 40 mm face block
 } else {
 pick("plate") plate();
 pick("cradle") translate([0, q2[0], q2[1]]) cradle();
-pick("tray") translate([0, q2[0] + yH, q2[1]]) rotate([pose == "open" ? th : 0, 0, 0]) tray();
+pick("tray") translate([0, q2[0] + yH, q2[1]]) rotate([tt, 0, 0]) tray();
 for (k=LINKS) pick(k[0]) translate([k[1] < 0 ? -k[2] - link_t : k[2], py, k[3]]) rotate([ang, 0, 0]) link();
 if (screw_ok || (all && part == "screws")) pick("screws") for (sg=[-1, 1])
   translate([sg*sc_x, -hook_d/2, -lip_h - hook_t - 0.2 - 6 - 0.3]) screw();

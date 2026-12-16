@@ -46,3 +46,10 @@
   old plate is the pocket floor, so the kinematics and the stop (front edge of that floor) are unchanged. The pivot
   screws are reached through one bore per side from the slab's side faces (two round bores touched along an edge).
 - Swing re-checked from open to folded: no part pair intersects. All 20 test variants pass.
+
+## v1.5 (2026-12-16)
+- Renamed to dispenser_bottle_tray (Tamay).
+- Studio page animation like key_holder (PR 47): `pose` became `fold` (0 open .. 1 folded), the links carry `turn=`
+  tags and the cradle and tray a new `orbit=` tag (a point swings round the pivot, the part moves without turning:
+  a parallelogram's coupler) in tools/configurator_template.html. The tray's flattening is shown evenly over the fold.
+  Checked headless in Chromium at fold 0, 0.5 and 1. This branch carries PR 47's configurator tool changes.

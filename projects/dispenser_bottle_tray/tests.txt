@@ -1,8 +1,8 @@
 # parameter variants checked by: python3 tools/build.py dispenser_bottle_tray --test
 # one variant per line: name = value; name = value
-pose = "folded"
+fold = 1
 clip = "snap + screw"; step_d = 12
-clip = "snap + screw"; step_d = 14; clamp_screw = "M8"; pose = "folded"
+clip = "snap + screw"; step_d = 14; clamp_screw = "M8"; fold = 1
 bottle_d = 90; bottle_h = 320; tray_d = 130
 bottle_d = 60; bottle_h = 200; drop = 40; deploy_angle = 45
 deploy_angle = 65; link_w = 8; link_t = 4; wall = 2.5
@@ -21,6 +21,7 @@ spout_y = 0; bottle_d = 30; bottle_h = 600
 tray_w = 300
 # --- tilted floor and front lip ---
 tray_angle = 0; tray_lip = 0
-tray_angle = 10; tray_lip = 25; pose = "folded"
+tray_angle = 10; tray_lip = 25; fold = 1
 tray_lip = 4; deploy_angle = 40
 tray_angle = 40
+fold = 0.5
