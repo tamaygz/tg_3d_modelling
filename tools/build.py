@@ -274,6 +274,7 @@ def variant_file(name, label):
     return test_dir(name) / f"{hashlib.sha1(label.encode()).hexdigest()[:10]}.scad"
 
 
+_UNKNOWN_SKIPPED = False
 UNKNOWN = re.compile(r"WARNING: (?:Ignoring unknown (?:variable|function|module)|undefined operation)")
 
 
@@ -285,8 +286,12 @@ def unknown_names(scad: Path):
     try:
         r = subprocess.run([exe, "-o", echo.name, scad.name], cwd=scad.parent, capture_output=True, text=True, check=False)
         out = r.stdout + r.stderr + (echo.read_text(errors="replace") if echo.exists() else "")   # warnings land in the .echo
-    except OSError:
-        return []                                       # no OpenSCAD on PATH: asm.py's own run reports that
+    except OSError:                                     # no OpenSCAD on PATH: say once that the check was skipped
+        global _UNKNOWN_SKIPPED
+        if not _UNKNOWN_SKIPPED:
+            _UNKNOWN_SKIPPED = True
+            print(f"  NOTE: {exe} not found: the unknown-name check is skipped", flush=True)
+        return []
     finally:
         echo.unlink(missing_ok=True)
     seen = []

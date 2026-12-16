@@ -107,3 +107,7 @@
   The test build did not catch a missing `use <fits.scad>` (unknown function = warning only).
 - Review fixes: countersunk hinge pegs were 2.25 mm too long (head counted twice); links grow to pin + 4 mm (warning);
   build.py --test now fails on unknown names (it found n_run used before its definition in attachment_slide_rail).
+- PR review (4 comments): bolt axis now placed from the head too (M8 / M10 heads reached into the lip); pegs need only
+  1.6 + 1 mm outside the cheeks (150 mm holds); pivot screw lengths rounded down to stay inside the link (warning under
+  3 mm of thread); bought screws drawn in place as hw_screws1..5 so the BOM lists them. Drawing them showed the
+  cradle-side screw heads hitting the tray ends (1.5 mm, level tray): those pivots are countersunk now (screws and pegs).

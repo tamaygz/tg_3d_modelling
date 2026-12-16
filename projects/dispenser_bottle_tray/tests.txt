@@ -50,3 +50,5 @@ pivots = "printed pegs"
 pivots = "printed pegs"; clip = "bolts"; tray_w = 150; tray_d = 80; lip_h = 50; step_h = 40; step_d = 28.5; bottle_d = 86; tray_lip = 12
 pivots = "printed pegs"; fold = 1
 pivots = "printed pegs"; link_w = 6
+clip = "bolts"; clamp_screw = "M10"; lip_h = 50; step_h = 40; step_d = 28.5
+pivots = "printed pegs"; tray_w = 150; tray_d = 80; bottle_d = 86; clip = "bolts"; lip_h = 50; step_h = 40; step_d = 28.5

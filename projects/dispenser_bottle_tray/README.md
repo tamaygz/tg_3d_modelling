@@ -59,8 +59,9 @@ the screws to buy; a WARNING says when the bottle cannot reach the spout or the 
   the pivot screw heads). `tray_w` smaller than that is widened with a WARNING; `bottle_d`, `link_t` (4 mm per mm) and
   `pin_d` make it narrower.
 - Folding passes the parallelogram's dead point (links pointing straight up): guide the cradle by hand there.
-- Pivots: M3 screws (`pin_d`) that tap into the links. Two go in through each cheek (reached through a bore in the base's side face), two from inside the cradle;
-  the report lists their lengths. `pivots = "printed pegs"`: no hardware, ten 5 mm printed pegs (part `pegs`, printed
+- Pivots: M3 screws (`pin_d`) that tap into the links. Two go in through each cheek (reached through a bore in the base's side face), two from inside the cradle
+  (countersunk, so their heads stay clear of the tray); the report and the BOM list their lengths (the longest stock
+  length that stays inside the link; a WARNING if one would hold with under 3 mm of thread). `pivots = "printed pegs"`: no hardware, ten 5 mm printed pegs (part `pegs`, printed
   on their heads) pressed through the links (H7/p6) and turning in the other part; they go in the same way. 5 mm pegs
   make the plate 4 mm wider, and links narrower than pin + 4 mm are widened. The checked swing (every 15° from open to folded) has no part touching another.
 
