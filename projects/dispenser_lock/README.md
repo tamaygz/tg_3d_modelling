@@ -55,7 +55,7 @@ largest ball that keeps the flank at 40° (with a large `press` it can't stay th
 that fits, and a WARNING asks for more `reach` and `cam_w`). For the smoothest finish print the cam with 0.12 mm
 layers, sand the presser (400 then 800 grit, wet) and, if you like, cover it with a piece of PTFE (Teflon) tape.
 Keep `press` at the paddle's real travel at the lock's height: every extra mm makes the presser taller and steeper.
-The click tongue in the bar bends 1.5 % at most (2 % limit), checked with `probe = 1`.
+The click tongue in the bar bends 1.7 % at most (2 % limit, knob pressed against the bar), checked with `probe = 1`. A rib in front of the bar stiffens its joint to the clip (about 0.02 mm of flex at the axle under a 10 N paddle, in the report). Every outer edge is chamfered, the cam's back edge by 0.8 mm.
 
 ## Parts
 

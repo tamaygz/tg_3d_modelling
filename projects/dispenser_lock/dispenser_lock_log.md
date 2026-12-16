@@ -38,6 +38,13 @@
   profile, depth capped at half the width (no sharp edge), clip grows taller to hold it, bead depth counted in the
   snap strain. Real dent position not measured yet.
 
+## v1.4: review fixes (PR 49 review)
+- Rib in front of the bar where it meets the clip (45° bottom above the knob's sweep): the 7.6 x 5 mm neck flexed
+  about 0.2 mm at the axle under a 10 N paddle, now about 0.02 mm (`bar flex` in the report, WARNING over 0.15).
+- Outer edges chamfered: cam body (0.8 mm at the back edge next to the paddle), ring outside, bar (0.2 mm steps), knob.
+- Click strain counts the bump's real lever (tl - 2 = 10 mm) and the knob pressed against the bar: 1.7 %.
+- Flange flat cut in the shaft's plane, so the shaft prints lying on its flats.
+
 ## Prints and feedback
 - (none yet)
 

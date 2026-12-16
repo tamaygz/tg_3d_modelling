@@ -43,7 +43,7 @@ paddle_top = 3; // [0:0.5:40]
 side_wall = 66; // [30:0.5:200]
 
 /* [Lock] */
-// height of the cam's axle below the ring's bottom (mm; raised automatically so the cam clears the dispenser)
+// height of the cam's axle below the ring's bottom (mm; lowered automatically so the cam clears the dispenser)
 lock_drop = 22; // [5:0.5:120]
 // x of the cam's axle (mm; 0 = automatic: just right of the paddle)
 axle_x = 0; // [-100:0.5:100]
@@ -68,7 +68,8 @@ probe = 0;   // 1 = knob turned off a click: the intersection with the bar is th
 // ---- ring ----
 r_in = (head_d + ring_clear)/2;                                     // ring inside radius
 r_out = r_in + ring_wall;
-// grip bead: a round arc across its width (never deeper than half its width: no sharp edge, no undercut)
+// grip bead: a round arc across its width (never deeper than half its width: no sharp edge; printed upside down its
+// upper flank is a small overhang, about 34° from flat at the default 0.8 / 3 mm)
 bd = min(bead_depth, bead_w/2);                                     // fitted depth
 bz = bd > 0 ? max(bead_z, bead_w/2 + 0.5) : bead_z;                 // fitted height (stays above the bottom edge)
 hr = bd > 0 ? max(ring_h, bz + bead_w/2 + 1) : ring_h;              // clip height (grows to hold the bead)
@@ -78,6 +79,7 @@ op_max = 0.88*head_d;                                               // wider and
 hub_r = 8;                                                          // cam hub radius
 sh_d = 6; sh_flat = 0.8;                                            // D-shaft: diameter, depth of the flat
 fl_d = 11; fl_h = 2;                                                // shaft flange (seated in the cam's back face)
+fl_flat = fl_d/2 - sh_d/2 + sh_flat;                                // flange flat in the shaft's plane: it prints lying on both
 cam_t = 5;                                                          // cam body thickness
 bar_t = 5;                                                          // bar thickness
 kn_t = 3;                                                           // knob disc thickness
@@ -116,13 +118,23 @@ pin_y = y_kf - kn_hub[1]/2;                                         // knob pin 
 r_d = hub_r + 1;                                                    // bump radius from the axle
 tl = 12; tw = 3; tt = 1.6; slot_w = 0.8;                            // tongue length, width, thickness, slot
 bump_h = 0.7; bump_d = 2.6;
-strain = 1.5*tt*(bump_h + ax)/(tl*tl);                              // root strain when the bump rides on the knob (<= 2 %)
+bump_x = tl - 2;                                                    // bump (at the axle's x) to the tongue's root
+strain = 1.5*tt*bump_h/(bump_x*bump_x);                             // root strain, knob pressed against the bar (<= 2 %)
 // ---- bar outline (front view, X / Z) ----
 y_near = y_bf <= 0 && y_bb >= 0 ? 0 : min(abs(y_bf), abs(y_bb));   // the bar's depth closest to the dispenser's axis
 x_in = sqrt(max(0, pow(r_in + 0.3, 2) - y_near*y_near));           // above z = 0 the bar keeps right of this (out of the dispenser)
 bx0 = min(a_x - hub_r - 2, a_x - tl - 2);                           // bar's left edge (the tongue's root)
 bx1 = max(a_x + hub_r + 2, r_out + 3);                              // bar's right edge (reaches past the ring)
 bz0 = a_z - r_d - tw/2 - slot_w - 2.5;                              // bar's bottom
+// rib in front of the bar where it meets the clip: the paddle pushes the cam forward at the axle, which bends the bar
+// in its thin direction. It ends 45° above the knob's sweep.
+z_k = a_z + knob_d/2 + 1;                                           // lowest z of the rib (just above the knob)
+rib_d = min(6, hr - z_k - 1);                                       // rib depth in front of the bar
+rib = rib_d >= 2;
+ch = 0.6;                                                           // chamfer on the outer edges of every part
+// rough flex at the axle for a 10 N paddle: the neck at z = 0 as a cantilever (PETG, E = 2000 MPa)
+t_neck = bar_t + (rib ? min(rib_d, max(0, -z_k)) : 0);
+flex = 4*10*pow(drop, 3)/(2000*(bx1 - x_in)*pow(t_neck, 3));
 // ---- opening at the back: it widens 45° behind op_y (lead-in), so it must leave the ring wall where the bar joins ----
 cut_x = function(a, y) a + max(0, y - sqrt(max(0, r_in*r_in - a*a)));   // half width of the cut at depth y
 x_joint = sqrt(max(0, r_out*r_out - y_bb*y_bb)) - 2;               // keep the ring wall out to here at the bar's back face
@@ -149,7 +161,8 @@ notes = concat(
   hp > paddle_proud - 0.5 + 0.01 ? [str("the presser goes ", hp, " mm behind the paddle's face: it rubs the wall beside the paddle (paddle stands out ", paddle_proud, " mm)")] : [],
   slope > 50 ? [str("the presser's flank is ", round(slope), "° steep (over 50°): it pushes hard on the paddle's edge while turning; more reach and cam_w, or less press")] : [],
   d_edge < hub_r + 0.5 - 0.01 ? [str("the axle is ", d_edge, " mm from the paddle's edge: the cam hub rubs the paddle")] : [],
-  strain > 0.02 ? [str("click tongue strain ", round(strain*1000)/10, " % (over 2 %)")] : []);
+  strain > 0.02 ? [str("click tongue strain ", round(strain*1000)/10, " % (over 2 %)")] : [],
+  flex > 0.15 ? [str("the bar flexes about ", round(flex*100)/100, " mm at the axle under a 10 N paddle: less lock_drop or a smaller knob (room for the rib)")] : []);
 for (n=notes) echo(str("WARNING: ", n));
 
 // tables read by the tools: parts (id, label, note, pull-apart, colour, tags), checks, report
@@ -163,7 +176,7 @@ parts = [
 checks = [["cam", "ring", "clear"], ["knob", "ring", "clear"], ["shaft", "ring", "clear"]];
 report = concat([["axle x", a_x], ["axle below the ring", drop], ["cam reach onto the paddle", reach], ["presses the paddle in", press],
   ["presser ball radius", round(p_r*10)/10], ["presser flank (deg)", round(slope)], ["cam tip when open (x)", tip_right], ["bar right edge (x)", bx1],
-  ["click strain (%)", round(strain*1000)/10], ["shaft length", sh_len], ["clip opening", round(op*10)/10], ["clip height", hr], ["grip bead (height, depth, width)", bd > 0 ? str(bz, " / ", bd, " / ", bead_w) : "none"], ["clip snap strain (%)", round(clip_strain*1000)/10]],
+  ["click strain (%)", round(strain*1000)/10], ["bar flex at 10 N (mm, rough)", round(flex*100)/100], ["shaft length", sh_len], ["clip opening", round(op*10)/10], ["clip height", hr], ["grip bead (height, depth, width)", bd > 0 ? str(bz, " / ", bd, " / ", bead_w) : "none"], ["clip snap strain (%)", round(clip_strain*1000)/10]],
   [for (n=notes) ["note", n]]);
 
 // ---------- helpers ----------
@@ -171,6 +184,16 @@ report = concat([["axle x", a_x], ["axle below the ring", drop], ["cam reach ont
 module front_at(y) { translate([0, y, 0]) rotate([90, 0, 0]) children(); }
 // rotation about the axle as seen from the front (a = 0 points right, 90 up)
 module about_axle(a) { translate([a_x, 0, a_z]) rotate([0, -a, 0]) translate([-a_x, 0, -a_z]) children(); }
+// slab of a CONVEX 2D outline from y back to y - t, with 45° chamfers ch at both faces
+module cslab(y, t, cb=ch, cf=ch) { hull() {
+  front_at(y) linear_extrude(0.01) offset(delta=-cb) children();
+  front_at(y - cb) linear_extrude(t - cb - cf) children();
+  front_at(y - t + 0.01) linear_extrude(0.01) offset(delta=-cf) children(); } }
+// the same for any outline, chamfers as 0.2 mm steps
+module sslab(y, t, c=ch) { n = max(1, round(c/0.2));
+  front_at(y - c + 0.01) linear_extrude(t - 2*c + 0.02) children();   // overlaps the steps: no faces touching
+  for (i=[1:1:n]) { front_at(y - c + c*i/n) linear_extrude(c/n + 0.01) offset(delta=-c*i/n) children();
+    front_at(y - t + c - c*(i - 1)/n) linear_extrude(c/n + 0.01) offset(delta=-c*i/n) children(); } }
 module d_2d(d, flat, c=0) { intersection() { circle(d=d + c); translate([-d, -d/2 + flat - c/2]) square([2*d, 2*d]); } }
 
 // ---------- ring with the bar ----------
@@ -188,9 +211,17 @@ module tongue_slot_2d() {                                           // U-slot ro
     translate([x1 - tl - 0.01, zc - tw/2]) square([tl + 0.01, tw]);
   }
 }
+module rib() {                                                     // 45° bottom, chamfered front edges
+  rc = ch + 0.4;                                                    // not in line with the ring's chamfer
+  hull() {
+    front_at(y_bf + 0.01) linear_extrude(0.01) translate([x_in, z_k]) square([bx1 - x_in, hr - z_k]);
+    front_at(y_bf - rib_d + rc) linear_extrude(0.01) translate([x_in, z_k + rib_d - rc]) square([bx1 - x_in, hr - z_k - rib_d + rc]);
+    front_at(y_bf - rib_d + 0.01) linear_extrude(0.01) translate([x_in + rc, z_k + rib_d]) square([bx1 - x_in - 2*rc, hr - z_k - rib_d - rc]);
+  }
+}
 module bar() {
   difference() {
-    front_at(y_bb) linear_extrude(bar_t) bar_2d();
+    union() { sslab(y_bb, bar_t) bar_2d(); if (rib) rib(); }
     cylinder(r=r_in + 0.3, h=hr + 1, $fn=180);   // above z = 0 only the column up the ring's outside
     if (clicks) {
       front_at(y_bb + 0.01) linear_extrude(bar_t + 0.02) tongue_slot_2d();
@@ -205,7 +236,7 @@ module ring() {
   difference() {
     union() {
       rotate_extrude($fn=180) {
-        polygon([[r_in + 0.5, 0], [r_out, 0], [r_out, hr], [r_in + 0.5, hr], [r_in, hr - 0.5], [r_in, 0.5]]);   // lead-in chamfers inside
+        polygon([[r_in + 0.5, 0], [r_out - ch, 0], [r_out, ch], [r_out, hr - ch], [r_out - ch, hr], [r_in + 0.5, hr], [r_in, hr - 0.5], [r_in, 0.5]]);   // lead-in chamfers inside, chamfers outside
         if (bd > 0) intersection() {                                // grip bead: a smooth arc standing in by bd
           translate([r_in - bd + bead_R, bz]) circle(r=bead_R, $fn=360);
           translate([r_in - bd - 0.01, bz - bead_w/2]) square([bd + 0.5, bead_w]);
@@ -224,24 +255,24 @@ module pad_2d() { offset(r=min(2, 0.4*p_w)) offset(delta=-min(2, 0.4*p_w)) inter
 module cam() {
   difference() {
     union() {
-      front_at(y_cb) linear_extrude(c_t) lobe_2d();
+      cslab(y_cb, c_t, 0.8) lobe_2d();                              // back edge chamfered: it passes the paddle 0.8 mm away
       intersection() {                                              // presser: smooth hull up to a ball, it rides up onto the paddle's edge
         hull() {
-          front_at(y_cb - 0.3) linear_extrude(0.01) offset(delta=-0.05) pad_2d();
+          front_at(y_cb - 0.8) linear_extrude(0.01) offset(delta=-0.05) pad_2d();
           translate([a_x + p_c, y_cb + p_h, a_z]) sphere(r=p_r, $fn=96);
         }
-        translate([a_x - lobe - 1, y_cb - 0.5, a_z - lobe - 1]) cube([2*lobe + 2, hp + 1, 2*lobe + 2]);   // nothing in front of the body's back face
+        translate([a_x - lobe - 1, y_cb - 1, a_z - lobe - 1]) cube([2*lobe + 2, hp + 1.5, 2*lobe + 2]);   // nothing in front of the body's back face
       }
     }
     front_at(y_cb + 0.01) linear_extrude(c_t + 0.02) translate([a_x, a_z]) d_2d(sh_d, sh_flat, 0.3);
-    front_at(y_cb + 0.01) linear_extrude(fl_h + 0.2) translate([a_x, a_z]) d_2d(fl_d, sh_flat, 0.4);   // flange seat
+    front_at(y_cb + 0.01) linear_extrude(fl_h + 0.2) translate([a_x, a_z]) d_2d(fl_d, fl_flat, 0.4);   // flange seat
   }
 }
 module shaft() {
   difference() {
     union() {
       front_at(y_cb) linear_extrude(sh_len) translate([a_x, a_z]) d_2d(sh_d, sh_flat);
-      front_at(y_cb) linear_extrude(fl_h) translate([a_x, a_z]) d_2d(fl_d, sh_flat);
+      front_at(y_cb) linear_extrude(fl_h) translate([a_x, a_z]) d_2d(fl_d, fl_flat);
     }
     translate([a_x, pin_y, a_z]) cylinder(d=pin_d + 0.15, h=20, center=true);   // pin across the flat
   }
@@ -249,10 +280,10 @@ module shaft() {
 module knob() {
   difference() {
     union() {
-      front_at(y_kb) linear_extrude(kn_t) translate([a_x, a_z]) circle(d=knob_d);
-      front_at(y_kf + 0.01) linear_extrude(kn_hub[1] + 0.01) translate([a_x, a_z]) circle(d=kn_hub[0]);
+      cslab(y_kb, kn_t) translate([a_x, a_z]) circle(d=knob_d);
+      cslab(y_kf + 0.01, kn_hub[1] + 0.01, 0.01) translate([a_x, a_z]) circle(d=kn_hub[0]);
       // grip fin with a point at the cam's side: shows where the presser is
-      front_at(y_kf + 0.01) linear_extrude(kn_hub[1] - 1 + 0.01) translate([a_x, a_z])
+      cslab(y_kf + 0.01, kn_hub[1] - 1 + 0.01, 0.01) translate([a_x, a_z])
         polygon([[-knob_d/2 + 2, -3], [knob_d/2 - 5, -3], [knob_d/2 - 1, 0], [knob_d/2 - 5, 3], [-knob_d/2 + 2, 3]]);
     }
     front_at(y_kb + 0.01) linear_extrude(kn_t + kn_hub[1] - 1 + 0.01) translate([a_x, a_z]) d_2d(sh_d, sh_flat, 0.3);
