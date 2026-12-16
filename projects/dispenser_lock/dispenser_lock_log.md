@@ -57,6 +57,8 @@
 - `notch_side` left / right: which way the handle goes into the notch (Tamay).
 - The housing grows right past the bar when the paddle's edge is far right (it ended at the bar and the slot cut
   its side open, Tamay's screenshot); `housing_wall` sets its wall all round, report shows its x range.
+- `bar_offset` moves the bar front / back on the ring (Tamay). Wedge: the housing grows forward to meet the bar
+  (longer handle and slot tunnel); back limit = just in front of the paddle. Cam: forward thickens the cam body.
 - `mechanism = "cam"` keeps v1.4 unchanged. Tests marked per mechanism (35 variants).
 
 - (none yet)

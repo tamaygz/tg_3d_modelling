@@ -45,6 +45,8 @@ paddle_top = 3; // [0:0.5:40]
 side_wall = 66; // [30:0.5:200]
 
 /* [Lock] */
+// move the bar (where the lock hangs from the clip) front / back (mm; + = towards the fridge, 0 = just in front of the paddle; kept on the ring and on the lock)
+bar_offset = 0; // [-80:0.5:80]
 // lock mechanism: wedge = handle up and sideways into a notch (no twist on the clip); cam = turning knob
 mechanism = "wedge"; // [wedge, cam]
 // wedge: ramp angle (degrees; smaller = less hand force, longer handle travel; 16.7 or less holds on friction alone)
@@ -153,9 +155,13 @@ hz0 = w_bot - 1;                                                    // housing b
 w_force = tan(wedge_angle + atan(0.3));                             // hand force / paddle force while the ramp pushes (friction 0.3)
 y_cb = paddle_front - cl;                                           // cam body back face
 y_bmax = r_out - 3;                                                 // the bar must stay over the ring wall
-y_bb = min(y_cb - cam_t - ax, y_bmax);                              // bar back face
+y_bb_auto = min(y_cb - cam_t - ax, y_bmax);                         // bar back face without an offset
+y_bb_lo = -(r_out - 2) + bar_t;                                     // front limit: over the ring (the wedge's housing grows forward to meet it)
+y_bb_hi = min(y_bmax, cam ? y_cb - cam_t - ax : y_hb1 - 0.5);       // back limit: the cam's thinnest body / the housing's back
+y_bb = max(y_bb_lo, min(y_bb_auto + bar_offset, y_bb_hi));          // bar back face
 c_t = y_cb - y_bb - ax;                                             // fitted cam body thickness (thicker if the paddle is far back)
 y_bf = y_bb - bar_t;                                                // bar front face
+y_hf = min(y_ff, y_bf - 1);                                         // wedge housing front (grows forward to the bar; the handle gets longer)
 y_kb = y_bf - ax;                                                   // knob back face
 y_kf = y_kb - kn_t;                                                 // knob disc front face
 sh_len = c_t + ax + bar_t + ax + kn_t + kn_hub[1] - 1;   // flange at the cam's back face to 1 mm inside the knob's boss
@@ -202,6 +208,7 @@ notes = concat(
   clip_strain > 0.02 ? [str("the clip bends ", round(clip_strain*1000)/10, " % while it snaps on (over 2 %): a wider opening or a thinner wall")] : [],
   cam && drop > lock_drop + 0.01 ? [str("lock height lowered from ", lock_drop, " to ", drop, " mm so the cam clears the dispenser at the top of its turn")] : [],
   y_bf < -(r_out - 2) ? [str("the paddle is in front of the ring: the bar misses it")] : [],
+  abs(y_bb - (y_bb_auto + bar_offset)) > 0.01 ? [str("bar offset ", bar_offset, " mm reduced to ", y_bb - y_bb_auto, " mm: the bar must stay on the ring" , cam ? " and leave the cam its body" : " and in front of the paddle")] : [],
   cam && c_t > cam_t + 0.01 ? [str("the paddle is far behind the ring: cam body thickened to ", c_t, " mm so the bar stays on the ring")] : [],
   cam && tip_right > side_wall - 1 + 0.01 ? [str("the cam's tip reaches x = ", tip_right, " mm when open: it hits the side wall at ", side_wall, " mm (less reach or a smaller axle x)")] : [],
   bx1 > side_wall - 0.5 + 0.01 ? [str("the bar reaches x = ", bx1, " mm, past the side wall at ", side_wall, " mm")] : [],
@@ -236,7 +243,7 @@ report = concat([["mechanism", mechanism], ["presses the paddle in", press]],
   ["click strain (%)", round(strain*1000)/10], ["shaft length", sh_len]]
   : [[str("handle travel up, then ", notch_side, " (mm)"), str(round(w_rise*10)/10, " / ", notch_len)], ["pusher x / below the ring", str(p_x, " / ", round(-p_z*10)/10)],
   ["hand force while pushing, x paddle force", round(w_force*100)/100], ["holds on friction alone", wedge_angle <= 16.7 ? "yes" : "no: the notch holds it"]],
-  [["bar right edge (x)", bx1]], cam ? [] : [["housing x (left / right)", str(round(hx0*10)/10, " / ", round(hx1*10)/10)]],
+  [["bar right edge (x)", bx1], ["bar depth (back face, from the centre; offset)", str(round(y_bb*10)/10, "; ", round((y_bb - y_bb_auto)*10)/10)]], cam ? [] : [["housing x (left / right)", str(round(hx0*10)/10, " / ", round(hx1*10)/10)]],
   [["bar flex at 10 N (mm, rough)", round(flex*100)/100], ["clip opening", round(op*10)/10], ["clip height", hr], ["grip bead (height, depth, width)", bd > 0 ? str(bz, " / ", bd, " / ", bead_w) : "none"], ["clip snap strain (%)", round(clip_strain*1000)/10]],
   [for (n=notes) ["note", n]]);
 
@@ -367,14 +374,14 @@ module gate_2d(d) {                                                 // the handl
   pts = [[w_xc, w_hz], [w_xc, w_hz + w_rise], [w_xc + n_s*notch_len, w_hz + w_rise], [w_xc + n_s*notch_len, w_hz + w_lock]];
   for (i=[0:2]) hull() { translate(pts[i]) circle(d=d); translate(pts[i + 1]) circle(d=d); }
 }
-module housing() { cslab(y_hb1, y_hb1 - y_ff) offset(r=1.5) offset(delta=-1.5) translate([hx0, hz0]) square([hx1 - hx0, z_ht - hz0]); }
+module housing() { cslab(y_hb1, y_hb1 - y_hf) offset(r=1.5) offset(delta=-1.5) translate([hx0, hz0]) square([hx1 - hx0, z_ht - hz0]); }
 module housing_cuts() {                                             // cut from the whole ring part (the bar may reach into them)
   union() {
     // wedge cavity, open at the bottom; room to the notch side
     translate([w_cx0, y_wf - cw, hz0 - 1]) cube([w_cw, y_pf + w_T + 2*cw - y_wf, z_ht - wall - hz0 + 1]);
     // pusher channel, open at the back
     translate([p_x - pu_w/2 - cw, y_wf, p_z - p_hh/2 - cw]) cube([pu_w + 2*cw, y_hb1 - y_wf + 1, p_hh + 2*cw]);
-    front_at(y_wf - cw + 0.01) linear_extrude(wall + 0.02) gate_2d(h_d + 0.6);
+    front_at(y_wf - cw + 0.01) linear_extrude(y_wf - cw - y_hf + 0.02) gate_2d(h_d + 0.6);
   }
 }
 module wedge_2d() {                                                 // side view (Y, Z): thin at the top, thick (dwell) at the foot
@@ -396,8 +403,8 @@ module pusher() {                                                   // rounded f
 }
 module handle() {
   translate([w_xc, y_wf + 4, w_hz]) rotate([90, 0, 0]) {
-    cylinder(d=h_d + 0.2, h=4 + cw + wall + h_len);
-    translate([0, 0, 4 + cw + wall + h_len]) sphere(d=h_ball, $fn=48);
+    cylinder(d=h_d + 0.2, h=4 + cw + wall + (y_ff - y_hf) + h_len);
+    translate([0, 0, 4 + cw + wall + (y_ff - y_hf) + h_len]) sphere(d=h_ball, $fn=48);
   }
 }
 module wedge_at() { if (show_locked) translate([n_s*notch_len, 0, w_lock]) children(); else children(); }

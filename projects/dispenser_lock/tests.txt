@@ -44,3 +44,7 @@ notch_side = "right"
 notch_side = "right"; show_locked = false; notch_len = 15
 paddle_edge = 45
 paddle_edge = 45; notch_side = "right"; housing_wall = 5
+bar_offset = -15
+bar_offset = -80
+bar_offset = 80
+mechanism = "cam"; bar_offset = -10
