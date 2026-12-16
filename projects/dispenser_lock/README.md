@@ -4,8 +4,8 @@
 
 **[Open the online configurator](https://tamaygz.github.io/tg_3d_modelling/dispenser_lock)** · or open `dispenser_lock_configurator.html` from this folder · [model](dispenser_lock.scad) · [print files](dispenser_lock_print) · [design log](dispenser_lock_log.md)
 
-Keeps a fridge's water dispenser running hands-free: a clamp ring round the dispenser's round head carries a bar
-beside the push paddle, and a cam on that bar holds the paddle pressed until you turn it off.
+Keeps a fridge's water dispenser running hands-free: a C-clip snaps onto the dispenser's round head (open at the
+back, round the beam that joins the head to the fridge) and carries a bar beside the push paddle, and a cam on that bar holds the paddle pressed until you turn it off.
 
 **How it works.** Turn the knob round one way: from right over the bottom to the left, the cam's presser slides
 onto the paddle and pushes it in (it clicks there: locked, water runs). Keep turning over the top and it slides
@@ -14,7 +14,7 @@ the knob shows where the presser is.
 
 | Group | Settings |
 |---|---|
-| Dispenser | `head_d` (91 mm), `ring_h`, `ring_clear`, `ring_wall`, `screw_angle` |
+| Dispenser | `head_d` (91 mm), `ring_h`, `ring_clear`, `ring_wall`, `opening` (wider than the beam) |
 | Paddle: measure yours | `paddle_edge`, `paddle_front`, `press`, `paddle_proud`, `paddle_top`, `side_wall` |
 | Lock | `lock_drop`, `axle_x` (0 = automatic), `reach`, `cam_w`, `knob_d`, `clicks` |
 | Preview | `turn` (180 = locked, 0 = open), `ghosts` |
@@ -37,8 +37,10 @@ Settings that do not fit are adjusted and reported (WARNING lines in the console
 1. Push the shaft's flange into the cam's back (the D lines up), the shaft through the bar from behind.
 2. Slide the knob onto the shaft from the front, its point on the same side as the cam's arm, and push a piece of
    1.75 mm filament through the knob's boss and the shaft. Trim it.
-3. Slide the ring up over the dispenser's band from below, cam next to the paddle, and close it with an M3 x 16
-   screw and nut (nut in the trap of the back ear).
+3. Push the clip onto the dispenser's band from the front: its open side goes round the head and closes behind
+   it, either side of the beam. The beam between the tips also stops the clip from turning. Measure the beam
+   first: `opening` (50 mm) must be wider. The clip bends 0.8 % while it snaps on (2 % limit); to take it off,
+   pull one tip outwards.
 
 ## Print
 
@@ -52,7 +54,7 @@ Every part the configurators offer (`part` dropdown, **Show parts** checkboxes);
 <!-- parts: written by tools/make_configurator.py -->
 | Part | id | Material |
 |---|---|---|
-| Clamp ring with bar | `ring` | PETG; M3 x 16 screw + nut close the ring |
+| Clamp ring with bar | `ring` | PETG; snaps on from the front, open side round the beam |
 | Cam | `cam` | PETG; presser slides onto the paddle |
 | Shaft | `shaft` | PETG; printed lying on its flat |
 | Knob | `knob` | PETG; pinned to the shaft with 1.75 mm filament |

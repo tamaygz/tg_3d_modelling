@@ -5,7 +5,7 @@ turn = 0
 clicks = false
 head_d = 80; paddle_edge = 25; paddle_front = 10
 paddle_front = -10
-screw_angle = 135; ring_h = 20; ring_wall = 4
+opening = 70; ring_h = 20; ring_wall = 6
 lock_drop = 40; knob_d = 40; cam_w = 20
 axle_x = 50; reach = 12
 
@@ -15,3 +15,5 @@ reach = 25
 press = 8
 axle_x = 36
 lock_drop = 5
+opening = 90
+ring_wall = 8; opening = 20

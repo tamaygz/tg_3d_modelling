@@ -8,12 +8,18 @@
 - Cam axle runs front to back on a bar hanging from the ring, just right of the paddle. Stack from the front:
   knob, bar, cam, paddle. The cam's presser has sloped edges on every side so it rides onto the paddle from either
   direction; only the presser reaches behind the paddle's face.
-- Ring: one split ring with an M3 screw, slid up over the band from below (no halves needed).
+- Ring: one split ring with an M3 screw, slid up over the band from below (replaced in v1.1).
 - Clicks: bump on a tongue in the bar (bends back, 1.6 mm, 12 mm long), dimples in the knob's back at locked and
   open. `probe = 1` intersection: 0.5 mm deflection between clicks (report shows the worst case, 1.5 %).
 - Shaft is a separate D-shaft with a flange, printed on its flat; the knob is pinned with 1.75 mm filament.
 - Paddle position and travel are guesses from the photos (scale from the 91 mm head): paddle right edge 33 mm
   right of centre, front face 20 mm behind centre, 3 mm travel. All settable.
+
+## v1.1 (2026-12-16)
+- Tamay: the head is joined to the fridge by a beam at the back, so no full ring and no screw: a snap-on clip like
+  a pipe clamp. The ring is now a C-clip open at the back (`opening`, default 50 mm, capped at 0.88 x head_d like
+  lib/attach.scad's pipe claw), 45° lead-in on the tips, wall 4 mm, snap strain 0.8 % (split-ring formula from
+  pipe_strain). The beam between the tips keys the clip against turning. Screw ears, nut trap and hardware rows gone.
 
 ## Prints and feedback
 - (none yet)

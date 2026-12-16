@@ -2,7 +2,7 @@
 // cam on that bar holds the paddle pressed. Turn the knob one way round: from right over the bottom to the left the
 // cam's presser slides onto the paddle (locked, it clicks), on over the top it slides off again and clicks at the
 // right (open). It turns all the way round, so it opens by going on in the same direction or by turning back.
-// Parts: ring (clamp ring + bar, one piece, M3 screw), cam (presser behind the bar), shaft (D-shaft with a flange),
+// Parts: ring (snap-on C-clip, open at the back round the beam that holds the dispenser, + bar, one piece), cam (presser behind the bar), shaft (D-shaft with a flange),
 // knob (in front of the bar, with the click dimples), pinned to the shaft with a piece of 1.75 mm filament.
 // Frame: Z up along the dispenser's axis, the ring's bottom edge (= bottom of the dispenser band) at z = 0;
 // X to the right, Y from the front (-) to the back (+, towards the fridge). The paddle is pressed towards +Y.
@@ -15,12 +15,12 @@ part = "all";                    // which part to export ("all" = assembly); set
 head_d = 91; // [40:0.5:200]
 // height of the clamp ring (mm; at most the band's height)
 ring_h = 14; // [6:1:40]
-// extra room inside the ring before the screw closes it (mm on the diameter)
-ring_clear = 0.4; // [0:0.1:2]
+// extra room inside the clip (mm on the diameter; 0 = snug)
+ring_clear = 0.2; // [-1:0.1:2]
 // ring wall thickness (mm)
-ring_wall = 3; // [2:0.5:6]
-// where the clamp screw sits round the ring (degrees: 0 = right, 90 = back, 180 = left, 270 = front)
-screw_angle = 225; // [0:5:355]
+ring_wall = 4; // [2:0.5:8]
+// width of the clip's opening at the back = wider than the beam that joins the dispenser to the fridge (mm)
+opening = 50; // [10:1:200]
 
 /* [Paddle: measure yours] */
 // x of the paddle's right edge, from the dispenser's centre (mm; + = right)
@@ -62,10 +62,11 @@ probe = 0;   // 1 = knob turned off a click: the intersection with the bar is th
 // ---- ring ----
 r_in = (head_d + ring_clear)/2;                                     // ring inside radius
 r_out = r_in + ring_wall;
-gap = 3;                                                            // split in the ring, closed by the screw
-ear_t = 6;                                                          // each screw ear's thickness (along the screw)
-ear_l = 9;                                                          // how far the ears stand out of the ring
-m3 = [3.4, 6.2, 3.2, 6.4, 2.6];                                     // M3: hole, head d, head h, nut across corners, nut h
+op_max = 0.88*head_d;                                               // wider and the clip no longer holds (lib/attach.scad pipe_open)
+op = min(opening, op_max);                                          // fitted opening
+op_a = op/2; op_y = sqrt(max(0, r_in*r_in - op_a*op_a));            // opening half width, where it cuts the inside circle
+R_m = (r_in + r_out)/2;
+clip_strain = (head_d - op)*ring_wall/(3*PI*R_m*R_m);               // bending while it snaps on (split ring, as pipe_strain in lib/attach.scad)
 // ---- cam stack (front to back: knob, bar, cam, paddle) ----
 hub_r = 8;                                                          // cam hub radius
 sh_d = 6; sh_flat = 0.8;                                            // D-shaft: diameter, depth of the flat
@@ -108,6 +109,8 @@ bz0 = a_z - r_d - tw/2 - slot_w - 2.5;                              // bar's bot
 // ---- fit notes ----
 tip_right = a_x + lobe;                                             // presser tip at the open position
 notes = concat(
+  op < opening - 0.01 ? [str("opening reduced from ", opening, " to ", op, " mm: a wider one does not hold the clip on")] : [],
+  clip_strain > 0.02 ? [str("the clip bends ", round(clip_strain*1000)/10, " % while it snaps on (over 2 %): a wider opening or a thinner wall")] : [],
   drop > lock_drop + 0.01 ? [str("lock height lowered from ", lock_drop, " to ", drop, " mm so the cam clears the dispenser at the top of its turn")] : [],
   y_bf < -(r_out - 2) ? [str("the paddle is in front of the ring: the bar misses it")] : [],
   c_t > cam_t + 0.01 ? [str("the paddle is far behind the ring: cam body thickened to ", c_t, " mm so the bar stays on the ring")] : [],
@@ -120,18 +123,16 @@ for (n=notes) echo(str("WARNING: ", n));
 
 // tables read by the tools: parts (id, label, note, pull-apart, colour, tags), checks, report
 parts = [
-  ["ring", "Clamp ring with bar", "PETG; M3 x 16 screw + nut close the ring", [0, 0, 0], COL_FIXTURE, "print=x180", "mat=PETG"],
+  ["ring", "Clamp ring with bar", "PETG; snaps on from the front, open side round the beam", [0, 0, 0], COL_FIXTURE, "print=x180", "mat=PETG"],
   ["cam", "Cam", "PETG; presser slides onto the paddle", [0, 25, 0], COL_GOLD, "print=auto", "mat=PETG"],
   ["shaft", "Shaft", "PETG; printed lying on its flat", [0, 10, 0], COL_SILVER, "print=auto", "mat=PETG"],
   ["knob", "Knob", "PETG; pinned to the shaft with 1.75 mm filament", [0, -25, 0], COL_GOLD, "print=auto", "mat=PETG"],
-  ["hw_pin", "Filament pin", "1.75 mm filament, cut to length", [0, -25, 0], COL_SILVER],
-  ["hw_screw", "M3 x 16 screw", "closes the clamp ring", [0, 0, 0], COL_SILVER],
-  ["hw_nut", "M3 nut", "in the trap of the back ear", [0, 0, 0], COL_SILVER]
+  ["hw_pin", "Filament pin", "1.75 mm filament, cut to length", [0, -25, 0], COL_SILVER]
 ];
 checks = [["cam", "ring", "clear"], ["knob", "ring", "clear"], ["shaft", "ring", "clear"]];
 report = concat([["axle x", a_x], ["axle below the ring", drop], ["cam reach onto the paddle", reach], ["presses the paddle in", press],
   ["presser slope (deg)", round(atan(hp/ramp))], ["cam tip when open (x)", tip_right], ["bar right edge (x)", bx1],
-  ["click strain (%)", round(strain*1000)/10], ["shaft length", sh_len]],
+  ["click strain (%)", round(strain*1000)/10], ["shaft length", sh_len], ["clip opening", op], ["clip snap strain (%)", round(clip_strain*1000)/10]],
   [for (n=notes) ["note", n]]);
 
 // ---------- helpers ----------
@@ -169,24 +170,14 @@ module bar() {
   if (clicks) translate([a_x, y_bf + 0.05, a_z - r_d]) rotate([90, 0, 0])   // click bump on the tongue's front
     cylinder(d1=bump_d, d2=bump_d - 2*bump_h*0.8, h=bump_h + 0.05);
 }
-module screw_ears() {
-  rotate(screw_angle) difference() {
-    translate([r_out - 1.5, -gap/2 - ear_t, 0]) cube([ear_l + 1.5, gap + 2*ear_t, ring_h]);
-    translate([r_out + ear_l/2, 0, ring_h/2]) rotate([90, 0, 0]) {
-      cylinder(d=m3[0], h=40, center=true);
-      translate([0, 0, gap/2 + ear_t - m3[2]]) cylinder(d=m3[1], h=10);                 // head (front ear)
-      translate([0, 0, -gap/2 - ear_t - 10 + m3[4]]) rotate(30) cylinder(d=m3[3], h=10, $fn=6);   // nut (back ear)
-    }
-  }
-}
 module ring() {
   difference() {
     union() {
       rotate_extrude($fn=180) polygon([[r_in + 0.5, 0], [r_out, 0], [r_out, ring_h], [r_in + 0.5, ring_h], [r_in, ring_h - 0.5], [r_in, 0.5]]);   // lead-in chamfers inside
-      screw_ears();
       bar();
     }
-    rotate(screw_angle) translate([r_in - 1, -gap/2, -1]) cube([r_out - r_in + ear_l + 2, gap, ring_h + 2]);   // the split
+    // opening at the back with a 45° lead-in on the tips (as lib/attach.scad's pipe claw)
+    translate([0, 0, -1]) linear_extrude(ring_h + 2) polygon([[-op_a, op_y], [op_a, op_y], [op_a + 3*r_out, op_y + 3*r_out], [-op_a - 3*r_out, op_y + 3*r_out]]);
   }
 }
 
@@ -232,21 +223,12 @@ module knob() {
   }
 }
 module pin() { translate([a_x, pin_y, a_z]) cylinder(d=pin_d, h=kn_hub[0] - 0.6, center=true); }
-module screw_hw() {
-  rotate(screw_angle) translate([r_out + ear_l/2, 0, ring_h/2]) rotate([90, 0, 0]) {
-    pick("hw_screw") {
-      translate([0, 0, -gap/2 - ear_t + 0.2]) cylinder(d=3, h=gap + 2*ear_t - m3[2]);
-      translate([0, 0, gap/2 + ear_t - m3[2] + 0.2]) cylinder(d=5.6, h=m3[2] - 0.4);
-    }
-    pick("hw_nut") translate([0, 0, -gap/2 - ear_t + 0.2]) difference() { rotate(30) cylinder(d=6, h=m3[4] - 0.4, $fn=6); translate([0, 0, -1]) cylinder(d=3.2, h=5); }
-  }
-}
-
 // ---------- ghosts (preview only) ----------
 module ghosts() {                                                   // cut short round the lock, so the pictures show it
   gx0 = paddle_edge - 45; gz0 = -paddle_top - 70;                    // the stand-ins end here (left, bottom)
   pin_ = abs(turn - 180) < 45 ? press : 0;                          // paddle pressed while the cam is on it
   %cylinder(d=head_d, h=ring_h + 12, $fn=120);                      // dispenser band
+  %translate([-op/2 + 4, 0, 0]) cube([op - 8, paddle_front + paddle_proud, ring_h + 12]);   // beam to the fridge
   %translate([gx0, paddle_front + pin_, gz0]) cube([paddle_edge - gx0, paddle_proud + 3, gz0 < -paddle_top ? -paddle_top - gz0 : 1]);   // paddle
   %translate([gx0, paddle_front + paddle_proud, gz0]) cube([side_wall - gx0, 2, ring_h + 12 - gz0]);   // wall behind
   %translate([side_wall, paddle_front + paddle_proud - 50, gz0]) cube([2, 52, ring_h + 12 - gz0]);     // side wall
@@ -261,6 +243,5 @@ about_axle(turn) {
   pick("knob") knob();
   pick("hw_pin") pin();
 }
-screw_hw();
 if (ghosts && part == "all" && $preview) ghosts();
 }
