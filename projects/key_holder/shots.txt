@@ -6,3 +6,4 @@ popup.png | indicator = "popup"; head_style = "flower"; tentacle_style = "none";
 mechanism.png | pot_style = "none"; head_style = "none"; tentacle_style = "none"; pull = 0.5 | 0,0,0
 pattern.png | pot_pattern = "hex_honeycomb"; pot_height = 55 | -20,25,0
 bowl.png | pot_style = "bowl"; pot_pattern = "sandy"; pot_pattern_mode = "recessed"; pot_height = 55 | -20,25,0
+pull_spring.png | spring_type = "pull"; pot_style = "none"; head_style = "none"; tentacle_style = "none"; pull = 0.5 | 0,0,0

@@ -35,6 +35,8 @@ gear_width = 6; // [4:0.5:12]
 arm_len = 28; // [15:1:80]
 // clearance per side of sliding and turning parts (mm)
 clearance = 0.25; // [0.1:0.05:0.5]
+// clearance per side of the racks in their guide tunnels (mm); the tunnel roof gets 0.2 more for the bridge's sag
+guide_clearance = 0.45; // [0.2:0.05:1]
 // clearance per side of the square pegs that hold the head and tentacles (mm; glue them if loose)
 peg_clearance = 0.15; // [0:0.05:0.4]
 // diameter of the pins through the hook and the gear posts (1.75 = a piece of filament)
@@ -47,19 +49,27 @@ hook_len = 22; // [10:1:80]
 hook_reach = 32; // [20:1:80]
 // thickness of the hook (mm)
 hook_t = 8; // [5:0.5:14]
+// disc magnets in the cavity above the hook's shaft (0 = none; weight, or for a reed switch)
+hook_magnets = 0; // [0:1:6]
+// diameter of those magnets (mm)
+hook_magnet_d = 3; // [2:0.5:6]
+// height of one magnet (mm)
+hook_magnet_h = 2; // [1:0.5:5]
 
 /* [Return spring] */
-// a bought compression spring that pushes the hook back up (auto = with swing: the tentacles alone are too light)
+// a bought spring that brings the hook back up (auto = with swing: the tentacles alone are too light)
 spring = "auto"; // [auto, yes, no]
+// push = compression spring in a cup under the rack's arm; pull = extension spring from the arm up to a pin
+spring_type = "push"; // [push, pull]
 // spring outer diameter (mm)
 spring_d = 10; // [6:0.5:20]
 // spring wire diameter (mm)
 spring_wire = 0.3; // [0.1:0.05:1.5]
-// spring free length (mm)
+// spring free length (mm; pull: between the insides of its end loops)
 spring_len = 40; // [15:1:120]
-// spring length fully compressed (mm; about coils x wire)
+// spring length fully compressed (mm; about coils x wire; push only)
 spring_solid = 5; // [1:0.5:40]
-// how much the spring is already compressed with no keys (mm): it keeps the hook up
+// how much the spring is already compressed (push) or stretched (pull) with no keys (mm): it keeps the hook up
 spring_preload = 8; // [0:1:60]
 // spring rate (N/mm, from the seller; 0 = unknown): only for the force report
 spring_rate = 0.008; // [0:0.001:2]
@@ -240,19 +250,20 @@ $fn = 48;
 // are at y = 0. Visible parts made in "print frame" (Z up, front towards -Y, like on a slicer bed: the default pot,
 // head and uploaded STL files) are turned into this frame by rotate([-90, 0, 0]).
 sw   = indicator != "popup";                       // swing mode
-m    = gear_module; g = gear_width; c = clearance; pc = peg_clearance;
+m    = gear_module; g = gear_width; c = clearance; pc = peg_clearance; cg = guide_clearance;
 tb   = attach_host_t() + 0.8;                     // back plate thickness: sockets need attach_host_t() (6 mm)
 sp   = spring == "yes" || (spring == "auto" && sw);   // return spring
+spl  = sp && spring_type == "pull";              // extension spring
 sp_r = spring_bore_r(spring_d);                   // spring bore radius; its axis is that far in front of the plate
 sp_h = spring_cup_h(spring_d);                    // spring cup height above the plate
 // back face of gears, racks and arms: with a spring the mechanism stands off the plate so the rack's plane meets the
 // spring's axis (swing: and the tentacles pass 1 mm over the cup)
 zb   = sp ? max(tb + c, tb + sp_r - gear_width/2, sw ? tb + sp_h + 1 - gear_width - 4 : 0) : tb + c;
 zf   = zb + g;                                    // their front face
-zt   = zf + c + 1.6;                              // top of the guide tunnels (1.6 mm bridge over the racks)
+zt   = zf + cg + 0.2 + 1.6;                       // top of the guide tunnels (1.6 mm bridge over the racks)
 rh   = 5;                                         // rack pitch line from the bar's centre line
 bw   = rh + m;                                    // bar half width (over the tooth tips)
-gw   = bw + c + 3;                                // guide block half width (3 mm walls)
+gw   = bw + cg + 3;                               // guide block half width (3 mm walls)
 gz   = sw ? gear_teeth_for(m, stroke, swing_angle) : max(gear_min_z(), popup_teeth);   // gear teeth
 rp   = gear_pitch_r(m, gz); ro = gear_outer_r(m, gz);
 turn = gear_turn(m, gz, stroke);                  // degrees the gears turn over the whole stroke
@@ -271,7 +282,16 @@ pin_z    = zf + hub_h + c + pin_d/2 + 0.1;
 lg_len = sw ? 14 : max(14, stroke + 10);          // lower guide length (popup: the stem rises out of it otherwise)
 ylg1 = -ro - 1.5;  ylg0 = ylg1 - lg_len;          // lower guide (y range); ylg0 = pot bottom = hook's up stop
 yug0 = ro + 1.5;   yug1 = yug0 + 14;              // upper guide
-fork_d = 12;                                      // bar end inside the hook's fork
+fork_d = 12;                                      // the rack's bottom block: the hook's shaft is glued into it
+hb_z0 = zb; hb_z1 = zt;                           // the block stands out in front of the rack: too thick for the tunnel (up stop)
+hk_c = 0.15;                                      // glue gap per side round the shaft
+hk_sx = min(hook_t - 2, 2*bw - 3.2); hk_sz = hb_z1 - hb_z0 - 3.2;   // shaft cross-section (x, z), 1.6 mm walls round it
+hk_k = min(1.5, hk_sz/3);                         // its chamfered corner: the hook goes in one way only
+hk_zc = (hb_z0 + hb_z1)/2;                        // shaft axis (z)
+hk_mag = hook_magnets > 0 && hook_magnet_d + 0.3 <= min(hk_sx, hk_sz) + 2.4;   // magnets fit in the block
+hk_ml = hk_mag ? hook_magnets*hook_magnet_h + 0.3 : 0;   // their pocket above the shaft
+hk_len = max(6, fork_d - 2 - hk_ml);              // shaft length in the block
+hk_note = hook_magnets > 0 && !hk_mag ? str("hook_magnets: ", hook_magnet_d, " mm magnets do not fit in the rack's block; left out. ") : "";
 head_h = 5;                                       // stop at the top of the hook bar (hits the upper guide: down stop)
 hook_x = sw ? 0 : -gx;                            // hook bar centre (popup: left of the gear)
 stem_x = gx;                                      // popup: lifting stem centre (right of the gear)
@@ -289,9 +309,15 @@ sp_in = sp_lr - stroke;                           // spring length with keys = r
 sp_pre = spring_len - sp_lr;                      // actual preload (negative: the spring is loose with no keys)
 sp_hz = sp_r - (zb - tb);                         // pin: half height around the spring axis (from the rack's back face)
 sp_pw = min(2.5, spring_pin_half_w(spring_d, spring_wire, sp_hz));   // pin half width
-y_hd = sp ? sp_yb + sp_lr : yug1 + stroke;        // underside of the rack's head (rest)
-sp_note = !sp ? "" : str(sp_pre < 0 ? str("spring: ", spring_len, " mm is too short for the stroke; it is loose with no keys. ") : "",
-                         sp_pw < 1 ? "spring: too thin for a guide pin; it may bend sideways. " : "");
+y_hd = spl ? sp_y0 + 3 + stroke : sp ? sp_yb + sp_lr : yug1 + stroke;   // underside of the rack's head (rest; pull: its arm lands on a 3 mm stop)
+// pull: the arm's end loop sits in a groove in its top face; the other loop on a filament pin above (spring_hook_anchor)
+sp_gr = 1.2;                                      // groove depth
+sp_yt = y_hd + head_h - sp_gr + spring_len + spring_preload + pin_d/2;   // pin centre
+sp_zs = zb + g/2;                                 // spring axis height
+sp_loop = spring_loop_fits(spring_d, spring_wire, head_h - sp_gr, g);
+sp_note = !sp ? "" : spl ? (sp_loop ? "" : str("spring: its end loop (", spring_d, " mm, wire ", spring_wire, ") is too small to go over the rack's arm. "))
+        : str(sp_pre < 0 ? str("spring: ", spring_len, " mm is too short for the stroke; it is loose with no keys. ") : "",
+              sp_pw < 1 ? "spring: too thin for a guide pin; it may bend sideways. " : "");
 // pegs for the visible parts
 peg_s = 6; peg_l = 8;
 tent_z = zf + ta;                                 // tentacles' back face (on the arms)
@@ -299,7 +325,7 @@ z_hb = sw ? tent_z + tentacle_d + 1.5 : max(zt, post_top) + 1.5;   // head's bac
 y_peg = sw ? yug0 + peg_s/2 + 1 : ybr0 + 5;       // head peg height (popup: at rest)
 // back plate
 bx0 = max(max(sw ? gx + ro + 2 : gx + gw, gw + 22) + (sw ? 0 : 12), sp ? abs(sp_x) + sp_r + 1.6 + 3 : 0);   // half width (mechanism)
-by0 = ylg0; by1 = y_hd + head_h + 3;
+by0 = ylg0; by1 = spl ? sp_yt + 2.5 + 3 : y_hd + head_h + 3;
 kp = hanger_spec(4.5, 8, 3, 6);                   // keyhole pins that hold the pot (lib/hanger.scad): neck, head, pot plate, drop
 kp_drop = hanger_drop(kp);
 // visible parts
@@ -392,8 +418,9 @@ report = [["indicator", indicator], ["gear teeth", gz], ["gear pitch diameter", 
           ["popup rise (mm)", sw ? "-" : stroke],
           ["back plate w x h", str(2*bx, " x ", by1 - by0)], ["pot w x d x h", str(pw, " x ", pd, " x ", ph, pw_note != "" ? " (widened for the pins)" : "")],
           ["pot pins", len(kp_xy)], ["pot end band (mm)", !pat_on ? "-" : pot_eb > pot_end_band + 0.01 ? str(pot_eb, " (raised from ", pot_end_band, " for the pin strips)") : pot_eb],
-          ["return spring", !sp ? "none" : str(spring_d, " x ", spring_len, " mm, wire ", spring_wire, ": ", round(sp_lr*10)/10, " mm long with no keys, ", round(sp_in*10)/10, " with keys")],
-          ["spring push no keys / keys (g)", !sp || spring_rate <= 0 ? "-" : str(round(spring_rate*sp_pre/0.00981), " / ", round(spring_rate*(sp_pre + stroke)/0.00981))], ["hook below pot / reach (mm)", str(hook_len, " / ", hook_reach)]];
+          ["return spring", !sp ? "none" : spl ? str("pull, ", spring_d, " x ", spring_len, " mm, wire ", spring_wire, ": stretched ", spring_preload, " mm with no keys, ", spring_preload + stroke, " with keys")
+                                         : str(spring_d, " x ", spring_len, " mm, wire ", spring_wire, ": ", round(sp_lr*10)/10, " mm long with no keys, ", round(sp_in*10)/10, " with keys")],
+          ["spring force no keys / keys (g)", !sp || spring_rate <= 0 ? "-" : let(pre = spl ? spring_preload : sp_pre) str(round(spring_rate*pre/0.00981), " / ", round(spring_rate*(pre + stroke)/0.00981))], ["hook below pot / reach (mm)", str(hook_len, " / ", hook_reach)]];
 
 // ---------- 2D shapes ----------
 module rrect(x0, y0, x1, y1, r=3) { translate([x0 + r, y0 + r]) offset(r=r) square([x1 - x0 - 2*r, y1 - y0 - 2*r]); }
@@ -413,7 +440,7 @@ module half_ellipse(a, b) { intersection() { scale([a, b]) circle(1, $fn=96); tr
 module guide(x, y0, y1, ztop=zt) {
     difference() {
         translate([x - gw, y0, tb - 0.01]) cube([2*gw, y1 - y0, ztop - tb + 0.01]);
-        translate([x - bw - c, y0 - 1, sp ? zb - c : tb - 1]) cube([2*(bw + c), y1 - y0 + 2, zf + c - (sp ? zb - c : tb - 1)]);
+        translate([x - bw - cg, y0 - 1, sp ? zb - cg : tb - 1]) cube([2*(bw + cg), y1 - y0 + 2, zf + cg + 0.2 - (sp ? zb - cg : tb - 1)]);
     }
 }
 module post(x) {
@@ -441,7 +468,11 @@ module back_plate() {
             }
             for (x=gear_xs) post(x);
             for (p=kp_xy) translate([p[0], p[1], tb - 0.01]) hanger_pin(kp, c);
-            if (sp) translate([sp_x, sp_y0, tb - 0.01]) spring_cup(spring_d, sp_in);
+            if (sp && !spl) translate([sp_x, sp_y0, tb - 0.01]) spring_cup(spring_d, sp_in);
+            if (spl) {
+                translate([sp_x, sp_yt, tb]) spring_hook_anchor(sp_zs - tb, pin_d, max(2, spring_wire + 1));
+                translate([sp_x + sp_side*1, sp_y0, tb - 0.01]) mirror([sp_side < 0 ? 1 : 0, 0, 0]) cube([4, 3, zf - tb + 0.01]);   // down stop under the arm's end
+            }
         }
         attach_sockets(a_type, a_size, a_x, a_y);
     }
@@ -464,13 +495,32 @@ module slider() {                                  // hook rack: teeth, stop hea
             linear_extrude(g) {
                 bar_2d(y0, y1 - head_h + 0.01, -ro - 2, stroke + ro + 2, sides);
                 translate([-gw, y1 - head_h]) square([2*gw, head_h]);
-                if (sp) translate([min(-gw, dx - sp_r), y1 - head_h]) square([max(gw, dx + sp_r) - min(-gw, dx - sp_r), head_h]);   // arm over the spring
+                if (sp && !spl) translate([min(-gw, dx - sp_r), y1 - head_h]) square([max(gw, dx + sp_r) - min(-gw, dx - sp_r), head_h]);   // arm over the spring
+                if (spl) difference() {            // arm out to past the spring's axis, its loop in a groove on top
+                    translate([min(-gw, dx - 5), y1 - head_h]) square([max(gw, dx + 5) - min(-gw, dx - 5), head_h]);
+                    translate([dx - spring_wire/2 - 0.4, y1 - sp_gr]) square([spring_wire + 0.8, sp_gr + 1]);
+                }
             }
-            if (sp && sp_pw >= 1)                  // pin into the spring (from the print bed up, around the spring's axis)
+            if (sp && !spl && sp_pw >= 1)          // pin into the spring (from the print bed up, around the spring's axis)
                 translate([dx - sp_pw, y_hd - sp_in + 1, 0]) cube([2*sp_pw, sp_in - 1 + 0.01, min(g, 2*sp_hz)]);
         }
-        translate([hook_x, ylg0 - fork_d/2, 0]) cylinder(d=pin_d + 0.2, h=50, $fn=16);
+        hook_socket();
     }
+    translate([hook_x, 0, 0]) difference() {      // the bottom block (chamfered below), with the hook's socket
+        hull() {
+            translate([-bw + 0.8, y0, hb_z0]) cube([2*bw - 1.6, fork_d, hb_z1 - hb_z0]);
+            translate([-bw, y0 + 0.8, hb_z0]) cube([2*bw, fork_d - 0.8, hb_z1 - hb_z0]);
+        }
+        translate([-hook_x, 0, 0]) hook_socket();
+    }
+}
+// shaft profile in the XZ plane round the shaft's axis (one corner chamfered: a key)
+module hook_shaft_2d(d=0) offset(delta=d) polygon([[-hk_sx/2, -hk_sz/2], [hk_sx/2, -hk_sz/2], [hk_sx/2, hk_sz/2 - hk_k], [hk_sx/2 - hk_k, hk_sz/2], [-hk_sx/2, hk_sz/2]]);
+// socket in the rack's bottom block (cutter): the shaft from below, the magnets above it
+module hook_socket() {
+    y0 = ylg0 - fork_d;
+    translate([hook_x, y0 - 1, hk_zc]) rotate([-90, 0, 0]) mirror([0, 1, 0]) linear_extrude(hk_len + 1 + 0.3) hook_shaft_2d(hk_c);
+    if (hk_mag) translate([hook_x, y0 + hk_len + 0.2, hk_zc]) rotate([-90, 0, 0]) cylinder(d=hook_magnet_d + 0.3, h=hk_ml, $fn=32);
 }
 module stem() {                                    // popup: rack rising on the right of the gear, bracket + head peg on top
     translate([stem_x, 0, zb]) linear_extrude(g) {
@@ -495,8 +545,9 @@ module arm_part() {                                // right arm along +x from it
     }
     translate([arm_len, 0, zf + ta - 0.01]) peg();
 }
-module hook_part() {                               // J hook below the bar: fork over the bar's end, pin across
-    zc = (zb + zf)/2; w = 7;                       // shank centre and width (z)
+module hook_part() {                               // J hook below the rack: its shaft is glued into the rack's bottom block
+    zc = hk_zc; w = 7;                             // shank centre and width (z)
+    ys = ylg0 - fork_d - c;                        // top of the shank (a gap below the block)
     rj = max(4, (hook_reach - zc - w/2)/2);        // J radius
     yb = ylg0 - hook_len;                          // bottom of the shank
     module chamfered(t, cf=0.8) {
@@ -506,20 +557,21 @@ module hook_part() {                               // J hook below the bar: fork
             translate([0, 0, t - cf]) linear_extrude(cf) offset(delta=-cf/2) children();
         }
     }
-    difference() {
-        translate([hook_x, 0, 0]) rotate([0, 90, 0]) rotate([0, 0, 90]) difference() {   // 2D (u = y, v = z), extruded along x
+    union() {
+        translate([hook_x, ys - 0.01, zc]) rotate([-90, 0, 0]) mirror([0, 1, 0]) {                            // shaft, 45 degree tip
+            linear_extrude(hk_len + c - 0.6) hook_shaft_2d();
+            translate([0, 0, hk_len + c - 0.61]) linear_extrude(0.6, scale=[(hk_sx - 1.2)/hk_sx, (hk_sz - 1.2)/hk_sz]) hook_shaft_2d();
+        }
+        translate([hook_x, 0, 0]) rotate([0, 90, 0]) rotate([0, 0, 90]) {   // 2D (u = y, v = z), extruded along x
             chamfered(hook_t) union() {
-                translate([ylg0 - fork_d - 4, zb - c - 3]) square([fork_d + 4, g + 2*c + 6]);                    // fork block
-                translate([yb, zc - w/2]) square([ylg0 - fork_d - 4 - yb + 0.01, w]);                            // shank
+                translate([yb, zc - w/2]) square([ys - yb, w]);                                                    // shank
                 translate([yb, zc + rj]) difference() {                                                         // J bowl
                     circle(r=rj + w/2, $fn=64); circle(r=rj - w/2, $fn=64); translate([0, -rj - w]) square(2*(rj + w));
                 }
                 translate([yb, zc + 2*rj - w/2]) square([0.6*rj + 0.01, w]);                                     // tip
                 translate([yb + 0.6*rj, zc + 2*rj]) circle(d=w);
             }
-            translate([ylg0 - fork_d - c, zb - c, -hook_t]) linear_extrude(2*hook_t) square([fork_d + c + 1, g + 2*c]);   // slot for the bar
         }
-        translate([hook_x, ylg0 - fork_d/2, 0]) cylinder(d=pin_d + 0.2, h=60, $fn=16);                       // pin across fork and bar
     }
 }
 
@@ -622,7 +674,7 @@ module keepout() {
             for (x=(sw ? [0] : [hook_x, stem_x])) { translate([x - gw - c, ylg0 - stroke]) square([2*(gw + c), ylg1 - ylg0 + stroke]); translate([x - gw - c, yug0]) square([2*(gw + c), y_hd + head_h + c - yug0]); }
             for (x=gear_xs) translate([x, 0]) circle(r=ro + 1);
             translate([hook_x - bw - c, ylg0 - stroke - fork_d]) square([2*(bw + c), yug1 - ylg0 + 2*stroke + fork_d]);
-            if (sp) translate([sp_x - sp_r - 1.6 - c, sp_y0 - c]) square([2*(sp_r + 1.6 + c), y_hd + head_h + c - sp_y0]);   // spring cup and arm
+            if (sp) translate([sp_x - sp_r - 1.6 - c, sp_y0 - c]) square([2*(sp_r + 1.6 + c), (spl ? sp_yt + 2.5 : y_hd + head_h) + c - sp_y0]);   // spring (cup or anchor) and arm
             if (!sw) translate([stem_x - bw - c, ylg0]) square([2*(bw + c), yug1 + stroke + 10 - ylg0]);
         }
         translate([0, 0, -50]) linear_extrude(post_top + c + 50) for (x=gear_xs) translate([x, 0]) circle(d=hex/cos(30) + 6);
@@ -682,6 +734,7 @@ if (sw_note != "") echo(str("WARNING: ", sw_note));
 if (sp_note != "") echo(str("WARNING: ", sp_note));
 if (pat_note != "") echo(str("WARNING: ", pat_note));
 if (pw_note != "") echo(str("WARNING: ", pw_note));
+if (hk_note != "") echo(str("WARNING: ", hk_note));
 if (stl_note != "") echo(str("WARNING: ", stl_note));
 a_now = swing_rest + pp*turn;                      // arm angle now
 module at_arm(sd) translate([sd*gx, 0, 0]) rotate(sd > 0 ? a_now : -a_now) translate([-sd*gx, 0, 0]) if (sd > 0) children(); else mirror([1, 0, 0]) children();

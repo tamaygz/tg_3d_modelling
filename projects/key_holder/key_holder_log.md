@@ -56,3 +56,14 @@
 - Review follow-ups: a hand-set `pot_width` too narrow for the pins is widened to fit (WARNING + report); a report
   line shows the end band when the pins raise it; a raised relief no longer leaves specks at the head's cut-out (the cut
   there is relief + 0.5 mm wider); `lib/examples/hanger.scad` picture. Clash checked for swing, popup and a 60 mm pot.
+
+## v1.4 (2026-12-16) – looser guides, pull spring, keyholes the right way up, glued hook
+- Tamay: the rack stuck in its guide tunnels (width and height) with 0.25 mm. New `guide_clearance` (0.45 per side)
+  for the tunnels, plus 0.2 mm under the bridged roof for its sag.
+- The keyholes were upside down (wide hole above the pin: the pot had to be lifted onto the pins, so its weight pushed
+  it back off). `lib/hanger.scad` now puts the wide hole below the slot: put the pot on higher, it drops into place.
+- `spring_type = pull`: an extension spring from a groove on the rack's arm up to a filament pin between two blocks
+  (`spring_hook_anchor()` in lib/spring.scad); a stop block under the arm's end; the plate grows by the spring.
+- Hook connector after Tamay's reference: no fork and pin; the hook's shaft (one chamfered corner: one way in) is
+  glued into a cavity in a block at the rack's bottom end (the block is also the up stop). Optional disc magnets in
+  the cavity above the shaft.

@@ -44,3 +44,10 @@ pot_pattern = "sandy"
 pot_style = "bowl"; pot_pattern = "sandy"; pot_pattern_mode = "recessed"
 pot_width = 70
 pot_style = "stl"; pot_stl = "../key_holder/test/pot_test.stl"; pot_rotate = [0, 0, 10]; head_style = "stl"; head_stl = "../key_holder/test/head_test.stl"; head_rotate = [0, 0, 20]; tentacle_style = "stl"; tentacle_stl = "../key_holder/test/tentacle_test.stl"; tentacle_rotate = [0, 0, 25]
+spring_type = "pull"
+spring_type = "pull"; pull = 1
+indicator = "popup"; spring = "yes"; spring_type = "pull"; pull = 1
+spring_type = "pull"; spring_d = 6; spring_wire = 0.5
+hook_magnets = 3
+hook_magnets = 2; hook_magnet_d = 6
+guide_clearance = 1; pull = 1

@@ -21,9 +21,9 @@ the model does the mechanism and the fit, and the visible parts are yours to cho
 
 | Group | Settings |
 |---|---|
-| Mechanism | `indicator` (swing / popup), `pull` (0 = no keys, 1 = keys on; preview only), `stroke` (hook travel, mm), `swing_rest` (arm angle with no keys, 0 = straight out sideways, negative = drooping), `swing_angle` (turn the keys make), `popup_teeth`, `gear_module`, `gear_width`, `arm_len`, `clearance`, `peg_clearance`, `pin_d` |
-| Hook | `hook_len` (below the pot), `hook_reach` (out from the wall), `hook_t` |
-| Return spring | `spring` (auto = with swing, yes, no), `spring_d` (outer diameter), `spring_wire`, `spring_len` (free length), `spring_solid` (fully compressed), `spring_preload`, `spring_rate` (only for the force report) |
+| Mechanism | `indicator` (swing / popup), `pull` (0 = no keys, 1 = keys on; preview only), `stroke` (hook travel, mm), `swing_rest` (arm angle with no keys, 0 = straight out sideways, negative = drooping), `swing_angle` (turn the keys make), `popup_teeth`, `gear_module`, `gear_width`, `arm_len`, `clearance`, `guide_clearance` (racks in their guide tunnels), `peg_clearance`, `pin_d` |
+| Hook | `hook_len` (below the pot), `hook_reach` (out from the wall), `hook_t`, `hook_magnets` / `hook_magnet_d` / `hook_magnet_h` (disc magnets in the cavity above the hook's shaft: weight, or for a reed switch) |
+| Return spring | `spring` (auto = with swing, yes, no), `spring_type` (push = compression spring in a cup, pull = extension spring hooked above the arm), `spring_d` (outer diameter), `spring_wire`, `spring_len` (free length), `spring_solid` (fully compressed), `spring_preload`, `spring_rate` (only for the force report) |
 | Pot | `pot_style` (round, bowl, box, stl, none), `pot_width` / `pot_depth` / `pot_height` (0 = sized to the mechanism), `pot_wall`, `pot_stl`, `pot_scale`, `pot_offset`, `pot_rotate` |
 | Pot pattern | `pot_pattern` (solid = none, or any library pattern as in custombox), `pot_pattern_mode` (through_cut, open_lattice, raised, recessed, overlay), `pot_cell`, `pot_strut`, `pot_angle`, `pot_seed`, `pot_relief`, `pot_rim_band`, `pot_base_band`, `pot_end_band`, and the per-pattern options (`hex_orient`, `strand_style`, `voronoi_round`, the `sandy_*` settings, `cube_density`, `flute_style` / `flute_orient`, `wave_amplitude` / `wave_length`, `ripple_spokes`, `min_strut`, `min_opening`). Round, box and bowl pots (the bowl takes through_cut, raised or recessed) |
 | Head | `head_style` (octopus, ball, flower, stl, none), `head_size`, `head_stl`, `head_scale`, `head_peg_h`, `head_offset`, `head_rotate` |
@@ -86,14 +86,16 @@ its middle to the cut-outs.
 <!-- /parts -->
 
 1. Print the back plate flat on its back. Screw or snap it to the wall with the attachment plate.
-2. With a return spring: drop the spring into its cup (beside the rack, above the upper guide). Push the hook rack
-   down into its guide from the top until its head rests on the upper guide (spring: the pin on its arm goes into the
-   spring); slide the hook's fork
-   over the rack's lower end and push a piece of filament (`pin_d`, 1.75 mm) through both.
+2. Glue the hook's shaft into the cavity in the rack's bottom block (it goes in one way only: the chamfered corner;
+   with `hook_magnets`, drop the magnets in first). With a push spring: drop the spring into its cup (beside the rack,
+   above the upper guide). Push the rack down into its guide from the top until its head rests on the upper guide
+   (push spring: the pin on its arm goes into the spring). Pull spring: hook its lower loop into the groove on the
+   arm, stretch it up between the two blocks and push a piece of filament (`pin_d`, 1.75 mm) through blocks and loop.
 3. **swing:** lift the hook to its top stop, then put both gears on their posts with the arms on their hubs, both
    arms pointing straight out (`swing_rest`); pin each with filament through the post. Press the tentacles onto
    the arm pegs. **popup:** put the stem into its guide, the gear on its post (pin it) and the head on the stem.
-4. Hang the pot: its keyhole plates go over the pins on the back plate, then it drops 6 mm
+4. Hang the pot: hold it 6 mm higher than its place, so the wide ends of its keyholes go over the pin heads, push it
+   against the plate and let it drop: the narrow slots slide under the heads
    (two rows of pins when the pot is tall enough, else one; a pin next to a gear moves outwards until its head clears the gear).
 5. Hang a key: the hook should go down by the stroke and come back up when you take it off.
 
@@ -104,6 +106,12 @@ In **swing** mode the tentacles are too light: with the arms up they push the ra
 the hook and rack weigh about 12 g. So swing gets a bought compression spring by default (`spring = auto`): it
 stands in a closed cup beside the rack, and an arm on the rack's head presses a pin into it. The arm lands on the
 cup's top at full travel, so the spring is never pressed solid.
+
+With `spring_type = pull` an **extension spring** does the same from above: its lower end loop sits in a groove on
+top of the arm, its upper loop between two blocks on the plate, held by a piece of filament pushed through both
+blocks and the loop. At full travel the arm lands on a small stop block. `spring_len` is then the length between the
+insides of the loops, `spring_preload` how far it is already stretched with no keys. The back plate grows by the
+spring's length.
 
 The spring must be **soft**: every gram it pushes, your keys have to outweigh. The default is a
 **10 mm × 40 mm spring of 0.3 mm wire** (about 0.008 N/mm, from a compression spring assortment): it pushes about
@@ -119,7 +127,8 @@ a nut into each tentacle. Weight on the hook works against the return.
 
 - Everything prints without support: the guides are closed tunnels with short bridges, the hook prints on its side,
   gears and arms flat, the pot standing up, the head on its peg socket.
-- Fits: 0.25 mm per side for sliding and turning parts (`clearance`), 0.15 mm for push-on pegs, 0.15 mm gear
+- Fits: 0.45 mm per side for the racks in their guides (`guide_clearance`; the tunnel roof gets 0.2 more for the
+  bridge's sag), 0.25 mm per side for the other sliding and turning parts (`clearance`), 0.15 mm for push-on pegs, 0.15 mm gear
   backlash. Print the hook and rack in PETG if your keys are heavy.
 - Tentacles and arms carry the return force: PLA is fine; keep the tentacles light enough for your keys' weight.
 
