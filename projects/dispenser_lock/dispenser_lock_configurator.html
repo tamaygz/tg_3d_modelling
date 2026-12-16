@@ -1,0 +1,419 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Dispenser Lock Configurator</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500&family=IBM+Plex+Sans:wght@400;500;600&family=IBM+Plex+Sans+Condensed:wght@600&display=swap">
+<style>
+/* Layout: workbench — parameter rail on the left, 3D stage on the right, part tray + console under the stage */
+:root {
+  --bg: #eef0ee; --panel: #fbfcfb; --ink: #1d2422; --muted: #5d6965; --line: #d3d9d6;
+  --accent: #a8741a; --accent-ink: #ffffff; --stage: #dfe4e1; --warn: #a3471b; --ok: #2f6b4a;
+  --sans: "IBM Plex Sans", system-ui, sans-serif; --mono: "IBM Plex Mono", ui-monospace, monospace;
+  --display: "IBM Plex Sans Condensed", "IBM Plex Sans", system-ui, sans-serif;
+  color-scheme: light;
+}
+@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) {
+  --bg: #151a19; --panel: #1d2422; --ink: #e4e9e7; --muted: #94a19c; --line: #2f3936;
+  --accent: #e0a940; --accent-ink: #1a1408; --stage: #232b29; --warn: #f08a5d; --ok: #6cc196; color-scheme: dark } }
+:root[data-theme="dark"] {
+  --bg: #151a19; --panel: #1d2422; --ink: #e4e9e7; --muted: #94a19c; --line: #2f3936;
+  --accent: #e0a940; --accent-ink: #1a1408; --stage: #232b29; --warn: #f08a5d; --ok: #6cc196; color-scheme: dark }
+* { box-sizing: border-box }
+html, body { margin: 0; background: var(--bg); color: var(--ink); font: 14px/1.45 var(--sans) }
+.wrap { padding-block: 16px 24px; padding-left: max(16px, env(safe-area-inset-left, 0px)); padding-right: max(16px, env(safe-area-inset-right, 0px));
+  display: grid; grid-template-columns: minmax(280px, 340px) minmax(0, 1fr); gap: 16px; max-width: 1600px; margin: 0 auto }
+header { grid-column: 1 / -1; display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 16px }
+h1 { font: 600 22px/1.2 var(--display); margin: 0; letter-spacing: .01em; text-wrap: balance }
+.sub { color: var(--muted) }
+.panel { background: var(--panel); border: 1px solid var(--line); border-radius: 6px }
+aside { display: flex; flex-direction: column; min-width: 0 }
+.actions { position: sticky; top: 0; z-index: 2; background: var(--panel); border-bottom: 1px solid var(--line); padding: 12px; display: flex; gap: 8px; flex-wrap: wrap; border-radius: 6px 6px 0 0 }
+button { font: 500 13px var(--sans); border: 1px solid var(--line); background: transparent; color: var(--ink); padding: 7px 12px; border-radius: 4px; cursor: pointer }
+button:hover { border-color: var(--muted) }
+button.primary { background: var(--accent); color: var(--accent-ink); border-color: var(--accent); font-weight: 600 }
+button:disabled { opacity: .5; cursor: default }
+button:focus-visible, input:focus-visible, select:focus-visible { outline: 2px solid var(--accent); outline-offset: 1px }
+form { padding: 4px 12px 12px; overflow: auto }
+details.sec { border-top: 1px solid var(--line); margin: 0 }
+details.sec:first-child { border-top: 0 }
+details.sec > summary { display: flex; align-items: baseline; gap: 8px; padding: 10px 0; cursor: pointer; list-style: none; min-width: 0 }
+details.sec > summary::-webkit-details-marker { display: none }
+details.sec > summary::before { content: "▸"; color: var(--muted); font-size: 11px; transition: rotate 120ms }
+details.sec[open] > summary::before { rotate: 90deg }
+details.sec > summary .name { font: 600 11px var(--sans); letter-spacing: .08em; text-transform: uppercase; color: var(--muted); white-space: nowrap }
+details.sec > summary .hint { font: 12px var(--mono); color: var(--muted); opacity: .8; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; min-width: 0; flex: 1 }
+details.sec[open] > summary .hint { visibility: hidden }
+details.sec.changed > summary .name::after { content: " •"; color: var(--accent) }
+details.sec > summary:focus-visible { outline: 2px solid var(--accent); outline-offset: 1px }
+.row { display: grid; grid-template-columns: minmax(0, 1fr) 118px; gap: 2px 10px; align-items: center; padding: 6px 0; border-top: 1px dashed var(--line) }
+.row label { font: 500 13px var(--mono); overflow-wrap: anywhere }
+.row .help { grid-column: 1 / -1; color: var(--muted); font-size: 12px }
+.row.wide { grid-template-columns: minmax(0, 1fr) }
+.row.changed label::after { content: " •"; color: var(--accent) }
+input[type=text], input[type=number], select { width: 100%; font: 13px var(--mono); padding: 5px 7px; border: 1px solid var(--line); border-radius: 4px; background: var(--bg); color: var(--ink); font-variant-numeric: tabular-nums }
+input.bad { border-color: var(--warn) }
+input[type=checkbox] { width: 18px; height: 18px; accent-color: var(--accent); justify-self: start }
+main { display: flex; flex-direction: column; gap: 16px; min-width: 0 }
+.stage { position: relative; height: min(62vh, 640px); min-height: 320px; background: var(--stage); border: 1px solid var(--line); border-radius: 6px; overflow: hidden }
+.stage canvas { display: block; width: 100%; height: 100% }
+.hud { position: absolute; left: 10px; top: 10px; right: 10px; display: flex; justify-content: space-between; gap: 8px; flex-wrap: wrap; pointer-events: none }
+.hud > * { pointer-events: auto }
+.chip { background: var(--panel); border: 1px solid var(--line); border-radius: 4px; padding: 4px 8px; font: 12px var(--mono); font-variant-numeric: tabular-nums }
+.tools { display: flex; gap: 8px; align-items: center; flex-wrap: wrap }
+.tools label { font-size: 12px; color: var(--muted); display: flex; gap: 6px; align-items: center }
+.status { position: absolute; left: 50%; bottom: 14px; transform: translateX(-50%); max-width: calc(100% - 20px) }
+.grid2 { display: grid; grid-template-columns: minmax(0, 3fr) minmax(0, 2fr); gap: 16px }
+.tray h2, .console h2 { font: 600 11px var(--sans); letter-spacing: .08em; text-transform: uppercase; color: var(--muted); margin: 0; padding: 10px 12px; border-bottom: 1px solid var(--line); display: flex; justify-content: space-between; align-items: center; gap: 8px }
+.tbl { overflow-x: auto }
+table { width: 100%; border-collapse: collapse; font-size: 13px }
+td { padding: 6px 12px; border-top: 1px solid var(--line); white-space: nowrap }
+td.num { font: 12px var(--mono); text-align: right; font-variant-numeric: tabular-nums; color: var(--muted) }
+.sw { display: inline-block; width: 12px; height: 12px; border-radius: 2px; vertical-align: -1px; margin-right: 6px; border: 1px solid rgba(0,0,0,.25) }
+.pill { font: 11px var(--mono); padding: 1px 6px; border-radius: 10px; border: 1px solid var(--line); color: var(--muted) }
+.pill.ok { color: var(--ok); border-color: currentColor } .pill.err { color: var(--warn); border-color: currentColor }
+td button { padding: 3px 8px; font-size: 12px }
+pre { margin: 0; padding: 10px 12px; font: 12px/1.5 var(--mono); max-height: 260px; overflow: auto; white-space: pre-wrap; overflow-wrap: anywhere; color: var(--muted) }
+pre .e { color: var(--warn) }
+.note { color: var(--muted); font-size: 12px; padding: 8px 12px; border-top: 1px solid var(--line) }
+@media (max-width: 900px) { .wrap { grid-template-columns: minmax(0, 1fr) } .grid2 { grid-template-columns: minmax(0, 1fr) } aside form { max-height: none } }
+@media (min-width: 901px) { aside { max-height: calc(100vh - 90px); position: sticky; top: 12px } }
+@media (prefers-reduced-motion: reduce) { * { transition: none !important } }
+</style>
+<script type="importmap">{ "imports": { "three": "https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js", "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/" } }</script>
+</head>
+<body>
+<div class="wrap">
+  <header><h1 id="title"></h1><span class="sub" id="subtitle"></span></header>
+  <aside class="panel">
+    <div class="actions">
+      <button class="primary" id="gen" type="button">Generate</button>
+      <button id="reset" type="button">Reset to defaults</button>
+      <button id="dlscad" type="button">Download .scad</button>
+    </div>
+    <form id="form" autocomplete="off"></form>
+  </aside>
+  <main>
+    <div class="stage" id="stage">
+      <div class="hud">
+        <span class="chip" id="dims">—</span>
+        <div class="tools">
+          <label for="explode">Pull apart <input id="explode" type="range" min="0" max="1" step="0.01" value="0"></label>
+          <button id="fit" type="button" class="chip">Reset view</button>
+        </div>
+      </div>
+      <span class="chip status" id="status">Loading OpenSCAD…</span>
+    </div>
+    <div class="grid2">
+      <section class="panel tray">
+        <h2>Parts <button id="dlall" type="button">Download all STLs</button></h2>
+        <div class="tbl"><table><tbody id="parts"></tbody></table></div>
+        <div class="note">STLs are exported in their assembled position. Turn them flat on the bed in your slicer, or use the repo's print files.</div>
+      </section>
+      <section class="panel console">
+        <h2>OpenSCAD messages</h2>
+        <pre id="log">Nothing yet.</pre>
+      </section>
+    </div>
+  </main>
+</div>
+
+<script type="module">
+import * as THREE from "three";
+import { OrbitControls } from "three/addons/controls/OrbitControls.js";
+import { STLLoader } from "three/addons/loaders/STLLoader.js";
+
+const MODEL = {"name": "dispenser_lock", "main": "projects/dispenser_lock/dispenser_lock.scad", "title": "Fridge water dispenser lock: a clamp ring round the dispenser head carries a bar beside the push paddle, and a", "files": {"projects/dispenser_lock/dispenser_lock.scad": {"text": "// Fridge water dispenser lock: a clamp ring round the dispenser head carries a bar beside the push paddle, and a\n// cam on that bar holds the paddle pressed. Turn the knob one way round: from right over the bottom to the left the\n// cam's presser slides onto the paddle (locked, it clicks), on over the top it slides off again and clicks at the\n// right (open). It turns all the way round, so it opens by going on in the same direction or by turning back.\n// Parts: ring (clamp ring + bar, one piece, M3 screw), cam (presser behind the bar), shaft (D-shaft with a flange),\n// knob (in front of the bar, with the click dimples), pinned to the shaft with a piece of 1.75 mm filament.\n// Frame: Z up along the dispenser's axis, the ring's bottom edge (= bottom of the dispenser band) at z = 0;\n// X to the right, Y from the front (-) to the back (+, towards the fridge). The paddle is pressed towards +Y.\ninclude <../../lib/core.scad>\n\npart = \"all\";                    // which part to export (\"all\" = assembly); set by the build tools\n\n/* [Dispenser] */\n// diameter of the round band the ring clamps onto (mm)\nhead_d = 91; // [40:0.5:200]\n// height of the clamp ring (mm; at most the band's height)\nring_h = 14; // [6:1:40]\n// extra room inside the ring before the screw closes it (mm on the diameter)\nring_clear = 0.4; // [0:0.1:2]\n// ring wall thickness (mm)\nring_wall = 3; // [2:0.5:6]\n// where the clamp screw sits round the ring (degrees: 0 = right, 90 = back, 180 = left, 270 = front)\nscrew_angle = 225; // [0:5:355]\n\n/* [Paddle: measure yours] */\n// x of the paddle's right edge, from the dispenser's centre (mm; + = right)\npaddle_edge = 33; // [-100:0.5:100]\n// y of the paddle's front face (at rest), from the dispenser's centre (mm; + = towards the fridge)\npaddle_front = 20; // [-20:0.5:100]\n// how far the paddle must go in to dispense, at the lock's height (mm)\npress = 3; // [0.5:0.5:15]\n// how far the paddle stands out in front of the wall behind it, at rest (mm)\npaddle_proud = 6; // [1:0.5:40]\n// gap between the dispenser's bottom and the paddle's top edge (mm)\npaddle_top = 3; // [0:0.5:40]\n// x of the side wall to the right of the dispenser (warnings only, mm)\nside_wall = 66; // [30:0.5:200]\n\n/* [Lock] */\n// height of the cam's axle below the ring's bottom (mm; raised automatically so the cam clears the dispenser)\nlock_drop = 22; // [5:0.5:120]\n// x of the cam's axle (mm; 0 = automatic: just right of the paddle)\naxle_x = 0; // [-100:0.5:100]\n// how far the cam's presser reaches onto the paddle when locked (mm)\nreach = 10; // [4:0.5:40]\n// width of the cam's arm (mm)\ncam_w = 16; // [8:0.5:40]\n// knob diameter (mm)\nknob_d = 28; // [18:1:60]\n// clicks at the locked and open positions\nclicks = true;\n\n/* [Preview] */\n// cam position in the preview (degrees: 180 = locked, pointing left; 0 = open, pointing right)\nturn = 180; // [0:5:355]\n// grey stand-ins for the dispenser, paddle and walls (preview only, never exported)\nghosts = true;\n\n/* [Hidden] */\n$fn = 64;\nprobe = 0;   // 1 = knob turned off a click: the intersection with the bar is the click tongue's deflection\n// ---- ring ----\nr_in = (head_d + ring_clear)/2;                                     // ring inside radius\nr_out = r_in + ring_wall;\ngap = 3;                                                            // split in the ring, closed by the screw\near_t = 6;                                                          // each screw ear's thickness (along the screw)\near_l = 9;                                                          // how far the ears stand out of the ring\nm3 = [3.4, 6.2, 3.2, 6.4, 2.6];                                     // M3: hole, head d, head h, nut across corners, nut h\n// ---- cam stack (front to back: knob, bar, cam, paddle) ----\nhub_r = 8;                                                          // cam hub radius\nsh_d = 6; sh_flat = 0.8;                                            // D-shaft: diameter, depth of the flat\nfl_d = 11; fl_h = 2;                                                // shaft flange (seated in the cam's back face)\ncam_t = 5;                                                          // cam body thickness\nbar_t = 5;                                                          // bar thickness\nkn_t = 3;                                                           // knob disc thickness\nkn_hub = [12, 9];                                                   // knob boss in front: diameter, length\npin_d = 1.75;                                                       // filament pin\nax = 0.2;                                                           // axial play: knob - bar and bar - cam\ncl = 0.8;                                                           // cam body in front of the paddle at rest\na_x = axle_x != 0 ? axle_x : paddle_edge + hub_r + 1.5;             // axle x\nd_edge = a_x - paddle_edge;                                         // axle to the paddle's edge\nhp = press + cl;                                                    // presser height behind the cam body\nramp = min(1.2*hp, (cam_w - 4)/2, reach - 2.5);                                  // presser's sloped edges (width)\nlobe = d_edge + reach;                                              // axle to the presser's tip\nL = lobe - cam_w/2;                                                 // axle to the tip circle's centre\ndrop = max(lock_drop, lobe + 1.5, paddle_top + cam_w/2 + 1);      // cam clears the dispenser at the top; presser below the paddle's top\na_z = -drop;                                                        // axle z\ny_cb = paddle_front - cl;                                           // cam body back face\ny_bmax = r_out - 3;                                                 // the bar must stay over the ring wall\ny_bb = min(y_cb - cam_t - ax, y_bmax);                              // bar back face\nc_t = y_cb - y_bb - ax;                                             // fitted cam body thickness (thicker if the paddle is far back)\ny_bf = y_bb - bar_t;                                                // bar front face\ny_kb = y_bf - ax;                                                   // knob back face\ny_kf = y_kb - kn_t;                                                 // knob disc front face\nsh_len = fl_h + (c_t - fl_h) + ax + bar_t + ax + kn_t + kn_hub[1] - 1;   // flange at the cam's back face to 1 mm inside the knob's boss\npin_y = y_kf - kn_hub[1]/2;                                         // knob pin across the boss\n// ---- click tongue in the bar (below the axle; bump on its front, dimples in the knob's back) ----\nr_d = hub_r + 1;                                                    // bump radius from the axle\ntl = 12; tw = 3; tt = 1.6; slot_w = 0.8;                            // tongue length, width, thickness, slot\nbump_h = 0.7; bump_d = 2.6;\nstrain = 1.5*tt*(bump_h + ax)/(tl*tl);                              // root strain when the bump rides on the knob (<= 2 %)\n// ---- bar outline (front view, X / Z) ----\ny_near = y_bf <= 0 && y_bb >= 0 ? 0 : min(abs(y_bf), abs(y_bb));   // the bar's depth closest to the dispenser's axis\nx_in = sqrt(max(0, pow(r_in + 0.3, 2) - y_near*y_near));           // above z = 0 the bar keeps right of this (out of the dispenser)\nbx0 = min(a_x - hub_r - 2, a_x - tl - 2);                           // bar's left edge (the tongue's root)\nbx1 = max(a_x + hub_r + 2, r_out + 3);                              // bar's right edge (reaches past the ring)\nbz0 = a_z - r_d - tw/2 - slot_w - 2.5;                              // bar's bottom\n// ---- fit notes ----\ntip_right = a_x + lobe;                                             // presser tip at the open position\nnotes = concat(\n  drop > lock_drop + 0.01 ? [str(\"lock height lowered from \", lock_drop, \" to \", drop, \" mm so the cam clears the dispenser at the top of its turn\")] : [],\n  y_bf < -(r_out - 2) ? [str(\"the paddle is in front of the ring: the bar misses it\")] : [],\n  c_t > cam_t + 0.01 ? [str(\"the paddle is far behind the ring: cam body thickened to \", c_t, \" mm so the bar stays on the ring\")] : [],\n  tip_right > side_wall - 1 + 0.01 ? [str(\"the cam's tip reaches x = \", tip_right, \" mm when open: it hits the side wall at \", side_wall, \" mm (less reach or a smaller axle x)\")] : [],\n  bx1 > side_wall - 0.5 + 0.01 ? [str(\"the bar reaches x = \", bx1, \" mm, past the side wall at \", side_wall, \" mm\")] : [],\n  hp > paddle_proud - 0.5 + 0.01 ? [str(\"the presser goes \", hp, \" mm behind the paddle's face: it rubs the wall beside the paddle (paddle stands out \", paddle_proud, \" mm)\")] : [],\n  d_edge < hub_r + 0.5 - 0.01 ? [str(\"the axle is \", d_edge, \" mm from the paddle's edge: the cam hub rubs the paddle\")] : [],\n  strain > 0.02 ? [str(\"click tongue strain \", round(strain*1000)/10, \" % (over 2 %)\")] : []);\nfor (n=notes) echo(str(\"WARNING: \", n));\n\n// tables read by the tools: parts (id, label, note, pull-apart, colour, tags), checks, report\nparts = [\n  [\"ring\", \"Clamp ring with bar\", \"PETG; M3 x 16 screw + nut close the ring\", [0, 0, 0], COL_FIXTURE, \"print=x180\", \"mat=PETG\"],\n  [\"cam\", \"Cam\", \"PETG; presser slides onto the paddle\", [0, 25, 0], COL_GOLD, \"print=auto\", \"mat=PETG\"],\n  [\"shaft\", \"Shaft\", \"PETG; printed lying on its flat\", [0, 10, 0], COL_SILVER, \"print=auto\", \"mat=PETG\"],\n  [\"knob\", \"Knob\", \"PETG; pinned to the shaft with 1.75 mm filament\", [0, -25, 0], COL_GOLD, \"print=auto\", \"mat=PETG\"],\n  [\"hw_pin\", \"Filament pin\", \"1.75 mm filament, cut to length\", [0, -25, 0], COL_SILVER],\n  [\"hw_screw\", \"M3 x 16 screw\", \"closes the clamp ring\", [0, 0, 0], COL_SILVER],\n  [\"hw_nut\", \"M3 nut\", \"in the trap of the back ear\", [0, 0, 0], COL_SILVER]\n];\nchecks = [[\"cam\", \"ring\", \"clear\"], [\"knob\", \"ring\", \"clear\"], [\"shaft\", \"ring\", \"clear\"]];\nreport = concat([[\"axle x\", a_x], [\"axle below the ring\", drop], [\"cam reach onto the paddle\", reach], [\"presses the paddle in\", press],\n  [\"presser slope (deg)\", round(atan(hp/ramp))], [\"cam tip when open (x)\", tip_right], [\"bar right edge (x)\", bx1],\n  [\"click strain (%)\", round(strain*1000)/10], [\"shaft length\", sh_len]],\n  [for (n=notes) [\"note\", n]]);\n\n// ---------- helpers ----------\n// place 2D / 3D children drawn in the front view (X right, Y up) at depth y, extruded towards the front (-Y)\nmodule front_at(y) { translate([0, y, 0]) rotate([90, 0, 0]) children(); }\n// rotation about the axle as seen from the front (a = 0 points right, 90 up)\nmodule about_axle(a) { translate([a_x, 0, a_z]) rotate([0, -a, 0]) translate([-a_x, 0, -a_z]) children(); }\nmodule d_2d(d, flat, c=0) { intersection() { circle(d=d + c); translate([-d, -d/2 + flat - c/2]) square([2*d, 2*d]); } }\n\n// ---------- ring with the bar ----------\nmodule bar_2d() {                                                   // front view, X / Z\n  difference() {\n    offset(r=1) offset(delta=-1) polygon([[bx0, bz0], [bx1, bz0], [bx1, ring_h], [x_in, ring_h], [x_in, 0],\n      [bx0, -abs(x_in - bx0)]]);   // 45\u00b0 under the dispenser (prints upside down)\n    translate([a_x, a_z]) circle(d=sh_d + 0.5);\n  }\n}\nmodule tongue_slot_2d() {                                           // U-slot round the tongue (root on the left)\n  zc = a_z - r_d; x1 = a_x + 2;\n  difference() {\n    translate([x1 - tl, zc - tw/2 - slot_w]) square([tl + slot_w, tw + 2*slot_w]);\n    translate([x1 - tl - 0.01, zc - tw/2]) square([tl + 0.01, tw]);\n  }\n}\nmodule bar() {\n  difference() {\n    front_at(y_bb) linear_extrude(bar_t) bar_2d();\n    translate([0, 0, 0]) cylinder(r=r_in + 0.3, h=ring_h + 1, $fn=180);   // above z = 0 only the column up the ring's outside\n    if (clicks) {\n      front_at(y_bb + 0.01) linear_extrude(bar_t + 0.02) tongue_slot_2d();\n      // thin the tongue from the back: it bends backwards while the bump rides on the knob\n      front_at(y_bb + 0.01) linear_extrude(bar_t - tt + 0.01) translate([a_x + 2 - tl, a_z - r_d - tw/2 - 0.01]) square([tl + 0.01, tw + 0.02]);\n    }\n  }\n  if (clicks) translate([a_x, y_bf + 0.05, a_z - r_d]) rotate([90, 0, 0])   // click bump on the tongue's front\n    cylinder(d1=bump_d, d2=bump_d - 2*bump_h*0.8, h=bump_h + 0.05);\n}\nmodule screw_ears() {\n  rotate(screw_angle) difference() {\n    translate([r_out - 1.5, -gap/2 - ear_t, 0]) cube([ear_l + 1.5, gap + 2*ear_t, ring_h]);\n    translate([r_out + ear_l/2, 0, ring_h/2]) rotate([90, 0, 0]) {\n      cylinder(d=m3[0], h=40, center=true);\n      translate([0, 0, gap/2 + ear_t - m3[2]]) cylinder(d=m3[1], h=10);                 // head (front ear)\n      translate([0, 0, -gap/2 - ear_t - 10 + m3[4]]) rotate(30) cylinder(d=m3[3], h=10, $fn=6);   // nut (back ear)\n    }\n  }\n}\nmodule ring() {\n  difference() {\n    union() {\n      rotate_extrude($fn=180) polygon([[r_in + 0.5, 0], [r_out, 0], [r_out, ring_h], [r_in + 0.5, ring_h], [r_in, ring_h - 0.5], [r_in, 0.5]]);   // lead-in chamfers inside\n      screw_ears();\n      bar();\n    }\n    rotate(screw_angle) translate([r_in - 1, -gap/2, -1]) cube([r_out - r_in + ear_l + 2, gap, ring_h + 2]);   // the split\n  }\n}\n\n// ---------- cam, shaft, knob (drawn at turn = 0: arm pointing right) ----------\nmodule lobe_2d() { hull() { translate([a_x, a_z]) circle(r=hub_r); translate([a_x + L, a_z]) circle(d=cam_w); } }\nmodule pad_2d() { intersection() { lobe_2d(); translate([a_x + d_edge + 0.5 - ramp, a_z - cam_w]) square([lobe, 2*cam_w]); } }   // contact face starts past the paddle's edge\nmodule cam() {\n  difference() {\n    union() {\n      front_at(y_cb) linear_extrude(c_t) lobe_2d();\n      hull() {                                                      // presser: sloped on every side, so it rides onto the paddle\n        front_at(y_cb - 0.3) linear_extrude(0.01) offset(delta=-0.05) pad_2d();\n        front_at(y_cb + hp) linear_extrude(0.01) offset(delta=-ramp) pad_2d();\n      }\n    }\n    front_at(y_cb + 0.01) linear_extrude(c_t + 0.02) translate([a_x, a_z]) d_2d(sh_d, sh_flat, 0.3);\n    front_at(y_cb + 0.01) linear_extrude(fl_h + 0.2) translate([a_x, a_z]) d_2d(fl_d, sh_flat, 0.4);   // flange seat\n  }\n}\nmodule shaft() {\n  difference() {\n    union() {\n      front_at(y_cb) linear_extrude(sh_len) translate([a_x, a_z]) d_2d(sh_d, sh_flat);\n      front_at(y_cb) linear_extrude(fl_h) translate([a_x, a_z]) d_2d(fl_d, sh_flat);\n    }\n    translate([a_x, pin_y, a_z]) cylinder(d=pin_d + 0.15, h=20, center=true);   // pin across the flat\n  }\n}\nmodule knob() {\n  difference() {\n    union() {\n      front_at(y_kb) linear_extrude(kn_t) translate([a_x, a_z]) circle(d=knob_d);\n      front_at(y_kf + 0.01) linear_extrude(kn_hub[1] + 0.01) translate([a_x, a_z]) circle(d=kn_hub[0]);\n      // grip fin with a point at the cam's side: shows where the presser is\n      front_at(y_kf + 0.01) linear_extrude(kn_hub[1] - 1 + 0.01) translate([a_x, a_z])\n        polygon([[-knob_d/2 + 2, -3], [knob_d/2 - 5, -3], [knob_d/2 - 1, 0], [knob_d/2 - 5, 3], [-knob_d/2 + 2, 3]]);\n    }\n    front_at(y_kb + 0.01) linear_extrude(kn_t + kn_hub[1] - 1 + 0.01) translate([a_x, a_z]) d_2d(sh_d, sh_flat, 0.3);\n    translate([a_x, pin_y, a_z]) cylinder(d=pin_d + 0.25, h=40, center=true);\n    // click dimples: the bump sits below the axle (270\u00b0); locked = arm at 180\u00b0, open = arm at 0\u00b0\n    if (clicks) for (a=[270 - 180, 270 - 0]) translate([a_x + r_d*cos(a), y_kb, a_z + r_d*sin(a)])\n      rotate([90, 0, 0]) translate([0, 0, -0.01]) cylinder(d1=bump_d + 0.4, d2=bump_d + 0.4 - 2*(bump_h + 0.1)*0.8, h=bump_h + 0.1);\n  }\n}\nmodule pin() { translate([a_x, pin_y, a_z]) cylinder(d=pin_d, h=kn_hub[0] - 0.6, center=true); }\nmodule screw_hw() {\n  rotate(screw_angle) translate([r_out + ear_l/2, 0, ring_h/2]) rotate([90, 0, 0]) {\n    pick(\"hw_screw\") {\n      translate([0, 0, -gap/2 - ear_t + 0.2]) cylinder(d=3, h=gap + 2*ear_t - m3[2]);\n      translate([0, 0, gap/2 + ear_t - m3[2] + 0.2]) cylinder(d=5.6, h=m3[2] - 0.4);\n    }\n    pick(\"hw_nut\") translate([0, 0, -gap/2 - ear_t + 0.2]) difference() { rotate(30) cylinder(d=6, h=m3[4] - 0.4, $fn=6); translate([0, 0, -1]) cylinder(d=3.2, h=5); }\n  }\n}\n\n// ---------- ghosts (preview only) ----------\nmodule ghosts() {                                                   // cut short round the lock, so the pictures show it\n  gx0 = paddle_edge - 45; gz0 = -paddle_top - 70;                    // the stand-ins end here (left, bottom)\n  pin_ = abs(turn - 180) < 45 ? press : 0;                          // paddle pressed while the cam is on it\n  %cylinder(d=head_d, h=ring_h + 12, $fn=120);                      // dispenser band\n  %translate([gx0, paddle_front + pin_, gz0]) cube([paddle_edge - gx0, paddle_proud + 3, gz0 < -paddle_top ? -paddle_top - gz0 : 1]);   // paddle\n  %translate([gx0, paddle_front + paddle_proud, gz0]) cube([side_wall - gx0, 2, ring_h + 12 - gz0]);   // wall behind\n  %translate([side_wall, paddle_front + paddle_proud - 50, gz0]) cube([2, 52, ring_h + 12 - gz0]);     // side wall\n}\n\n// ---------- assembly ----------\nif (probe == 1) intersection() { ring(); about_axle(45) knob(); } else {\npick(\"ring\") ring();\nabout_axle(turn) {\n  pick(\"cam\") cam();\n  pick(\"shaft\") shaft();\n  pick(\"knob\") knob();\n  pick(\"hw_pin\") pin();\n}\nscrew_hw();\nif (ghosts && part == \"all\" && $preview) ghosts();\n}\n"}, "lib/core.scad": {"text": "// Core atoms shared by every project and library file.\n// Projects:  include <../../lib/core.scad>   (include, not use: pick() reads the project's `part` variable and\n//            the palette below are variables).   Library files: use <core.scad> for the modules and functions.\n\n// ---------- project plumbing ----------\n// render children only for the selected part (\"all\" = whole assembly); every part of a project goes through this\n// and shows the part in its colour from the `parts` table (previews only; exports are unaffected)\nfunction part_colour(n) = is_undef(parts) ? undef : let(r = [for (p=parts) if (p[0] == n && is_string(p[4]) && p[4][0] == \"#\") p[4]]) r[0];\n// $shown = [[id, true / false], ...] switches parts of \"all\" off (the web configurator's \"Show parts\" checkboxes,\n// added by tools/make_pages.py): a part that is switched off is neither shown nor exported with \"all\"\nfunction part_shown(n) = is_undef($shown) ? true : let(r = [for (s=$shown) if (s[0] == n) s[1]]) len(r) == 0 || r[0];\nmodule pick(n) {\n    if ((part == \"all\" && part_shown(n)) || part == n) { c = part_colour(n); if (is_undef(c)) children(); else color(c) children(); }\n}\n\n// ---------- solids and transforms ----------\n// extrude 2D children between two heights\nmodule slab(z1, z2) { translate([0, 0, z1]) linear_extrude(z2 - z1) children(); }\n// apply a 2x3 affine matrix [[a, b, tx], [c, d, ty]] to 2D children (fitted glyph / artwork placement)\nmodule affine2d(m) { multmatrix([[m[0][0], m[0][1], 0, m[0][2]], [m[1][0], m[1][1], 0, m[1][2]], [0, 0, 1, 0], [0, 0, 0, 1]]) children(); }\n// children plus their mirror image across the y axis\nmodule mirror_pair() { children(); mirror([1, 0]) children(); }\n\n// countersunk screw hole through a wall of thickness t (z=0..t), head sunk into the top face. Defaults: M3\nmodule csk_hole(t, d=3.4, head_d=6.6, depth=1.55) {\n    translate([0, 0, -1]) cylinder(d=d, h=t + 2, $fn=24);\n    translate([0, 0, t - depth]) cylinder(d1=d, d2=head_d, h=depth + 0.01, $fn=32);\n}\n\n// ---------- 2D outline atoms ----------\n// outline of children() as a band of width w, centred on the edge (or inside it with inside=true)\nmodule stroke_2d(w=1, inside=false) {\n    difference() { offset(delta=inside ? 0 : w/2) children(); offset(delta=inside ? -w : -w/2) children(); }\n}\n// band of width w set `inset` inside the edge of children() (borders, decorative grooves)\nmodule border_2d(inset=0.9, w=0.5) { difference() { offset(delta=-inset) children(); offset(delta=-inset - w) children(); } }\n\n// ---------- functions ----------\nfunction sum(v, i=0) = i >= len(v) ? 0 : v[i] + sum(v, i + 1);\nfunction polar(r, a) = [r*cos(a), r*sin(a)];\n// quadratic Bezier p0 - c - p1 as n+1 points\nfunction qbez(p0, c, p1, n=24) = [for (i=[0:n]) let(t=i/n) (1-t)*(1-t)*p0 + 2*(1-t)*t*c + t*t*p1];\n// list without its first / without its first and last element (for joining curves)\nfunction rest(l) = [for (i=[1:1:len(l)-1]) l[i]];\nfunction inner(l) = [for (i=[1:1:len(l)-2]) l[i]];\n// circle through three points -> [centre, radius]\nfunction circle3(a, b, c) = let(\n    d = 2*(a[0]*(b[1]-c[1]) + b[0]*(c[1]-a[1]) + c[0]*(a[1]-b[1])),\n    ux = ((a*a)*(b[1]-c[1]) + (b*b)*(c[1]-a[1]) + (c*c)*(a[1]-b[1]))/d,\n    uy = ((a*a)*(c[0]-b[0]) + (b*b)*(a[0]-c[0]) + (c*c)*(b[0]-a[0]))/d)\n    [[ux, uy], norm(a - [ux, uy])];\n\n// ---------- palette (viewer / 3MF colours; use these in `parts` tables so projects look alike) ----------\nCOL_WOOD      = \"#7a2e1c\";   // mahogany boards\nCOL_WOOD_DARK = \"#3a2418\";   // surround plates\nCOL_RAIL_WOOD = \"#6b2f1a\";\nCOL_BRASS     = \"#c9a13b\";   // rails\nCOL_GOLD      = \"#e0b84a\";   // sliders, highlights\nCOL_PLATE     = \"#cdb87a\";   // number plates\nCOL_TAN       = \"#d9b98a\";   // leather, titles\nCOL_SILVER    = \"#b8b8b8\";   // stoppers, hardware\nCOL_INK       = \"#1a1a1a\";   // black inlays, text\nCOL_BLACK     = \"#151515\";\nCOL_WHITE     = \"#f2f2f2\";\nCOL_GREY      = \"#9aa4ad\";   // utility parts\nCOL_GREY_DARK = \"#3d4a54\";\nCOL_FIXTURE   = \"#4d6170\";   // attachment plates\nCOL_CLEAR     = \"#e9eef0\";   // diffusers\nCOL_TERRACOTTA = \"#c56a45\";  // plant pots\nCOL_SAGE      = \"#8fa98a\";   // pot inserts, leaves\nCOL_WATER     = \"#5aa7d8\";   // water parts: floats, tanks\nCOL_PETAL     = \"#f4c542\";   // flowers, toppers\n"}}, "params": [{"name": "head_d", "raw": "91", "type": "number", "comment": "diameter of the round band the ring clamps onto (mm)", "section": "Dispenser", "range": [40.0, 0.5, 200.0]}, {"name": "ring_h", "raw": "14", "type": "number", "comment": "height of the clamp ring (mm; at most the band's height)", "section": "Dispenser", "range": [6.0, 1.0, 40.0]}, {"name": "ring_clear", "raw": "0.4", "type": "number", "comment": "extra room inside the ring before the screw closes it (mm on the diameter)", "section": "Dispenser", "range": [0.0, 0.1, 2.0]}, {"name": "ring_wall", "raw": "3", "type": "number", "comment": "ring wall thickness (mm)", "section": "Dispenser", "range": [2.0, 0.5, 6.0]}, {"name": "screw_angle", "raw": "225", "type": "number", "comment": "where the clamp screw sits round the ring (degrees: 0 = right, 90 = back, 180 = left, 270 = front)", "section": "Dispenser", "range": [0.0, 5.0, 355.0]}, {"name": "paddle_edge", "raw": "33", "type": "number", "comment": "x of the paddle's right edge, from the dispenser's centre (mm; + = right)", "section": "Paddle: measure yours", "range": [-100.0, 0.5, 100.0]}, {"name": "paddle_front", "raw": "20", "type": "number", "comment": "y of the paddle's front face (at rest), from the dispenser's centre (mm; + = towards the fridge)", "section": "Paddle: measure yours", "range": [-20.0, 0.5, 100.0]}, {"name": "press", "raw": "3", "type": "number", "comment": "how far the paddle must go in to dispense, at the lock's height (mm)", "section": "Paddle: measure yours", "range": [0.5, 0.5, 15.0]}, {"name": "paddle_proud", "raw": "6", "type": "number", "comment": "how far the paddle stands out in front of the wall behind it, at rest (mm)", "section": "Paddle: measure yours", "range": [1.0, 0.5, 40.0]}, {"name": "paddle_top", "raw": "3", "type": "number", "comment": "gap between the dispenser's bottom and the paddle's top edge (mm)", "section": "Paddle: measure yours", "range": [0.0, 0.5, 40.0]}, {"name": "side_wall", "raw": "66", "type": "number", "comment": "x of the side wall to the right of the dispenser (warnings only, mm)", "section": "Paddle: measure yours", "range": [30.0, 0.5, 200.0]}, {"name": "lock_drop", "raw": "22", "type": "number", "comment": "height of the cam's axle below the ring's bottom (mm; raised automatically so the cam clears the dispenser)", "section": "Lock", "range": [5.0, 0.5, 120.0]}, {"name": "axle_x", "raw": "0", "type": "number", "comment": "x of the cam's axle (mm; 0 = automatic: just right of the paddle)", "section": "Lock", "range": [-100.0, 0.5, 100.0]}, {"name": "reach", "raw": "10", "type": "number", "comment": "how far the cam's presser reaches onto the paddle when locked (mm)", "section": "Lock", "range": [4.0, 0.5, 40.0]}, {"name": "cam_w", "raw": "16", "type": "number", "comment": "width of the cam's arm (mm)", "section": "Lock", "range": [8.0, 0.5, 40.0]}, {"name": "knob_d", "raw": "28", "type": "number", "comment": "knob diameter (mm)", "section": "Lock", "range": [18.0, 1.0, 60.0]}, {"name": "clicks", "raw": "true", "type": "bool", "comment": "clicks at the locked and open positions", "section": "Lock"}, {"name": "turn", "raw": "180", "type": "number", "comment": "cam position in the preview (degrees: 180 = locked, pointing left; 0 = open, pointing right)", "section": "Preview", "range": [0.0, 5.0, 355.0]}, {"name": "ghosts", "raw": "true", "type": "bool", "comment": "grey stand-ins for the dispenser, paddle and walls (preview only, never exported)", "section": "Preview"}], "parts": [{"id": "ring", "label": "Clamp ring with bar", "color": "#4d6170", "explode": [0.0, 0.0, 0.0], "note": "PETG; M3 x 16 screw + nut close the ring"}, {"id": "cam", "label": "Cam", "color": "#e0b84a", "explode": [0.0, 25.0, 0.0], "note": "PETG; presser slides onto the paddle"}, {"id": "shaft", "label": "Shaft", "color": "#b8b8b8", "explode": [0.0, 10.0, 0.0], "note": "PETG; printed lying on its flat"}, {"id": "knob", "label": "Knob", "color": "#e0b84a", "explode": [0.0, -25.0, 0.0], "note": "PETG; pinned to the shaft with 1.75 mm filament"}]};
+const OPENSCAD_JS = "https://cdn.jsdelivr.net/npm/openscad-wasm-prebuilt@1.2.0/dist/openscad.js";
+const $ = (id) => document.getElementById(id);
+const STORE = "cfg:" + MODEL.name;
+// Section summary for the configurator pages: the short hint shown next to a collapsed section's name.
+// Inlined by tools/make_configurator.py (own page) and tools/make_pages.py (web-openscad-editor pages).
+// items: [{ name, value, changed }] for the visible parameters of one section, in page order.
+// Changed values come first (they are what the user set), then the first defaults; at most 3, then "+N".
+function sectionSummary(items, max = 3) {
+  const short = (s) => { s = String(s).replace(/_/g, " ").replace(/\s+/g, " ").trim(); return s.length > 18 ? s.slice(0, 17) + "…" : s };
+  const fmt = (it) => it.value === true ? short(it.name) : it.value === false ? "no " + short(it.name)
+                                        : short(it.name) + " " + (short(it.value) || "–");
+  const order = [...items.filter(i => i.changed), ...items.filter(i => !i.changed)];
+  const shown = order.slice(0, max).map(fmt);
+  const more = order.length - shown.length;
+  const nChanged = items.filter(i => i.changed).length;
+  return { text: shown.join(" · ") + (more > 0 ? ` +${more}` : ""),
+           title: (nChanged ? `${nChanged} changed. ` : "") + order.map(fmt).join(" · ") };
+}
+
+
+$("title").textContent = MODEL.name.replace(/_/g, " ").replace(/\b\w/g, c => c.toUpperCase());
+$("subtitle").textContent = MODEL.title;
+
+// ---------- embedded files ----------
+const b64 = (s) => Uint8Array.from(atob(s), c => c.charCodeAt(0));
+const enc = new TextEncoder();
+const FILES = Object.entries(MODEL.files).map(([name, f]) => [name, f.b64 ? b64(f.b64) : enc.encode(f.text)]);
+
+// ---------- parameter form ----------
+let saved = {};
+try { saved = JSON.parse(localStorage.getItem(STORE) || "{}") } catch (e) {}
+const form = $("form");
+const sections = {};
+for (const p of MODEL.params) {
+  if (!sections[p.section]) {   // collapsed on load; the summary line shows the section's current values
+    const fs = document.createElement("details"); fs.className = "sec";
+    fs.innerHTML = `<summary><span class="name"></span><span class="hint"></span></summary>`;
+    fs.querySelector(".name").textContent = p.section;
+    form.appendChild(fs); sections[p.section] = fs;
+  }
+  const row = document.createElement("div");
+  row.className = "row" + (p.type === "expr" && p.raw.length > 14 ? " wide" : "");
+  const id = "p_" + p.name;
+  const lab = document.createElement("label"); lab.htmlFor = id; lab.textContent = p.name;
+  const val = saved[p.name] ?? p.raw;
+  let inp;
+  if (p.options) {
+    inp = document.createElement("select");
+    for (const o of p.options) { const op = document.createElement("option"); op.value = op.textContent = o; inp.appendChild(op) }
+    inp.value = p.type === "string" ? JSON.parse(val) : val;
+  } else {
+    inp = document.createElement("input");
+    if (p.type === "bool") { inp.type = "checkbox"; inp.checked = val === "true" }
+    else if (p.type === "number") {
+      inp.type = "number"; inp.step = p.range && p.range[1] ? p.range[1] : "any"; inp.value = val;
+      if (p.range) { inp.min = p.range[0]; inp.max = p.range[2] }
+    }
+    else { inp.type = "text"; inp.value = p.type === "string" ? JSON.parse(val) : val; inp.spellcheck = false }
+  }
+  inp.id = id; inp.name = p.name;
+  row.append(lab, inp);
+  if (p.comment) { const h = document.createElement("div"); h.className = "help"; h.textContent = p.comment; row.appendChild(h) }
+  sections[p.section].appendChild(row);
+  inp.addEventListener("input", () => markChanged());
+  inp.addEventListener("change", () => markChanged());
+}
+function rawValue(p) {
+  const inp = $("p_" + p.name);
+  if (p.type === "bool") return inp.checked ? "true" : "false";
+  if (p.type === "string") return JSON.stringify(inp.value);
+  return inp.value.trim();
+}
+function markChanged() {
+  const cur = {};
+  for (const p of MODEL.params) {
+    const v = rawValue(p); cur[p.name] = v;
+    const inp = $("p_" + p.name);
+    inp.closest(".row").classList.toggle("changed", v !== p.raw);
+    inp.classList.toggle("bad", p.type === "number" && (!/^-?\d*\.?\d+$/.test(v) || (p.range && (+v < p.range[0] || +v > p.range[2]))));
+  }
+  for (const [name, fs] of Object.entries(sections)) {
+    const items = MODEL.params.filter(p => p.section === name).map(p => {
+      const inp = $("p_" + p.name);
+      return { name: p.name, value: p.type === "bool" ? inp.checked : inp.value, changed: cur[p.name] !== p.raw };
+    });
+    const s = sectionSummary(items), hint = fs.querySelector(".hint");
+    hint.textContent = s.text; hint.title = s.title;
+    fs.classList.toggle("changed", items.some(i => i.changed));
+  }
+  try { localStorage.setItem(STORE, JSON.stringify(cur)) } catch (e) {}
+}
+markChanged();
+form.addEventListener("submit", (e) => { e.preventDefault(); generate() });
+form.addEventListener("keydown", (e) => { if (e.key === "Enter" && e.target.tagName === "INPUT") { e.preventDefault(); generate() } });
+$("reset").onclick = () => {
+  for (const p of MODEL.params) {
+    const inp = $("p_" + p.name);
+    if (p.type === "bool") inp.checked = p.raw === "true";
+    else inp.value = p.type === "string" ? JSON.parse(p.raw) : p.raw;
+  }
+  markChanged(); generate();
+};
+
+// ---------- OpenSCAD runner (worker, main-thread fallback) ----------
+const CORE = `
+import { createOpenSCAD } from "${OPENSCAD_JS}";
+export async function run(job) {
+  const log = [];
+  const o = await createOpenSCAD({ noInitialRun: true, print: s => log.push(s), printErr: s => log.push(s) });
+  const m = o.getInstance(), FS = m.FS;
+  const mk = p => { try { FS.mkdir(p) } catch (e) {} };
+  mk("/fonts"); mk("/m");
+  FS.writeFile("/fonts/fonts.conf", '<?xml version="1.0"?><fontconfig><dir>/fonts</dir></fontconfig>');
+  for (const [name, data] of job.files) {
+    const parts = name.split("/"); let d = "/m";
+    for (const s of parts.slice(0, -1)) { d += "/" + s; mk(d) }
+    FS.writeFile("/m/" + name, data);
+    if (/\\.(ttf|otf)$/i.test(name)) FS.writeFile("/fonts/" + parts[parts.length - 1], data);
+  }
+  const args = ["/m/" + job.main, "-o", "/out.stl", "--backend=Manifold", "--export-format=binstl", "-D", 'part="' + job.part + '"'];
+  for (const d of job.defs) args.push("-D", d);
+  let rc = 0;
+  try { rc = m.callMain(args) } catch (e) { rc = typeof e?.status === "number" ? e.status : 1; if (typeof e?.status !== "number") log.push("ERROR: " + e) }
+  let stl = null; try { stl = FS.readFile("/out.stl") } catch (e) {}
+  return { rc, log, stl };
+}`;
+const coreUrl = URL.createObjectURL(new Blob([CORE], { type: "text/javascript" }));
+const WORKER = `import { run } from "${coreUrl}";
+self.onmessage = async (e) => { let r; try { r = await run(e.data) } catch (err) { r = { rc: 1, log: ["ERROR: " + err], stl: null } }
+  self.postMessage({ ...r, id: e.data.id }, r.stl ? [r.stl.buffer] : []) };`;
+const workerUrl = URL.createObjectURL(new Blob([WORKER], { type: "text/javascript" }));
+
+let worker = null, useMain = false, mainRun = null, pending = new Map(), jobId = 0;
+function startWorker() {
+  try {
+    worker = new Worker(workerUrl, { type: "module" });
+    worker.onmessage = (e) => { const cb = pending.get(e.data.id); pending.delete(e.data.id); cb && cb(e.data) };
+    worker.onerror = (e) => { e.preventDefault?.(); if (!useMain) { useMain = true; worker = null; for (const [id, cb] of pending) cb({ retry: true }); pending.clear() } };
+  } catch (e) { useMain = true }
+}
+async function runJob(job) {
+  if (!useMain) {
+    if (!worker) startWorker();
+    if (!useMain) {
+      const r = await new Promise((res) => { const id = ++jobId; pending.set(id, res); worker.postMessage({ ...job, id }) });
+      if (!r.retry) return r;
+    }
+  }
+  if (!mainRun) mainRun = (await import(coreUrl)).run;
+  return mainRun(job);
+}
+
+// ---------- 3D stage ----------
+const stage = $("stage");
+const renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true });
+renderer.setPixelRatio(Math.min(devicePixelRatio, 2));
+stage.prepend(renderer.domElement);
+const scene = new THREE.Scene();
+const camera = new THREE.PerspectiveCamera(35, 1, 1, 20000);
+camera.up.set(0, 0, 1);
+const controls = new OrbitControls(camera, renderer.domElement);
+controls.enableDamping = true;
+scene.add(new THREE.HemisphereLight(0xffffff, 0x445048, 1.6));
+const sun = new THREE.DirectionalLight(0xffffff, 1.8); sun.position.set(-0.6, -1, 1.6); scene.add(sun);
+const fill = new THREE.DirectionalLight(0xffffff, 0.6); fill.position.set(1, 0.8, 0.6); scene.add(fill);
+const group = new THREE.Group(); scene.add(group);
+const loader = new STLLoader();
+const meshes = {};
+function resize() { const r = stage.getBoundingClientRect(); renderer.setSize(r.width, r.height, false); camera.aspect = r.width / r.height; camera.updateProjectionMatrix() }
+new ResizeObserver(resize).observe(stage); resize();
+(function loop() { controls.update(); renderer.render(scene, camera); requestAnimationFrame(loop) })();
+
+function bounds() {
+  const b = new THREE.Box3();
+  for (const m of Object.values(meshes)) if (m.visible) b.expandByObject(m);
+  return b;
+}
+function fitView() {
+  const b = bounds(); if (b.isEmpty()) return;
+  const c = b.getCenter(new THREE.Vector3()), s = b.getSize(new THREE.Vector3());
+  const r = Math.max(s.x, s.y, s.z * 2) * 0.5;
+  const dist = r / Math.tan(THREE.MathUtils.degToRad(camera.fov / 2)) / Math.min(1, camera.aspect) * 1.05;
+  camera.position.set(c.x - dist * 0.18, c.y - dist * 0.72, c.z + dist * 0.68);
+  controls.target.copy(c); camera.near = dist / 100; camera.far = dist * 20; camera.updateProjectionMatrix();
+}
+function showDims() {
+  const ex = +$("explode").value; $("explode").value = 0; applyExplode();
+  const b = bounds(); $("explode").value = ex; applyExplode();
+  if (b.isEmpty()) { $("dims").textContent = "—"; return }
+  const s = b.getSize(new THREE.Vector3());
+  $("dims").textContent = `${s.x.toFixed(1)} × ${s.y.toFixed(1)} × ${s.z.toFixed(1)} mm`;
+}
+function applyExplode() {
+  const k = +$("explode").value * 1.6;
+  for (const p of MODEL.parts) { const m = meshes[p.id]; if (m) m.position.set(p.explode[0] * k, p.explode[1] * k, p.explode[2] * k) }
+}
+$("explode").oninput = applyExplode;
+$("fit").onclick = fitView;
+
+// ---------- parts tray ----------
+const state = {};
+const tbody = $("parts");
+for (const p of MODEL.parts) {
+  const tr = document.createElement("tr"); tr.id = "row_" + p.id;
+  tr.innerHTML = `<td><input type="checkbox" checked id="vis_${p.id}" aria-label="Show part"></td>
+    <td><span class="sw"></span><span class="lbl"></span></td><td class="num tri"></td><td><span class="pill">waiting</span></td>
+    <td><button type="button" disabled>STL</button></td>`;
+  tr.querySelector(".sw").style.background = p.color;
+  tr.querySelector(".lbl").textContent = p.label;
+  tr.querySelector("input").onchange = (e) => { if (meshes[p.id]) meshes[p.id].visible = e.target.checked; showDims() };
+  tr.querySelector("button").onclick = () => download(state[p.id]?.stl, `${MODEL.name}_${p.id}.stl`, "model/stl");
+  tbody.appendChild(tr);
+}
+function setRow(id, pill, cls, tri) {
+  const tr = $("row_" + id);
+  const el = tr.querySelector(".pill"); el.textContent = pill; el.className = "pill " + (cls || "");
+  tr.querySelector(".tri").textContent = tri || "";
+  tr.querySelector("button").disabled = !state[id]?.stl;
+}
+function download(data, name, type) {
+  if (!data) return;
+  const a = document.createElement("a");
+  a.href = URL.createObjectURL(new Blob([data], { type })); a.download = name;
+  document.body.appendChild(a); a.click(); a.remove();
+  setTimeout(() => URL.revokeObjectURL(a.href), 4000);
+}
+$("dlall").onclick = async () => {
+  for (const p of MODEL.parts) if (state[p.id]?.stl) { download(state[p.id].stl, `${MODEL.name}_${p.id}.stl`, "model/stl"); await new Promise(r => setTimeout(r, 350)) }
+};
+$("dlscad").onclick = () => {
+  let src = MODEL.files[MODEL.main].text;
+  for (const p of MODEL.params) {
+    const re = new RegExp("^(\\s*" + p.name.replace(/\$/g, "\\$") + "\\s*=\\s*)(.+?)(;.*)$", "m");
+    src = src.replace(re, (m, a, b, c) => a + rawValue(p) + c);
+  }
+  download(src, MODEL.main, "text/plain");
+};
+
+// ---------- generate ----------
+let gen = 0;
+async function generate() {
+  const my = ++gen;
+  if (worker && pending.size) { worker.terminate(); worker = null; pending.clear() }
+  $("gen").disabled = true;
+  const defs = MODEL.params.map(p => `${p.name}=${rawValue(p)}`);
+  const logOut = [], seen = new Set();
+  for (const p of MODEL.parts) setRow(p.id, "queued", "", "");
+  const t0 = performance.now(); let done = 0, failed = 0, first = true;
+  for (const p of MODEL.parts) {
+    if (my !== gen) return;
+    $("status").textContent = `Rendering ${p.label} (${done + 1}/${MODEL.parts.length})…`; $("status").hidden = false;
+    setRow(p.id, "rendering", "", "");
+    const t = performance.now();
+    const r = await runJob({ files: FILES, main: MODEL.main, part: p.id, defs });
+    if (my !== gen) return;
+    done++;
+    const msgs = r.log.filter(s => /WARNING|ERROR|ECHO|TRACE/.test(s) && !/localization/.test(s));
+    const fresh = msgs.filter(s => !seen.has(s)); fresh.forEach(s => seen.add(s));   // same message from every part: show once
+    if (fresh.length) logOut.push(`[${p.label}]`, ...fresh);
+    if (meshes[p.id]) { group.remove(meshes[p.id]); meshes[p.id].geometry.dispose(); delete meshes[p.id] }
+    state[p.id] = { stl: null };
+    const empty = !r.stl || r.stl.length <= 84;
+    if (empty) {
+      const err = msgs.some(s => /ERROR/.test(s));
+      if (err) failed++;
+      setRow(p.id, err ? "error" : "not used", err ? "err" : "", "");
+      continue;
+    }
+    state[p.id].stl = r.stl;
+    const geo = loader.parse(r.stl.buffer.slice(r.stl.byteOffset, r.stl.byteOffset + r.stl.byteLength));
+    const mat = new THREE.MeshStandardMaterial({ color: p.color, roughness: 0.55, metalness: /#(c|d|e)[0-9a-f]/i.test(p.color) ? 0.35 : 0.05 });
+    const mesh = new THREE.Mesh(geo, mat);
+    mesh.visible = $("vis_" + p.id).checked;
+    meshes[p.id] = mesh; group.add(mesh); applyExplode();
+    if (first) { fitView(); first = false }
+    setRow(p.id, `${((performance.now() - t) / 1000).toFixed(1)} s`, "ok", (geo.attributes.position.count / 3).toLocaleString() + " tris");
+    showDims();
+  }
+  fitView(); showDims();
+  $("log").innerHTML = "";
+  if (!logOut.length) $("log").textContent = "No warnings or errors.";
+  for (const s of logOut) { const sp = document.createElement("span"); if (/ERROR/.test(s)) sp.className = "e"; sp.textContent = s + "\n"; $("log").appendChild(sp) }
+  $("status").textContent = failed ? `${failed} part(s) failed. See OpenSCAD messages.` : `Done in ${((performance.now() - t0) / 1000).toFixed(1)} s`;
+  setTimeout(() => { if (my === gen && !failed) $("status").hidden = true }, 2500);
+  $("gen").disabled = false;
+}
+$("gen").onclick = generate;
+generate();
+</script>
+</body>
+</html>

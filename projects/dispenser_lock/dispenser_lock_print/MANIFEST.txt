@@ -1,0 +1,7 @@
+model dispenser_lock.scad
+rev e2272f6
+made 2026-12-16 08:35
+Cam.stl
+Clamp_ring_with_bar.stl
+Knob.stl
+Shaft.stl

@@ -1,0 +1,8 @@
+kind,item,note,qty,material,id
+"bought","Filament pin","1.75 mm filament, cut to length","1","","hw_pin"
+"bought","M3 nut","in the trap of the back ear","1","","hw_nut"
+"bought","M3 x 16 screw","closes the clamp ring","1","","hw_screw"
+"made","Cam","PETG; presser slides onto the paddle","1","PETG","cam"
+"made","Clamp ring with bar","PETG; M3 x 16 screw + nut close the ring","1","PETG","ring"
+"made","Knob","PETG; pinned to the shaft with 1.75 mm filament","1","PETG","knob"
+"made","Shaft","PETG; printed lying on its flat","1","PETG","shaft"

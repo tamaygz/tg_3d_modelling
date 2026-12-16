@@ -1,0 +1,17 @@
+# parameter variants checked by: python3 tools/build.py dispenser_lock --test
+# one variant per line: name = value; name = value
+turn = 180
+turn = 0
+clicks = false
+head_d = 80; paddle_edge = 25; paddle_front = 10
+paddle_front = -10
+screw_angle = 135; ring_h = 20; ring_wall = 4
+lock_drop = 40; knob_d = 40; cam_w = 20
+axle_x = 50; reach = 12
+
+# --- settings that do not fit are reduced or reported (WARNING, no error) ---
+paddle_front = 45
+reach = 25
+press = 8
+axle_x = 36
+lock_drop = 5

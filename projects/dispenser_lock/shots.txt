@@ -1,0 +1,7 @@
+# pictures for README.md: python3 tools/make_screenshots.py dispenser_lock
+# image | parameters | camera tilt,turn
+dispenser_lock.png | | 70,335
+dispenser_lock_open.png | turn = 0 | 70,335
+dispenser_lock_front.png | ghosts = false | 90,0
+dispenser_lock_back.png | ghosts = false | 65,160
+dispenser_lock_cam.png | ghosts = false; part = "cam" | 50,200
