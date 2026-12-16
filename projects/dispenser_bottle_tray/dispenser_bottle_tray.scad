@@ -135,7 +135,7 @@ vh = 4;                                                        // hinge pin abov
 lip_top = max(tray_lip, vh + 4);                               // front lip height above the floor (holds the hinge pin)
 seat_h = 8;                                                    // wedge in front of the bottle's back edge (tray flatter than the bottle)
 uK = -6 - bottle_d*cos(phi - th);                              // bottle's back bottom edge on the tray (2 mm in front of the lip)
-u0 = uK - 3;                                                   // tray's back end
+u0_full = uK - 3;                                              // tray's back end, the whole bottle bottom on it
 R = function(p, an) [p[0]*cos(an) - p[1]*sin(an), p[0]*sin(an) + p[1]*cos(an)];   // rotate a 2D point
 dK = R([uK, -vh], th);                                         // back edge from the hinge, open
 // pivots on the cheeks: the lower link rests on the plate's front edge C = [ta, pt] when open
@@ -146,6 +146,9 @@ Fs = Fc + [rt, 0];                                             // its foremost p
 q2z = -Dr - dK[1];                                             // open lower pin height: puts the bottle's back edge at -Dr
 // folded, the cradle reaches from its open position back by L*(1 + cos(a)); the automatic angle puts its front 1 mm
 // behind the plate's front edge, or, when the cradle is longer than the plate, its back 1 mm in front of the back wall
+// a tray longer than the plate is cut at the back so it folds into the recess (the bottle's back edge then rests on the
+// tray's cut end and leans on the plate edge); at least 30 mm of floor stays
+u0 = min(-30, max(u0_full, Fs[0] + 5.05 - (D + ta - 2)));
 fold_span = Fs[0] + 5.05 - u0;                                 // folded cradle length: cross bar front to tray back
 fold_front_aim = max(ta - 1, -D + 1 + fold_span);
 a_auto = 2*atan((P2z - q2z)/(Yk - dK[0] + Fs[0] + 5.05 - fold_front_aim));
@@ -241,6 +244,7 @@ notes = concat(
   emblem != "none" && em_h <= 5 ? ["the front face is too short for an emblem: left out"] : [],
   tray_back_y < ta + 0.5 + (has_em ? emblem_relief : 0) ? [str("the open tray's back end reaches the fridge's front face: tilt it less")] : [],
   tray_lip > 0 && lip_top > tray_lip + 0.01 ? [str("front lip raised from ", tray_lip, " to ", lip_top, " mm to hold the hinge pin")] : [],
+  u0 > u0_full + 0.01 ? [str("tray cut ", round(u0 - u0_full), " mm short at the back to fold into the ", tray_d, " mm recess: the bottle's back edge overhangs it")] : [],
   fold_front > ta + 0.01 ? [str("folded, the cradle sticks out ", round(fold_front - ta), " mm in front of the plate", fold_span > D + ta - 2 + 0.01 ? str(": the tray for a ", bottle_d, " mm bottle is ", round(fold_span), " mm long, the recess ", tray_d, " mm deep") : "")] : [],
   W > bed + 0.01 ? [str("the plate prints on its side ", W, " mm tall: more than a ", bed, " mm printer")] : []);
 for (n=notes) echo(str("WARNING: ", n));

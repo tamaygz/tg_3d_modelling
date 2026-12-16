@@ -95,3 +95,6 @@
   skin) behind the arm, the screw's knob is the hook under the lip and screws out up to the step depth. The block is rigid,
   so it clears the lip's underside by sqrt(tl^2 + lip_h^2) - lip_h + 0.5 (tilt-on), and the head grows to reach 0.5 mm
   below the lip. The arm grows down to cover the heads.
+- Tamay: cut the tray at the recess depth instead of letting it stick out. u0 = max(full, what fits) (at least 30 mm of
+  floor); the bottle's back edge then overhangs the cut end, it still leans on the plate edge. Tamay's settings: tray cut
+  26 mm, folded front 2 mm behind the plate edge, no overhang.
