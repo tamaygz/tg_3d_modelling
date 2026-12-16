@@ -40,3 +40,5 @@ wedge_angle = 30; notch_len = 15
 paddle_top = 25
 paddle_edge = 0; reach = 30
 mechanism = "cam"
+notch_side = "right"
+notch_side = "right"; show_locked = false; notch_len = 15

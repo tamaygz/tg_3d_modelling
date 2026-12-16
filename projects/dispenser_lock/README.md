@@ -8,10 +8,10 @@ Keeps a fridge's water dispenser running hands-free: a C-clip snaps onto the dis
 back, round the beam that joins the head to the fridge) and carries a housing beside the push paddle that holds the
 paddle pressed until you release it.
 
-**How it works (`mechanism = "wedge"`, default).** Push the handle up, then left into the notch at the top: inside
+**How it works (`mechanism = "wedge"`, default).** Push the handle up, then left (or right: `notch_side`) into the notch at the top: inside
 the housing a wedge rises behind a pusher and drives it onto the paddle (water runs). The last part of the ramp is
 flat, so the paddle can't push the wedge back down, and at 15° it would hold on friction alone; the notch keeps it
-there. To stop, move the handle right and let it drop. Nothing turns, so the clip takes no twist (the turning cam
+there. To stop, move it back out of the notch and let it drop. Nothing turns, so the clip takes no twist (the turning cam
 could twist the clip off its seat). The hand force is about 0.6 × the paddle's force while the ramp pushes
 (`wedge_angle`: smaller = lighter, longer travel).
 
@@ -23,7 +23,7 @@ right (open).
 |---|---|
 | Dispenser | `head_d` (91 mm), `ring_h`, `ring_clear`, `ring_wall`, `opening` (wider than the beam), grip bead `bead_z`, `bead_depth`, `bead_w` |
 | Paddle: measure yours | `paddle_edge`, `paddle_front`, `press`, `paddle_proud`, `paddle_top`, `side_wall` |
-| Lock | `mechanism` (wedge / cam), `wedge_angle`, `notch_len`, `reach`; cam: `lock_drop`, `axle_x` (0 = automatic), `cam_w`, `knob_d`, `clicks` |
+| Lock | `mechanism` (wedge / cam), `wedge_angle`, `notch_len`, `notch_side` (left / right), `reach`; cam: `lock_drop`, `axle_x` (0 = automatic), `cam_w`, `knob_d`, `clicks` |
 | Preview | `show_locked` (wedge), `turn` (cam: 180 = locked, 0 = open), `ghosts` |
 
 ## Measure before printing

@@ -1,6 +1,6 @@
 // Fridge water dispenser lock: a clamp ring round the dispenser head carries a bar beside the push paddle and a
 // lock that holds the paddle pressed. Two mechanisms (`mechanism`):
-// wedge (default): a handle in a gate slot. Push it up and left into the notch: a wedge rises behind a pusher and
+// wedge (default): a handle in a gate slot. Push it up and sideways into the notch (`notch_side`): a wedge rises behind a pusher and
 //   drives it onto the paddle (the last mm of the ramp is flat, so the paddle cannot push it back). Right and down
 //   releases. Nothing turns, so the clip takes no twist. Parts: ring (clip + bar + housing), wedge, pusher, handle.
 // cam: turn a knob one way round: from right over the bottom to the left the cam's presser slides onto the paddle
@@ -45,12 +45,14 @@ paddle_top = 3; // [0:0.5:40]
 side_wall = 66; // [30:0.5:200]
 
 /* [Lock] */
-// lock mechanism: wedge = handle up and left into a notch (no twist on the clip); cam = turning knob
+// lock mechanism: wedge = handle up and sideways into a notch (no twist on the clip); cam = turning knob
 mechanism = "wedge"; // [wedge, cam]
 // wedge: ramp angle (degrees; smaller = less hand force, longer handle travel; 16.7 or less holds on friction alone)
 wedge_angle = 15; // [8:1:30]
-// wedge: how far the handle moves left into the notch (mm)
+// wedge: how far the handle moves sideways into the notch (mm)
 notch_len = 6; // [4:0.5:15]
+// wedge: which way the handle moves into the notch at the top (the way back to open is the other way)
+notch_side = "left"; // [left, right]
 // cam: height of the axle below the ring's bottom (mm; lowered automatically so the cam clears the dispenser)
 lock_drop = 22; // [5:0.5:120]
 // cam: x of the axle (mm; 0 = automatic: just right of the paddle)
@@ -134,14 +136,17 @@ w_wt = 4;                                                           // wedge thi
 y_wf = y_pf - 2*tan(wedge_angle) - w_wt;                            // wedge front face
 y_ff = y_wf - cw - wall;                                            // housing front face
 w_w = pu_w + notch_len + 1.5;                                        // wedge width (covers the pusher in both x positions)
-w_xc = p_x + notch_len/2;                                           // wedge centre x when open (right)
+n_s = notch_side == "right" ? 1 : -1;                               // direction into the notch
+w_xc = p_x - n_s*notch_len/2;                                       // wedge centre x when open (the far side from the notch)
+w_cx0 = w_xc - w_w/2 - (n_s < 0 ? notch_len : 0) - cw;              // wedge cavity: left, width
+w_cw = w_w + notch_len + 2*cw;
 z_ht = -1;                                                          // housing top (just under the dispenser)
 p_z = min(z_ht - wall - cw - w_rise - 2, -paddle_top - p_hh/2 - 3); // pusher axis z (wedge top at full rise under the roof, pusher below the paddle's top)
 w_top = p_z + 2;                                                    // wedge top when open
 w_bot = p_z - w_S - w_dwell - 2;                                    // wedge bottom when open
 w_hz = (w_top + w_bot)/2;                                           // handle axis z when open
 h_d = 6; h_len = 14; h_ball = 12;                                   // handle stick diameter, length in front, knob
-hx0 = w_xc - w_w/2 - notch_len - cw - wall;                         // housing left
+hx0 = w_cx0 - wall;                                                  // housing left
 hz0 = w_bot - 1;                                                    // housing bottom (the cavity is open below)
 w_force = tan(wedge_angle + atan(0.3));                             // hand force / paddle force while the ramp pushes (friction 0.3)
 y_cb = paddle_front - cl;                                           // cam body back face
@@ -225,7 +230,7 @@ report = concat([["mechanism", mechanism], ["presses the paddle in", press]],
   cam ? [["axle x", a_x], ["axle below the ring", drop], ["cam reach onto the paddle", reach],
   ["presser ball radius", round(p_r*10)/10], ["presser flank (deg)", round(slope)], ["cam tip when open (x)", tip_right],
   ["click strain (%)", round(strain*1000)/10], ["shaft length", sh_len]]
-  : [["handle travel up, then left (mm)", str(round(w_rise*10)/10, " / ", notch_len)], ["pusher x / below the ring", str(p_x, " / ", round(-p_z*10)/10)],
+  : [[str("handle travel up, then ", notch_side, " (mm)"), str(round(w_rise*10)/10, " / ", notch_len)], ["pusher x / below the ring", str(p_x, " / ", round(-p_z*10)/10)],
   ["hand force while pushing, x paddle force", round(w_force*100)/100], ["holds on friction alone", wedge_angle <= 16.7 ? "yes" : "no: the notch holds it"]],
   [["bar right edge (x)", bx1], ["bar flex at 10 N (mm, rough)", round(flex*100)/100], ["clip opening", round(op*10)/10], ["clip height", hr], ["grip bead (height, depth, width)", bd > 0 ? str(bz, " / ", bd, " / ", bead_w) : "none"], ["clip snap strain (%)", round(clip_strain*1000)/10]],
   [for (n=notes) ["note", n]]);
@@ -354,14 +359,14 @@ module knob() {
 module pin() { translate([a_x, pin_y, a_z]) cylinder(d=pin_d, h=kn_hub[0] - 0.6, center=true); }
 // ---------- wedge lock (drawn open: wedge low, handle at the right) ----------
 module gate_2d(d) {                                                 // the handle's path: up, left, down into the notch
-  pts = [[w_xc, w_hz], [w_xc, w_hz + w_rise], [w_xc - notch_len, w_hz + w_rise], [w_xc - notch_len, w_hz + w_lock]];
+  pts = [[w_xc, w_hz], [w_xc, w_hz + w_rise], [w_xc + n_s*notch_len, w_hz + w_rise], [w_xc + n_s*notch_len, w_hz + w_lock]];
   for (i=[0:2]) hull() { translate(pts[i]) circle(d=d); translate(pts[i + 1]) circle(d=d); }
 }
 module housing() { cslab(y_hb1, y_hb1 - y_ff) offset(r=1.5) offset(delta=-1.5) translate([hx0, hz0]) square([bx1 - hx0, z_ht - hz0]); }
 module housing_cuts() {                                             // cut from the whole ring part (the bar may reach into them)
   union() {
-    // wedge cavity, open at the bottom; room to the left for the notch
-    translate([w_xc - w_w/2 - notch_len - cw, y_wf - cw, hz0 - 1]) cube([w_w + notch_len + 2*cw, y_pf + w_T + 2*cw - y_wf, z_ht - wall - hz0 + 1]);
+    // wedge cavity, open at the bottom; room to the notch side
+    translate([w_cx0, y_wf - cw, hz0 - 1]) cube([w_cw, y_pf + w_T + 2*cw - y_wf, z_ht - wall - hz0 + 1]);
     // pusher channel, open at the back
     translate([p_x - pu_w/2 - cw, y_wf, p_z - p_hh/2 - cw]) cube([pu_w + 2*cw, y_hb1 - y_wf + 1, p_hh + 2*cw]);
     front_at(y_wf - cw + 0.01) linear_extrude(wall + 0.02) gate_2d(h_d + 0.6);
@@ -390,7 +395,7 @@ module handle() {
     translate([0, 0, 4 + cw + wall + h_len]) sphere(d=h_ball, $fn=48);
   }
 }
-module wedge_at() { if (show_locked) translate([-notch_len, 0, w_lock]) children(); else children(); }
+module wedge_at() { if (show_locked) translate([n_s*notch_len, 0, w_lock]) children(); else children(); }
 
 // ---------- ghosts (preview only) ----------
 module ghosts() {                                                   // cut short round the lock, so the pictures show it

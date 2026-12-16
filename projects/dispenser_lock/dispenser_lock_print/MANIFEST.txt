@@ -1,6 +1,6 @@
 model dispenser_lock.scad
-rev fdeda1c
-made 2026-12-16 21:15
+rev c4cec31
+made 2026-12-16 21:29
 Clamp_ring_with_bar.stl
 Handle.stl
 Pusher.stl

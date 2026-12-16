@@ -54,6 +54,7 @@
   rounded front on the ramp), handle pressed into the wedge through the gate slot. Ramp `wedge_angle` 15° (self-
   locking with friction 0.3), then a 3 mm flat foot where it sits when locked (no back-push on the notch). Hand
   force ~0.62 x paddle force. Pusher axis at least 3 mm below the paddle's top edge.
+- `notch_side` left / right: which way the handle goes into the notch (Tamay).
 - `mechanism = "cam"` keeps v1.4 unchanged. Tests marked per mechanism (35 variants).
 
 - (none yet)
