@@ -82,6 +82,12 @@ Read `docs/README.md` (index: quickstart, building and tools, project layout, ad
 - **Verify before claiming:** numbers first (checks, clash, sections), one look at a render only when needed.
   After a refactor, compare part volumes and triangle counts with the committed STLs: asm.py's "shape changed"
   also fires on mere triangle reordering.
+- **PRs with a visual side show it** (user request): a PR that changes models, parts, configurator pages or docs
+  pictures has images in its description: renders (`make_screenshots.py`, an OpenSCAD PNG), configurator
+  screenshots, or a sketch of the change, before / after where it helps. Commit the PNGs (e.g. the README
+  `images/`, or a small `docs/pr/<topic>/` folder) and link them from the PR body by their blob URL with `?raw=true`
+  on the PR's branch; the repo is private, so they render only for signed-in viewers. Purely code, build, tooling
+  or text-only PRs need none.
 
 ## OpenSCAD gotchas learned here
 - The skill's WebAssembly engine finds no fonts: text models build with `OSCAD_ENGINE=native` (build.py does this).
