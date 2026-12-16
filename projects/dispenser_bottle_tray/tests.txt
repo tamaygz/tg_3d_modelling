@@ -27,3 +27,5 @@ tray_angle = 40
 fold = 0.5
 round_r = 0
 round_r = 6; wall = 2
+fold = 0.25
+fold = 0.75

@@ -117,7 +117,9 @@ R = function(p, an) [p[0]*cos(an) - p[1]*sin(an), p[0]*sin(an) + p[1]*cos(an)]; 
 dK = R([uK, -vh], th);                                         // back edge from the hinge, open
 // pivots on the cheeks: the lower link rests on the plate's front edge C = [ta, pt] when open
 P2z = pt + 0.5 + vh + ft;                                      // folded, the flat tray and the frame clear the plate by 0.5
-Fs = R([4, -vh - ft], th);                                     // lip block's front bottom corner at th: the stop touches it here
+rt = max(0, min(round_r, min(t, ft)/2 - 0.05));               // rounding of the thin walls (plate, arm, tray floor, lip block)
+Fc = R([4 - rt, -vh - ft + rt], th);                           // centre of the lip block's rounded front bottom corner at th
+Fs = Fc + [rt, 0];                                             // its foremost point: the stop touches it here
 q2z = -Dr - dK[1];                                             // open lower pin height: puts the bottle's back edge at -Dr
 // folded, the cradle reaches from its open position back by L*(1 + cos(a)); the automatic angle puts its front 1 mm
 // behind the plate's front edge
@@ -126,16 +128,17 @@ a = deploy_angle > 0 ? deploy_angle : min(65, max(15, a_auto));
 // pin spacing in a pair (vertical): the screw that crosses the other link's plane must miss that link when open
 s = max(r + pin_d/2 + 1, (r + pin_d/2 + 0.6)/cos(a));
 P1z = P2z + s;
-py = ta - ((P2z - pt)*cos(a) - (r + 0.05))/sin(a);             // pivot Y: the open lower link touches C
+// pivot Y: the open lower link touches C's rounded corner (centre [ta - rt, pt - rt], radius rt)
+py = ta - rt - ((P2z - pt + rt)*cos(a) - (r + rt + 0.05))/sin(a);
 L = (P2z - q2z)/sin(a);                                        // link length
 open_q2 = [py + L*cos(a), P2z - L*sin(a)];                     // lower cradle pin, open
 fold_q2 = [py - L, P2z];                                       // and folded
 yH = Yk - open_q2[0] - dK[0];                                  // hinge, forward of the lower pin
 yc0 = yH + Fs[0] + 0.05; yc1 = yc0 + 5;                        // cross bar (stop) in front of the lip block
 zb = -vh - ft;                                                 // frame and flat tray bottom
+rb = max(0, min(round_r, 2.4, Fc[1] - zb - 0.1, -1 - Fc[1] - 0.1));   // cross bar rounding: the lip lands on its flat back face
 H_fold = P2z + max(s + r, -vh + lip_top);                      // folded cradle top above the drip tray
 Hb = ceil((H_fold + 0.5)*2)/2;                                         // base slab height: the folded cradle sits 0.5 below its top
-rt = max(0, min(round_r, min(t, ft)/2 - 0.05));               // rounding of the thin walls (plate, arm, tray floor)
 rs = max(0, min(round_r, Hb/2 - 0.05));                         // rounding of the slab beside the pocket
 acc_d = pin_d*2 + 1.5;                                         // bore from the slab's side to the pivot screw heads
 ang = -a + fold*(180 + a);                                     // link angle about the cheek pivots
@@ -225,7 +228,7 @@ module slot_2d() { polygon([[-7, 0], [-5.5, -1.5], [5.5, -1.5], [7, 0], [5.5, 1.
 
 // ---------- solids ----------
 module yz(x0, w) translate([x0, 0, 0]) rotate([90, 0, 90]) linear_extrude(w) children();   // 2D (Y, Z) -> slab from x0, w wide
-module yzr(x0, w, r2d) translate([x0, 0, 0]) rotate([90, 0, 90]) rounded_extrude(w, round_r, r2d) children();   // same, every edge rounded
+module yzr(x0, w, r2d, r=round_r) translate([x0, 0, 0]) rotate([90, 0, 90]) rounded_extrude(w, r, r2d) children();   // same, every edge rounded
 module plate() difference() {
   union() {
     yz(-x_cheek - round_r - 0.1, 2*(x_cheek + round_r + 0.1)) round_2d(rt) plate_2d();   // pocket floor + arm; ends hidden in the sides
@@ -245,7 +248,7 @@ module link() rotate([90, 0, 90]) rounded_extrude(link_t, round_r, 0) link_2d();
 module cradle() difference() {                                     // frame; origin at the lower pin
   union() {
     for (sg=[-1, 1]) yzr(sg < 0 ? -ci - pw : ci, pw, min(round_r, 2.4)) wall_2d();
-    yz(-ci - 0.01, 2*ci + 0.02) round_2d(min(round_r, 2.4)) translate([yc0, zb]) square([yc1 - yc0, -1 - zb]);   // cross bar: the tray's stop
+    yz(-ci - 0.01, 2*ci + 0.02) round_2d(rb) translate([yc0, zb]) square([yc1 - yc0, -1 - zb]);   // cross bar: the tray's stop
   }
   for (sg=[-1, 1]) for (z=[0, s]) translate([sg < 0 ? -ci - pw - 1 : ci - 1, 0, z]) rotate([0, 90, 0]) cylinder(d=pin_clr, h=pw + 2);   // screws from inside the cup
   for (sg=[-1, 1]) translate([0, yH, 0]) rotate([0, sg*90, 0]) {                          // hinge: countersunk screw from outside
@@ -255,7 +258,7 @@ module cradle() difference() {                                     // frame; ori
 }
 module tray() difference() {                                       // tray frame: origin at the hinge pin
   tw = ci - g;                                                     // half width (side walls of the frame either side)
-  yzr(-tw, 2*tw, rt) {
+  yzr(-tw, 2*tw, rt, rt) {                                         // ends round less: the hinge screws tap in there
     translate([u0, -vh - ft]) square([4 - u0, ft]);                                       // floor
     translate([-4, -vh - ft]) square([8, ft + lip_top]);                                  // front lip, holds the hinge pin
     // wedge in front of the bottle's back edge when the tray is flatter than the bottle: its bottom rests on it

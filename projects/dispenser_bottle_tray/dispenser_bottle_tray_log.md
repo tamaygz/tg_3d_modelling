@@ -59,3 +59,10 @@
   frame and tray is rounded, thin walls by at most half their thickness. New library helpers in lib/shapes.scad:
   `round_2d()` and `rounded_extrude()` (profile corners rounded, roundover on both faces). The printed thumb screws
   keep their knurled knob. Swing re-checked, 22 test variants pass (new: round_r 0 and 6 with 2 mm walls).
+
+## v1.6.1 (2026-12-16) review fixes
+- The rounded corners let the links and the tray turn ~6° past their stops (measured by overlap volume past the
+  stop): the pivot and the cross bar are now placed from the rounded corners' centres + radius; the bar rounds only
+  so far that the lip lands on its flat back face. Now both touch within 1.5° of the solved angle (round_r 2 and 6).
+- Tray ends round by rt (1.45) only: the hinge screws tap in there (wall round the hole was 0.6 mm).
+- Fold tests at 0.25 and 0.75 (the scratch swing script had silently rendered nothing after the rename).
