@@ -19,6 +19,12 @@ ring_h = 14; // [6:1:40]
 ring_clear = -0.6; // [-2:0.1:2]
 // ring wall thickness (mm)
 ring_wall = 4; // [2:0.5:8]
+// grip bead inside the clip that snaps into a dent in the dispenser: height of its middle above the clip's bottom edge (mm; the clip grows taller if needed)
+bead_z = 11.5; // [0:0.5:60]
+// how far the bead stands in from the clip's inside (mm; 0 = no bead)
+bead_depth = 0.8; // [0:0.1:4]
+// bead width, bottom to top (mm)
+bead_w = 3; // [1:0.5:15]
 // width of the clip's opening at the back = wider than the beam that joins the dispenser to the fridge (mm)
 opening = 50; // [10:1:200]
 
@@ -62,6 +68,11 @@ probe = 0;   // 1 = knob turned off a click: the intersection with the bar is th
 // ---- ring ----
 r_in = (head_d + ring_clear)/2;                                     // ring inside radius
 r_out = r_in + ring_wall;
+// grip bead: a round arc across its width (never deeper than half its width: no sharp edge, no undercut)
+bd = min(bead_depth, bead_w/2);                                     // fitted depth
+bz = bd > 0 ? max(bead_z, bead_w/2 + 0.5) : bead_z;                 // fitted height (stays above the bottom edge)
+hr = bd > 0 ? max(ring_h, bz + bead_w/2 + 1) : ring_h;              // clip height (grows to hold the bead)
+bead_R = bd > 0 ? (bead_w*bead_w/4 + bd*bd)/(2*bd) : 0;             // the arc's radius
 op_max = 0.88*head_d;                                               // wider and the clip no longer holds (lib/attach.scad pipe_open)
 // ---- cam stack (front to back: knob, bar, cam, paddle) ----
 hub_r = 8;                                                          // cam hub radius
@@ -120,10 +131,13 @@ op_a = cut_x(min(opening, op_max)/2, y_bb) <= x_joint ? min(opening, op_max)/2 :
 op = 2*op_a;                                                        // fitted opening
 op_y = sqrt(max(0, r_in*r_in - op_a*op_a));                         // where the opening cuts the inside circle
 R_m = (r_in + r_out)/2;
-clip_strain = (head_d - op - min(0, ring_clear))*ring_wall/(3*PI*R_m*R_m);   // bending while it snaps on (split ring, as pipe_strain in lib/attach.scad)
+clip_strain = (head_d - op - min(0, ring_clear) + 2*bd)*ring_wall/(3*PI*R_m*R_m);   // bending while it snaps on (split ring, as pipe_strain in lib/attach.scad)
 // ---- fit notes ----
 tip_right = a_x + lobe;                                             // presser tip at the open position
 notes = concat(
+  bd < bead_depth - 0.01 ? [str("grip bead depth reduced from ", bead_depth, " to ", bd, " mm: deeper than half its width it gets a sharp edge")] : [],
+  bd > 0 && bz > bead_z + 0.01 ? [str("grip bead raised from ", bead_z, " to ", bz, " mm to stay inside the clip")] : [],
+  hr > ring_h + 0.01 ? [str("clip made ", hr, " mm tall (", ring_h, " asked) to hold the grip bead")] : [],
   op < min(opening, op_max) - 0.01 ? [str("opening reduced from ", opening, " to ", round(op*10)/10, " mm: a wider one cuts the clip off the bar (paddle far back)")] : [],
   opening > op_max + 0.01 ? [str("opening reduced from ", opening, " to ", op_max, " mm: a wider one does not hold the clip on")] : [],
   clip_strain > 0.02 ? [str("the clip bends ", round(clip_strain*1000)/10, " % while it snaps on (over 2 %): a wider opening or a thinner wall")] : [],
@@ -149,7 +163,7 @@ parts = [
 checks = [["cam", "ring", "clear"], ["knob", "ring", "clear"], ["shaft", "ring", "clear"]];
 report = concat([["axle x", a_x], ["axle below the ring", drop], ["cam reach onto the paddle", reach], ["presses the paddle in", press],
   ["presser ball radius", round(p_r*10)/10], ["presser flank (deg)", round(slope)], ["cam tip when open (x)", tip_right], ["bar right edge (x)", bx1],
-  ["click strain (%)", round(strain*1000)/10], ["shaft length", sh_len], ["clip opening", round(op*10)/10], ["clip snap strain (%)", round(clip_strain*1000)/10]],
+  ["click strain (%)", round(strain*1000)/10], ["shaft length", sh_len], ["clip opening", round(op*10)/10], ["clip height", hr], ["grip bead (height, depth, width)", bd > 0 ? str(bz, " / ", bd, " / ", bead_w) : "none"], ["clip snap strain (%)", round(clip_strain*1000)/10]],
   [for (n=notes) ["note", n]]);
 
 // ---------- helpers ----------
@@ -162,7 +176,7 @@ module d_2d(d, flat, c=0) { intersection() { circle(d=d + c); translate([-d, -d/
 // ---------- ring with the bar ----------
 module bar_2d() {                                                   // front view, X / Z
   difference() {
-    offset(r=1) offset(delta=-1) polygon([[bx0, bz0], [bx1, bz0], [bx1, ring_h], [x_in, ring_h], [x_in, 0],
+    offset(r=1) offset(delta=-1) polygon([[bx0, bz0], [bx1, bz0], [bx1, hr], [x_in, hr], [x_in, 0],
       [bx0, -abs(x_in - bx0)]]);   // 45° under the dispenser (prints upside down)
     translate([a_x, a_z]) circle(d=sh_d + 0.5);
   }
@@ -177,7 +191,7 @@ module tongue_slot_2d() {                                           // U-slot ro
 module bar() {
   difference() {
     front_at(y_bb) linear_extrude(bar_t) bar_2d();
-    cylinder(r=r_in + 0.3, h=ring_h + 1, $fn=180);   // above z = 0 only the column up the ring's outside
+    cylinder(r=r_in + 0.3, h=hr + 1, $fn=180);   // above z = 0 only the column up the ring's outside
     if (clicks) {
       front_at(y_bb + 0.01) linear_extrude(bar_t + 0.02) tongue_slot_2d();
       // thin the tongue from the back: it bends backwards while the bump rides on the knob
@@ -190,11 +204,17 @@ module bar() {
 module ring() {
   difference() {
     union() {
-      rotate_extrude($fn=180) polygon([[r_in + 0.5, 0], [r_out, 0], [r_out, ring_h], [r_in + 0.5, ring_h], [r_in, ring_h - 0.5], [r_in, 0.5]]);   // lead-in chamfers inside
+      rotate_extrude($fn=180) {
+        polygon([[r_in + 0.5, 0], [r_out, 0], [r_out, hr], [r_in + 0.5, hr], [r_in, hr - 0.5], [r_in, 0.5]]);   // lead-in chamfers inside
+        if (bd > 0) intersection() {                                // grip bead: a smooth arc standing in by bd
+          translate([r_in - bd + bead_R, bz]) circle(r=bead_R, $fn=360);
+          translate([r_in - bd - 0.01, bz - bead_w/2]) square([bd + 0.5, bead_w]);
+        }
+      }
       bar();
     }
     // opening at the back with a 45° lead-in on the tips (as lib/attach.scad's pipe claw)
-    translate([0, 0, -1]) linear_extrude(ring_h + 2) polygon([[-op_a, op_y], [op_a, op_y], [op_a + 3*r_out, op_y + 3*r_out], [-op_a - 3*r_out, op_y + 3*r_out]]);
+    translate([0, 0, -1]) linear_extrude(hr + 2) polygon([[-op_a, op_y], [op_a, op_y], [op_a + 3*r_out, op_y + 3*r_out], [-op_a - 3*r_out, op_y + 3*r_out]]);
   }
 }
 

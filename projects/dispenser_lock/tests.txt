@@ -22,3 +22,6 @@ ring_clear = 0.5
 opening = 80; paddle_front = 40
 reach = 4
 head_d = 80; press = 20; reach = 20; knob_d = 40; side_wall = 60
+bead_depth = 0
+bead_z = 25; bead_depth = 1.5; bead_w = 5
+bead_z = 0; bead_depth = 3; bead_w = 2

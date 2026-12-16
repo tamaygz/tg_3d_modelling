@@ -1,6 +1,6 @@
 # Dispenser paddle lock
 
-<table><tr><td align="center"><img src="images/dispenser_lock.png" width="250" alt="locked: the cam holds the paddle pressed"><br><sub>locked: the cam holds the paddle pressed</sub></td><td align="center"><img src="images/dispenser_lock_open.png" width="250" alt="open: the cam points right, away from the paddle"><br><sub>open: the cam points right, away from the paddle</sub></td><td align="center"><img src="images/dispenser_lock_front.png" width="250" alt="from the front: knob with its pointer"><br><sub>from the front: knob with its pointer</sub></td></tr><tr><td align="center"><img src="images/dispenser_lock_back.png" width="250" alt="from behind: the cam's presser"><br><sub>from behind: the cam's presser</sub></td><td align="center"><img src="images/dispenser_lock_cam.png" width="250" alt="the cam: D-hole, flange seat, sloped presser"><br><sub>the cam: D-hole, flange seat, sloped presser</sub></td><td></td></tr></table>
+<table><tr><td align="center"><img src="images/dispenser_lock.png" width="250" alt="locked: the cam holds the paddle pressed"><br><sub>locked: the cam holds the paddle pressed</sub></td><td align="center"><img src="images/dispenser_lock_open.png" width="250" alt="open: the cam points right, away from the paddle"><br><sub>open: the cam points right, away from the paddle</sub></td><td align="center"><img src="images/dispenser_lock_front.png" width="250" alt="from the front: knob with its pointer"><br><sub>from the front: knob with its pointer</sub></td></tr><tr><td align="center"><img src="images/dispenser_lock_back.png" width="250" alt="from behind: the cam's presser"><br><sub>from behind: the cam's presser</sub></td><td align="center"><img src="images/dispenser_lock_cam.png" width="250" alt="the cam: D-hole, flange seat, smooth presser"><br><sub>the cam: D-hole, flange seat, smooth presser</sub></td><td align="center"><img src="images/dispenser_lock_bead.png" width="250" alt="inside the clip: the grip bead"><br><sub>inside the clip: the grip bead</sub></td></tr></table>
 
 **[Open the online configurator](https://tamaygz.github.io/tg_3d_modelling/dispenser_lock)** · or open `dispenser_lock_configurator.html` from this folder · [model](dispenser_lock.scad) · [print files](dispenser_lock_print) · [design log](dispenser_lock_log.md)
 
@@ -14,7 +14,7 @@ the knob shows where the presser is.
 
 | Group | Settings |
 |---|---|
-| Dispenser | `head_d` (91 mm), `ring_h`, `ring_clear`, `ring_wall`, `opening` (wider than the beam) |
+| Dispenser | `head_d` (91 mm), `ring_h`, `ring_clear`, `ring_wall`, `opening` (wider than the beam), grip bead `bead_z`, `bead_depth`, `bead_w` |
 | Paddle: measure yours | `paddle_edge`, `paddle_front`, `press`, `paddle_proud`, `paddle_top`, `side_wall` |
 | Lock | `lock_drop`, `axle_x` (0 = automatic), `reach`, `cam_w`, `knob_d`, `clicks` |
 | Preview | `turn` (180 = locked, 0 = open), `ghosts` |
@@ -42,6 +42,9 @@ Settings that do not fit are adjusted and reported (WARNING lines in the console
    first: `opening` (50 mm) must be wider. The clip is 0.6 mm smaller than the band (`ring_clear = -0.6`), so it
    grips and does not slide down; if it is too tight or too loose, change that and reprint the ring only. It bends
    0.8 % while it snaps on (2 % limit); to take it off, pull one tip outwards.
+   Inside the clip a smooth round **grip bead** snaps into a dent in the dispenser so the clip cannot slide down:
+   `bead_z` = height of the dent's middle above the clip's bottom edge, `bead_depth` (0 = no bead) and `bead_w`.
+   It is a round arc, never deeper than half its width; the clip grows taller if the bead needs it.
 
 ## Print
 

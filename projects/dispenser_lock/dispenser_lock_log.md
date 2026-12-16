@@ -31,6 +31,13 @@
   flank at 40° (default 2.7 mm), or the fattest ball that fits when 40° is impossible (large press). WARNING over
   50°. README: fine layers, wet sanding, optional PTFE tape.
 
+## v1.3 (2026-12-16)
+- Tamay: the dispenser has a slight dent above the clamp area; a smooth inner bead should grip into it so the clip
+  cannot slide down, with configurable height, depth and width. Added `bead_z` (middle above the clip's bottom
+  edge, default 11.5), `bead_depth` (0.8, 0 = off), `bead_w` (3): a circular arc in the ring's rotate_extrude
+  profile, depth capped at half the width (no sharp edge), clip grows taller to hold it, bead depth counted in the
+  snap strain. Real dent position not measured yet.
+
 ## Prints and feedback
 - (none yet)
 
