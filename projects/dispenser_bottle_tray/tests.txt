@@ -43,3 +43,6 @@ clip = "bolts"
 clip = "bolts"; emblem = "text and icon"
 clip = "bolts"; step_h = 5
 clip = "snap"; lip_h = 11; step_h = 51; step_d = 27
+# --- Tamay's fridge: long lip, deep step, short recess (tray longer than the plate: folds sticking out at the front) ---
+clip = "bolts"; tray_w = 150; tray_d = 80; lip_h = 50; step_h = 40; step_d = 28.5; bottle_d = 86; tray_lip = 12
+clip = "bolts"; tray_w = 150; tray_d = 80; lip_h = 50; step_h = 40; step_d = 28.5; bottle_d = 86; tray_lip = 12; fold = 1

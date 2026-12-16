@@ -87,3 +87,7 @@
   pads on the arm, horizontally into the step under the lip (reach step_d - 0.5), for any lip height. Snap now warns to
   use bolts when its hook ends under 2 mm. A rigid tilt-in hook was ruled out: a rigid C round the lip block cannot be
   rotated on (the plate's front edge digs into the lip corner unless lip_h * tan(angle/2) >= hook depth).
+- Tamay's settings (lip 50, step 40 x 28.5, recess 80, bottle 86): snap hook cut to 12.5 mm (53 mm arm, 2 %), so the
+  snap warning now always points to clip = bolts (full step depth). The tray for an 86 mm bottle is 106 mm long and cannot
+  fold into an 80 mm recess: the automatic deploy angle now puts its back 1 mm in front of the back wall (it used to
+  aim the front at the plate edge and push the back 25 mm into the wall) and the warning says how far it sticks out and why.

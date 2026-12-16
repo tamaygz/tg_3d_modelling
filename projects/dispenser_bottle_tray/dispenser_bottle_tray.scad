@@ -145,8 +145,10 @@ Fc = R([4 - rt, -vh - ft + rt], th);                           // centre of the 
 Fs = Fc + [rt, 0];                                             // its foremost point: the stop touches it here
 q2z = -Dr - dK[1];                                             // open lower pin height: puts the bottle's back edge at -Dr
 // folded, the cradle reaches from its open position back by L*(1 + cos(a)); the automatic angle puts its front 1 mm
-// behind the plate's front edge
-a_auto = 2*atan((P2z - q2z)/(Yk - dK[0] + Fs[0] + 5.05 - (ta - 1)));
+// behind the plate's front edge, or, when the cradle is longer than the plate, its back 1 mm in front of the back wall
+fold_span = Fs[0] + 5.05 - u0;                                 // folded cradle length: cross bar front to tray back
+fold_front_aim = max(ta - 1, -D + 1 + fold_span);
+a_auto = 2*atan((P2z - q2z)/(Yk - dK[0] + Fs[0] + 5.05 - fold_front_aim));
 a = deploy_angle > 0 ? deploy_angle : min(65, max(15, a_auto));
 // pin spacing in a pair (vertical): the screw that crosses the other link's plane must miss that link when open
 s = max(r + pin_d/2 + 1, (r + pin_d/2 + 0.6)/cos(a));
@@ -219,7 +221,7 @@ em_pieces = has_em_stl || has_em_svg ? 1 : label_text_pieces(emblem_text) + (em_
 notes = concat(
   W > tray_w + 0.01 ? [str("plate widened from ", tray_w, " to ", W, " mm to hold the cradle")] : [],
   hook_d < hook_d0 - 0.01 ? [str("hook depth reduced from ", hook_d0, " to ", round(hook_d*10)/10, " mm: the ", La, " mm snap arm would bend more than 2%",
-    hook_d < 2 ? "; the hook holds little: use clip = bolts" : "")] : [],
+    "; for the full depth use clip = bolts")] : [],
   clip == "bolts" && !bolts ? [str("bolts left out (snap hook instead): a ", clamp_screw, " needs a step ", sc_d + 1.2, " mm high and 3 mm deep (step ", step_d, " x ", step_h, ")")] : [],
   hook_t < hook_t0 - 0.01 ? [str("hook thickness reduced to ", hook_t, " mm to fit the ", step_h, " mm step")] : [],
   clip == "snap + screw" && !screw_ok ? [str("thumb screws left out: a ", clamp_screw, " needs a step ", sc_d + 2, " mm deep and 7 mm high (step ", step_d, " x ", step_h, ")")] : [],
@@ -233,7 +235,7 @@ notes = concat(
   emblem != "none" && em_h <= 5 ? ["the front face is too short for an emblem: left out"] : [],
   tray_back_y < ta + 0.5 + (has_em ? emblem_relief : 0) ? [str("the open tray's back end reaches the fridge's front face: tilt it less")] : [],
   tray_lip > 0 && lip_top > tray_lip + 0.01 ? [str("front lip raised from ", tray_lip, " to ", lip_top, " mm to hold the hinge pin")] : [],
-  fold_front > ta + 0.01 ? [str("folded, the cradle sticks out ", round(fold_front - ta), " mm in front of the plate")] : [],
+  fold_front > ta + 0.01 ? [str("folded, the cradle sticks out ", round(fold_front - ta), " mm in front of the plate", fold_span > D + ta - 2 + 0.01 ? str(": the tray for a ", bottle_d, " mm bottle is ", round(fold_span), " mm long, the recess ", tray_d, " mm deep") : "")] : [],
   W > bed + 0.01 ? [str("the plate prints on its side ", W, " mm tall: more than a ", bed, " mm printer")] : []);
 for (n=notes) echo(str("WARNING: ", n));
 
