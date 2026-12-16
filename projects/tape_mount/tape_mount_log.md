@@ -18,3 +18,12 @@
   gives well under 1 MPa of bending stress.
 - Preset roll diameters are estimates from length × thickness (tesa / 3M data sheets), not measured.
 - Not printed yet.
+
+## v1.1 (2026-12-16, review)
+- The lip limit "2 x play" was wrong (too strict): it assumed the hook is a full disc, but the half moon is only the
+  top of one, so the lifted core clears it until it meets the horns. The limit is now computed from the moon's
+  outline (`lift_max()`: 18.3 / 11.6 / 8.2 mm for 76 / 38 / 25 mm cores at 1.5 mm play).
+- New check part `hw_lift` (the core lifted by the lip height, may touch the roll): `hw_lift ~ mount >= 0` in every
+  variant. Proved it bites: with the clamp removed, lip_h = 10 on washi and electrical tape fail with an overlap.
+- Top flange: `roll_gap` is raised to lip + 1 mm, otherwise a full roll could not be lifted over the lip.
+- Removed a root-flare limit that protected nothing.

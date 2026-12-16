@@ -13,8 +13,8 @@ roll (`mount_face = top`, under a shelf or cabinet) or under it (`bottom`, stand
 | Group | Settings |
 |---|---|
 | Tape roll | `preset` (below) or `custom` with `custom_width`, `custom_core_d`, `custom_outer_d`; `hook_clearance` (radial play, default 1.5 mm), `width_clearance` |
-| Hook | `hook_depth` (0 = automatic), `lip_h` (at most twice the play: lowered with a WARNING), `lip_len`, `root_flare` |
-| Plate | `mount_face` (back, top, bottom), `plate_d` (0 = automatic), `plate_t`, `roll_gap`, `flange_t` |
+| Hook | `hook_depth` (0 = automatic), `lip_h` (lowered with a WARNING if the roll could not be lifted over it), `lip_len`, `root_flare` |
+| Plate | `mount_face` (back, top, bottom), `plate_d` (0 = automatic), `plate_t`, `roll_gap` (over the roll at least the lip height + 1 mm, so the roll can be lifted off), `flange_t` |
 | Mounting | `attach_type` (none, wall, keyhole, skadis, hook, magnet, stand, flat, roof, slide, clamp, pipe), `attach_size`, `attach_count`, `attach_joint` (none, ball, angle) + `attach_angle` / `attach_angle_axis`, and per type: `screw_d`, `screw_head_d`, `magnet`, `hook_gap`, `stand_angle`, `stand_depth`, `roof_gap`, `roof_angle`, `roof_depth`, `slide_axis`, `track_len`, `ball_d`, `clamp_gap` / `clamp_reach` / `clamp_screw`, `pipe_d` / `pipe_axis` |
 
 ## Presets (EU rolls)
@@ -41,9 +41,10 @@ measure yours, and use `custom` if your core is different.
 Notes
 - The hook is the top of a circle `hook_clearance` smaller than the core, cut by a larger circle below (the half
   moon). The core rests on its top, so it turns freely.
-- The lip is the half moon grown by `lip_h` but only inside the hook circle lifted by `lip_h`: lift the roll by
-  that much and it slides over the lip. That works up to twice the play, so a larger `lip_h` is lowered with a
-  WARNING (checked: a core lifted by the lip height clears hook and lip, lifted 0.3 mm less it does not).
+- The lip is the half moon grown by `lip_h`, but only inside the hook circle lifted by `lip_h`: lift the roll by
+  that much and it slides over the lip. The roll can be lifted until its core hits the half moon's horns (about
+  18 mm on a 76 mm core, 12 mm on 38 mm, 8 mm on 25 mm); a higher `lip_h` is lowered with a WARNING. A check in
+  `tests.txt` proves it: the core lifted by the lip height (part `hw_lift`, check only) must not touch the hook.
 - The plate grows to hold the sockets: an S socket needs about 52 mm, so on small rolls (office, washi tape) the
   plate shows around the roll (report line "plate hidden behind the roll"). A flange or `attach_type = flat`
   (glue or tape) keeps it small.

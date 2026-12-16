@@ -24,8 +24,10 @@ mount_face = "top"; attach_type = "clamp"
 attach_type = "pipe"; pipe_d = 25; preset = "electrical tape 19 mm x 20 m"
 
 # --- settings that do not fit are reduced or left out (WARNING, no error) ---
-lip_h = 10
+lip_h = 10; preset = "washi tape 15 mm x 10 m"
 plate_d = 40; attach_size = "L"
 preset = "office tape 15 mm x 10 m"; plate_d = 30
 attach_count = 4; attach_size = "L"; preset = "electrical tape 15 mm x 10 m"
 mount_face = "top"; flange_t = 5.2; attach_size = "L"; preset = "office tape 15 mm x 10 m"
+mount_face = "top"; roll_gap = 1
+hook_clearance = 0.5; lip_h = 10; hook_depth = 9; preset = "electrical tape 19 mm x 20 m"
