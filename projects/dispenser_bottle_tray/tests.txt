@@ -1,4 +1,4 @@
-# parameter variants checked by: python3 tools/build.py bottle_tray --test
+# parameter variants checked by: python3 tools/build.py dispenser_bottle_tray --test
 # one variant per line: name = value; name = value
 pose = "folded"
 clip = "snap + screw"; step_d = 12

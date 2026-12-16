@@ -1,0 +1,419 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Dispenser Bottle Tray Configurator</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500&family=IBM+Plex+Sans:wght@400;500;600&family=IBM+Plex+Sans+Condensed:wght@600&display=swap">
+<style>
+/* Layout: workbench — parameter rail on the left, 3D stage on the right, part tray + console under the stage */
+:root {
+  --bg: #eef0ee; --panel: #fbfcfb; --ink: #1d2422; --muted: #5d6965; --line: #d3d9d6;
+  --accent: #a8741a; --accent-ink: #ffffff; --stage: #dfe4e1; --warn: #a3471b; --ok: #2f6b4a;
+  --sans: "IBM Plex Sans", system-ui, sans-serif; --mono: "IBM Plex Mono", ui-monospace, monospace;
+  --display: "IBM Plex Sans Condensed", "IBM Plex Sans", system-ui, sans-serif;
+  color-scheme: light;
+}
+@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) {
+  --bg: #151a19; --panel: #1d2422; --ink: #e4e9e7; --muted: #94a19c; --line: #2f3936;
+  --accent: #e0a940; --accent-ink: #1a1408; --stage: #232b29; --warn: #f08a5d; --ok: #6cc196; color-scheme: dark } }
+:root[data-theme="dark"] {
+  --bg: #151a19; --panel: #1d2422; --ink: #e4e9e7; --muted: #94a19c; --line: #2f3936;
+  --accent: #e0a940; --accent-ink: #1a1408; --stage: #232b29; --warn: #f08a5d; --ok: #6cc196; color-scheme: dark }
+* { box-sizing: border-box }
+html, body { margin: 0; background: var(--bg); color: var(--ink); font: 14px/1.45 var(--sans) }
+.wrap { padding-block: 16px 24px; padding-left: max(16px, env(safe-area-inset-left, 0px)); padding-right: max(16px, env(safe-area-inset-right, 0px));
+  display: grid; grid-template-columns: minmax(280px, 340px) minmax(0, 1fr); gap: 16px; max-width: 1600px; margin: 0 auto }
+header { grid-column: 1 / -1; display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 16px }
+h1 { font: 600 22px/1.2 var(--display); margin: 0; letter-spacing: .01em; text-wrap: balance }
+.sub { color: var(--muted) }
+.panel { background: var(--panel); border: 1px solid var(--line); border-radius: 6px }
+aside { display: flex; flex-direction: column; min-width: 0 }
+.actions { position: sticky; top: 0; z-index: 2; background: var(--panel); border-bottom: 1px solid var(--line); padding: 12px; display: flex; gap: 8px; flex-wrap: wrap; border-radius: 6px 6px 0 0 }
+button { font: 500 13px var(--sans); border: 1px solid var(--line); background: transparent; color: var(--ink); padding: 7px 12px; border-radius: 4px; cursor: pointer }
+button:hover { border-color: var(--muted) }
+button.primary { background: var(--accent); color: var(--accent-ink); border-color: var(--accent); font-weight: 600 }
+button:disabled { opacity: .5; cursor: default }
+button:focus-visible, input:focus-visible, select:focus-visible { outline: 2px solid var(--accent); outline-offset: 1px }
+form { padding: 4px 12px 12px; overflow: auto }
+details.sec { border-top: 1px solid var(--line); margin: 0 }
+details.sec:first-child { border-top: 0 }
+details.sec > summary { display: flex; align-items: baseline; gap: 8px; padding: 10px 0; cursor: pointer; list-style: none; min-width: 0 }
+details.sec > summary::-webkit-details-marker { display: none }
+details.sec > summary::before { content: "▸"; color: var(--muted); font-size: 11px; transition: rotate 120ms }
+details.sec[open] > summary::before { rotate: 90deg }
+details.sec > summary .name { font: 600 11px var(--sans); letter-spacing: .08em; text-transform: uppercase; color: var(--muted); white-space: nowrap }
+details.sec > summary .hint { font: 12px var(--mono); color: var(--muted); opacity: .8; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; min-width: 0; flex: 1 }
+details.sec[open] > summary .hint { visibility: hidden }
+details.sec.changed > summary .name::after { content: " •"; color: var(--accent) }
+details.sec > summary:focus-visible { outline: 2px solid var(--accent); outline-offset: 1px }
+.row { display: grid; grid-template-columns: minmax(0, 1fr) 118px; gap: 2px 10px; align-items: center; padding: 6px 0; border-top: 1px dashed var(--line) }
+.row label { font: 500 13px var(--mono); overflow-wrap: anywhere }
+.row .help { grid-column: 1 / -1; color: var(--muted); font-size: 12px }
+.row.wide { grid-template-columns: minmax(0, 1fr) }
+.row.changed label::after { content: " •"; color: var(--accent) }
+input[type=text], input[type=number], select { width: 100%; font: 13px var(--mono); padding: 5px 7px; border: 1px solid var(--line); border-radius: 4px; background: var(--bg); color: var(--ink); font-variant-numeric: tabular-nums }
+input.bad { border-color: var(--warn) }
+input[type=checkbox] { width: 18px; height: 18px; accent-color: var(--accent); justify-self: start }
+main { display: flex; flex-direction: column; gap: 16px; min-width: 0 }
+.stage { position: relative; height: min(62vh, 640px); min-height: 320px; background: var(--stage); border: 1px solid var(--line); border-radius: 6px; overflow: hidden }
+.stage canvas { display: block; width: 100%; height: 100% }
+.hud { position: absolute; left: 10px; top: 10px; right: 10px; display: flex; justify-content: space-between; gap: 8px; flex-wrap: wrap; pointer-events: none }
+.hud > * { pointer-events: auto }
+.chip { background: var(--panel); border: 1px solid var(--line); border-radius: 4px; padding: 4px 8px; font: 12px var(--mono); font-variant-numeric: tabular-nums }
+.tools { display: flex; gap: 8px; align-items: center; flex-wrap: wrap }
+.tools label { font-size: 12px; color: var(--muted); display: flex; gap: 6px; align-items: center }
+.status { position: absolute; left: 50%; bottom: 14px; transform: translateX(-50%); max-width: calc(100% - 20px) }
+.grid2 { display: grid; grid-template-columns: minmax(0, 3fr) minmax(0, 2fr); gap: 16px }
+.tray h2, .console h2 { font: 600 11px var(--sans); letter-spacing: .08em; text-transform: uppercase; color: var(--muted); margin: 0; padding: 10px 12px; border-bottom: 1px solid var(--line); display: flex; justify-content: space-between; align-items: center; gap: 8px }
+.tbl { overflow-x: auto }
+table { width: 100%; border-collapse: collapse; font-size: 13px }
+td { padding: 6px 12px; border-top: 1px solid var(--line); white-space: nowrap }
+td.num { font: 12px var(--mono); text-align: right; font-variant-numeric: tabular-nums; color: var(--muted) }
+.sw { display: inline-block; width: 12px; height: 12px; border-radius: 2px; vertical-align: -1px; margin-right: 6px; border: 1px solid rgba(0,0,0,.25) }
+.pill { font: 11px var(--mono); padding: 1px 6px; border-radius: 10px; border: 1px solid var(--line); color: var(--muted) }
+.pill.ok { color: var(--ok); border-color: currentColor } .pill.err { color: var(--warn); border-color: currentColor }
+td button { padding: 3px 8px; font-size: 12px }
+pre { margin: 0; padding: 10px 12px; font: 12px/1.5 var(--mono); max-height: 260px; overflow: auto; white-space: pre-wrap; overflow-wrap: anywhere; color: var(--muted) }
+pre .e { color: var(--warn) }
+.note { color: var(--muted); font-size: 12px; padding: 8px 12px; border-top: 1px solid var(--line) }
+@media (max-width: 900px) { .wrap { grid-template-columns: minmax(0, 1fr) } .grid2 { grid-template-columns: minmax(0, 1fr) } aside form { max-height: none } }
+@media (min-width: 901px) { aside { max-height: calc(100vh - 90px); position: sticky; top: 12px } }
+@media (prefers-reduced-motion: reduce) { * { transition: none !important } }
+</style>
+<script type="importmap">{ "imports": { "three": "https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js", "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/" } }</script>
+</head>
+<body>
+<div class="wrap">
+  <header><h1 id="title"></h1><span class="sub" id="subtitle"></span></header>
+  <aside class="panel">
+    <div class="actions">
+      <button class="primary" id="gen" type="button">Generate</button>
+      <button id="reset" type="button">Reset to defaults</button>
+      <button id="dlscad" type="button">Download .scad</button>
+    </div>
+    <form id="form" autocomplete="off"></form>
+  </aside>
+  <main>
+    <div class="stage" id="stage">
+      <div class="hud">
+        <span class="chip" id="dims">—</span>
+        <div class="tools">
+          <label for="explode">Pull apart <input id="explode" type="range" min="0" max="1" step="0.01" value="0"></label>
+          <button id="fit" type="button" class="chip">Reset view</button>
+        </div>
+      </div>
+      <span class="chip status" id="status">Loading OpenSCAD…</span>
+    </div>
+    <div class="grid2">
+      <section class="panel tray">
+        <h2>Parts <button id="dlall" type="button">Download all STLs</button></h2>
+        <div class="tbl"><table><tbody id="parts"></tbody></table></div>
+        <div class="note">STLs are exported in their assembled position. Turn them flat on the bed in your slicer, or use the repo's print files.</div>
+      </section>
+      <section class="panel console">
+        <h2>OpenSCAD messages</h2>
+        <pre id="log">Nothing yet.</pre>
+      </section>
+    </div>
+  </main>
+</div>
+
+<script type="module">
+import * as THREE from "three";
+import { OrbitControls } from "three/addons/controls/OrbitControls.js";
+import { STLLoader } from "three/addons/loaders/STLLoader.js";
+
+const MODEL = {"name": "dispenser_bottle_tray", "main": "projects/dispenser_bottle_tray/dispenser_bottle_tray.scad", "title": "Folding bottle tray for a fridge water dispenser whose recess is too short for bottles.", "files": {"projects/dispenser_bottle_tray/dispenser_bottle_tray.scad": {"text": "// Folding bottle tray for a fridge water dispenser whose recess is too short for bottles.\n// A base slab lies on the drip tray and snaps under the front lip (optional thumb screws clamp it). A cradle hangs\n// from it on two parallelogram link pairs: swung forward it drops below the lip and stays level, so a bottle stands\n// in it leaning back on the base's front edge with its mouth under the spout. Swung back over the top it folds into\n// a pocket in the base, flush with its top: one flat surface, nothing sticking out. The lower links rest on the\n// pocket floor's front edge when open: that edge is the stop.\n// Frame: X across the fridge, Y forward (+ = towards you), Z up. Z = 0 is the drip tray top, Y = 0 the lip's front face.\n// Sizes of the fridge are assumptions (LG GSXE90EVDD: no published dispenser drawing): measure yours.\ninclude <../../lib/core.scad>\nuse <../../lib/thread.scad>\n\npart = \"all\";                    // which part to export (\"all\" = assembly); set by the build tools\n\n/* [Fridge] */\n// width of the base plate (mm; at most the drip tray's width)\ntray_w = 200; // [80:1:600]\n// depth of the dispenser recess: front edge of the drip tray to the back wall (mm; the plate reaches the wall)\ntray_d = 100; // [40:1:300]\n// height of the spout tip above the drip tray (mm)\nspout_h = 205; // [60:1:500]\n// how far the spout's centre sits behind the front edge (mm)\nspout_y = 45; // [0:1:200]\n// height of the top edge of the dispenser opening above the drip tray (mm)\nopening_h = 250; // [60:1:600]\n// height of the front face below the drip tray edge (mm; the snap arm reaches down it)\nlip_h = 40; // [10:0.5:150]\n// height of the gap (step) under that face (mm; the hook goes in there)\nstep_h = 12; // [3:0.5:60]\n// how far the step goes in behind the front face (mm)\nstep_d = 8; // [2:0.5:40]\n\n/* [Bottle] */\n// bottle diameter (mm)\nbottle_d = 72; // [30:1:200]\n// bottle height (mm)\nbottle_h = 260; // [50:1:600]\n// gap between the bottle top and the spout tip (mm)\nspout_gap = 10; // [0:1:60]\n// how far the cradle floor sits below the drip tray (mm; 0 = automatic: the bottle top ends spout_gap under the spout)\ndrop = 0; // [0:1:300]\n\n/* [Cradle] */\n// tilt of the cradle floor, rising to the front (degrees; -1 = automatic: the bottle's lean, so its bottom sits flat; 0 = level)\ntray_angle = -1; // [-1:1:60]\n// height of the lip at the front of the cradle floor (mm; 0 = none)\ntray_lip = 15; // [0:1:80]\n// angle of the links below horizontal when open (degrees; 0 = automatic: the folded cradle just fits on the plate)\ndeploy_angle = 0; // [0:1:65]\n// thickness of the plate and the snap arm (mm)\nwall = 3; // [2:0.5:6]\n// width of the links (mm)\nlink_w = 10; // [6:0.5:20]\n// thickness of the links (mm)\nlink_t = 5; // [3:0.5:10]\n// pivot screws (M3 = 3 mm; the holes are tapped by the screw)\npin_d = 3; // [2:0.5:5]\n// clamp: snap = the arm clicks under the lip; snap + screw = two printed thumb screws also press up into the step\nclip = \"snap\"; // [snap, snap + screw]\n// thumb screw size (it has to fit into the step's depth)\nclamp_screw = \"M6\"; // [M6, M8, M10]\n\n/* [Preview] */\n// cradle open (bottle in) or folded onto the plate\npose = \"open\"; // [open, folded]\n// grey stand-ins for the fridge and a bottle (preview only, never exported)\nghosts = \"fridge and bottle\"; // [none, fridge, fridge and bottle]\n\n/* [Hidden] */\n$fn = 40;\nprobe = 0;   // 1 = plate pressed onto the lip with the hook level with the face edge (snap deflection check)\nall = !is_undef($all_parts) && $all_parts;                     // the tools list every optional part\nt = wall; pt = t; ta = t;                                      // plate thickness = plate top; snap arm thickness = its front face\nD = tray_d - 1;                                                // plate depth (1 mm short of the back wall)\nr = link_w/2;                                                  // link end radius\nft = 3;                                                        // cradle floor thickness\ng = 0.5;                                                       // gap between moving parts side by side\npw = 5; ct = 6;                                                // cradle side wall, cheek thickness\npin_tap = pin_d - 0.2; pin_clr = pin_d + 0.3;                  // screw taps into / turns in\n// X layout from the middle out: cup, side wall, lower link, upper link, cheek. The two links of a pair turn in\n// planes side by side: on the way over the top they pass each other (the parallelogram's dead point)\nci = bottle_d/2 + 4;                                           // (the cradle screw heads sit inside the cup)\nx_lo = ci + pw + g;                                            // inner face of a lower link\nx_up = x_lo + link_t + g;                                      // inner face of an upper link\nx_cheek = x_up + link_t + g;                                   // inner face of a cheek\nx_out = x_cheek + ct;                                          // outer face of a cheek\nW = max(tray_w, 2*x_out + 20);                                 // plate width (raised to hold the cradle)\n// the bottle leans on C; its back bottom edge stands on the floor (top at Zf); solve the lean phi so the mouth is under the spout\nfunction bisect(fn, lo, hi, n=40) = n == 0 ? (lo + hi)/2 : let(m = (lo + hi)/2)\n  (fn(m) > 0) == (fn(lo) > 0) ? bisect(fn, m, hi, n - 1) : bisect(fn, lo, m, n - 1);\n// gf can dip below 0 and rise again: take the first 1\u00b0 step where it turns negative, then refine in that step\nfunction phi_for(dr) = let(gf = function(p) ta + (pt + dr)*tan(p) + bottle_d/2*cos(p) - bottle_h*sin(p) + spout_y,\n                           p0 = [for (p=[1:1:70]) if (gf(p) <= 0) p][0])\n  is_undef(p0) ? 70 : bisect(gf, p0 - 1, p0);\nfunction top_for(dr) = let(p = phi_for(dr)) -dr + bottle_d/2*sin(p) + bottle_h*cos(p);   // height of the bottle top\ntarget = spout_h - spout_gap;\ndr_auto = top_for(5) <= target ? 5 : bisect(function(d) top_for(d) - target, 5, 400);\nDr = drop > 0 ? drop : dr_auto;                                // floor top below the drip tray\nphi = phi_for(Dr);                                             // bottle lean from vertical\nYk = ta + (pt + Dr)*tan(phi);                                  // back bottom edge of the bottle (on the floor)\ntop_z = top_for(Dr);\nfront_y = Yk + bottle_d*cos(phi);                              // front bottom edge\nth = tray_angle < 0 ? phi : tray_angle;                        // tray tilt when open, rising to the front\n// The cradle is a frame (two side walls on the link pins + a cross bar) and a tray hinged to it at the front. The\n// links keep the frame level all the way; the tray hangs from its hinge and tips back until its front lip block meets\n// the cross bar at th (open), and lies flat when the folded cradle rests on the plate (the plate pushes it level).\n// Cradle frame: origin at the lower link pin Q2, hinge H at [yH, 0]. Tray frame: origin at the hinge pin, u forward\n// along the floor, floor top at v = -vh; the lip block spans u = -4..4 round the pin.\nvh = 4;                                                        // hinge pin above the tray's floor top\nlip_top = max(tray_lip, vh + 4);                               // front lip height above the floor (holds the hinge pin)\nseat_h = 8;                                                    // wedge in front of the bottle's back edge (tray flatter than the bottle)\nuK = -6 - bottle_d*cos(phi - th);                              // bottle's back bottom edge on the tray (2 mm in front of the lip)\nu0 = uK - 3;                                                   // tray's back end\nR = function(p, an) [p[0]*cos(an) - p[1]*sin(an), p[0]*sin(an) + p[1]*cos(an)];   // rotate a 2D point\ndK = R([uK, -vh], th);                                         // back edge from the hinge, open\n// pivots on the cheeks: the lower link rests on the plate's front edge C = [ta, pt] when open\nP2z = pt + 0.5 + vh + ft;                                      // folded, the flat tray and the frame clear the plate by 0.5\nFs = R([4, -vh - ft], th);                                     // lip block's front bottom corner at th: the stop touches it here\nq2z = -Dr - dK[1];                                             // open lower pin height: puts the bottle's back edge at -Dr\n// folded, the cradle reaches from its open position back by L*(1 + cos(a)); the automatic angle puts its front 1 mm\n// behind the plate's front edge\na_auto = 2*atan((P2z - q2z)/(Yk - dK[0] + Fs[0] + 5.05 - (ta - 1)));\na = deploy_angle > 0 ? deploy_angle : min(65, max(15, a_auto));\n// pin spacing in a pair (vertical): the screw that crosses the other link's plane must miss that link when open\ns = max(r + pin_d/2 + 1, (r + pin_d/2 + 0.6)/cos(a));\nP1z = P2z + s;\npy = ta - ((P2z - pt)*cos(a) - (r + 0.05))/sin(a);             // pivot Y: the open lower link touches C\nL = (P2z - q2z)/sin(a);                                        // link length\nopen_q2 = [py + L*cos(a), P2z - L*sin(a)];                     // lower cradle pin, open\nfold_q2 = [py - L, P2z];                                       // and folded\nyH = Yk - open_q2[0] - dK[0];                                  // hinge, forward of the lower pin\nyc0 = yH + Fs[0] + 0.05; yc1 = yc0 + 5;                        // cross bar (stop) in front of the lip block\nzb = -vh - ft;                                                 // frame and flat tray bottom\nH_fold = P2z + max(s + r, -vh + lip_top);                      // folded cradle top above the drip tray\nHb = ceil((H_fold + 0.5)*2)/2;                                         // base slab height: the folded cradle sits 0.5 below its top\nacc_d = pin_d*2 + 1.5;                                         // bore from the slab's side to the pivot screw heads\n// links: id, side, inner face x, pivot height, label\nLINKS = [[\"link_lower_left\", -1, x_lo, P2z, \"Lower link, left\"], [\"link_lower_right\", 1, x_lo, P2z, \"Lower link, right\"],\n         [\"link_upper_left\", -1, x_up, P1z, \"Upper link, left\"], [\"link_upper_right\", 1, x_up, P1z, \"Upper link, right\"]];\nscrew_l = function(n) ceil(n/2)*2;                             // screw length rounded to even mm\nscrews = str(\"M\", pin_d, \" screws: 2 x \", screw_l(ct + g + link_t*0.8), \" (cheek -> upper link), 2 x \", screw_l(ct + 2*g + link_t*1.8),\n  \" (cheek -> lower link), 2 x \", screw_l(pw + g + link_t*0.8), \" and 2 x \", screw_l(pw + 2*g + link_t*1.8), \" (from inside the cradle -> lower / upper link)\");\nfold_front = fold_q2[0] + yc1;                                 // folded cradle front (Y)\nfold_back = fold_q2[0] + min(yH + u0, -r);\ntray_back_y = open_q2[0] + yH + R([u0, -vh + seat_h], th)[0];  // open, the tray's back end stays in front of the fridge\n// snap arm: a cantilever from the plate down the front face; bend it 2% at most\nLa = lip_h + pt;\nhook_t0 = clip == \"snap\" ? 3 : 8;\nhook_t = min(hook_t0, step_h - 1);\nhook_d0 = step_d - 0.5;\nhook_d = min(hook_d0, 0.02*La*La/(1.5*t));\nstrain = 1.5*t*hook_d/(La*La)*100;\nsc_d = thread_d(clamp_screw);\nscrew_ok = clip != \"snap\" && hook_d >= sc_d + 1.5 - 0.01 && hook_t >= 6 - 0.01;\nsc_x = W/2 - 12;                                               // thumb screws near both ends\nknob_d = min(sc_d*2 + 4, 2*(step_d - hook_d/2) - 1);           // the knob stays in front of the step's back wall\nbed = 250;                                                     // printer bed: the plate prints on its side, W tall\n// bottle top must not hit the opening's top edge (front surface where it passes Y = 0)\ntf = (front_y)/sin(phi);                                       // distance up the bottle's front surface to Y = 0\nz_at_opening = -Dr + bottle_d*sin(phi) + tf*cos(phi);\nnotes = concat(\n  W > tray_w + 0.01 ? [str(\"plate widened from \", tray_w, \" to \", W, \" mm to hold the cradle\")] : [],\n  hook_d < hook_d0 - 0.01 ? [str(\"hook depth reduced from \", hook_d0, \" to \", round(hook_d*10)/10, \" mm: the snap arm would bend more than 2%\")] : [],\n  hook_t < hook_t0 - 0.01 ? [str(\"hook thickness reduced to \", hook_t, \" mm to fit the \", step_h, \" mm step\")] : [],\n  clip != \"snap\" && !screw_ok ? [str(\"thumb screws left out: a \", clamp_screw, \" needs a step \", sc_d + 2, \" mm deep and 7 mm high (step \", step_d, \" x \", step_h, \")\")] : [],\n  phi >= 69.9 ? [\"the bottle cannot lean far enough to reach the spout: move the spout setting or lower the cradle\"] : [],\n  top_z > spout_h + 0.01 ? [str(\"the bottle top (\", round(top_z), \" mm) is above the spout tip (\", spout_h, \"): set drop to \", ceil(dr_auto), \" or more\")] : [],\n  tf < bottle_h && z_at_opening > opening_h ? [str(\"the bottle would hit the top edge of the opening (\", round(z_at_opening), \" mm > \", opening_h, \")\")] : [],\n  fold_back < -D - 0.01 ? [str(\"folded, the cradle reaches \", round(-fold_back), \" mm back: deeper than the \", D, \" mm plate (lower deploy_angle or drop)\")] : [],\n  th > phi + 1 ? [str(\"the tray (\", round(th), \"\u00b0) is tilted more than the bottle leans (\", round(phi), \"\u00b0): the bottle stands on its front edge\")] : [],\n  tray_back_y < ta + 0.5 ? [str(\"the open tray's back end reaches the fridge's front face: tilt it less\")] : [],\n  tray_lip > 0 && lip_top > tray_lip + 0.01 ? [str(\"front lip raised from \", tray_lip, \" to \", lip_top, \" mm to hold the hinge pin\")] : [],\n  fold_front > ta + 0.01 ? [str(\"folded, the cradle sticks out \", round(fold_front - ta), \" mm in front of the plate\")] : [],\n  W > bed + 0.01 ? [str(\"the plate prints on its side \", W, \" mm tall: more than a \", bed, \" mm printer\")] : []);\nfor (n=notes) echo(str(\"WARNING: \", n));\n\n// tables read by the tools: parts (id, label, note, pull-apart, colour, tags), checks, report\nparts = concat([\n  [\"plate\", \"Base\", \"PETG, printed on its side (the snap arm bends along the layers); the cradle folds into its pocket\", [0,0,0], COL_FIXTURE, \"print=y90\", \"mat=PETG\"],\n  [\"cradle\", \"Cradle frame\", \"PETG; side walls on the link pins, cross bar = the tray's stop\", [0,40,0], COL_BRASS, \"mat=PETG\"],\n  [\"tray\", \"Tray\", str(\"PETG, printed flat; the bottle stands on it; 2 M\", pin_d, \" x \", screw_l(pw + g + 6), \" countersunk screws as hinge pins\"), [0,60,10], COL_GOLD, str(\"print=x\", -round((pose == \"open\" ? th : 0)*10)/10), \"mat=PETG\"],\n  for (k=LINKS) [k[0], k[4], \"PETG; the M3 screws tap into both holes\", [k[1]*12, 20, 0], COL_SILVER, \"print=y90\", \"mat=PETG\"]],\n  screw_ok || all ? [[\"screws\", \"Thumb screws\", str(\"PETG, 2 printed \", clamp_screw, \" screws pressing up into the step\"), [0,0,-20], COL_GREY, \"pieces=2\", \"mat=PETG\"]] : []);\nchecks = [];\nreport = concat([[\"plate\", str(W, \" x \", D, \" mm\")], [\"cradle drop\", str(round(Dr*10)/10, \" mm below the drip tray\")],\n  [\"link length\", round(L*10)/10], [\"deploy angle\", str(round(a*10)/10, \"\u00b0\")], [\"bottle lean\", str(round(phi*10)/10, \"\u00b0\")], [\"bottle top\", str(round(top_z), \" mm (spout \", spout_h, \")\")],\n  [\"tray tilt\", str(round(th*10)/10, \"\u00b0 open, flat folded\")], [\"base height\", str(Hb, \" mm (cradle folded inside)\")], [\"hook depth\", round(hook_d*10)/10], [\"snap strain %\", round(strain*100)/100], [\"thumb screws\", screw_ok ? 2 : 0], [\"pivot screws\", screws]],\n  [for (n=notes) [\"note\", n]]);\n\n// ---------- 2D profiles (Y, Z) ----------\nmodule plate_2d() {\n  translate([-D, 0]) square([D + ta, pt]);                         // plate on the drip tray\n  translate([0, -lip_h - hook_t]) square([ta, lip_h + hook_t + pt]);   // snap arm down the front face\n  c = min(hook_d, hook_t)*0.6;                                     // lead-in: slides down the face when clipping on\n  polygon([[0.01, -lip_h - 0.2], [-hook_d, -lip_h - 0.2], [-hook_d, -lip_h - hook_t + c], [-hook_d + c, -lip_h - hook_t], [0.01, -lip_h - hook_t]]);\n}\nmodule side_2d() hull() {                                          // slab beside the pocket; carries both pivots\n  for (z=[P1z, P2z]) translate([py, z]) circle(r=r + 1.5);\n  translate([-D, 0]) square([D + ta, Hb]);\n}\nmodule link_2d() difference() {                                    // pin to pin along +X; both holes tapped by the screws\n  hull() { circle(r=r); translate([L, 0]) circle(r=r); }\n  for (y=[0, L]) translate([y, 0]) circle(d=pin_tap);\n}\nmodule wall_2d() hull() {                                          // frame side wall: both link pins, the hinge, the stop bar\n  translate([0, s]) circle(r=r); circle(r=r);\n  translate([yH, 0]) circle(r=r);\n  translate([min(0, yH) - r, zb]) square([max(yc1, yH + r) - min(0, yH) + r, 1]);   // flat bottom (prints on it)\n  translate([yc0, zb]) square([yc1 - yc0, -1 - zb]);\n}// drain slot seen from above: narrow in Y, pointed along X (prints as a self-supporting hole on the plate's side)\nmodule slot_2d() { polygon([[-7, 0], [-5.5, -1.5], [5.5, -1.5], [7, 0], [5.5, 1.5], [-5.5, 1.5]]); }\n\n// ---------- solids ----------\nmodule yz(x0, w) translate([x0, 0, 0]) rotate([90, 0, 90]) linear_extrude(w) children();   // 2D (Y, Z) -> slab from x0, w wide\nmodule plate() difference() {\n  union() {\n    yz(-W/2, W) plate_2d();\n    for (sg=[-1, 1]) yz(sg < 0 ? -W/2 : x_cheek, W/2 - x_cheek) side_2d();   // pocket between the cheeks' inner faces\n  }\n  for (sg=[-1, 1]) for (z=[P1z, P2z]) translate([sg < 0 ? -x_out - 1 : x_cheek - 1, py, z]) rotate([0, 90, 0]) cylinder(d=pin_clr, h=ct + 2);\n  // access bores from the side faces to the pivot screw heads at the cheeks' outer faces\n  for (sg=[-1, 1]) hull() for (z=[P1z, P2z]) translate([sg < 0 ? -W/2 - 1 : x_out, py, z]) rotate([0, 90, 0]) cylinder(d=acc_d, h=W/2 - x_out + 1);   // one slot: two bores would touch\n  // drain slots through the pocket floor and the slab, clear of the cheeks and the screw bores\n  for (x=[-W/2 + 14:18:W/2 - 14], y=[-D + 7:8:-6])\n    if (abs(x) + 7 < x_cheek - 2 || (abs(x) - 7 > x_out + 2 && abs(y - py) > acc_d/2 + 3))\n      translate([x, y, -1]) linear_extrude(Hb + 2) slot_2d();\n  if (screw_ok) for (sg=[-1, 1]) translate([sg*sc_x, -hook_d/2, -lip_h - hook_t - 0.2]) thread_cutter(clamp_screw, hook_t + 0.4);\n}\nmodule link() rotate([90, 0, 90]) linear_extrude(link_t) link_2d();   // in the YZ plane from x = 0, along +Y\nmodule cradle() difference() {                                     // frame; origin at the lower pin\n  union() {\n    for (sg=[-1, 1]) yz(sg < 0 ? -ci - pw : ci, pw) wall_2d();\n    translate([-ci - 0.01, yc0, zb]) cube([2*ci + 0.02, yc1 - yc0, -1 - zb]);             // cross bar: the tray's stop\n  }\n  for (sg=[-1, 1]) for (z=[0, s]) translate([sg < 0 ? -ci - pw - 1 : ci - 1, 0, z]) rotate([0, 90, 0]) cylinder(d=pin_clr, h=pw + 2);   // screws from inside the cup\n  for (sg=[-1, 1]) translate([0, yH, 0]) rotate([0, sg*90, 0]) {                          // hinge: countersunk screw from outside\n    cylinder(d=pin_clr, h=ci + pw + 1);\n    translate([0, 0, ci + pw - pin_d*0.55]) cylinder(d1=pin_clr, d2=pin_d*2 + 0.4, h=pin_d*0.55 + 0.01);\n  }\n}\nmodule tray() difference() {                                       // tray frame: origin at the hinge pin\n  tw = ci - g;                                                     // half width (side walls of the frame either side)\n  union() {\n    translate([-tw, u0, -vh - ft]) cube([2*tw, 4 - u0, ft]);                               // floor\n    translate([-tw, -4, -vh - ft]) cube([2*tw, 8, ft + lip_top]);                          // front lip, holds the hinge pin\n    // wedge in front of the bottle's back edge when the tray is flatter than the bottle: its bottom rests on it\n    if (phi - th > 1) translate([-tw, 0, -vh - 0.01]) rotate([90, 0, 90]) linear_extrude(2*tw)\n      intersection() {                                             // a near-upright bottle makes a long wedge: end it at the lip\n        polygon([[uK, 0], [uK + seat_h/tan(phi - th), seat_h], [uK + seat_h/tan(phi - th) + seat_h, 0]]);\n        translate([u0, 0]) square([-4 - u0, seat_h]);\n      }\n  }\n  for (sg=[-1, 1]) translate([0, 0, 0]) rotate([0, sg*90, 0]) translate([0, 0, tw - 10]) cylinder(d=pin_tap, h=11);   // hinge holes (tapped)\n  for (u=[u0 + 6:10:-10], x=[-tw + 8:12:tw - 8]) translate([x, u, -vh - ft - 1]) cylinder(d=5, h=ft + 2);   // drain holes\n}\nmodule screw() {                                                   // knob below, tip up against the step ceiling\n  kh = 6;\n  thread_knob(d=knob_d, h=kh, style=\"knurl\");\n  translate([0, 0, kh - 0.01]) thread_rod(clamp_screw, hook_t + 1.2);\n}\n\n// ---------- ghosts (preview only) ----------\nmodule ghosts() {\n  %union() {                                                       // fridge: lip, step, lower face, recess back wall, spout\n    yz(-W/2 - 60, W + 120) polygon([[0, 0], [0, -lip_h], [-step_d, -lip_h], [-step_d, -lip_h - step_h], [0, -lip_h - step_h - 45],\n      [0, -lip_h - step_h - 160], [-tray_d - 30, -lip_h - step_h - 160], [-tray_d - 30, opening_h + 30], [-tray_d, opening_h + 30],\n      [-tray_d, -6], [-1, -6], [-1, 0]]);\n    translate([0, -spout_y, spout_h]) cylinder(d=24, h=25);\n    translate([-W/2 - 60, -20, opening_h]) cube([W + 120, 20, 25]);   // top edge of the opening\n  }\n  if (ghosts == \"fridge and bottle\" && pose == \"open\")             // bottle on its back edge, leaning on the plate's front edge\n    %translate([0, Yk, -Dr]) rotate([phi, 0, 0]) translate([0, bottle_d/2, 0]) cylinder(d=bottle_d, h=bottle_h, $fn=48);\n}\n\n// ---------- assembly ----------\nang = pose == \"open\" ? -a : 180;                                   // link angle about the cheek pivots\nq2 = [py, P2z] + L*[cos(ang), sin(ang)];\nif (probe == 1) intersection() {                                 // overlap depth in Y = how far the snap arm bends\n  translate([0, 0, hook_t + 0.2]) plate();\n  yz(-W/2, W) translate([-step_d - 5, -lip_h]) square([step_d + 5, lip_h]);   // the lip's 40 mm face block\n} else {\npick(\"plate\") plate();\npick(\"cradle\") translate([0, q2[0], q2[1]]) cradle();\npick(\"tray\") translate([0, q2[0] + yH, q2[1]]) rotate([pose == \"open\" ? th : 0, 0, 0]) tray();\nfor (k=LINKS) pick(k[0]) translate([k[1] < 0 ? -k[2] - link_t : k[2], py, k[3]]) rotate([ang, 0, 0]) link();\nif (screw_ok || (all && part == \"screws\")) pick(\"screws\") for (sg=[-1, 1])\n  translate([sg*sc_x, -hook_d/2, -lip_h - hook_t - 0.2 - 6 - 0.3]) screw();\nif (ghosts != \"none\" && part == \"all\" && $preview) ghosts();\n}\n"}, "lib/thread.scad": {"text": "// Printable screw threads, nuts and knobs: clamp screws, lids, adjusters, levelling feet.\n// Use:  use <../../lib/thread.scad>\n// Frame: the thread's axis is +Z, it starts at z = 0 and runs up to z = len.\n//\n// Any thread (jar necks, lids, containers): thread_solid() with a profile, depth, starts and hand; see below.\n// Metric threads with the ISO coarse pitch (THREAD_ISO), a 60 degree profile with flat crests and roots. Printed\n// threads need play: the rod is made `clr` smaller and the hole (thread_cutter) `clr` larger on the radius.\n// Print rods standing (axis vertical); a threaded hole prints best with its axis vertical too. Below about M8,\n// printed threads are weak: use a real bolt and a captive nut (thread_nut_trap) instead.\n//\n// The thread is built as one surface whose radius follows the helical profile, so it is always a single closed,\n// manifold solid and renders fast in OpenSCAD 2021.\n\n// [name, diameter, pitch] (ISO 261 coarse series)\nTHREAD_ISO = [[\"M6\", 6, 1], [\"M8\", 8, 1.25], [\"M10\", 10, 1.5], [\"M12\", 12, 1.75], [\"M16\", 16, 2],\n              [\"M20\", 20, 2.5], [\"M24\", 24, 3], [\"M30\", 30, 3.5]];\nTHREAD_SIZES = [\"M6\", \"M8\", \"M10\", \"M12\", \"M16\", \"M20\", \"M24\", \"M30\"];\nTHREAD_CLR = 0.25;          // play per side between a printed rod and a printed hole\nfunction thread_clr() = THREAD_CLR;      // (for files that `use` this one: they cannot see its variables)\nKNOB_STYLES = [\"wave\", \"knurl\", \"round\"];\n\nfunction thread_spec(name) = let(r = [for (t=THREAD_ISO) if (t[0] == name) t]) len(r) > 0 ? r[0] : THREAD_ISO[4];\nfunction thread_d(name) = thread_spec(name)[1];\nfunction thread_pitch(name) = thread_spec(name)[2];\nfunction thread_depth(pitch) = 0.5413*pitch;          // ISO basic profile: 5/8 of the fundamental triangle height\n\n// Profiles (THREAD_PROFILES), share of one pitch: iso = 60 degree metric (crest 1/8, root 1/4); trapezoid = flat\n// crest and root, 30 degree flanks (lead screws, lids); round = smooth wave like a glass jar or bottle neck;\n// buttress = one steep and one gentle flank (takes load in one direction)\nTHREAD_PROFILES = [\"iso\", \"trapezoid\", \"round\", \"buttress\"];\n// default thread depth (radial) of a profile at pitch p\nfunction thread_profile_depth(p, profile=\"iso\") = profile == \"trapezoid\" ? 0.5*p : profile == \"round\" ? 0.33*p\n    : profile == \"buttress\" ? 0.6*p : thread_depth(p);\n// height of the profile (0 = root, 1 = crest) at fraction f of a pitch\nfunction _thr_t(f, profile) =\n    profile == \"round\" ? 0.5 + 0.5*cos(360*f)\n  : profile == \"trapezoid\" ? (f < 0.25 ? 1 : f < 0.5 ? 1 - (f - 0.25)/0.25 : f < 0.75 ? 0 : (f - 0.75)/0.25)\n  : profile == \"buttress\" ? (f < 0.15 ? 1 : f < 0.75 ? 1 - (f - 0.15)/0.6 : f < 0.9 ? 0 : (f - 0.9)/0.1)\n  : (f < 0.125 ? 1 : f < 0.5 ? 1 - (f - 0.125)/0.375 : f < 0.75 ? 0 : (f - 0.75)/0.25);\n// radius of the threaded surface at angle a (degrees) and height z: depth h (0 = the profile's default), `starts`\n// thread starts (the lead is starts * p), left = left-hand. segment < 1: an interrupted (lug / twist-off) thread:\n// every start carries the thread only over that share of each turn, from 360*k/starts on, with 12 degree ramps\nfunction _thr_r(d, p, a, z, h=0, profile=\"iso\", starts=1, left=false, segment=1) = let(\n    aa = left ? -a : a, v = z/p - starts*aa/360, m = floor(v), f = v - m,\n    hh = h > 0 ? h : thread_profile_depth(p, profile),\n    k = (m%starts + starts)%starts,                                   // which start this groove belongs to\n    pos = ((aa - 360*k/starts)%360 + 360)%360,                        // degrees along it from its segment's start\n    w = segment >= 1 ? 1 : max(0, min(1, pos/12, (360*segment - pos)/12)))\n    d/2 - hh + hh*_thr_t(f, profile)*w;\n// the threaded solid: rod of nominal diameter d (minus 2*clr), pitch p, length len; chamfer = 45 degree lead-in at\n// both ends (0 = none). grow > 0 makes a cutter for a threaded hole (the same surface, larger).\n// profile / depth / starts / left / segment: see _thr_r (defaults = ISO metric). A continuous thread with the same\n// starts and lead takes an interrupted one (a printed cap on a lug jar). Two threads are in phase (they mate) when\n// their z = 0 lie a whole number of pitches apart. fn: points round the axis (use ~2 per mm of circumference for\n// large jar threads, and at least 24 per start)\nmodule thread_solid(d, p, len, grow=0, chamfer=true, fn=48, profile=\"iso\", depth=0, starts=1, left=false, segment=1) {\n    n = fn; k = max(2, ceil(len/(p/8)));\n    hh = depth > 0 ? depth : thread_profile_depth(p, profile);\n    ch = chamfer ? hh : 0;\n    pts = concat(\n        [for (j=[0:k]) let(z = len*j/k) for (i=[0:n-1]) let(a = 360*i/n,\n            r = _thr_r(d, p, a, z, hh, profile, starts, left, segment) + grow,\n            cut = d/2 + grow - (ch > 0 ? max(0, ch - min(z, len - z)) : 0))   // chamfered ends: the crest is cut down\n            [min(r, cut)*cos(a), min(r, cut)*sin(a), z]],\n        [[0, 0, 0], [0, 0, len]]);\n    c0 = (k + 1)*n; c1 = c0 + 1;\n    faces = concat(\n        [for (j=[0:k-1]) for (i=[0:n-1]) each [[j*n + i, (j+1)*n + (i+1)%n, j*n + (i+1)%n], [j*n + i, (j+1)*n + i, (j+1)*n + (i+1)%n]]],\n        [for (i=[0:n-1]) [c0, i, (i+1)%n]],\n        [for (i=[0:n-1]) [c1, k*n + (i+1)%n, k*n + i]]);\n    polyhedron(pts, faces, convexity=4);\n}\n// a printed threaded rod of size `name` (THREAD_SIZES), `len` long\nmodule thread_rod(name=\"M16\", len=30, clr=THREAD_CLR) {\n    thread_solid(thread_d(name) - 2*clr, thread_pitch(name), len);\n}\n// cutter for a threaded hole of size `name`, `len` deep (reaches 0.01 past both ends); countersink = lead-in cone\nmodule thread_cutter(name=\"M16\", len=20, clr=THREAD_CLR, countersink=true) {\n    d = thread_d(name); p = thread_pitch(name);\n    translate([0, 0, -0.01]) thread_solid(d, p, len + 0.02, grow=clr, chamfer=false);\n    if (countersink) for (z=[0, len]) translate([0, 0, z]) cylinder(d1=z == 0 ? d + 2*clr + 1 : d - 2*thread_depth(p), d2=z == 0 ? d - 2*thread_depth(p) : d + 2*clr + 1,\n        h=(1 + 2*clr + 2*thread_depth(p))/2, center=true, $fn=61);   // 61: no vertex in line with the thread's 48\n}\n// pocket for a real hex nut (across flats s, height h), axis +Z from z = 0 (cutter)\nmodule thread_nut_trap(s=13, h=6.5, clr=0.2) { cylinder(d=(s + 2*clr)/cos(30), h=h + clr, $fn=6); }\n\n// grip knob, axis +Z from z = 0: \"wave\" = wavy rim (as on many printed clamps), \"knurl\" = straight ridges,\n// \"round\" = plain with a rounded top edge\nmodule thread_knob(d=30, h=12, style=\"wave\", waves=8) {\n    if (style == \"round\") hull() { cylinder(d=d, h=h - 1.5, $fn=72); cylinder(d=d - 3, h=h, $fn=72); }\n    else if (style == \"knurl\") linear_extrude(h) polygon([for (i=[0:71]) let(a = i*5, r = d/2 - (i%3 == 0 ? 1.2 : 0)) r*[cos(a), sin(a)]]);\n    else for (s=[0, 1]) translate([0, 0, s*h/2]) linear_extrude(h/2 + (s == 0 ? 0.01 : 0), twist=(s == 0 ? 1 : -1)*180/waves, slices=8)\n        rotate(s == 0 ? 0 : -180/waves) polygon([for (i=[0:143]) let(a = i*2.5) (d/2 - 1.2 + 1.2*cos(a*waves))*[cos(a), sin(a)]]);\n}\n"}, "lib/core.scad": {"text": "// Core atoms shared by every project and library file.\n// Projects:  include <../../lib/core.scad>   (include, not use: pick() reads the project's `part` variable and\n//            the palette below are variables).   Library files: use <core.scad> for the modules and functions.\n\n// ---------- project plumbing ----------\n// render children only for the selected part (\"all\" = whole assembly); every part of a project goes through this\n// and shows the part in its colour from the `parts` table (previews only; exports are unaffected)\nfunction part_colour(n) = is_undef(parts) ? undef : let(r = [for (p=parts) if (p[0] == n && is_string(p[4]) && p[4][0] == \"#\") p[4]]) r[0];\n// $shown = [[id, true / false], ...] switches parts of \"all\" off (the web configurator's \"Show parts\" checkboxes,\n// added by tools/make_pages.py): a part that is switched off is neither shown nor exported with \"all\"\nfunction part_shown(n) = is_undef($shown) ? true : let(r = [for (s=$shown) if (s[0] == n) s[1]]) len(r) == 0 || r[0];\nmodule pick(n) {\n    if ((part == \"all\" && part_shown(n)) || part == n) { c = part_colour(n); if (is_undef(c)) children(); else color(c) children(); }\n}\n\n// ---------- solids and transforms ----------\n// extrude 2D children between two heights\nmodule slab(z1, z2) { translate([0, 0, z1]) linear_extrude(z2 - z1) children(); }\n// apply a 2x3 affine matrix [[a, b, tx], [c, d, ty]] to 2D children (fitted glyph / artwork placement)\nmodule affine2d(m) { multmatrix([[m[0][0], m[0][1], 0, m[0][2]], [m[1][0], m[1][1], 0, m[1][2]], [0, 0, 1, 0], [0, 0, 0, 1]]) children(); }\n// children plus their mirror image across the y axis\nmodule mirror_pair() { children(); mirror([1, 0]) children(); }\n\n// countersunk screw hole through a wall of thickness t (z=0..t), head sunk into the top face. Defaults: M3\nmodule csk_hole(t, d=3.4, head_d=6.6, depth=1.55) {\n    translate([0, 0, -1]) cylinder(d=d, h=t + 2, $fn=24);\n    translate([0, 0, t - depth]) cylinder(d1=d, d2=head_d, h=depth + 0.01, $fn=32);\n}\n\n// ---------- 2D outline atoms ----------\n// outline of children() as a band of width w, centred on the edge (or inside it with inside=true)\nmodule stroke_2d(w=1, inside=false) {\n    difference() { offset(delta=inside ? 0 : w/2) children(); offset(delta=inside ? -w : -w/2) children(); }\n}\n// band of width w set `inset` inside the edge of children() (borders, decorative grooves)\nmodule border_2d(inset=0.9, w=0.5) { difference() { offset(delta=-inset) children(); offset(delta=-inset - w) children(); } }\n\n// ---------- functions ----------\nfunction sum(v, i=0) = i >= len(v) ? 0 : v[i] + sum(v, i + 1);\nfunction polar(r, a) = [r*cos(a), r*sin(a)];\n// quadratic Bezier p0 - c - p1 as n+1 points\nfunction qbez(p0, c, p1, n=24) = [for (i=[0:n]) let(t=i/n) (1-t)*(1-t)*p0 + 2*(1-t)*t*c + t*t*p1];\n// list without its first / without its first and last element (for joining curves)\nfunction rest(l) = [for (i=[1:1:len(l)-1]) l[i]];\nfunction inner(l) = [for (i=[1:1:len(l)-2]) l[i]];\n// circle through three points -> [centre, radius]\nfunction circle3(a, b, c) = let(\n    d = 2*(a[0]*(b[1]-c[1]) + b[0]*(c[1]-a[1]) + c[0]*(a[1]-b[1])),\n    ux = ((a*a)*(b[1]-c[1]) + (b*b)*(c[1]-a[1]) + (c*c)*(a[1]-b[1]))/d,\n    uy = ((a*a)*(c[0]-b[0]) + (b*b)*(a[0]-c[0]) + (c*c)*(b[0]-a[0]))/d)\n    [[ux, uy], norm(a - [ux, uy])];\n\n// ---------- palette (viewer / 3MF colours; use these in `parts` tables so projects look alike) ----------\nCOL_WOOD      = \"#7a2e1c\";   // mahogany boards\nCOL_WOOD_DARK = \"#3a2418\";   // surround plates\nCOL_RAIL_WOOD = \"#6b2f1a\";\nCOL_BRASS     = \"#c9a13b\";   // rails\nCOL_GOLD      = \"#e0b84a\";   // sliders, highlights\nCOL_PLATE     = \"#cdb87a\";   // number plates\nCOL_TAN       = \"#d9b98a\";   // leather, titles\nCOL_SILVER    = \"#b8b8b8\";   // stoppers, hardware\nCOL_INK       = \"#1a1a1a\";   // black inlays, text\nCOL_BLACK     = \"#151515\";\nCOL_WHITE     = \"#f2f2f2\";\nCOL_GREY      = \"#9aa4ad\";   // utility parts\nCOL_GREY_DARK = \"#3d4a54\";\nCOL_FIXTURE   = \"#4d6170\";   // attachment plates\nCOL_CLEAR     = \"#e9eef0\";   // diffusers\nCOL_TERRACOTTA = \"#c56a45\";  // plant pots\nCOL_SAGE      = \"#8fa98a\";   // pot inserts, leaves\nCOL_WATER     = \"#5aa7d8\";   // water parts: floats, tanks\nCOL_PETAL     = \"#f4c542\";   // flowers, toppers\n"}}, "params": [{"name": "tray_w", "raw": "200", "type": "number", "comment": "width of the base plate (mm; at most the drip tray's width)", "section": "Fridge", "range": [80.0, 1.0, 600.0]}, {"name": "tray_d", "raw": "100", "type": "number", "comment": "depth of the dispenser recess: front edge of the drip tray to the back wall (mm; the plate reaches the wall)", "section": "Fridge", "range": [40.0, 1.0, 300.0]}, {"name": "spout_h", "raw": "205", "type": "number", "comment": "height of the spout tip above the drip tray (mm)", "section": "Fridge", "range": [60.0, 1.0, 500.0]}, {"name": "spout_y", "raw": "45", "type": "number", "comment": "how far the spout's centre sits behind the front edge (mm)", "section": "Fridge", "range": [0.0, 1.0, 200.0]}, {"name": "opening_h", "raw": "250", "type": "number", "comment": "height of the top edge of the dispenser opening above the drip tray (mm)", "section": "Fridge", "range": [60.0, 1.0, 600.0]}, {"name": "lip_h", "raw": "40", "type": "number", "comment": "height of the front face below the drip tray edge (mm; the snap arm reaches down it)", "section": "Fridge", "range": [10.0, 0.5, 150.0]}, {"name": "step_h", "raw": "12", "type": "number", "comment": "height of the gap (step) under that face (mm; the hook goes in there)", "section": "Fridge", "range": [3.0, 0.5, 60.0]}, {"name": "step_d", "raw": "8", "type": "number", "comment": "how far the step goes in behind the front face (mm)", "section": "Fridge", "range": [2.0, 0.5, 40.0]}, {"name": "bottle_d", "raw": "72", "type": "number", "comment": "bottle diameter (mm)", "section": "Bottle", "range": [30.0, 1.0, 200.0]}, {"name": "bottle_h", "raw": "260", "type": "number", "comment": "bottle height (mm)", "section": "Bottle", "range": [50.0, 1.0, 600.0]}, {"name": "spout_gap", "raw": "10", "type": "number", "comment": "gap between the bottle top and the spout tip (mm)", "section": "Bottle", "range": [0.0, 1.0, 60.0]}, {"name": "drop", "raw": "0", "type": "number", "comment": "how far the cradle floor sits below the drip tray (mm; 0 = automatic: the bottle top ends spout_gap under the spout)", "section": "Bottle", "range": [0.0, 1.0, 300.0]}, {"name": "tray_angle", "raw": "-1", "type": "number", "comment": "tilt of the cradle floor, rising to the front (degrees; -1 = automatic: the bottle's lean, so its bottom sits flat; 0 = level)", "section": "Cradle", "range": [-1.0, 1.0, 60.0]}, {"name": "tray_lip", "raw": "15", "type": "number", "comment": "height of the lip at the front of the cradle floor (mm; 0 = none)", "section": "Cradle", "range": [0.0, 1.0, 80.0]}, {"name": "deploy_angle", "raw": "0", "type": "number", "comment": "angle of the links below horizontal when open (degrees; 0 = automatic: the folded cradle just fits on the plate)", "section": "Cradle", "range": [0.0, 1.0, 65.0]}, {"name": "wall", "raw": "3", "type": "number", "comment": "thickness of the plate and the snap arm (mm)", "section": "Cradle", "range": [2.0, 0.5, 6.0]}, {"name": "link_w", "raw": "10", "type": "number", "comment": "width of the links (mm)", "section": "Cradle", "range": [6.0, 0.5, 20.0]}, {"name": "link_t", "raw": "5", "type": "number", "comment": "thickness of the links (mm)", "section": "Cradle", "range": [3.0, 0.5, 10.0]}, {"name": "pin_d", "raw": "3", "type": "number", "comment": "pivot screws (M3 = 3 mm; the holes are tapped by the screw)", "section": "Cradle", "range": [2.0, 0.5, 5.0]}, {"name": "clip", "raw": "\"snap\"", "type": "string", "comment": "clamp: snap = the arm clicks under the lip; snap + screw = two printed thumb screws also press up into the step", "section": "Cradle", "options": ["snap", "snap + screw"]}, {"name": "clamp_screw", "raw": "\"M6\"", "type": "string", "comment": "thumb screw size (it has to fit into the step's depth)", "section": "Cradle", "options": ["M6", "M8", "M10"]}, {"name": "pose", "raw": "\"open\"", "type": "string", "comment": "cradle open (bottle in) or folded onto the plate", "section": "Preview", "options": ["open", "folded"]}, {"name": "ghosts", "raw": "\"fridge and bottle\"", "type": "string", "comment": "grey stand-ins for the fridge and a bottle (preview only, never exported)", "section": "Preview", "options": ["none", "fridge", "fridge and bottle"]}], "parts": [{"id": "plate", "label": "Base", "color": "#4d6170", "explode": [0.0, 0.0, 0.0], "note": "PETG, printed on its side (the snap arm bends along the layers); the cradle folds into its pocket"}, {"id": "cradle", "label": "Cradle frame", "color": "#c9a13b", "explode": [0.0, 40.0, 0.0], "note": "PETG; side walls on the link pins, cross bar = the tray's stop"}, {"id": "tray", "label": "Tray", "color": "#e0b84a", "explode": [0.0, 60.0, 10.0], "note": "PETG, printed flat; the bottle stands on it; 2 M3 x 12 countersunk screws as hinge pins"}, {"id": "link_lower_left", "label": "Lower link, left", "color": "#b8b8b8", "explode": [-12.0, 20.0, 0.0], "note": "PETG; the M3 screws tap into both holes"}, {"id": "link_lower_right", "label": "Lower link, right", "color": "#b8b8b8", "explode": [12.0, 20.0, 0.0], "note": "PETG; the M3 screws tap into both holes"}, {"id": "link_upper_left", "label": "Upper link, left", "color": "#b8b8b8", "explode": [-12.0, 20.0, 0.0], "note": "PETG; the M3 screws tap into both holes"}, {"id": "link_upper_right", "label": "Upper link, right", "color": "#b8b8b8", "explode": [12.0, 20.0, 0.0], "note": "PETG; the M3 screws tap into both holes"}, {"id": "screws", "label": "Thumb screws", "color": "#9aa4ad", "explode": [0.0, 0.0, -20.0], "note": "PETG, 2 printed M6 screws pressing up into the step"}]};
+const OPENSCAD_JS = "https://cdn.jsdelivr.net/npm/openscad-wasm-prebuilt@1.2.0/dist/openscad.js";
+const $ = (id) => document.getElementById(id);
+const STORE = "cfg:" + MODEL.name;
+// Section summary for the configurator pages: the short hint shown next to a collapsed section's name.
+// Inlined by tools/make_configurator.py (own page) and tools/make_pages.py (web-openscad-editor pages).
+// items: [{ name, value, changed }] for the visible parameters of one section, in page order.
+// Changed values come first (they are what the user set), then the first defaults; at most 3, then "+N".
+function sectionSummary(items, max = 3) {
+  const short = (s) => { s = String(s).replace(/_/g, " ").replace(/\s+/g, " ").trim(); return s.length > 18 ? s.slice(0, 17) + "…" : s };
+  const fmt = (it) => it.value === true ? short(it.name) : it.value === false ? "no " + short(it.name)
+                                        : short(it.name) + " " + (short(it.value) || "–");
+  const order = [...items.filter(i => i.changed), ...items.filter(i => !i.changed)];
+  const shown = order.slice(0, max).map(fmt);
+  const more = order.length - shown.length;
+  const nChanged = items.filter(i => i.changed).length;
+  return { text: shown.join(" · ") + (more > 0 ? ` +${more}` : ""),
+           title: (nChanged ? `${nChanged} changed. ` : "") + order.map(fmt).join(" · ") };
+}
+
+
+$("title").textContent = MODEL.name.replace(/_/g, " ").replace(/\b\w/g, c => c.toUpperCase());
+$("subtitle").textContent = MODEL.title;
+
+// ---------- embedded files ----------
+const b64 = (s) => Uint8Array.from(atob(s), c => c.charCodeAt(0));
+const enc = new TextEncoder();
+const FILES = Object.entries(MODEL.files).map(([name, f]) => [name, f.b64 ? b64(f.b64) : enc.encode(f.text)]);
+
+// ---------- parameter form ----------
+let saved = {};
+try { saved = JSON.parse(localStorage.getItem(STORE) || "{}") } catch (e) {}
+const form = $("form");
+const sections = {};
+for (const p of MODEL.params) {
+  if (!sections[p.section]) {   // collapsed on load; the summary line shows the section's current values
+    const fs = document.createElement("details"); fs.className = "sec";
+    fs.innerHTML = `<summary><span class="name"></span><span class="hint"></span></summary>`;
+    fs.querySelector(".name").textContent = p.section;
+    form.appendChild(fs); sections[p.section] = fs;
+  }
+  const row = document.createElement("div");
+  row.className = "row" + (p.type === "expr" && p.raw.length > 14 ? " wide" : "");
+  const id = "p_" + p.name;
+  const lab = document.createElement("label"); lab.htmlFor = id; lab.textContent = p.name;
+  const val = saved[p.name] ?? p.raw;
+  let inp;
+  if (p.options) {
+    inp = document.createElement("select");
+    for (const o of p.options) { const op = document.createElement("option"); op.value = op.textContent = o; inp.appendChild(op) }
+    inp.value = p.type === "string" ? JSON.parse(val) : val;
+  } else {
+    inp = document.createElement("input");
+    if (p.type === "bool") { inp.type = "checkbox"; inp.checked = val === "true" }
+    else if (p.type === "number") {
+      inp.type = "number"; inp.step = p.range && p.range[1] ? p.range[1] : "any"; inp.value = val;
+      if (p.range) { inp.min = p.range[0]; inp.max = p.range[2] }
+    }
+    else { inp.type = "text"; inp.value = p.type === "string" ? JSON.parse(val) : val; inp.spellcheck = false }
+  }
+  inp.id = id; inp.name = p.name;
+  row.append(lab, inp);
+  if (p.comment) { const h = document.createElement("div"); h.className = "help"; h.textContent = p.comment; row.appendChild(h) }
+  sections[p.section].appendChild(row);
+  inp.addEventListener("input", () => markChanged());
+  inp.addEventListener("change", () => markChanged());
+}
+function rawValue(p) {
+  const inp = $("p_" + p.name);
+  if (p.type === "bool") return inp.checked ? "true" : "false";
+  if (p.type === "string") return JSON.stringify(inp.value);
+  return inp.value.trim();
+}
+function markChanged() {
+  const cur = {};
+  for (const p of MODEL.params) {
+    const v = rawValue(p); cur[p.name] = v;
+    const inp = $("p_" + p.name);
+    inp.closest(".row").classList.toggle("changed", v !== p.raw);
+    inp.classList.toggle("bad", p.type === "number" && (!/^-?\d*\.?\d+$/.test(v) || (p.range && (+v < p.range[0] || +v > p.range[2]))));
+  }
+  for (const [name, fs] of Object.entries(sections)) {
+    const items = MODEL.params.filter(p => p.section === name).map(p => {
+      const inp = $("p_" + p.name);
+      return { name: p.name, value: p.type === "bool" ? inp.checked : inp.value, changed: cur[p.name] !== p.raw };
+    });
+    const s = sectionSummary(items), hint = fs.querySelector(".hint");
+    hint.textContent = s.text; hint.title = s.title;
+    fs.classList.toggle("changed", items.some(i => i.changed));
+  }
+  try { localStorage.setItem(STORE, JSON.stringify(cur)) } catch (e) {}
+}
+markChanged();
+form.addEventListener("submit", (e) => { e.preventDefault(); generate() });
+form.addEventListener("keydown", (e) => { if (e.key === "Enter" && e.target.tagName === "INPUT") { e.preventDefault(); generate() } });
+$("reset").onclick = () => {
+  for (const p of MODEL.params) {
+    const inp = $("p_" + p.name);
+    if (p.type === "bool") inp.checked = p.raw === "true";
+    else inp.value = p.type === "string" ? JSON.parse(p.raw) : p.raw;
+  }
+  markChanged(); generate();
+};
+
+// ---------- OpenSCAD runner (worker, main-thread fallback) ----------
+const CORE = `
+import { createOpenSCAD } from "${OPENSCAD_JS}";
+export async function run(job) {
+  const log = [];
+  const o = await createOpenSCAD({ noInitialRun: true, print: s => log.push(s), printErr: s => log.push(s) });
+  const m = o.getInstance(), FS = m.FS;
+  const mk = p => { try { FS.mkdir(p) } catch (e) {} };
+  mk("/fonts"); mk("/m");
+  FS.writeFile("/fonts/fonts.conf", '<?xml version="1.0"?><fontconfig><dir>/fonts</dir></fontconfig>');
+  for (const [name, data] of job.files) {
+    const parts = name.split("/"); let d = "/m";
+    for (const s of parts.slice(0, -1)) { d += "/" + s; mk(d) }
+    FS.writeFile("/m/" + name, data);
+    if (/\\.(ttf|otf)$/i.test(name)) FS.writeFile("/fonts/" + parts[parts.length - 1], data);
+  }
+  const args = ["/m/" + job.main, "-o", "/out.stl", "--backend=Manifold", "--export-format=binstl", "-D", 'part="' + job.part + '"'];
+  for (const d of job.defs) args.push("-D", d);
+  let rc = 0;
+  try { rc = m.callMain(args) } catch (e) { rc = typeof e?.status === "number" ? e.status : 1; if (typeof e?.status !== "number") log.push("ERROR: " + e) }
+  let stl = null; try { stl = FS.readFile("/out.stl") } catch (e) {}
+  return { rc, log, stl };
+}`;
+const coreUrl = URL.createObjectURL(new Blob([CORE], { type: "text/javascript" }));
+const WORKER = `import { run } from "${coreUrl}";
+self.onmessage = async (e) => { let r; try { r = await run(e.data) } catch (err) { r = { rc: 1, log: ["ERROR: " + err], stl: null } }
+  self.postMessage({ ...r, id: e.data.id }, r.stl ? [r.stl.buffer] : []) };`;
+const workerUrl = URL.createObjectURL(new Blob([WORKER], { type: "text/javascript" }));
+
+let worker = null, useMain = false, mainRun = null, pending = new Map(), jobId = 0;
+function startWorker() {
+  try {
+    worker = new Worker(workerUrl, { type: "module" });
+    worker.onmessage = (e) => { const cb = pending.get(e.data.id); pending.delete(e.data.id); cb && cb(e.data) };
+    worker.onerror = (e) => { e.preventDefault?.(); if (!useMain) { useMain = true; worker = null; for (const [id, cb] of pending) cb({ retry: true }); pending.clear() } };
+  } catch (e) { useMain = true }
+}
+async function runJob(job) {
+  if (!useMain) {
+    if (!worker) startWorker();
+    if (!useMain) {
+      const r = await new Promise((res) => { const id = ++jobId; pending.set(id, res); worker.postMessage({ ...job, id }) });
+      if (!r.retry) return r;
+    }
+  }
+  if (!mainRun) mainRun = (await import(coreUrl)).run;
+  return mainRun(job);
+}
+
+// ---------- 3D stage ----------
+const stage = $("stage");
+const renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true });
+renderer.setPixelRatio(Math.min(devicePixelRatio, 2));
+stage.prepend(renderer.domElement);
+const scene = new THREE.Scene();
+const camera = new THREE.PerspectiveCamera(35, 1, 1, 20000);
+camera.up.set(0, 0, 1);
+const controls = new OrbitControls(camera, renderer.domElement);
+controls.enableDamping = true;
+scene.add(new THREE.HemisphereLight(0xffffff, 0x445048, 1.6));
+const sun = new THREE.DirectionalLight(0xffffff, 1.8); sun.position.set(-0.6, -1, 1.6); scene.add(sun);
+const fill = new THREE.DirectionalLight(0xffffff, 0.6); fill.position.set(1, 0.8, 0.6); scene.add(fill);
+const group = new THREE.Group(); scene.add(group);
+const loader = new STLLoader();
+const meshes = {};
+function resize() { const r = stage.getBoundingClientRect(); renderer.setSize(r.width, r.height, false); camera.aspect = r.width / r.height; camera.updateProjectionMatrix() }
+new ResizeObserver(resize).observe(stage); resize();
+(function loop() { controls.update(); renderer.render(scene, camera); requestAnimationFrame(loop) })();
+
+function bounds() {
+  const b = new THREE.Box3();
+  for (const m of Object.values(meshes)) if (m.visible) b.expandByObject(m);
+  return b;
+}
+function fitView() {
+  const b = bounds(); if (b.isEmpty()) return;
+  const c = b.getCenter(new THREE.Vector3()), s = b.getSize(new THREE.Vector3());
+  const r = Math.max(s.x, s.y, s.z * 2) * 0.5;
+  const dist = r / Math.tan(THREE.MathUtils.degToRad(camera.fov / 2)) / Math.min(1, camera.aspect) * 1.05;
+  camera.position.set(c.x - dist * 0.18, c.y - dist * 0.72, c.z + dist * 0.68);
+  controls.target.copy(c); camera.near = dist / 100; camera.far = dist * 20; camera.updateProjectionMatrix();
+}
+function showDims() {
+  const ex = +$("explode").value; $("explode").value = 0; applyExplode();
+  const b = bounds(); $("explode").value = ex; applyExplode();
+  if (b.isEmpty()) { $("dims").textContent = "—"; return }
+  const s = b.getSize(new THREE.Vector3());
+  $("dims").textContent = `${s.x.toFixed(1)} × ${s.y.toFixed(1)} × ${s.z.toFixed(1)} mm`;
+}
+function applyExplode() {
+  const k = +$("explode").value * 1.6;
+  for (const p of MODEL.parts) { const m = meshes[p.id]; if (m) m.position.set(p.explode[0] * k, p.explode[1] * k, p.explode[2] * k) }
+}
+$("explode").oninput = applyExplode;
+$("fit").onclick = fitView;
+
+// ---------- parts tray ----------
+const state = {};
+const tbody = $("parts");
+for (const p of MODEL.parts) {
+  const tr = document.createElement("tr"); tr.id = "row_" + p.id;
+  tr.innerHTML = `<td><input type="checkbox" checked id="vis_${p.id}" aria-label="Show part"></td>
+    <td><span class="sw"></span><span class="lbl"></span></td><td class="num tri"></td><td><span class="pill">waiting</span></td>
+    <td><button type="button" disabled>STL</button></td>`;
+  tr.querySelector(".sw").style.background = p.color;
+  tr.querySelector(".lbl").textContent = p.label;
+  tr.querySelector("input").onchange = (e) => { if (meshes[p.id]) meshes[p.id].visible = e.target.checked; showDims() };
+  tr.querySelector("button").onclick = () => download(state[p.id]?.stl, `${MODEL.name}_${p.id}.stl`, "model/stl");
+  tbody.appendChild(tr);
+}
+function setRow(id, pill, cls, tri) {
+  const tr = $("row_" + id);
+  const el = tr.querySelector(".pill"); el.textContent = pill; el.className = "pill " + (cls || "");
+  tr.querySelector(".tri").textContent = tri || "";
+  tr.querySelector("button").disabled = !state[id]?.stl;
+}
+function download(data, name, type) {
+  if (!data) return;
+  const a = document.createElement("a");
+  a.href = URL.createObjectURL(new Blob([data], { type })); a.download = name;
+  document.body.appendChild(a); a.click(); a.remove();
+  setTimeout(() => URL.revokeObjectURL(a.href), 4000);
+}
+$("dlall").onclick = async () => {
+  for (const p of MODEL.parts) if (state[p.id]?.stl) { download(state[p.id].stl, `${MODEL.name}_${p.id}.stl`, "model/stl"); await new Promise(r => setTimeout(r, 350)) }
+};
+$("dlscad").onclick = () => {
+  let src = MODEL.files[MODEL.main].text;
+  for (const p of MODEL.params) {
+    const re = new RegExp("^(\\s*" + p.name.replace(/\$/g, "\\$") + "\\s*=\\s*)(.+?)(;.*)$", "m");
+    src = src.replace(re, (m, a, b, c) => a + rawValue(p) + c);
+  }
+  download(src, MODEL.main, "text/plain");
+};
+
+// ---------- generate ----------
+let gen = 0;
+async function generate() {
+  const my = ++gen;
+  if (worker && pending.size) { worker.terminate(); worker = null; pending.clear() }
+  $("gen").disabled = true;
+  const defs = MODEL.params.map(p => `${p.name}=${rawValue(p)}`);
+  const logOut = [], seen = new Set();
+  for (const p of MODEL.parts) setRow(p.id, "queued", "", "");
+  const t0 = performance.now(); let done = 0, failed = 0, first = true;
+  for (const p of MODEL.parts) {
+    if (my !== gen) return;
+    $("status").textContent = `Rendering ${p.label} (${done + 1}/${MODEL.parts.length})…`; $("status").hidden = false;
+    setRow(p.id, "rendering", "", "");
+    const t = performance.now();
+    const r = await runJob({ files: FILES, main: MODEL.main, part: p.id, defs });
+    if (my !== gen) return;
+    done++;
+    const msgs = r.log.filter(s => /WARNING|ERROR|ECHO|TRACE/.test(s) && !/localization/.test(s));
+    const fresh = msgs.filter(s => !seen.has(s)); fresh.forEach(s => seen.add(s));   // same message from every part: show once
+    if (fresh.length) logOut.push(`[${p.label}]`, ...fresh);
+    if (meshes[p.id]) { group.remove(meshes[p.id]); meshes[p.id].geometry.dispose(); delete meshes[p.id] }
+    state[p.id] = { stl: null };
+    const empty = !r.stl || r.stl.length <= 84;
+    if (empty) {
+      const err = msgs.some(s => /ERROR/.test(s));
+      if (err) failed++;
+      setRow(p.id, err ? "error" : "not used", err ? "err" : "", "");
+      continue;
+    }
+    state[p.id].stl = r.stl;
+    const geo = loader.parse(r.stl.buffer.slice(r.stl.byteOffset, r.stl.byteOffset + r.stl.byteLength));
+    const mat = new THREE.MeshStandardMaterial({ color: p.color, roughness: 0.55, metalness: /#(c|d|e)[0-9a-f]/i.test(p.color) ? 0.35 : 0.05 });
+    const mesh = new THREE.Mesh(geo, mat);
+    mesh.visible = $("vis_" + p.id).checked;
+    meshes[p.id] = mesh; group.add(mesh); applyExplode();
+    if (first) { fitView(); first = false }
+    setRow(p.id, `${((performance.now() - t) / 1000).toFixed(1)} s`, "ok", (geo.attributes.position.count / 3).toLocaleString() + " tris");
+    showDims();
+  }
+  fitView(); showDims();
+  $("log").innerHTML = "";
+  if (!logOut.length) $("log").textContent = "No warnings or errors.";
+  for (const s of logOut) { const sp = document.createElement("span"); if (/ERROR/.test(s)) sp.className = "e"; sp.textContent = s + "\n"; $("log").appendChild(sp) }
+  $("status").textContent = failed ? `${failed} part(s) failed. See OpenSCAD messages.` : `Done in ${((performance.now() - t0) / 1000).toFixed(1)} s`;
+  setTimeout(() => { if (my === gen && !failed) $("status").hidden = true }, 2500);
+  $("gen").disabled = false;
+}
+$("gen").onclick = generate;
+generate();
+</script>
+</body>
+</html>

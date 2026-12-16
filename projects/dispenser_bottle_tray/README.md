@@ -1,8 +1,8 @@
 # Folding bottle tray for a fridge water dispenser
 
-<table><tr><td align="center"><img src="images/bottle_tray.png" width="250" alt="cradle open, hanging from the base"><br><sub>cradle open, hanging from the base</sub></td><td align="center"><img src="images/bottle_tray_side.png" width="250" alt="side view: bottle leaning on the base's front edge, mouth under the spout"><br><sub>side view: bottle leaning on the base's front edge, mouth under the spout</sub></td></tr><tr><td align="center"><img src="images/bottle_tray_folded.png" width="250" alt="folded into the base's pocket, flush with its top"><br><sub>folded into the base's pocket, flush with its top</sub></td><td align="center"><img src="images/bottle_tray_screws.png" width="250" alt="from below: snap hook and the optional thumb screws"><br><sub>from below: snap hook and the optional thumb screws</sub></td></tr></table>
+<table><tr><td align="center"><img src="images/dispenser_bottle_tray.png" width="250" alt="cradle open, hanging from the base"><br><sub>cradle open, hanging from the base</sub></td><td align="center"><img src="images/dispenser_bottle_tray_side.png" width="250" alt="side view: bottle leaning on the base's front edge, mouth under the spout"><br><sub>side view: bottle leaning on the base's front edge, mouth under the spout</sub></td></tr><tr><td align="center"><img src="images/dispenser_bottle_tray_folded.png" width="250" alt="folded into the base's pocket, flush with its top"><br><sub>folded into the base's pocket, flush with its top</sub></td><td align="center"><img src="images/dispenser_bottle_tray_screws.png" width="250" alt="from below: snap hook and the optional thumb screws"><br><sub>from below: snap hook and the optional thumb screws</sub></td></tr></table>
 
-**[Open the online configurator](https://tamaygz.github.io/tg_3d_modelling/bottle_tray)** · or open `bottle_tray_configurator.html` from this folder · [model](bottle_tray.scad) · [print files](bottle_tray_print) · [design log](bottle_tray_log.md)
+**[Open the online configurator](https://tamaygz.github.io/tg_3d_modelling/dispenser_bottle_tray)** · or open `dispenser_bottle_tray_configurator.html` from this folder · [model](dispenser_bottle_tray.scad) · [print files](dispenser_bottle_tray_print) · [design log](dispenser_bottle_tray_log.md)
 
 Many fridge dispensers are too short for a water bottle. This tray clips onto the dispenser's drip tray and the lip
 below it. A cradle hangs from it on two pairs of parallel links: swing it forward and it drops below the lip and
@@ -59,5 +59,5 @@ the screws to buy; a WARNING says when the bottle cannot reach the spout or the 
   pivot holes print vertical. The links print flat, the cradle as it stands.
 - Screw holes are 0.2 mm under the screw size so the screws cut their own thread; widen `pin_d` if they are too tight.
 
-Files: `bottle_tray.scad` (model), `bottle_tray_print/` (print files), `bottle_tray_configurator.html`,
-`tests.txt` (checked variants), `shots.txt` + `images/`, `bottle_tray_log.md`.
+Files: `dispenser_bottle_tray.scad` (model), `dispenser_bottle_tray_print/` (print files), `dispenser_bottle_tray_configurator.html`,
+`tests.txt` (checked variants), `shots.txt` + `images/`, `dispenser_bottle_tray_log.md`.

@@ -1,6 +1,0 @@
-# pictures for README.md: python3 tools/make_screenshots.py bottle_tray
-# image | parameters | camera tilt,turn
-bottle_tray.png | ghosts = "none" | 55,215
-bottle_tray_side.png | | 90,90
-bottle_tray_folded.png | pose = "folded"; ghosts = "none" | 50,215
-bottle_tray_screws.png | clip = "snap + screw"; step_d = 12; ghosts = "none" | 110,20
