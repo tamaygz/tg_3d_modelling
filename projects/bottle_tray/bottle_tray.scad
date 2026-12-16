@@ -1,8 +1,9 @@
 // Folding bottle tray for a fridge water dispenser whose recess is too short for bottles.
-// A base plate lies on the drip tray and snaps under the front lip (optional thumb screws clamp it). A cradle hangs
+// A base slab lies on the drip tray and snaps under the front lip (optional thumb screws clamp it). A cradle hangs
 // from it on two parallelogram link pairs: swung forward it drops below the lip and stays level, so a bottle stands
-// in it leaning back on the plate's front edge with its mouth under the spout. Swung back over the top it lies flat
-// on the plate. The lower links rest on the plate's front edge when open: that edge is the stop.
+// in it leaning back on the base's front edge with its mouth under the spout. Swung back over the top it folds into
+// a pocket in the base, flush with its top: one flat surface, nothing sticking out. The lower links rest on the
+// pocket floor's front edge when open: that edge is the stop.
 // Frame: X across the fridge, Y forward (+ = towards you), Z up. Z = 0 is the drip tray top, Y = 0 the lip's front face.
 // Sizes of the fridge are assumptions (LG GSXE90EVDD: no published dispenser drawing): measure yours.
 include <../../lib/core.scad>
@@ -129,7 +130,9 @@ fold_q2 = [py - L, P2z];                                       // and folded
 yH = Yk - open_q2[0] - dK[0];                                  // hinge, forward of the lower pin
 yc0 = yH + Fs[0] + 0.05; yc1 = yc0 + 5;                        // cross bar (stop) in front of the lip block
 zb = -vh - ft;                                                 // frame and flat tray bottom
-H_fold = P2z + max(s + r, -vh + lip_top);                      // folded height above the drip tray
+H_fold = P2z + max(s + r, -vh + lip_top);                      // folded cradle top above the drip tray
+Hb = ceil((H_fold + 0.5)*2)/2;                                         // base slab height: the folded cradle sits 0.5 below its top
+acc_d = pin_d*2 + 1.5;                                         // bore from the slab's side to the pivot screw heads
 // links: id, side, inner face x, pivot height, label
 LINKS = [["link_lower_left", -1, x_lo, P2z, "Lower link, left"], ["link_lower_right", 1, x_lo, P2z, "Lower link, right"],
          ["link_upper_left", -1, x_up, P1z, "Upper link, left"], ["link_upper_right", 1, x_up, P1z, "Upper link, right"]];
@@ -172,7 +175,7 @@ for (n=notes) echo(str("WARNING: ", n));
 
 // tables read by the tools: parts (id, label, note, pull-apart, colour, tags), checks, report
 parts = concat([
-  ["plate", "Base plate", "PETG, printed on its side (the snap arm bends along the layers)", [0,0,0], COL_FIXTURE, "print=y90", "mat=PETG"],
+  ["plate", "Base", "PETG, printed on its side (the snap arm bends along the layers); the cradle folds into its pocket", [0,0,0], COL_FIXTURE, "print=y90", "mat=PETG"],
   ["cradle", "Cradle frame", "PETG; side walls on the link pins, cross bar = the tray's stop", [0,40,0], COL_BRASS, "mat=PETG"],
   ["tray", "Tray", str("PETG, printed flat; the bottle stands on it; 2 M", pin_d, " x ", screw_l(pw + g + 6), " countersunk screws as hinge pins"), [0,60,10], COL_GOLD, str("print=x", -round((pose == "open" ? th : 0)*10)/10), "mat=PETG"],
   for (k=LINKS) [k[0], k[4], "PETG; the M3 screws tap into both holes", [k[1]*12, 20, 0], COL_SILVER, "print=y90", "mat=PETG"]],
@@ -180,7 +183,7 @@ parts = concat([
 checks = [];
 report = concat([["plate", str(W, " x ", D, " mm")], ["cradle drop", str(round(Dr*10)/10, " mm below the drip tray")],
   ["link length", round(L*10)/10], ["deploy angle", str(round(a*10)/10, "°")], ["bottle lean", str(round(phi*10)/10, "°")], ["bottle top", str(round(top_z), " mm (spout ", spout_h, ")")],
-  ["tray tilt", str(round(th*10)/10, "° open, flat folded")], ["folded height", round(H_fold*10)/10], ["hook depth", round(hook_d*10)/10], ["snap strain %", round(strain*100)/100], ["thumb screws", screw_ok ? 2 : 0], ["pivot screws", screws]],
+  ["tray tilt", str(round(th*10)/10, "° open, flat folded")], ["base height", str(Hb, " mm (cradle folded inside)")], ["hook depth", round(hook_d*10)/10], ["snap strain %", round(strain*100)/100], ["thumb screws", screw_ok ? 2 : 0], ["pivot screws", screws]],
   [for (n=notes) ["note", n]]);
 
 // ---------- 2D profiles (Y, Z) ----------
@@ -190,11 +193,9 @@ module plate_2d() {
   c = min(hook_d, hook_t)*0.6;                                     // lead-in: slides down the face when clipping on
   polygon([[0.01, -lip_h - 0.2], [-hook_d, -lip_h - 0.2], [-hook_d, -lip_h - hook_t + c], [-hook_d + c, -lip_h - hook_t], [0.01, -lip_h - hook_t]]);
 }
-module cheek_2d() {                                                // carries both pivots, overhangs the front edge
-  hull() {
-    for (z=[P1z, P2z]) translate([py, z]) circle(r=r + 1.5);
-    translate([-25, 0]) square([25 + ta, pt]);
-  }
+module side_2d() hull() {                                          // slab beside the pocket; carries both pivots
+  for (z=[P1z, P2z]) translate([py, z]) circle(r=r + 1.5);
+  translate([-D, 0]) square([D + ta, Hb]);
 }
 module link_2d() difference() {                                    // pin to pin along +X; both holes tapped by the screws
   hull() { circle(r=r); translate([L, 0]) circle(r=r); }
@@ -213,12 +214,15 @@ module yz(x0, w) translate([x0, 0, 0]) rotate([90, 0, 90]) linear_extrude(w) chi
 module plate() difference() {
   union() {
     yz(-W/2, W) plate_2d();
-    for (sg=[-1, 1]) yz(sg < 0 ? -x_out : x_cheek, ct) cheek_2d();
+    for (sg=[-1, 1]) yz(sg < 0 ? -W/2 : x_cheek, W/2 - x_cheek) side_2d();   // pocket between the cheeks' inner faces
   }
   for (sg=[-1, 1]) for (z=[P1z, P2z]) translate([sg < 0 ? -x_out - 1 : x_cheek - 1, py, z]) rotate([0, 90, 0]) cylinder(d=pin_clr, h=ct + 2);
-  // drain slots: behind the cheeks across the width, between them up to the front
+  // access bores from the side faces to the pivot screw heads at the cheeks' outer faces
+  for (sg=[-1, 1]) hull() for (z=[P1z, P2z]) translate([sg < 0 ? -W/2 - 1 : x_out, py, z]) rotate([0, 90, 0]) cylinder(d=acc_d, h=W/2 - x_out + 1);   // one slot: two bores would touch
+  // drain slots through the pocket floor and the slab, clear of the cheeks and the screw bores
   for (x=[-W/2 + 14:18:W/2 - 14], y=[-D + 7:8:-6])
-    if (y < -30 || abs(x) + 7 < x_cheek - 2) translate([x, y, -1]) linear_extrude(pt + 2) slot_2d();
+    if (abs(x) + 7 < x_cheek - 2 || (abs(x) - 7 > x_out + 2 && abs(y - py) > acc_d/2 + 3))
+      translate([x, y, -1]) linear_extrude(Hb + 2) slot_2d();
   if (screw_ok) for (sg=[-1, 1]) translate([sg*sc_x, -hook_d/2, -lip_h - hook_t - 0.2]) thread_cutter(clamp_screw, hook_t + 0.4);
 }
 module link() rotate([90, 0, 90]) linear_extrude(link_t) link_2d();   // in the YZ plane from x = 0, along +Y

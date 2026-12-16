@@ -38,3 +38,11 @@
   Open, the tray hangs back by gravity onto a cross bar at `tray_angle`; folded, the plate pushes it flat (23.8 mm).
 - The tray's drop shortens the links, so the folded cradle overshot the plate by 49 mm at 55°: `deploy_angle = 0`
   now solves the angle so the folded front ends 1 mm behind the plate edge (31.7° by default).
+
+## v1.4 (2026-12-16)
+- Tamay: no hinges sticking out; fold everything into the base like an under-desk drawer cup holder. A slide-out
+  drawer can't reach: the tray must sit ~100 mm in front of a 100 mm deep base. Tamay chose the flush pocket (A).
+- The plate is now a slab as high as the folded cradle (24.5 mm by default) with a pocket between the cheeks; the
+  old plate is the pocket floor, so the kinematics and the stop (front edge of that floor) are unchanged. The pivot
+  screws are reached through one bore per side from the slab's side faces (two round bores touched along an edge).
+- Swing re-checked from open to folded: no part pair intersects. All 20 test variants pass.

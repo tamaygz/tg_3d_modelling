@@ -1,16 +1,17 @@
 # Folding bottle tray for a fridge water dispenser
 
-<table><tr><td align="center"><img src="images/bottle_tray.png" width="250" alt="cradle open, hanging from the base plate"><br><sub>cradle open, hanging from the base plate</sub></td><td align="center"><img src="images/bottle_tray_side.png" width="250" alt="side view: bottle leaning on the plate edge, mouth under the spout"><br><sub>side view: bottle leaning on the plate edge, mouth under the spout</sub></td></tr><tr><td align="center"><img src="images/bottle_tray_folded.png" width="250" alt="folded flat onto the plate"><br><sub>folded flat onto the plate</sub></td><td align="center"><img src="images/bottle_tray_screws.png" width="250" alt="from below: snap hook and the optional thumb screws"><br><sub>from below: snap hook and the optional thumb screws</sub></td></tr></table>
+<table><tr><td align="center"><img src="images/bottle_tray.png" width="250" alt="cradle open, hanging from the base"><br><sub>cradle open, hanging from the base</sub></td><td align="center"><img src="images/bottle_tray_side.png" width="250" alt="side view: bottle leaning on the base's front edge, mouth under the spout"><br><sub>side view: bottle leaning on the base's front edge, mouth under the spout</sub></td></tr><tr><td align="center"><img src="images/bottle_tray_folded.png" width="250" alt="folded into the base's pocket, flush with its top"><br><sub>folded into the base's pocket, flush with its top</sub></td><td align="center"><img src="images/bottle_tray_screws.png" width="250" alt="from below: snap hook and the optional thumb screws"><br><sub>from below: snap hook and the optional thumb screws</sub></td></tr></table>
 
 **[Open the online configurator](https://tamaygz.github.io/tg_3d_modelling/bottle_tray)** · or open `bottle_tray_configurator.html` from this folder · [model](bottle_tray.scad) · [print files](bottle_tray_print) · [design log](bottle_tray_log.md)
 
 Many fridge dispensers are too short for a water bottle. This tray clips onto the dispenser's drip tray and the lip
 below it. A cradle hangs from it on two pairs of parallel links: swing it forward and it drops below the lip and
-stays level, so a bottle stands in it leaning back on the plate's front edge with its mouth under the spout. Swing it
-back over the top and it lies flat on the plate (about 24 mm high). The tray in the cradle hangs from a hinge at
+stays level, so a bottle stands in it leaning back on the base's front edge with its mouth under the spout. Swing it
+back over the top and it folds into a pocket in the base, flush with its top: one flat 24.5 mm slab, no hinges
+sticking out (idea from under-desk drawer cup holders). The tray in the cradle hangs from a hinge at
 its front: open, it tips back until its lip block meets a cross bar, so it slopes to match the bottle's lean
 (`tray_angle`, -1 = automatic) and the bottle bottom sits flat on it; a front lip (`tray_lip`) keeps the bottle
-from sliding off. Folded, the plate pushes the tray level.
+from sliding off. Folded, the pocket floor pushes the tray level.
 
 | Group | Settings |
 |---|---|
@@ -33,22 +34,22 @@ from a photo). Measure and type your own:
 
 With `drop` = 0 the model works out how far the cradle has to hang below the drip tray for the bottle top to end
 `spout_gap` under the spout, and the bottle's lean. The report lists the drop, lean, link length, folded height and
-the screws to buy; a WARNING says when the bottle cannot reach the spout or the folded cradle does not fit the plate.
+the screws to buy; a WARNING says when the bottle cannot reach the spout or the folded cradle does not fit the pocket.
 
 ## How it works
 
-- **Base plate**: lies on the drip tray, with drain slots. Its snap arm runs down the front face and a hook clicks
+- **Base**: a slab on the drip tray with a pocket for the folded cradle and drain slots through both. Its snap arm runs down the front face and a hook clicks
   into the step under it. The arm bends at most 2 % while clipping on (the hook is made shallower if it would bend
   more; `snap strain %` in the report). `clip = "snap + screw"`: two printed thumb screws through the hook press up
   into the step and clamp the plate (only if the step is deep enough for the screw, otherwise left out with a WARNING).
-- **Links**: four, two per side, in planes side by side. When open, the lower links rest on the plate's front edge:
+- **Links**: four, two per side, in planes side by side. When open, the lower links rest on the pocket floor's front edge:
   that edge is the stop, the fridge's lip takes the load.
 - **Cradle**: a frame (two side walls on the link pins, a cross bar at the front) that the links keep level, and a
   tray hinged in it on two countersunk M3 screws. The tray tips back to `tray_angle` against the cross bar when open
   and lies flat when folded. With a tray flatter than the bottle, a wedge in front of the bottle's back edge carries
   its tilted bottom. `deploy_angle = 0` (default) picks the link angle so the folded cradle just fits on the plate.
 - Folding passes the parallelogram's dead point (links pointing straight up): guide the cradle by hand there.
-- Pivots: M3 screws (`pin_d`) that tap into the links. Two go in through each cheek, two from inside the cradle;
+- Pivots: M3 screws (`pin_d`) that tap into the links. Two go in through each cheek (reached through a bore in the base's side face), two from inside the cradle;
   the report lists their lengths. The checked swing (every 15° from open to folded) has no part touching another.
 
 ## Printing
