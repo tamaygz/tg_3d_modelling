@@ -1,0 +1,17 @@
+# parameter variants checked by: python3 tools/build.py bottle_tray --test
+# one variant per line: name = value; name = value
+pose = "folded"
+clip = "snap + screw"; step_d = 12
+clip = "snap + screw"; step_d = 14; clamp_screw = "M8"; pose = "folded"
+bottle_d = 90; bottle_h = 320; tray_d = 130
+bottle_d = 60; bottle_h = 200; drop = 40; deploy_angle = 45
+deploy_angle = 65; link_w = 8; link_t = 4; wall = 2.5
+lip_h = 25; step_h = 8; step_d = 5
+
+# --- settings that do not fit are reduced or reported (WARNING, no error) ---
+clip = "snap + screw"
+lip_h = 15; step_d = 12
+tray_w = 80
+bottle_h = 400
+drop = 150
+spout_y = 150

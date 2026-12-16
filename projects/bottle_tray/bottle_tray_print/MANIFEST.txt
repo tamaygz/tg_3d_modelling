@@ -1,0 +1,9 @@
+model bottle_tray.scad
+rev 019bae3
+made 2026-12-16 09:01
+Base_plate.stl
+Cradle.stl
+Lower_link_left.stl
+Lower_link_right.stl
+Upper_link_left.stl
+Upper_link_right.stl

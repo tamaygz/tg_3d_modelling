@@ -1,0 +1,7 @@
+kind,item,note,qty,material,id
+"made","Base plate","PETG, printed on its side (the snap arm bends along the layers)","1","PETG","plate"
+"made","Cradle","PETG; the bottle stands in it","1","PETG","cradle"
+"made","Lower link, left","PETG; the M3 screws tap into both holes","1","PETG","link_lower_left"
+"made","Lower link, right","PETG; the M3 screws tap into both holes","1","PETG","link_lower_right"
+"made","Upper link, left","PETG; the M3 screws tap into both holes","1","PETG","link_upper_left"
+"made","Upper link, right","PETG; the M3 screws tap into both holes","1","PETG","link_upper_right"

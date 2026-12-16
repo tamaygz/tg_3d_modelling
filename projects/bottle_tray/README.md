@@ -1,0 +1,57 @@
+# Folding bottle tray for a fridge water dispenser
+
+<table><tr><td align="center"><img src="images/bottle_tray.png" width="250" alt="cradle open, hanging from the base plate"><br><sub>cradle open, hanging from the base plate</sub></td><td align="center"><img src="images/bottle_tray_side.png" width="250" alt="side view: bottle leaning on the plate edge, mouth under the spout"><br><sub>side view: bottle leaning on the plate edge, mouth under the spout</sub></td></tr><tr><td align="center"><img src="images/bottle_tray_folded.png" width="250" alt="folded flat onto the plate"><br><sub>folded flat onto the plate</sub></td><td align="center"><img src="images/bottle_tray_screws.png" width="250" alt="from below: snap hook and the optional thumb screws"><br><sub>from below: snap hook and the optional thumb screws</sub></td></tr></table>
+
+**[Open the online configurator](https://tamaygz.github.io/tg_3d_modelling/bottle_tray)** · or open `bottle_tray_configurator.html` from this folder · [model](bottle_tray.scad) · [print files](bottle_tray_print) · [design log](bottle_tray_log.md)
+
+Many fridge dispensers are too short for a water bottle. This tray clips onto the dispenser's drip tray and the lip
+below it. A cradle hangs from it on two pairs of parallel links: swing it forward and it drops below the lip and
+stays level, so a bottle stands in it leaning back on the plate's front edge with its mouth under the spout. Swing it
+back over the top and it lies flat on the plate (about 28 mm high), where a glass can still stand on it.
+
+| Group | Settings |
+|---|---|
+| Fridge | `tray_w`, `tray_d`, `spout_h`, `spout_y`, `opening_h`, `lip_h`, `step_h`, `step_d` |
+| Bottle | `bottle_d`, `bottle_h`, `spout_gap`, `drop` (0 = automatic) |
+| Cradle | `deploy_angle`, `wall`, `link_w`, `link_t`, `pin_d`, `clip` (snap, snap + screw), `clamp_screw` |
+| Preview | `pose` (open, folded), `ghosts` |
+
+## Measure your fridge
+
+The defaults are guesses for an LG GSXE90EVDD (LG publishes no drawing of the dispenser; the lip numbers 40 / 12 come
+from a photo). Measure and type your own:
+
+- `tray_w`, `tray_d`: width of the drip tray, and depth from its front edge to the back wall. The plate reaches the
+  wall: that is what stops it tipping forward under a bottle.
+- `spout_h`, `spout_y`: height of the spout tip above the drip tray and how far its centre sits behind the front edge.
+- `opening_h`: height of the top edge of the opening (the bottle top passes under it).
+- `lip_h`: the front face below the drip tray edge. `step_h`, `step_d`: the gap under it and how far it goes in.
+- `bottle_d`, `bottle_h`: your tallest bottle.
+
+With `drop` = 0 the model works out how far the cradle has to hang below the drip tray for the bottle top to end
+`spout_gap` under the spout, and the bottle's lean. The report lists the drop, lean, link length, folded height and
+the screws to buy; a WARNING says when the bottle cannot reach the spout or the folded cradle does not fit the plate.
+
+## How it works
+
+- **Base plate**: lies on the drip tray, with drain slots. Its snap arm runs down the front face and a hook clicks
+  into the step under it. The arm bends at most 2 % while clipping on (the hook is made shallower if it would bend
+  more; `snap strain %` in the report). `clip = "snap + screw"`: two printed thumb screws through the hook press up
+  into the step and clamp the plate (only if the step is deep enough for the screw, otherwise left out with a WARNING).
+- **Links**: four, two per side, in planes side by side. When open, the lower links rest on the plate's front edge:
+  that edge is the stop, the fridge's lip takes the load.
+- **Cradle**: floor with drain holes, side walls round the pivots, a low front rim and a wedge that the tilted bottle
+  bottom rests on, so the bottle cannot slide forward.
+- Folding passes the parallelogram's dead point (links pointing straight up): guide the cradle by hand there.
+- Pivots: M3 screws (`pin_d`) that tap into the links. Two go in through each cheek, two from inside the cradle;
+  the report lists their lengths. The checked swing (every 15° from open to folded) has no part touching another.
+
+## Printing
+
+- PETG (water, and PLA creeps under a constant load).
+- The plate prints on its side (the print file is turned for you): the snap arm then bends along the layers, the
+  pivot holes print vertical. The links print flat, the cradle as it stands.
+- Screw holes are 0.2 mm under the screw size so the screws cut their own thread; widen `pin_d` if they are too tight.
+
+Files: `bottle_tray.scad` (model), `bottle_tray_print/` (print files), `bottle_tray_configurator.html`,
+`tests.txt` (checked variants), `shots.txt` + `images/`, `bottle_tray_log.md`.
