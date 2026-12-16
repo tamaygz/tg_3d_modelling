@@ -37,3 +37,9 @@ emblem = "stl"; emblem_stl = "../dispenser_bottle_tray/test/emblem_test.stl"
 emblem = "stl"
 emblem = "svg"; emblem_svg = "../dispenser_bottle_tray/test/emblem_test.svg" | ignore PIECES
 emblem = "svg"
+# --- short lip: bolts through the arm (Tamay's fridge numbers) ---
+clip = "bolts"; lip_h = 11; step_h = 51; step_d = 27; tray_w = 150; tray_d = 80; bottle_d = 86; tray_lip = 12
+clip = "bolts"
+clip = "bolts"; emblem = "text and icon"
+clip = "bolts"; step_h = 5
+clip = "snap"; lip_h = 11; step_h = 51; step_d = 27

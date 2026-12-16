@@ -80,3 +80,10 @@
   The studio page's file button takes SVGs unchanged (`["upload", param, "svg", "", ""]` in tools/configurator_template.html).
 - Test files are referenced as ../dispenser_bottle_tray/test/... : the tests run from projects/_test_<name>/, and the
   earlier STL test had silently drawn nothing (missing file is only a warning).
+
+## v1.9
+- Tamay: hook not visible with lip_h 11, step 51 x 27. Cause: the snap arm is only lip_h + plate (14 mm) long, so the
+  2 % bend rule cuts the hook to 0.9 mm whatever the step allows. New `clip = "bolts"`: two printed thumb screws through
+  pads on the arm, horizontally into the step under the lip (reach step_d - 0.5), for any lip height. Snap now warns to
+  use bolts when its hook ends under 2 mm. A rigid tilt-in hook was ruled out: a rigid C round the lip block cannot be
+  rotated on (the plate's front edge digs into the lip corner unless lip_h * tan(angle/2) >= hook depth).

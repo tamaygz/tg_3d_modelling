@@ -17,7 +17,7 @@ from sliding off. Folded, the pocket floor pushes the tray level.
 |---|---|
 | Fridge | `tray_w`, `tray_d`, `spout_h`, `spout_y`, `opening_h`, `lip_h`, `step_h`, `step_d` |
 | Bottle | `bottle_d`, `bottle_h`, `spout_gap`, `drop` (0 = automatic) |
-| Cradle | `tray_angle`, `tray_lip`, `deploy_angle`, `wall`, `link_w`, `link_t`, `pin_d`, `round_r` (edge rounding, 0 = sharp), `clip` (snap, snap + screw), `clamp_screw` |
+| Cradle | `tray_angle`, `tray_lip`, `deploy_angle`, `wall`, `link_w`, `link_t`, `pin_d`, `round_r` (edge rounding, 0 = sharp), `clip` (snap, snap + screw, bolts), `clamp_screw` |
 | Emblem | `emblem` (none, text and icon, stl, svg), `emblem_text`, `emblem_pt` (0 = as large as fits), `emblem_font`, `emblem_icon_side`, `emblem_icon`, `emblem_stl`, `emblem_svg`, `emblem_relief` |
 | Preview | `fold` (0 = open … 1 = folded), `ghosts` |
 
@@ -41,7 +41,9 @@ the screws to buy; a WARNING says when the bottle cannot reach the spout or the 
 
 - **Base**: a slab on the drip tray with a pocket for the folded cradle and drain slots through both. Its snap arm runs down the front face and a hook clicks
   into the step under it. The arm bends at most 2 % while clipping on (the hook is made shallower if it would bend
-  more; `snap strain %` in the report). `clip = "snap + screw"`: two printed thumb screws through the hook press up
+  more; `snap strain %` in the report). The arm is as long as the lip is high, so a short lip (under ~25 mm) only allows a hook of a millimetre or two:
+  use `clip = "bolts"` there. Two printed thumb screws then go through pads on the arm, straight back into the step just under
+  the lip (no hook, nothing bends; the step must be a screw diameter + 1.2 mm high). `clip = "snap + screw"`: two printed thumb screws through the hook press up
   into the step and clamp the plate (only if the step is deep enough for the screw, otherwise left out with a WARNING).
 - **Links**: four, two per side, in planes side by side. When open, the lower links rest on the pocket floor's front edge:
   that edge is the stop, the fridge's lip takes the load.
