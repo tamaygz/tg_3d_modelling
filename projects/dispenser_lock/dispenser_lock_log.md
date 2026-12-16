@@ -20,6 +20,10 @@
   a pipe clamp. The ring is now a C-clip open at the back (`opening`, default 50 mm, capped at 0.88 x head_d like
   lib/attach.scad's pipe claw), 45° lead-in on the tips, wall 4 mm, snap strain 0.8 % (split-ring formula from
   pipe_strain). The beam between the tips keys the clip against turning. Screw ears, nut trap and hardware rows gone.
+- Review fixes: the clip was 0.2 mm loose (no screw any more, nothing held it up): now 0.6 mm smaller than the
+  band (`ring_clear = -0.6`, down to -2), the interference counted in the snap strain. A wide opening with the
+  paddle far back cut the clip off the bar: the opening is narrowed until 2 mm of wall stay beside the bar (WARNING).
+  WARNING when the presser's slope is over 50° (short reach jams on the paddle's edge). Tests for all three.
 
 ## Prints and feedback
 - (none yet)

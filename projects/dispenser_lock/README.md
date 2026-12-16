@@ -39,8 +39,9 @@ Settings that do not fit are adjusted and reported (WARNING lines in the console
    1.75 mm filament through the knob's boss and the shaft. Trim it.
 3. Push the clip onto the dispenser's band from the front: its open side goes round the head and closes behind
    it, either side of the beam. The beam between the tips also stops the clip from turning. Measure the beam
-   first: `opening` (50 mm) must be wider. The clip bends 0.8 % while it snaps on (2 % limit); to take it off,
-   pull one tip outwards.
+   first: `opening` (50 mm) must be wider. The clip is 0.6 mm smaller than the band (`ring_clear = -0.6`), so it
+   grips and does not slide down; if it is too tight or too loose, change that and reprint the ring only. It bends
+   0.8 % while it snaps on (2 % limit); to take it off, pull one tip outwards.
 
 ## Print
 

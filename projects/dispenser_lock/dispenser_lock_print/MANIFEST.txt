@@ -1,6 +1,6 @@
 model dispenser_lock.scad
-rev 2297c22
-made 2026-12-16 08:43
+rev 1e8dc41
+made 2026-12-16 09:01
 Cam.stl
 Clamp_ring_with_bar.stl
 Knob.stl

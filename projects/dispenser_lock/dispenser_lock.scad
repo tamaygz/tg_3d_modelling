@@ -15,8 +15,8 @@ part = "all";                    // which part to export ("all" = assembly); set
 head_d = 91; // [40:0.5:200]
 // height of the clamp ring (mm; at most the band's height)
 ring_h = 14; // [6:1:40]
-// extra room inside the clip (mm on the diameter; 0 = snug)
-ring_clear = 0.2; // [-1:0.1:2]
+// room inside the clip (mm on the diameter; below 0 the clip is smaller than the band and grips it)
+ring_clear = -0.6; // [-2:0.1:2]
 // ring wall thickness (mm)
 ring_wall = 4; // [2:0.5:8]
 // width of the clip's opening at the back = wider than the beam that joins the dispenser to the fridge (mm)
@@ -63,10 +63,6 @@ probe = 0;   // 1 = knob turned off a click: the intersection with the bar is th
 r_in = (head_d + ring_clear)/2;                                     // ring inside radius
 r_out = r_in + ring_wall;
 op_max = 0.88*head_d;                                               // wider and the clip no longer holds (lib/attach.scad pipe_open)
-op = min(opening, op_max);                                          // fitted opening
-op_a = op/2; op_y = sqrt(max(0, r_in*r_in - op_a*op_a));            // opening half width, where it cuts the inside circle
-R_m = (r_in + r_out)/2;
-clip_strain = (head_d - op)*ring_wall/(3*PI*R_m*R_m);               // bending while it snaps on (split ring, as pipe_strain in lib/attach.scad)
 // ---- cam stack (front to back: knob, bar, cam, paddle) ----
 hub_r = 8;                                                          // cam hub radius
 sh_d = 6; sh_flat = 0.8;                                            // D-shaft: diameter, depth of the flat
@@ -81,7 +77,8 @@ cl = 0.8;                                                           // cam body 
 a_x = axle_x != 0 ? axle_x : paddle_edge + hub_r + 1.5;             // axle x
 d_edge = a_x - paddle_edge;                                         // axle to the paddle's edge
 hp = press + cl;                                                    // presser height behind the cam body
-ramp = min(1.2*hp, (cam_w - 4)/2, reach - 2.5);                                  // presser's sloped edges (width)
+ramp = min(1.2*hp, (cam_w - 4)/2, reach - 2.5);                     // presser's sloped edges (width)
+slope = atan(hp/ramp);                                              // steeper than ~50° the presser jams on the paddle's edge
 lobe = d_edge + reach;                                              // axle to the presser's tip
 L = lobe - cam_w/2;                                                 // axle to the tip circle's centre
 drop = max(lock_drop, lobe + 1.5, paddle_top + cam_w/2 + 1);      // cam clears the dispenser at the top; presser below the paddle's top
@@ -93,7 +90,7 @@ c_t = y_cb - y_bb - ax;                                             // fitted ca
 y_bf = y_bb - bar_t;                                                // bar front face
 y_kb = y_bf - ax;                                                   // knob back face
 y_kf = y_kb - kn_t;                                                 // knob disc front face
-sh_len = fl_h + (c_t - fl_h) + ax + bar_t + ax + kn_t + kn_hub[1] - 1;   // flange at the cam's back face to 1 mm inside the knob's boss
+sh_len = c_t + ax + bar_t + ax + kn_t + kn_hub[1] - 1;   // flange at the cam's back face to 1 mm inside the knob's boss
 pin_y = y_kf - kn_hub[1]/2;                                         // knob pin across the boss
 // ---- click tongue in the bar (below the axle; bump on its front, dimples in the knob's back) ----
 r_d = hub_r + 1;                                                    // bump radius from the axle
@@ -106,10 +103,20 @@ x_in = sqrt(max(0, pow(r_in + 0.3, 2) - y_near*y_near));           // above z = 
 bx0 = min(a_x - hub_r - 2, a_x - tl - 2);                           // bar's left edge (the tongue's root)
 bx1 = max(a_x + hub_r + 2, r_out + 3);                              // bar's right edge (reaches past the ring)
 bz0 = a_z - r_d - tw/2 - slot_w - 2.5;                              // bar's bottom
+// ---- opening at the back: it widens 45° behind op_y (lead-in), so it must leave the ring wall where the bar joins ----
+cut_x = function(a, y) a + max(0, y - sqrt(max(0, r_in*r_in - a*a)));   // half width of the cut at depth y
+x_joint = sqrt(max(0, r_out*r_out - y_bb*y_bb)) - 2;               // keep the ring wall out to here at the bar's back face
+fit_a = function(lo, hi, n=30) n == 0 ? lo : let(m = (lo + hi)/2) cut_x(m, y_bb) <= x_joint ? fit_a(m, hi, n - 1) : fit_a(lo, m, n - 1);
+op_a = cut_x(min(opening, op_max)/2, y_bb) <= x_joint ? min(opening, op_max)/2 : fit_a(0, min(opening, op_max)/2);
+op = 2*op_a;                                                        // fitted opening
+op_y = sqrt(max(0, r_in*r_in - op_a*op_a));                         // where the opening cuts the inside circle
+R_m = (r_in + r_out)/2;
+clip_strain = (head_d - op - min(0, ring_clear))*ring_wall/(3*PI*R_m*R_m);   // bending while it snaps on (split ring, as pipe_strain in lib/attach.scad)
 // ---- fit notes ----
 tip_right = a_x + lobe;                                             // presser tip at the open position
 notes = concat(
-  op < opening - 0.01 ? [str("opening reduced from ", opening, " to ", op, " mm: a wider one does not hold the clip on")] : [],
+  op < min(opening, op_max) - 0.01 ? [str("opening reduced from ", opening, " to ", round(op*10)/10, " mm: a wider one cuts the clip off the bar (paddle far back)")] : [],
+  opening > op_max + 0.01 ? [str("opening reduced from ", opening, " to ", op_max, " mm: a wider one does not hold the clip on")] : [],
   clip_strain > 0.02 ? [str("the clip bends ", round(clip_strain*1000)/10, " % while it snaps on (over 2 %): a wider opening or a thinner wall")] : [],
   drop > lock_drop + 0.01 ? [str("lock height lowered from ", lock_drop, " to ", drop, " mm so the cam clears the dispenser at the top of its turn")] : [],
   y_bf < -(r_out - 2) ? [str("the paddle is in front of the ring: the bar misses it")] : [],
@@ -117,6 +124,7 @@ notes = concat(
   tip_right > side_wall - 1 + 0.01 ? [str("the cam's tip reaches x = ", tip_right, " mm when open: it hits the side wall at ", side_wall, " mm (less reach or a smaller axle x)")] : [],
   bx1 > side_wall - 0.5 + 0.01 ? [str("the bar reaches x = ", bx1, " mm, past the side wall at ", side_wall, " mm")] : [],
   hp > paddle_proud - 0.5 + 0.01 ? [str("the presser goes ", hp, " mm behind the paddle's face: it rubs the wall beside the paddle (paddle stands out ", paddle_proud, " mm)")] : [],
+  slope > 50 ? [str("the presser's slope is ", round(slope), "° (over 50°): it may jam on the paddle's edge; more reach or less press")] : [],
   d_edge < hub_r + 0.5 - 0.01 ? [str("the axle is ", d_edge, " mm from the paddle's edge: the cam hub rubs the paddle")] : [],
   strain > 0.02 ? [str("click tongue strain ", round(strain*1000)/10, " % (over 2 %)")] : []);
 for (n=notes) echo(str("WARNING: ", n));
@@ -131,8 +139,8 @@ parts = [
 ];
 checks = [["cam", "ring", "clear"], ["knob", "ring", "clear"], ["shaft", "ring", "clear"]];
 report = concat([["axle x", a_x], ["axle below the ring", drop], ["cam reach onto the paddle", reach], ["presses the paddle in", press],
-  ["presser slope (deg)", round(atan(hp/ramp))], ["cam tip when open (x)", tip_right], ["bar right edge (x)", bx1],
-  ["click strain (%)", round(strain*1000)/10], ["shaft length", sh_len], ["clip opening", op], ["clip snap strain (%)", round(clip_strain*1000)/10]],
+  ["presser slope (deg)", round(slope)], ["cam tip when open (x)", tip_right], ["bar right edge (x)", bx1],
+  ["click strain (%)", round(strain*1000)/10], ["shaft length", sh_len], ["clip opening", round(op*10)/10], ["clip snap strain (%)", round(clip_strain*1000)/10]],
   [for (n=notes) ["note", n]]);
 
 // ---------- helpers ----------
@@ -160,7 +168,7 @@ module tongue_slot_2d() {                                           // U-slot ro
 module bar() {
   difference() {
     front_at(y_bb) linear_extrude(bar_t) bar_2d();
-    translate([0, 0, 0]) cylinder(r=r_in + 0.3, h=ring_h + 1, $fn=180);   // above z = 0 only the column up the ring's outside
+    cylinder(r=r_in + 0.3, h=ring_h + 1, $fn=180);   // above z = 0 only the column up the ring's outside
     if (clicks) {
       front_at(y_bb + 0.01) linear_extrude(bar_t + 0.02) tongue_slot_2d();
       // thin the tongue from the back: it bends backwards while the bump rides on the knob
