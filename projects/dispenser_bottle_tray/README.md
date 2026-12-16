@@ -17,7 +17,7 @@ from sliding off. Folded, the pocket floor pushes the tray level.
 |---|---|
 | Fridge | `tray_w`, `tray_d`, `spout_h`, `spout_y`, `opening_h`, `lip_h`, `step_h`, `step_d` |
 | Bottle | `bottle_d`, `bottle_h`, `spout_gap`, `drop` (0 = automatic) |
-| Cradle | `tray_angle`, `tray_lip`, `deploy_angle`, `wall`, `link_w`, `link_t`, `pin_d`, `round_r` (edge rounding, 0 = sharp), `clip` (snap, snap + screw, bolts), `clamp_screw` |
+| Cradle | `tray_angle`, `tray_lip`, `deploy_angle`, `wall`, `link_w`, `link_t`, `pin_d`, `pivots` (screws, printed pegs), `round_r` (edge rounding, 0 = sharp), `clip` (snap, snap + screw, bolts), `clamp_screw` |
 | Emblem | `emblem` (none, text and icon, stl, svg), `emblem_text`, `emblem_pt` (0 = as large as fits), `emblem_font`, `emblem_icon_side`, `emblem_icon`, `emblem_stl`, `emblem_svg`, `emblem_relief` |
 | Preview | `fold` (0 = open … 1 = folded), `ghosts` |
 

@@ -12,6 +12,7 @@ use <../../lib/shapes.scad>
 use <../../lib/label.scad>
 use <../../lib/icons.scad>
 use <../../lib/fonts.scad>
+use <../../lib/fits.scad>
 
 part = "all";                    // which part to export ("all" = assembly); set by the build tools
 
@@ -58,6 +59,8 @@ link_w = 10; // [6:0.5:20]
 link_t = 5; // [3:0.5:10]
 // pivot screws (M3 = 3 mm; the holes are tapped by the screw)
 pin_d = 3; // [2:0.5:5]
+// pivots: screws (M3 by default, they tap the holes) or printed pegs (5 mm) pressed into the links: no hardware, hard to take apart
+pivots = "screws"; // [screws, printed pegs]
 // radius of the rounded edges and corners (mm; 0 = sharp; thin walls round by at most half their thickness)
 round_r = 2; // [0:0.5:6]
 // clamp: snap = the arm clicks under the lip (a short lip only allows a shallow hook); snap + screw = two printed thumb screws also press up into the step; bolts = the front stays smooth: two printed screws go into tunnels on the back of the arm from the step side, their heads hook under the lip (turn them out to reach deeper)
@@ -101,7 +104,11 @@ r = link_w/2;                                                  // link end radiu
 ft = 3;                                                        // cradle floor thickness
 g = 0.5;                                                       // gap between moving parts side by side
 pw = 5; ct = 6;                                                // cradle side wall, cheek thickness
-pin_tap = pin_d - 0.2; pin_clr = pin_d + 0.3;                  // screw taps into / turns in
+pegs = pivots == "printed pegs";
+pe = pegs ? 5 : pin_d;                                         // pivot diameter (printed pegs need 5 mm to be strong enough)
+pin_tap = pegs ? fit_mid("H7", pe) : pin_d - 0.2;              // the peg is pressed / the screw taps into this hole
+pin_clr = pe + 0.3;                                            // and turns in this one
+peg_d = fit_mid("p6", pe);
 // X layout from the middle out: cup, side wall, lower link, upper link, cheek. The two links of a pair turn in
 // planes side by side: on the way over the top they pass each other (the parallelogram's dead point)
 ci = bottle_d/2 + 4;                                           // (the cradle screw heads sit inside the cup)
@@ -109,7 +116,7 @@ x_lo = ci + pw + g;                                            // inner face of 
 x_up = x_lo + link_t + g;                                      // inner face of an upper link
 x_cheek = x_up + link_t + g;                                   // inner face of a cheek
 x_out = x_cheek + ct;                                          // outer face of a cheek
-W = max(tray_w, 2*(x_out + pin_d + 1.5));                       // plate width (raised to hold the cradle; outside the cheeks only room for the pivot screw heads)
+W = max(tray_w, 2*(x_out + pe + 1.5));                       // plate width (raised to hold the cradle; outside the cheeks only room for the pivot screw heads)
 // the bottle leans on C; its back bottom edge stands on the floor (top at Zf); solve the lean phi so the mouth is under the spout
 function bisect(fn, lo, hi, n=40) = n == 0 ? (lo + hi)/2 : let(m = (lo + hi)/2)
   (fn(m) > 0) == (fn(lo) > 0) ? bisect(fn, m, hi, n - 1) : bisect(fn, lo, m, n - 1);
@@ -154,7 +161,7 @@ fold_front_aim = max(ta - 1, -D + 1 + fold_span);
 a_auto = 2*atan((P2z - q2z)/(Yk - dK[0] + Fs[0] + 5.05 - fold_front_aim));
 a = deploy_angle > 0 ? deploy_angle : min(65, max(15, a_auto));
 // pin spacing in a pair (vertical): the screw that crosses the other link's plane must miss that link when open
-s = max(r + pin_d/2 + 1, (r + pin_d/2 + 0.6)/cos(a));
+s = max(r + pe/2 + 1, (r + pe/2 + 0.6)/cos(a));
 P1z = P2z + s;
 // pivot Y: the open lower link touches C's rounded corner (centre [ta - rt, pt - rt], radius rt)
 py = ta - rt - ((P2z - pt + rt)*cos(a) - (r + rt + 0.05))/sin(a);
@@ -168,7 +175,7 @@ rb = max(0, min(round_r, 2.4, Fc[1] - zb - 0.1, -1 - Fc[1] - 0.1));   // cross b
 H_fold = P2z + max(s + r, -vh + lip_top);                      // folded cradle top above the drip tray
 Hb = ceil((H_fold + 0.5)*2)/2;                                         // base slab height: the folded cradle sits 0.5 below its top
 rs = max(0, min(round_r, Hb/2 - 0.05));                         // rounding of the slab beside the pocket
-acc_d = pin_d*2 + 1.5;                                         // bore from the slab's side to the pivot screw heads
+acc_d = pe*2 + 1.5;                                         // bore from the slab's side to the pivot screw heads
 ang = -a + fold*(180 + a);                                     // link angle about the cheek pivots
 q2 = [py, P2z] + L*[cos(ang), sin(ang)];                       // lower cradle pin
 tt = th*(1 - fold);                                            // tray tilt (shown flattening evenly while it folds)
@@ -182,7 +189,9 @@ configurator = [["animate", "fold"], ["upload", "emblem_stl", "mid", "mid", "min
 LINKS = [["link_lower_left", -1, x_lo, P2z, "Lower link, left"], ["link_lower_right", 1, x_lo, P2z, "Lower link, right"],
          ["link_upper_left", -1, x_up, P1z, "Upper link, left"], ["link_upper_right", 1, x_up, P1z, "Upper link, right"]];
 screw_l = function(n) ceil(n/2)*2;                             // screw length rounded to even mm
-screws = str("M", pin_d, " screws: 2 x ", screw_l(ct + g + link_t*0.8), " (cheek -> upper link), 2 x ", screw_l(ct + 2*g + link_t*1.8),
+// pegs: [length, countersunk] each pair; heads where the screw heads were, pressed through the whole link / 9.5 mm into the tray
+PEGS = [[ct + g + link_t, false], [ct + 2*g + 2*link_t, false], [pw + g + link_t, false], [pw + 2*g + 2*link_t, false], [pw + g + 9.5, true]];
+screws = pegs ? str("10 printed ", pe, " mm pegs (the pegs part), pressed into the links and the tray; no screws") : str("M", pin_d, " screws: 2 x ", screw_l(ct + g + link_t*0.8), " (cheek -> upper link), 2 x ", screw_l(ct + 2*g + link_t*1.8),
   " (cheek -> lower link), 2 x ", screw_l(pw + g + link_t*0.8), " and 2 x ", screw_l(pw + 2*g + link_t*1.8), " (from inside the cradle -> lower / upper link)");
 fold_front = fold_q2[0] + yc1;                                 // folded cradle front (Y)
 fold_back = fold_q2[0] + min(yH + u0, -r);
@@ -254,8 +263,9 @@ parts = concat([
   ["plate", "Base", "PETG, printed on its side (the snap arm bends along the layers); the cradle folds into its pocket", [0,0,0], COL_FIXTURE, "print=y90", "mat=PETG", "plate=base"],
   if (has_em || all) ["emblem", "Emblem", "PETG; raised on the base's front face (2nd colour, or the same as the base)", [0,12,0], COL_INK, "print=y90", "mat=PETG", "plate=base", str("pieces=", max(1, em_pieces))],
   ["cradle", "Cradle frame", "PETG; side walls on the link pins, cross bar = the tray's stop", [0,40,0], COL_BRASS, "mat=PETG", orb],
-  ["tray", "Tray", str("PETG, printed flat; the bottle stands on it; 2 M", pin_d, " x ", screw_l(pw + g + 6), " countersunk screws as hinge pins"), [0,60,10], COL_GOLD, str("print=x", -round(tt*10)/10), "mat=PETG", tray_mo[0], tray_mo[1]],
-  for (k=LINKS) [k[0], k[4], "PETG; the M3 screws tap into both holes", [k[1]*12, 20, 0], COL_SILVER, "print=y90", "mat=PETG", str("turn=1,0,0,0,", py, ",", k[3], ",", sw)]],
+  ["tray", "Tray", str("PETG, printed flat; the bottle stands on it; ", pegs ? "2 countersunk printed pegs" : str("2 M", pin_d, " x ", screw_l(pw + g + 6), " countersunk screws"), " as hinge pins"), [0,60,10], COL_GOLD, str("print=x", -round(tt*10)/10), "mat=PETG", tray_mo[0], tray_mo[1]],
+  for (k=LINKS) [k[0], k[4], pegs ? "PETG; the pegs press into both holes" : str("PETG; the M", pin_d, " screws tap into both holes"), [k[1]*12, 20, 0], COL_SILVER, "print=y90", "mat=PETG", str("turn=1,0,0,0,", py, ",", k[3], ",", sw)]],
+  pegs || all ? [["pegs", "Pivot pegs", str("PETG, 10 printed ", pe, " mm pegs standing on their heads; push them in through the side slots / from inside the cradle"), [0,-20,0], COL_SILVER, "pieces=10", "mat=PETG"]] : [],
   screw_ok || all ? [["screws", "Thumb screws", bolts ? str("PETG, 2 printed ", clamp_screw, " screws into the tunnels behind the arm; the heads hook under the lip") : str("PETG, 2 printed ", clamp_screw, " screws pressing up into the step"),
     [0,0,-20], COL_GREY, "pieces=2", "mat=PETG", if (bolts) "print=x90"]] : []);
 checks = [];
@@ -317,7 +327,7 @@ module cradle() difference() {                                     // frame; ori
   for (sg=[-1, 1]) for (z=[0, s]) translate([sg < 0 ? -ci - pw - 1 : ci - 1, 0, z]) rotate([0, 90, 0]) cylinder(d=pin_clr, h=pw + 2);   // screws from inside the cup
   for (sg=[-1, 1]) translate([0, yH, 0]) rotate([0, sg*90, 0]) {                          // hinge: countersunk screw from outside
     cylinder(d=pin_clr, h=ci + pw + 1);
-    translate([0, 0, ci + pw - pin_d*0.55]) cylinder(d1=pin_clr, d2=pin_d*2 + 0.4, h=pin_d*0.55 + 0.01);
+    translate([0, 0, ci + pw - pe*0.55]) cylinder(d1=pin_clr, d2=pe*2 + 0.4, h=pe*0.55 + 0.01);
   }
 }
 module tray() difference() {                                       // tray frame: origin at the hinge pin
@@ -339,6 +349,12 @@ module screw(len=hook_t + 1.2) {                                   // knob below
   translate([0, 0, 6 - 0.01]) thread_rod(clamp_screw, len);
 }
 
+module peg(len, cs) {                                              // head down: flat, or countersunk to match the cradle's hinge holes
+  hh = cs ? pe*0.55 : 1.6;
+  if (cs) cylinder(d1=pe*2, d2=peg_d, h=hh, $fn=40); else cylinder(d=pe + 3, h=hh, $fn=40);
+  translate([0, 0, hh - 0.01]) cylinder(d=peg_d, h=len - 0.5, $fn=40);
+  translate([0, 0, hh + len - 0.51]) cylinder(d1=peg_d, d2=peg_d - 1, h=0.5, $fn=40);   // lead-in
+}
 module emblem() multmatrix([[-1, 0, 0, 0], [0, 0, 1, ta - 0.01], [0, 1, 0, 0], [0, 0, 0, 1]]) {   // 2D (x, z) on the front face, raised to +Y
   if (has_em_stl) translate([0, (em_z0 + em_z1)/2, 0.01]) resize([0, em_h, emblem_relief], auto=[true, false, false]) import(emblem_stl);
   // SVG: resize, not the file's own units (desktop and browser OpenSCAD read SVG sizes differently)
@@ -373,6 +389,8 @@ if (has_em) pick("emblem") emblem();
 pick("cradle") translate([0, q2[0], q2[1]]) cradle();
 pick("tray") translate([0, q2[0] + yH, q2[1]]) rotate([tt, 0, 0]) tray();
 for (k=LINKS) pick(k[0]) translate([k[1] < 0 ? -k[2] - link_t : k[2], py, k[3]]) rotate([ang, 0, 0]) link();
+if (pegs || (all && part == "pegs")) pick("pegs") translate([-45, -D - 15, 0])   // print set behind the plate
+  for (i=[0:9]) translate([(i%5)*11 + floor(i/5)*55, 0, 0]) peg(PEGS[i%5][0], PEGS[i%5][1]);
 if (screw_ok || (all && part == "screws")) pick("screws") for (sg=[-1, 1])
   if (bolts) translate([sg*sc_x, -tl - 6 - 0.3, bz]) rotate([-90, 0, 0]) screw(tl + ta - 2.8);   // screwed fully in
   else translate([sg*sc_x, -hook_d/2, -lip_h - hook_t - 0.2 - 6 - 0.3]) screw();

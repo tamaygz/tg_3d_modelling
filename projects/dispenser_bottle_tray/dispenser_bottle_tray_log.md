@@ -100,3 +100,8 @@
   26 mm, folded front 2 mm behind the plate edge, no overhang.
 - Tamay: 150 mm is the max plate width. The plate kept 10 mm outside each cheek; now only pin_d + 1.5 (room for the pivot
   screw head). 86 mm bottle: needs 148 mm, so 150 holds.
+- Tamay: pegs instead of screws as an alternative (screws stay the default). `pivots = "printed pegs"`: 5 mm pegs
+  (p6 shaft, H7 holes from lib/fits.scad) pressed through the links and 9.5 mm into the tray, turning in 5.3 mm holes;
+  heads where the screw heads were (countersunk for the tray hinge). New `pegs` part (10, printed on their heads).
+  5 mm pegs add 2 mm of plate per side (86 mm bottle: 152 mm; link_t = 4 brings it back to 148).
+  The test build did not catch a missing `use <fits.scad>` (unknown function = warning only).
