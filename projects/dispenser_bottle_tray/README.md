@@ -1,6 +1,6 @@
 # Folding bottle tray for a fridge water dispenser
 
-<table><tr><td align="center"><img src="images/dispenser_bottle_tray.png" width="250" alt="cradle open, hanging from the base"><br><sub>cradle open, hanging from the base</sub></td><td align="center"><img src="images/dispenser_bottle_tray_side.png" width="250" alt="side view: bottle leaning on the base's front edge, mouth under the spout"><br><sub>side view: bottle leaning on the base's front edge, mouth under the spout</sub></td></tr><tr><td align="center"><img src="images/dispenser_bottle_tray_folded.png" width="250" alt="folded into the base's pocket, flush with its top"><br><sub>folded into the base's pocket, flush with its top</sub></td><td align="center"><img src="images/dispenser_bottle_tray_screws.png" width="250" alt="from below: snap hook and the optional thumb screws"><br><sub>from below: snap hook and the optional thumb screws</sub></td></tr><tr><td align="center"><img src="images/dispenser_bottle_tray_emblem.png" width="250" alt="emblem: text and icon raised on the front face"><br><sub>emblem: text and icon raised on the front face</sub></td><td></td></tr></table>
+<table><tr><td align="center"><img src="images/dispenser_bottle_tray.png" width="250" alt="cradle open, hanging from the base"><br><sub>cradle open, hanging from the base</sub></td><td align="center"><img src="images/dispenser_bottle_tray_side.png" width="250" alt="side view: bottle leaning on the base's front edge, mouth under the spout"><br><sub>side view: bottle leaning on the base's front edge, mouth under the spout</sub></td></tr><tr><td align="center"><img src="images/dispenser_bottle_tray_folded.png" width="250" alt="folded into the base's pocket, flush with its top"><br><sub>folded into the base's pocket, flush with its top</sub></td><td align="center"><img src="images/dispenser_bottle_tray_screws.png" width="250" alt="from below: snap hook and the optional thumb screws"><br><sub>from below: snap hook and the optional thumb screws</sub></td></tr><tr><td align="center"><img src="images/dispenser_bottle_tray_emblem.png" width="250" alt="emblem: text and icon raised on the front face"><br><sub>emblem: text and icon raised on the front face</sub></td><td align="center"><img src="images/dispenser_bottle_tray_bolts.png" width="250" alt="clip = bolts, from behind: screws in tunnels behind a smooth front, heads hook under the lip"><br><sub>clip = bolts, from behind: screws in tunnels behind a smooth front, heads hook under the lip</sub></td></tr><tr><td align="center"><img src="images/dispenser_bottle_tray_pegs.png" width="250" alt="pivots = printed pegs: the 10 pegs that replace the M3 screws"><br><sub>pivots = printed pegs: the 10 pegs that replace the M3 screws</sub></td><td></td></tr></table>
 
 **[Open the online configurator](https://tamaygz.github.io/tg_3d_modelling/dispenser_bottle_tray)** · **[studio page](https://tamaygz.github.io/tg_3d_modelling/studio/dispenser_bottle_tray.html)** (plays the fold / unfold) · or open `dispenser_bottle_tray_configurator.html` from this folder · [model](dispenser_bottle_tray.scad) · [print files](dispenser_bottle_tray_print) · [design log](dispenser_bottle_tray_log.md)
 
@@ -52,10 +52,17 @@ the screws to buy; a WARNING says when the bottle cannot reach the spout or the 
 - **Cradle**: a frame (two side walls on the link pins, a cross bar at the front) that the links keep level, and a
   tray hinged in it on two countersunk M3 screws. The tray tips back to `tray_angle` against the cross bar when open
   and lies flat when folded. With a tray flatter than the bottle, a wedge in front of the bottle's back edge carries
-  its tilted bottom. `deploy_angle = 0` (default) picks the link angle so the folded cradle just fits on the plate.
+  its tilted bottom. `deploy_angle = 0` (default) picks the link angle so the folded cradle just fits on the plate. A tray
+  longer than the recess is deep (a wide bottle in a shallow recess) is cut at the back so it still folds in: the
+  bottle's back edge then overhangs it (a WARNING says by how much).
+- **Width**: the plate is built out from the bottle (cradle wall, two links and a cheek per side, then just room for
+  the pivot screw heads). `tray_w` smaller than that is widened with a WARNING; `bottle_d`, `link_t` (4 mm per mm) and
+  `pin_d` make it narrower.
 - Folding passes the parallelogram's dead point (links pointing straight up): guide the cradle by hand there.
 - Pivots: M3 screws (`pin_d`) that tap into the links. Two go in through each cheek (reached through a bore in the base's side face), two from inside the cradle;
-  the report lists their lengths. The checked swing (every 15° from open to folded) has no part touching another.
+  the report lists their lengths. `pivots = "printed pegs"`: no hardware, ten 5 mm printed pegs (part `pegs`, printed
+  on their heads) pressed through the links (H7/p6) and turning in the other part; they go in the same way. 5 mm pegs
+  make the plate 4 mm wider, and links narrower than pin + 4 mm are widened. The checked swing (every 15° from open to folded) has no part touching another.
 
 ## Printing
 
