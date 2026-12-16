@@ -24,3 +24,10 @@
 - WARNING when the plate (printed on its side) is taller than a 250 mm printer.
 - Snap probe (`probe = 1`: plate pushed down until the hook is level with the face edge): the arm bends 7.5 mm by
   default = 1.83 %, and 8.2 mm = 2.00 % with a 12 mm step (hook depth capped).
+
+## v1.2 (2026-12-16)
+- Tamay's redline: tilt the cradle floor and give it a front lip, both settings. `tray_angle` (-1 = the bottle's lean,
+  0 = level) and `tray_lip` (15 mm). The floor line runs through the bottle's back bottom edge; link length and pivot
+  height are solved for that (the pivot height is a fixed point: folded, the floor's low back end clears the plate).
+- The links keep the tilt when folded: default folded height 54 mm (was 28); `tray_angle = 0` folds flat as before.
+- Swing re-checked every 10-30° from open to folded: no part pair intersects.

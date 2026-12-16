@@ -19,3 +19,7 @@ spout_y = 150
 bottle_h = 400; drop = 150
 spout_y = 0; bottle_d = 30; bottle_h = 600
 tray_w = 300
+# --- tilted floor and front lip ---
+tray_angle = 0; tray_lip = 0
+tray_angle = 10; tray_lip = 25; pose = "folded"
+tray_angle = 40
