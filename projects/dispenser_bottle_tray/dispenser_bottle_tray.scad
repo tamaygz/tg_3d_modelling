@@ -60,7 +60,7 @@ link_t = 5; // [3:0.5:10]
 pin_d = 3; // [2:0.5:5]
 // radius of the rounded edges and corners (mm; 0 = sharp; thin walls round by at most half their thickness)
 round_r = 2; // [0:0.5:6]
-// clamp: snap = the arm clicks under the lip (a short lip only allows a shallow hook); snap + screw = two printed thumb screws also press up into the step; bolts = no hook, two printed thumb screws go through the arm into the step under the lip (any lip height)
+// clamp: snap = the arm clicks under the lip (a short lip only allows a shallow hook); snap + screw = two printed thumb screws also press up into the step; bolts = the front stays smooth: two printed screws go into tunnels on the back of the arm from the step side, their heads hook under the lip (turn them out to reach deeper)
 clip = "snap"; // [snap, snap + screw, bolts]
 // thumb screw size (it has to fit into the step's depth)
 clamp_screw = "M6"; // [M6, M8, M10]
@@ -188,17 +188,23 @@ tray_back_y = open_q2[0] + yH + R([u0, -vh + seat_h], th)[0];  // open, the tray
 // so a short lip leaves only a shallow hook: bolts (screws through the arm, nothing bends) work for any lip
 La = lip_h + pt;
 sc_d = thread_d(clamp_screw);
-bolts = clip == "bolts" && step_h >= sc_d + 1.2 - 0.01 && step_d >= 3 - 0.01;
-bz = -lip_h - 0.6 - sc_d/2;                                    // bolt axis: just under the lip's underside
-bl = 5;                                                        // pads in front of the arm hold the bolt threads
-hook_t0 = bolts ? 0.6 + sc_d + 3 : clip == "snap" ? 3 : 8;
+// bolts: a threaded tunnel block behind the arm, tl long; the screw goes in from the step side and its head is the hook.
+// The block is rigid, so the plate goes on tilted (back raised): the block clears the lip's underside by bc, enough to
+// turn a lip_h block in jaws that reach tl behind it (sqrt(tl^2 + lip_h^2) - lip_h)
+tl = min(14, step_d - 6.5);                                    // tunnel length; the head (6 mm) ends 0.5 short of the step's back
+brb = sc_d/2 + 2.5;                                            // half height of the tunnel block
+bc = sqrt(tl*tl + lip_h*lip_h) - lip_h + 0.5;                  // block top below the lip's underside
+bz = -lip_h - bc - brb;                                        // bolt axis
+bhd = 2*max(sc_d + 2, bc + brb - 0.5);                         // head: its top reaches 0.5 below the lip, so it catches it
+bolts = clip == "bolts" && tl >= 6 - 0.01 && bz - bhd/2 >= -lip_h - step_h + 0.5 - 0.01;
+hook_t0 = bolts ? bc + brb + max(brb, bhd/2) + 2 : clip == "snap" ? 3 : 8;
 hook_t = bolts ? hook_t0 : min(hook_t0, step_h - 1);
 hook_d0 = bolts ? 0 : step_d - 0.5;
 hook_d = bolts ? 0 : min(hook_d0, 0.02*La*La/(1.5*t));
 strain = 1.5*t*hook_d/(La*La)*100;
 screw_ok = bolts || (clip == "snap + screw" && hook_d >= sc_d + 1.5 - 0.01 && hook_t >= 6 - 0.01);
 sc_x = W/2 - 12;                                               // thumb screws near both ends
-knob_d = bolts ? sc_d*2 + 4 : min(sc_d*2 + 4, 2*(step_d - hook_d/2) - 1);          // the knob stays in front of the step's back wall
+knob_d = bolts ? bhd : min(sc_d*2 + 4, 2*(step_d - hook_d/2) - 1);          // the knob stays in front of the step's back wall
 bed = 250;                                                     // printer bed: the plate prints on its side, W tall
 // bottle top must not hit the opening's top edge (front surface where it passes Y = 0)
 tf = (front_y)/sin(phi);                                       // distance up the bottle's front surface to Y = 0
@@ -207,7 +213,7 @@ z_at_opening = -Dr + bottle_d*sin(phi) + tf*cos(phi);
 // enough that the leaning bottle clears the raised design
 em_z0 = -lip_h - hook_t + 3;
 em_z1 = pt - max(3, (emblem_relief + 1)/tan(max(phi, 5)));
-em_w = bolts ? 2*(sc_x - sc_d/2 - 3 - 4) : W - 2*(round_r + 6);   // between the bolt pads
+em_w = W - 2*(round_r + 6);
 em_h = em_z1 - em_z0;
 em_font = font_for(emblem_font);
 em_side = emblem_icon == "none" ? "none" : len(emblem_text) == 0 ? "left" : emblem_icon_side;
@@ -222,7 +228,7 @@ notes = concat(
   W > tray_w + 0.01 ? [str("plate widened from ", tray_w, " to ", W, " mm to hold the cradle")] : [],
   hook_d < hook_d0 - 0.01 ? [str("hook depth reduced from ", hook_d0, " to ", round(hook_d*10)/10, " mm: the ", La, " mm snap arm would bend more than 2%",
     "; for the full depth use clip = bolts")] : [],
-  clip == "bolts" && !bolts ? [str("bolts left out (snap hook instead): a ", clamp_screw, " needs a step ", sc_d + 1.2, " mm high and 3 mm deep (step ", step_d, " x ", step_h, ")")] : [],
+  clip == "bolts" && !bolts ? [str("bolts left out (snap hook instead): a ", clamp_screw, " needs a step 12.5 mm deep and ", ceil(bc + brb + bhd/2 + 0.5), " mm high (step ", step_d, " x ", step_h, ")")] : [],
   hook_t < hook_t0 - 0.01 ? [str("hook thickness reduced to ", hook_t, " mm to fit the ", step_h, " mm step")] : [],
   clip == "snap + screw" && !screw_ok ? [str("thumb screws left out: a ", clamp_screw, " needs a step ", sc_d + 2, " mm deep and 7 mm high (step ", step_d, " x ", step_h, ")")] : [],
   phi >= 69.9 ? ["the bottle cannot lean far enough to reach the spout: move the spout setting or lower the cradle"] : [],
@@ -246,12 +252,12 @@ parts = concat([
   ["cradle", "Cradle frame", "PETG; side walls on the link pins, cross bar = the tray's stop", [0,40,0], COL_BRASS, "mat=PETG", orb],
   ["tray", "Tray", str("PETG, printed flat; the bottle stands on it; 2 M", pin_d, " x ", screw_l(pw + g + 6), " countersunk screws as hinge pins"), [0,60,10], COL_GOLD, str("print=x", -round(tt*10)/10), "mat=PETG", tray_mo[0], tray_mo[1]],
   for (k=LINKS) [k[0], k[4], "PETG; the M3 screws tap into both holes", [k[1]*12, 20, 0], COL_SILVER, "print=y90", "mat=PETG", str("turn=1,0,0,0,", py, ",", k[3], ",", sw)]],
-  screw_ok || all ? [["screws", "Thumb screws", bolts ? str("PETG, 2 printed ", clamp_screw, " bolts through the arm into the step") : str("PETG, 2 printed ", clamp_screw, " screws pressing up into the step"),
-    [0,0,-20], COL_GREY, "pieces=2", "mat=PETG", if (bolts) "print=x-90"]] : []);
+  screw_ok || all ? [["screws", "Thumb screws", bolts ? str("PETG, 2 printed ", clamp_screw, " screws into the tunnels behind the arm; the heads hook under the lip") : str("PETG, 2 printed ", clamp_screw, " screws pressing up into the step"),
+    [0,0,-20], COL_GREY, "pieces=2", "mat=PETG", if (bolts) "print=x90"]] : []);
 checks = [];
 report = concat([["plate", str(W, " x ", D, " mm")], ["cradle drop", str(round(Dr*10)/10, " mm below the drip tray")],
   ["link length", round(L*10)/10], ["deploy angle", str(round(a*10)/10, "°")], ["bottle lean", str(round(phi*10)/10, "°")], ["bottle top", str(round(top_z), " mm (spout ", spout_h, ")")],
-  ["tray tilt", str(round(th*10)/10, "° open, flat folded")], ["base height", str(Hb, " mm (cradle folded inside)")], bolts ? ["bolt reach", str(step_d - 0.5, " mm into the step")] : ["hook depth", round(hook_d*10)/10], ["snap strain %", round(strain*100)/100], ["thumb screws", screw_ok ? 2 : 0], ["emblem", has_em_stl || has_em_svg ? str(emblem, ", ", round(em_h), " mm high") : has_em_text ? str(round(em_pt), " pt, ", round(em_pw), " x ", round(em_ph), " mm") : "none"], ["pivot screws", screws]],
+  ["tray tilt", str(round(th*10)/10, "° open, flat folded")], ["base height", str(Hb, " mm (cradle folded inside)")], bolts ? ["bolt head reach", str(tl + 6, " to ", min(step_d - 0.5, 2*tl), " mm into the step (screwed in / out)")] : ["hook depth", round(hook_d*10)/10], ["snap strain %", round(strain*100)/100], ["thumb screws", screw_ok ? 2 : 0], ["emblem", has_em_stl || has_em_svg ? str(emblem, ", ", round(em_h), " mm high") : has_em_text ? str(round(em_pt), " pt, ", round(em_pw), " x ", round(em_ph), " mm") : "none"], ["pivot screws", screws]],
   [for (n=notes) ["note", n]]);
 
 // ---------- 2D profiles (Y, Z) ----------
@@ -285,8 +291,8 @@ module plate() difference() {
     yz(-x_cheek - round_r - 0.1, 2*(x_cheek + round_r + 0.1)) round_2d(rt) plate_2d();   // pocket floor + arm; ends hidden in the sides
     for (sg=[-1, 1]) yzr(sg < 0 ? -W/2 : x_cheek, W/2 - x_cheek, 0)   // sides of the pocket, rounded all round
       round_2d(rt) union() { plate_2d(); round_2d(rs) side_2d(); }
-    if (bolts) for (sg=[-1, 1]) yzr(sg*sc_x - sc_d/2 - 3, sc_d + 6, rt)   // pads in front of the arm: thread length for the bolts
-      round_2d(rt) translate([ta/2, -lip_h - hook_t]) square([ta/2 + bl, hook_t]);
+    if (bolts) for (sg=[-1, 1]) yzr(sg*sc_x - brb, 2*brb, rt)   // tunnel blocks behind the arm (the front stays smooth)
+      round_2d(rt) translate([-tl, bz - brb]) square([tl + ta/2, 2*brb]);
   }
   for (sg=[-1, 1]) for (z=[P1z, P2z]) translate([sg < 0 ? -x_out - 1 : x_cheek - 1, py, z]) rotate([0, 90, 0]) cylinder(d=pin_clr, h=ct + 2);
   // access bores from the side faces to the pivot screw heads at the cheeks' outer faces
@@ -296,7 +302,7 @@ module plate() difference() {
     if (abs(x) + 7 < x_cheek - 2 || (abs(x) - 7 > x_out + 2 && abs(y - py) > acc_d/2 + 3))
       translate([x, y, -1]) linear_extrude(Hb + 2) slot_2d();
   if (screw_ok && !bolts) for (sg=[-1, 1]) translate([sg*sc_x, -hook_d/2, -lip_h - hook_t - 0.2]) thread_cutter(clamp_screw, hook_t + 0.4);
-  if (bolts) for (sg=[-1, 1]) translate([sg*sc_x, ta + bl + 0.2, bz]) rotate([90, 0, 0]) thread_cutter(clamp_screw, ta + bl + 0.4);
+  if (bolts) for (sg=[-1, 1]) translate([sg*sc_x, -tl, bz]) rotate([-90, 0, 0]) thread_cutter(clamp_screw, tl + ta - 2);   // blind: 1.3 mm front skin
 }
 module link() rotate([90, 0, 90]) rounded_extrude(link_t, round_r, 0) link_2d();   // in the YZ plane from x = 0, along +Y
 module cradle() difference() {                                     // frame; origin at the lower pin
@@ -364,7 +370,7 @@ pick("cradle") translate([0, q2[0], q2[1]]) cradle();
 pick("tray") translate([0, q2[0] + yH, q2[1]]) rotate([tt, 0, 0]) tray();
 for (k=LINKS) pick(k[0]) translate([k[1] < 0 ? -k[2] - link_t : k[2], py, k[3]]) rotate([ang, 0, 0]) link();
 if (screw_ok || (all && part == "screws")) pick("screws") for (sg=[-1, 1])
-  if (bolts) translate([sg*sc_x, ta + bl + 6 + 0.3, bz]) rotate([90, 0, 0]) screw(ta + bl + 0.3 + step_d - 0.5);   // tip 0.5 mm short of the step's back
+  if (bolts) translate([sg*sc_x, -tl - 6 - 0.3, bz]) rotate([-90, 0, 0]) screw(tl + ta - 2.8);   // screwed fully in
   else translate([sg*sc_x, -hook_d/2, -lip_h - hook_t - 0.2 - 6 - 0.3]) screw();
 if (ghosts != "none" && part == "all" && $preview) ghosts();
 }

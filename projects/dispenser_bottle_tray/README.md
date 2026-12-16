@@ -42,8 +42,10 @@ the screws to buy; a WARNING says when the bottle cannot reach the spout or the 
 - **Base**: a slab on the drip tray with a pocket for the folded cradle and drain slots through both. Its snap arm runs down the front face and a hook clicks
   into the step under it. The arm bends at most 2 % while clipping on (the hook is made shallower if it would bend
   more; `snap strain %` in the report). The arm is as long as the lip is high, so a short lip (under ~25 mm) only allows a hook of a millimetre or two:
-  use `clip = "bolts"` there. Two printed thumb screws then go through pads on the arm, straight back into the step just under
-  the lip (no hook, nothing bends; the step must be a screw diameter + 1.2 mm high). `clip = "snap + screw"`: two printed thumb screws through the hook press up
+  use `clip = "bolts"` there. The front stays smooth: two tunnel blocks on the back of the arm take printed
+  screws from the step side, and their heads hook under the lip; turn them out to reach deeper into the step. Put the
+  plate on with its back raised (the blocks are rigid; they sit just low enough to tilt past the lip), then turn the
+  screws in from below. `clip = "snap + screw"`: two printed thumb screws through the hook press up
   into the step and clamp the plate (only if the step is deep enough for the screw, otherwise left out with a WARNING).
 - **Links**: four, two per side, in planes side by side. When open, the lower links rest on the pocket floor's front edge:
   that edge is the stop, the fridge's lip takes the load.

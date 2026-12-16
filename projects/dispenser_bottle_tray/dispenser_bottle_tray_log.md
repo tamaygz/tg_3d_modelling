@@ -91,3 +91,7 @@
   snap warning now always points to clip = bolts (full step depth). The tray for an 86 mm bottle is 106 mm long and cannot
   fold into an 80 mm recess: the automatic deploy angle now puts its back 1 mm in front of the back wall (it used to
   aim the front at the plate edge and push the back 25 mm into the wall) and the warning says how far it sticks out and why.
+- Tamay: no screw heads on the front. Bolts now go in from the back: a tunnel block (14 mm, blind thread, 1.3 mm front
+  skin) behind the arm, the screw's knob is the hook under the lip and screws out up to the step depth. The block is rigid,
+  so it clears the lip's underside by sqrt(tl^2 + lip_h^2) - lip_h + 0.5 (tilt-on), and the head grows to reach 0.5 mm
+  below the lip. The arm grows down to cover the heads.
