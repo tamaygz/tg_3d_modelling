@@ -113,6 +113,8 @@ blocks and the loop. At full travel the arm lands on a small stop block. `spring
 insides of the loops, `spring_preload` how far it is already stretched with no keys. The back plate grows by the
 spring's length.
 
+<img src="images/pull_spring.png" width="200" alt="Pull spring layout: anchor blocks at the top, arm and stop below">
+
 The spring must be **soft**: every gram it pushes, your keys have to outweigh. The default is a
 **10 mm × 40 mm spring of 0.3 mm wire** (about 0.008 N/mm, from a compression spring assortment): it pushes about
 7 g with no keys and 23 g with keys, so a key bunch of about 40 g or more works. Enter your spring's sizes and, if
