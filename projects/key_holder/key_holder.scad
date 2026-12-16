@@ -49,11 +49,13 @@ hook_len = 22; // [10:1:80]
 hook_reach = 32; // [20:1:80]
 // thickness of the hook (mm)
 hook_t = 8; // [5:0.5:14]
-// disc magnets in the cavity above the hook's shaft (0 = none; weight, or for a reed switch)
+// diameter of the hook's round shaft and of the hole in the rack's end tube it is glued into (mm; 5 = also takes 5 mm disc magnets)
+hook_shaft_d = 5; // [3:0.5:10]
+// how deep the shaft goes into the tube (mm)
+hook_shaft_len = 8; // [4:0.5:20]
+// disc magnets in the tube above the shaft (as many as the hole takes; 0 = none; weight, or for a reed switch)
 hook_magnets = 0; // [0:1:6]
-// diameter of those magnets (mm)
-hook_magnet_d = 3; // [2:0.5:6]
-// height of one magnet (mm)
+// height of one magnet (mm; its diameter = hook_shaft_d)
 hook_magnet_h = 2; // [1:0.5:5]
 
 /* [Return spring] */
@@ -282,16 +284,13 @@ pin_z    = zf + hub_h + c + pin_d/2 + 0.1;
 lg_len = sw ? 14 : max(14, stroke + 10);          // lower guide length (popup: the stem rises out of it otherwise)
 ylg1 = -ro - 1.5;  ylg0 = ylg1 - lg_len;          // lower guide (y range); ylg0 = pot bottom = hook's up stop
 yug0 = ro + 1.5;   yug1 = yug0 + 14;              // upper guide
-fork_d = 12;                                      // the rack's bottom block: the hook's shaft is glued into it
-hb_z0 = zb; hb_z1 = zt;                           // the block stands out in front of the rack: too thick for the tunnel (up stop)
-hk_c = 0.15;                                      // glue gap per side round the shaft
-hk_sx = min(hook_t - 2, 2*bw - 3.2); hk_sz = hb_z1 - hb_z0 - 3.2;   // shaft cross-section (x, z), 1.6 mm walls round it
-hk_k = min(1.5, hk_sz/3);                         // its chamfered corner: the hook goes in one way only
-hk_zc = (hb_z0 + hb_z1)/2;                        // shaft axis (z)
-hk_mag = hook_magnets > 0 && hook_magnet_d + 0.3 <= min(hk_sx, hk_sz) + 2.4;   // magnets fit in the block
-hk_ml = hk_mag ? hook_magnets*hook_magnet_h + 0.3 : 0;   // their pocket above the shaft
-hk_len = max(6, fork_d - 2 - hk_ml);              // shaft length in the block
-hk_note = hook_magnets > 0 && !hk_mag ? str("hook_magnets: ", hook_magnet_d, " mm magnets do not fit in the rack's block; left out. ") : "";
+// the rack ends in a round tube below the lower guide; the hook's round shaft is glued into its hole (magnets above it)
+hk_c  = 0.15;                                     // glue gap per side round the shaft (5 mm magnets slide in)
+hk_ml = hook_magnets*hook_magnet_h;               // room for the magnets
+hk_dep = hook_shaft_len + hk_ml + 0.3;            // depth of the hole
+fork_d = max(12, hk_dep + 1.6);                   // tube length (closed at the top)
+hk_R  = max(hook_shaft_d/2 + hk_c + 1.6, (g + cg + 0.2 + 1)/2);   // tube radius: thicker than the tunnel (up stop)
+hk_zc = zb + hk_R;                                // tube axis: its back on the rack's back face (prints flat)
 head_h = 5;                                       // stop at the top of the hook bar (hits the upper guide: down stop)
 hook_x = sw ? 0 : -gx;                            // hook bar centre (popup: left of the gear)
 stem_x = gx;                                      // popup: lifting stem centre (right of the gear)
@@ -493,7 +492,7 @@ module slider() {                                  // hook rack: teeth, stop hea
     difference() {
         translate([hook_x, 0, zb]) {
             linear_extrude(g) {
-                bar_2d(y0, y1 - head_h + 0.01, -ro - 2, stroke + ro + 2, sides);
+                bar_2d(ylg0 - 0.5, y1 - head_h + 0.01, -ro - 2, stroke + ro + 2, sides);
                 translate([-gw, y1 - head_h]) square([2*gw, head_h]);
                 if (sp && !spl) translate([min(-gw, dx - sp_r), y1 - head_h]) square([max(gw, dx + sp_r) - min(-gw, dx - sp_r), head_h]);   // arm over the spring
                 if (spl) difference() {            // arm out to past the spring's axis, its loop in a groove on top
@@ -506,21 +505,20 @@ module slider() {                                  // hook rack: teeth, stop hea
         }
         hook_socket();
     }
-    translate([hook_x, 0, 0]) difference() {      // the bottom block (chamfered below), with the hook's socket
-        hull() {
-            translate([-bw + 0.8, y0, hb_z0]) cube([2*bw - 1.6, fork_d, hb_z1 - hb_z0]);
-            translate([-bw, y0 + 0.8, hb_z0]) cube([2*bw, fork_d - 0.8, hb_z1 - hb_z0]);
+    translate([hook_x, y0, hk_zc]) difference() { // the end tube (flat underside for printing), with the hook's hole
+        rotate([-90, 0, 0]) mirror([0, 1, 0]) hull() {
+            translate([0, 0, 0.8]) linear_extrude(fork_d - 0.8) tube_2d();
+            linear_extrude(fork_d) offset(delta=-0.8) tube_2d();
         }
-        translate([-hook_x, 0, 0]) hook_socket();
+        translate([-hook_x, -y0, -hk_zc]) hook_socket();
     }
 }
-// shaft profile in the XZ plane round the shaft's axis (one corner chamfered: a key)
-module hook_shaft_2d(d=0) offset(delta=d) polygon([[-hk_sx/2, -hk_sz/2], [hk_sx/2, -hk_sz/2], [hk_sx/2, hk_sz/2 - hk_k], [hk_sx/2 - hk_k, hk_sz/2], [-hk_sx/2, hk_sz/2]]);
+// the tube's cross-section in the XZ plane round its axis (second coordinate = z), flat where it lies on the bed
+module tube_2d() hull() { circle(r=hk_R, $fn=48); translate([-hk_R/2, -hk_R]) square([hk_R, 0.01]); }
 // socket in the rack's bottom block (cutter): the shaft from below, the magnets above it
-module hook_socket() {
-    y0 = ylg0 - fork_d;
-    translate([hook_x, y0 - 1, hk_zc]) rotate([-90, 0, 0]) mirror([0, 1, 0]) linear_extrude(hk_len + 1 + 0.3) hook_shaft_2d(hk_c);
-    if (hk_mag) translate([hook_x, y0 + hk_len + 0.2, hk_zc]) rotate([-90, 0, 0]) cylinder(d=hook_magnet_d + 0.3, h=hk_ml, $fn=32);
+module hook_socket() {                            // hole from below, 45 degree roof (prints without support)
+    translate([hook_x, ylg0 - fork_d - 1, hk_zc]) rotate([-90, 0, 0]) mirror([0, 1, 0]) linear_extrude(hk_dep + 1)
+        let(r = hook_shaft_d/2 + hk_c) hull() { circle(r=r, $fn=32); translate([-0.01, r*sqrt(2) - 0.01]) square(0.02); }
 }
 module stem() {                                    // popup: rack rising on the right of the gear, bracket + head peg on top
     translate([stem_x, 0, zb]) linear_extrude(g) {
@@ -545,33 +543,25 @@ module arm_part() {                                // right arm along +x from it
     }
     translate([arm_len, 0, zf + ta - 0.01]) peg();
 }
-module hook_part() {                               // J hook below the rack: its shaft is glued into the rack's bottom block
-    zc = hk_zc; w = 7;                             // shank centre and width (z)
-    ys = ylg0 - fork_d - c;                        // top of the shank (a gap below the block)
-    rj = max(4, (hook_reach - zc - w/2)/2);        // J radius
-    yb = ylg0 - hook_len;                          // bottom of the shank
-    module chamfered(t, cf=0.8) {
-        translate([0, 0, -t/2]) {
-            linear_extrude(cf) offset(delta=-cf/2) children();
-            translate([0, 0, cf/2]) linear_extrude(t - cf) children();
-            translate([0, 0, t - cf]) linear_extrude(cf) offset(delta=-cf/2) children();
-        }
-    }
-    union() {
-        translate([hook_x, ys - 0.01, zc]) rotate([-90, 0, 0]) mirror([0, 1, 0]) {                            // shaft, 45 degree tip
-            linear_extrude(hk_len + c - 0.6) hook_shaft_2d();
-            translate([0, 0, hk_len + c - 0.61]) linear_extrude(0.6, scale=[(hk_sx - 1.2)/hk_sx, (hk_sz - 1.2)/hk_sz]) hook_shaft_2d();
-        }
-        translate([hook_x, 0, 0]) rotate([0, 90, 0]) rotate([0, 0, 90]) {   // 2D (u = y, v = z), extruded along x
-            chamfered(hook_t) union() {
-                translate([yb, zc - w/2]) square([ys - yb, w]);                                                    // shank
-                translate([yb, zc + rj]) difference() {                                                         // J bowl
-                    circle(r=rj + w/2, $fn=64); circle(r=rj - w/2, $fn=64); translate([0, -rj - w]) square(2*(rj + w));
-                }
-                translate([yb, zc + 2*rj - w/2]) square([0.6*rj + 0.01, w]);                                     // tip
-                translate([yb + 0.6*rj, zc + 2*rj]) circle(d=w);
+module hook_part() {                               // round J hook; its round shaft is glued into the rack's end tube
+    zc = hk_zc; w = hook_t;                        // rod axis (z) and diameter
+    ys = ylg0 - fork_d - c;                        // top of the rod (shoulder under the tube)
+    yb = min(ylg0 - hook_len, ys - 4);             // bottom of the straight part
+    rj = max(w/2 + 2, (hook_reach - zc - w/2)/2);  // J radius
+    translate([hook_x, 0, 0]) intersection() {
+        union() {
+            translate([0, ys - 0.01, zc]) rotate([-90, 0, 0]) {          // shaft, 45 degree tip
+                cylinder(d=hook_shaft_d, h=hook_shaft_len + c - 0.6, $fn=32);
+                translate([0, 0, hook_shaft_len + c - 0.61]) cylinder(d1=hook_shaft_d, d2=hook_shaft_d - 1.2, h=0.6, $fn=32);
             }
+            translate([0, yb, zc]) rotate([-90, 0, 0]) cylinder(d=w, h=ys - yb, $fn=48);   // straight part
+            translate([0, ys - 0.6, zc]) rotate([-90, 0, 0]) cylinder(d1=w, d2=w - 1.2, h=0.6, $fn=48);   // chamfered shoulder
+            translate([0, yb, zc + rj]) rotate([0, 90, 0]) rotate([0, 0, 180])  // J bowl (half torus below)
+                rotate_extrude(angle=180, $fn=64) translate([rj, 0]) circle(d=w, $fn=32);
+            translate([0, yb, zc + 2*rj]) rotate([-90, 0, 0]) cylinder(d=w, h=0.6*rj, $fn=48);   // tip
+            translate([0, yb + 0.6*rj, zc + 2*rj]) sphere(d=w, $fn=48);
         }
+        translate([-w/2 + 0.6, yb - 2*rj - w, -1]) cube([w - 1.2, ylg0 - yb + 2*rj + w + 2, zc + 2*rj + w + 2]);   // flat sides: it prints on one
     }
 }
 
@@ -734,7 +724,6 @@ if (sw_note != "") echo(str("WARNING: ", sw_note));
 if (sp_note != "") echo(str("WARNING: ", sp_note));
 if (pat_note != "") echo(str("WARNING: ", pat_note));
 if (pw_note != "") echo(str("WARNING: ", pw_note));
-if (hk_note != "") echo(str("WARNING: ", hk_note));
 if (stl_note != "") echo(str("WARNING: ", stl_note));
 a_now = swing_rest + pp*turn;                      // arm angle now
 module at_arm(sd) translate([sd*gx, 0, 0]) rotate(sd > 0 ? a_now : -a_now) translate([-sd*gx, 0, 0]) if (sd > 0) children(); else mirror([1, 0, 0]) children();

@@ -64,6 +64,6 @@
   it back off). `lib/hanger.scad` now puts the wide hole below the slot: put the pot on higher, it drops into place.
 - `spring_type = pull`: an extension spring from a groove on the rack's arm up to a filament pin between two blocks
   (`spring_hook_anchor()` in lib/spring.scad); a stop block under the arm's end; the plate grows by the spring.
-- Hook connector after Tamay's reference: no fork and pin; the hook's shaft (one chamfered corner: one way in) is
-  glued into a cavity in a block at the rack's bottom end (the block is also the up stop). Optional disc magnets in
-  the cavity above the shaft.
+- Hook connector after Tamay's reference (cactikeys parts): no fork and pin. The rack ends in a round tube (also the
+  up stop) with a round hole (5.3 mm, teardrop top so it prints flat); the hook is a round rod (flat print sides)
+  whose round 5 mm shaft is glued in. The hole takes 5 × 2 mm disc magnets too (`hook_magnets` above the shaft).

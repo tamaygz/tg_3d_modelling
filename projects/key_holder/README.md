@@ -22,7 +22,7 @@ the model does the mechanism and the fit, and the visible parts are yours to cho
 | Group | Settings |
 |---|---|
 | Mechanism | `indicator` (swing / popup), `pull` (0 = no keys, 1 = keys on; preview only), `stroke` (hook travel, mm), `swing_rest` (arm angle with no keys, 0 = straight out sideways, negative = drooping), `swing_angle` (turn the keys make), `popup_teeth`, `gear_module`, `gear_width`, `arm_len`, `clearance`, `guide_clearance` (racks in their guide tunnels), `peg_clearance`, `pin_d` |
-| Hook | `hook_len` (below the pot), `hook_reach` (out from the wall), `hook_t`, `hook_magnets` / `hook_magnet_d` / `hook_magnet_h` (disc magnets in the cavity above the hook's shaft: weight, or for a reed switch) |
+| Hook | `hook_len` (below the pot), `hook_reach` (out from the wall), `hook_t`, `hook_shaft_d` / `hook_shaft_len` (round shaft glued into the round hole in the rack's end tube; 5 mm = the hole also takes 5 mm disc magnets), `hook_magnets` / `hook_magnet_h` (magnets in the hole above the shaft: weight, or for a reed switch) |
 | Return spring | `spring` (auto = with swing, yes, no), `spring_type` (push = compression spring in a cup, pull = extension spring hooked above the arm), `spring_d` (outer diameter), `spring_wire`, `spring_len` (free length), `spring_solid` (fully compressed), `spring_preload`, `spring_rate` (only for the force report) |
 | Pot | `pot_style` (round, bowl, box, stl, none), `pot_width` / `pot_depth` / `pot_height` (0 = sized to the mechanism), `pot_wall`, `pot_stl`, `pot_scale`, `pot_offset`, `pot_rotate` |
 | Pot pattern | `pot_pattern` (solid = none, or any library pattern as in custombox), `pot_pattern_mode` (through_cut, open_lattice, raised, recessed, overlay), `pot_cell`, `pot_strut`, `pot_angle`, `pot_seed`, `pot_relief`, `pot_rim_band`, `pot_base_band`, `pot_end_band`, and the per-pattern options (`hex_orient`, `strand_style`, `voronoi_round`, the `sandy_*` settings, `cube_density`, `flute_style` / `flute_orient`, `wave_amplitude` / `wave_length`, `ripple_spokes`, `min_strut`, `min_opening`). Round, box and bowl pots (the bowl takes through_cut, raised or recessed) |
@@ -86,8 +86,8 @@ its middle to the cut-outs.
 <!-- /parts -->
 
 1. Print the back plate flat on its back. Screw or snap it to the wall with the attachment plate.
-2. Glue the hook's shaft into the cavity in the rack's bottom block (it goes in one way only: the chamfered corner;
-   with `hook_magnets`, drop the magnets in first). With a push spring: drop the spring into its cup (beside the rack,
+2. Glue the hook's round shaft into the hole in the round tube at the rack's lower end, with the hook pointing away
+   from the wall (with `hook_magnets`, drop the magnets in first). With a push spring: drop the spring into its cup (beside the rack,
    above the upper guide). Push the rack down into its guide from the top until its head rests on the upper guide
    (push spring: the pin on its arm goes into the spring). Pull spring: hook its lower loop into the groove on the
    arm, stretch it up between the two blocks and push a piece of filament (`pin_d`, 1.75 mm) through blocks and loop.

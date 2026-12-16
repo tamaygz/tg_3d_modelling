@@ -49,5 +49,5 @@ spring_type = "pull"; pull = 1
 indicator = "popup"; spring = "yes"; spring_type = "pull"; pull = 1
 spring_type = "pull"; spring_d = 6; spring_wire = 0.5
 hook_magnets = 3
-hook_magnets = 2; hook_magnet_d = 6
+hook_magnets = 3; hook_shaft_d = 6; pull = 1
 guide_clearance = 1; pull = 1
