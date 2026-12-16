@@ -1,9 +1,11 @@
-// Fridge water dispenser lock: a clamp ring round the dispenser head carries a bar beside the push paddle, and a
-// cam on that bar holds the paddle pressed. Turn the knob one way round: from right over the bottom to the left the
-// cam's presser slides onto the paddle (locked, it clicks), on over the top it slides off again and clicks at the
-// right (open). It turns all the way round, so it opens by going on in the same direction or by turning back.
-// Parts: ring (snap-on C-clip, open at the back round the beam that holds the dispenser, + bar, one piece), cam (presser behind the bar), shaft (D-shaft with a flange),
-// knob (in front of the bar, with the click dimples), pinned to the shaft with a piece of 1.75 mm filament.
+// Fridge water dispenser lock: a clamp ring round the dispenser head carries a bar beside the push paddle and a
+// lock that holds the paddle pressed. Two mechanisms (`mechanism`):
+// wedge (default): a handle in a gate slot. Push it up and left into the notch: a wedge rises behind a pusher and
+//   drives it onto the paddle (the last mm of the ramp is flat, so the paddle cannot push it back). Right and down
+//   releases. Nothing turns, so the clip takes no twist. Parts: ring (clip + bar + housing), wedge, pusher, handle.
+// cam: turn a knob one way round: from right over the bottom to the left the cam's presser slides onto the paddle
+//   (locked, it clicks), on over the top it slides off and clicks at the right (open). Parts: ring, cam, shaft
+//   (D-shaft with a flange), knob (with the click dimples), pinned to the shaft with 1.75 mm filament.
 // Frame: Z up along the dispenser's axis, the ring's bottom edge (= bottom of the dispenser band) at z = 0;
 // X to the right, Y from the front (-) to the back (+, towards the fridge). The paddle is pressed towards +Y.
 include <../../lib/core.scad>
@@ -43,22 +45,30 @@ paddle_top = 3; // [0:0.5:40]
 side_wall = 66; // [30:0.5:200]
 
 /* [Lock] */
-// height of the cam's axle below the ring's bottom (mm; lowered automatically so the cam clears the dispenser)
+// lock mechanism: wedge = handle up and left into a notch (no twist on the clip); cam = turning knob
+mechanism = "wedge"; // [wedge, cam]
+// wedge: ramp angle (degrees; smaller = less hand force, longer handle travel; 16.7 or less holds on friction alone)
+wedge_angle = 15; // [8:1:30]
+// wedge: how far the handle moves left into the notch (mm)
+notch_len = 6; // [4:0.5:15]
+// cam: height of the axle below the ring's bottom (mm; lowered automatically so the cam clears the dispenser)
 lock_drop = 22; // [5:0.5:120]
-// x of the cam's axle (mm; 0 = automatic: just right of the paddle)
+// cam: x of the axle (mm; 0 = automatic: just right of the paddle)
 axle_x = 0; // [-100:0.5:100]
-// how far the cam's presser reaches onto the paddle when locked (mm)
+// how far the presser (cam) or pusher (wedge) reaches onto the paddle from its right edge (mm)
 reach = 10; // [4:0.5:40]
-// width of the cam's arm (mm)
+// cam: width of the arm (mm)
 cam_w = 16; // [8:0.5:40]
-// knob diameter (mm)
+// cam: knob diameter (mm)
 knob_d = 28; // [18:1:60]
-// clicks at the locked and open positions
+// cam: clicks at the locked and open positions
 clicks = true;
 
 /* [Preview] */
 // cam position in the preview (degrees: 180 = locked, pointing left; 0 = open, pointing right)
 turn = 180; // [0:5:355]
+// wedge lock in the preview: locked (handle up and in the notch) or open
+show_locked = true;
 // grey stand-ins for the dispenser, paddle and walls (preview only, never exported)
 ghosts = true;
 
@@ -105,6 +115,35 @@ lobe = d_edge + reach;                                              // axle to t
 L = lobe - cam_w/2;                                                 // axle to the tip circle's centre
 drop = max(lock_drop, lobe + 1.5, paddle_top + cam_w/2 + 1);      // cam clears the dispenser at the top; presser below the paddle's top
 a_z = -drop;                                                        // axle z
+cam = mechanism == "cam";
+// ---- wedge mechanism (front to back: handle, housing front wall with the gate slot, wedge, pusher, paddle) ----
+w_gap = 0.5;                                                        // pusher tip in front of the paddle when open
+w_T = press + w_gap;                                                // pusher travel
+w_S = w_T/tan(wedge_angle);                                         // wedge rise along the ramp
+w_dwell = 3;                                                        // flat at the ramp's foot: locked, no back-push
+w_drop = 1;                                                         // the handle drops this much into the notch
+w_rise = w_S + w_drop + 0.5;                                        // top of the slot (rise from open)
+w_lock = w_rise - w_drop;                                           // rise when locked (inside the dwell)
+wall = 2.5; cw = 0.3;                                               // housing wall, sliding clearance
+pu_w = 8; p_hh = 6;                                                 // pusher body width (X), height (Z)
+p_x = paddle_edge - max(reach/2, pu_w/2 + 1);                        // pusher x: on the paddle, near its right edge
+y_hb1 = paddle_front - 1;                                           // housing back face (clear of the paddle); the pusher runs out through it
+y_pf = y_hb1 - 11;                                                  // pusher's front (rounded, on the ramp) when open
+y_pe = paddle_front - 0.2;                                          // pusher's back end (dome on the paddle) when open; 0.3 more slack at the ramp
+w_wt = 4;                                                           // wedge thickness at its thin top
+y_wf = y_pf - 2*tan(wedge_angle) - w_wt;                            // wedge front face
+y_ff = y_wf - cw - wall;                                            // housing front face
+w_w = pu_w + notch_len + 1.5;                                        // wedge width (covers the pusher in both x positions)
+w_xc = p_x + notch_len/2;                                           // wedge centre x when open (right)
+z_ht = -1;                                                          // housing top (just under the dispenser)
+p_z = min(z_ht - wall - cw - w_rise - 2, -paddle_top - p_hh/2 - 3); // pusher axis z (wedge top at full rise under the roof, pusher below the paddle's top)
+w_top = p_z + 2;                                                    // wedge top when open
+w_bot = p_z - w_S - w_dwell - 2;                                    // wedge bottom when open
+w_hz = (w_top + w_bot)/2;                                           // handle axis z when open
+h_d = 6; h_len = 14; h_ball = 12;                                   // handle stick diameter, length in front, knob
+hx0 = w_xc - w_w/2 - notch_len - cw - wall;                         // housing left
+hz0 = w_bot - 1;                                                    // housing bottom (the cavity is open below)
+w_force = tan(wedge_angle + atan(0.3));                             // hand force / paddle force while the ramp pushes (friction 0.3)
 y_cb = paddle_front - cl;                                           // cam body back face
 y_bmax = r_out - 3;                                                 // the bar must stay over the ring wall
 y_bb = min(y_cb - cam_t - ax, y_bmax);                              // bar back face
@@ -121,20 +160,20 @@ bump_h = 0.7; bump_d = 2.6;
 bump_x = tl - 2;                                                    // bump (at the axle's x) to the tongue's root
 strain = 1.5*tt*bump_h/(bump_x*bump_x);                             // root strain, knob pressed against the bar (<= 2 %)
 // ---- bar outline (front view, X / Z) ----
+bz0 = cam ? a_z - r_d - tw/2 - slot_w - 2.5 : z_ht - 3;               // bar's bottom (wedge: into the housing's top)
 y_near = y_bf <= 0 && y_bb >= 0 ? 0 : min(abs(y_bf), abs(y_bb));   // the bar's depth closest to the dispenser's axis
 x_in = sqrt(max(0, pow(r_in + 0.3, 2) - y_near*y_near));           // above z = 0 the bar keeps right of this (out of the dispenser)
-bx0 = min(a_x - hub_r - 2, a_x - tl - 2);                           // bar's left edge (the tongue's root)
-bx1 = max(a_x + hub_r + 2, r_out + 3);                              // bar's right edge (reaches past the ring)
-bz0 = a_z - r_d - tw/2 - slot_w - 2.5;                              // bar's bottom
+bx0 = cam ? min(a_x - hub_r - 2, a_x - tl - 2) : max(hx0, x_in + bz0 + 0.5);   // bar's left edge (cam: the tongue's root)
+bx1 = cam ? max(a_x + hub_r + 2, r_out + 3) : r_out + 3;                              // bar's right edge (reaches past the ring)
 // rib in front of the bar where it meets the clip: the paddle pushes the cam forward at the axle, which bends the bar
 // in its thin direction. It ends 45° above the knob's sweep.
-z_k = a_z + knob_d/2 + 1;                                           // lowest z of the rib (just above the knob)
+z_k = cam ? a_z + knob_d/2 + 1 : z_ht - 7;                           // lowest z of the rib (just above the knob / onto the housing)
 rib_d = min(6, hr - z_k - 1);                                       // rib depth in front of the bar
 rib = rib_d >= 2;
 ch = 0.6;                                                           // chamfer on the outer edges of every part
 // rough flex at the axle for a 10 N paddle: the neck at z = 0 as a cantilever (PETG, E = 2000 MPa)
 t_neck = bar_t + (rib ? min(rib_d, max(0, -z_k)) : 0);
-flex = 4*10*pow(drop, 3)/(2000*(bx1 - x_in)*pow(t_neck, 3));
+flex = 4*10*pow(cam ? drop : -p_z, 3)/(2000*(bx1 - x_in)*pow(t_neck, 3));
 // ---- opening at the back: it widens 45° behind op_y (lead-in), so it must leave the ring wall where the bar joins ----
 cut_x = function(a, y) a + max(0, y - sqrt(max(0, r_in*r_in - a*a)));   // half width of the cut at depth y
 x_joint = sqrt(max(0, r_out*r_out - y_bb*y_bb)) - 2;               // keep the ring wall out to here at the bar's back face
@@ -153,30 +192,42 @@ notes = concat(
   op < min(opening, op_max) - 0.01 ? [str("opening reduced from ", opening, " to ", round(op*10)/10, " mm: a wider one cuts the clip off the bar (paddle far back)")] : [],
   opening > op_max + 0.01 ? [str("opening reduced from ", opening, " to ", op_max, " mm: a wider one does not hold the clip on")] : [],
   clip_strain > 0.02 ? [str("the clip bends ", round(clip_strain*1000)/10, " % while it snaps on (over 2 %): a wider opening or a thinner wall")] : [],
-  drop > lock_drop + 0.01 ? [str("lock height lowered from ", lock_drop, " to ", drop, " mm so the cam clears the dispenser at the top of its turn")] : [],
+  cam && drop > lock_drop + 0.01 ? [str("lock height lowered from ", lock_drop, " to ", drop, " mm so the cam clears the dispenser at the top of its turn")] : [],
   y_bf < -(r_out - 2) ? [str("the paddle is in front of the ring: the bar misses it")] : [],
-  c_t > cam_t + 0.01 ? [str("the paddle is far behind the ring: cam body thickened to ", c_t, " mm so the bar stays on the ring")] : [],
-  tip_right > side_wall - 1 + 0.01 ? [str("the cam's tip reaches x = ", tip_right, " mm when open: it hits the side wall at ", side_wall, " mm (less reach or a smaller axle x)")] : [],
+  cam && c_t > cam_t + 0.01 ? [str("the paddle is far behind the ring: cam body thickened to ", c_t, " mm so the bar stays on the ring")] : [],
+  cam && tip_right > side_wall - 1 + 0.01 ? [str("the cam's tip reaches x = ", tip_right, " mm when open: it hits the side wall at ", side_wall, " mm (less reach or a smaller axle x)")] : [],
   bx1 > side_wall - 0.5 + 0.01 ? [str("the bar reaches x = ", bx1, " mm, past the side wall at ", side_wall, " mm")] : [],
-  hp > paddle_proud - 0.5 + 0.01 ? [str("the presser goes ", hp, " mm behind the paddle's face: it rubs the wall beside the paddle (paddle stands out ", paddle_proud, " mm)")] : [],
-  slope > 50 ? [str("the presser's flank is ", round(slope), "° steep (over 50°): it pushes hard on the paddle's edge while turning; more reach and cam_w, or less press")] : [],
-  d_edge < hub_r + 0.5 - 0.01 ? [str("the axle is ", d_edge, " mm from the paddle's edge: the cam hub rubs the paddle")] : [],
-  strain > 0.02 ? [str("click tongue strain ", round(strain*1000)/10, " % (over 2 %)")] : [],
-  flex > 0.15 ? [str("the bar flexes about ", round(flex*100)/100, " mm at the axle under a 10 N paddle: less lock_drop or a smaller knob (room for the rib)")] : []);
+  cam && hp > paddle_proud - 0.5 + 0.01 ? [str("the presser goes ", hp, " mm behind the paddle's face: it rubs the wall beside the paddle (paddle stands out ", paddle_proud, " mm)")] : [],
+  cam && slope > 50 ? [str("the presser's flank is ", round(slope), "° steep (over 50°): it pushes hard on the paddle's edge while turning; more reach and cam_w, or less press")] : [],
+  cam && d_edge < hub_r + 0.5 - 0.01 ? [str("the axle is ", d_edge, " mm from the paddle's edge: the cam hub rubs the paddle")] : [],
+  cam && strain > 0.02 ? [str("click tongue strain ", round(strain*1000)/10, " % (over 2 %)")] : [],
+  flex > 0.15 ? [str("the bar flexes about ", round(flex*100)/100, " mm at the axle under a 10 N paddle: less lock_drop or a smaller knob (room for the rib)")] : [],
+  !cam && wedge_angle > 16.7 + 0.01 ? [str("wedge angle ", wedge_angle, "°: the ramp would slide back on friction alone; the notch and the flat at its foot hold it")] : [],
+  !cam && hx0 < -paddle_edge + 0.01 ? [str("the housing reaches past the paddle's left side")] : []);
 for (n=notes) echo(str("WARNING: ", n));
 
 // tables read by the tools: parts (id, label, note, pull-apart, colour, tags), checks, report
-parts = [
-  ["ring", "Clamp ring with bar", "PETG; snaps on from the front, open side round the beam", [0, 0, 0], COL_FIXTURE, "print=x180", "mat=PETG"],
+all_ = !is_undef($all_parts) && $all_parts;
+parts = concat([
+  ["ring", "Clamp ring with bar", "PETG; snaps on from the front, open side round the beam", [0, 0, 0], COL_FIXTURE, "print=x180", "mat=PETG"]],
+  !cam || all_ ? [
+  ["wedge", "Wedge", "PETG; slides up in the housing, the handle presses into its front", [0, -15, -15], COL_GOLD, "print=auto", "mat=PETG"],
+  ["pusher", "Pusher", "PETG; slides in from the back of the housing, dome onto the paddle", [0, 15, 0], COL_SILVER, "print=auto", "mat=PETG"],
+  ["handle", "Handle", "PETG; through the gate slot, pressed into the wedge", [0, -30, 0], COL_GOLD, "print=auto", "mat=PETG"]] : [],
+  cam || all_ ? [
   ["cam", "Cam", "PETG; presser slides onto the paddle", [0, 25, 0], COL_GOLD, "print=auto", "mat=PETG"],
   ["shaft", "Shaft", "PETG; printed lying on its flat", [0, 10, 0], COL_SILVER, "print=auto", "mat=PETG"],
   ["knob", "Knob", "PETG; pinned to the shaft with 1.75 mm filament", [0, -25, 0], COL_GOLD, "print=auto", "mat=PETG"],
-  ["hw_pin", "Filament pin", "1.75 mm filament, cut to length", [0, -25, 0], COL_SILVER]
-];
-checks = [["cam", "ring", "clear"], ["knob", "ring", "clear"], ["shaft", "ring", "clear"]];
-report = concat([["axle x", a_x], ["axle below the ring", drop], ["cam reach onto the paddle", reach], ["presses the paddle in", press],
-  ["presser ball radius", round(p_r*10)/10], ["presser flank (deg)", round(slope)], ["cam tip when open (x)", tip_right], ["bar right edge (x)", bx1],
-  ["click strain (%)", round(strain*1000)/10], ["bar flex at 10 N (mm, rough)", round(flex*100)/100], ["shaft length", sh_len], ["clip opening", round(op*10)/10], ["clip height", hr], ["grip bead (height, depth, width)", bd > 0 ? str(bz, " / ", bd, " / ", bead_w) : "none"], ["clip snap strain (%)", round(clip_strain*1000)/10]],
+  ["hw_pin", "Filament pin", "1.75 mm filament, cut to length", [0, -25, 0], COL_SILVER]] : []);
+checks = cam ? [["cam", "ring", "clear"], ["knob", "ring", "clear"], ["shaft", "ring", "clear"]]
+             : [["wedge", "ring", "clear"], ["pusher", "ring", "clear"], ["handle", "ring", "clear"]];
+report = concat([["mechanism", mechanism], ["presses the paddle in", press]],
+  cam ? [["axle x", a_x], ["axle below the ring", drop], ["cam reach onto the paddle", reach],
+  ["presser ball radius", round(p_r*10)/10], ["presser flank (deg)", round(slope)], ["cam tip when open (x)", tip_right],
+  ["click strain (%)", round(strain*1000)/10], ["shaft length", sh_len]]
+  : [["handle travel up, then left (mm)", str(round(w_rise*10)/10, " / ", notch_len)], ["pusher x / below the ring", str(p_x, " / ", round(-p_z*10)/10)],
+  ["hand force while pushing, x paddle force", round(w_force*100)/100], ["holds on friction alone", wedge_angle <= 16.7 ? "yes" : "no: the notch holds it"]],
+  [["bar right edge (x)", bx1], ["bar flex at 10 N (mm, rough)", round(flex*100)/100], ["clip opening", round(op*10)/10], ["clip height", hr], ["grip bead (height, depth, width)", bd > 0 ? str(bz, " / ", bd, " / ", bead_w) : "none"], ["clip snap strain (%)", round(clip_strain*1000)/10]],
   [for (n=notes) ["note", n]]);
 
 // ---------- helpers ----------
@@ -185,6 +236,11 @@ module front_at(y) { translate([0, y, 0]) rotate([90, 0, 0]) children(); }
 // rotation about the axle as seen from the front (a = 0 points right, 90 up)
 module about_axle(a) { translate([a_x, 0, a_z]) rotate([0, -a, 0]) translate([-a_x, 0, -a_z]) children(); }
 // slab of a CONVEX 2D outline from y back to y - t, with 45° chamfers ch at both faces
+// slab of a CONVEX profile drawn in the side view (Y right, Z up) from x0 to x0 + w, chamfered at both ends
+module xslab(x0, w, c=ch) { hull() {
+  translate([x0, 0, 0]) rotate([90, 0, 90]) linear_extrude(0.01) offset(delta=-c) children();
+  translate([x0 + c, 0, 0]) rotate([90, 0, 90]) linear_extrude(w - 2*c) children();
+  translate([x0 + w - 0.01, 0, 0]) rotate([90, 0, 90]) linear_extrude(0.01) offset(delta=-c) children(); } }
 module cslab(y, t, cb=ch, cf=ch) { hull() {
   front_at(y) linear_extrude(0.01) offset(delta=-cb) children();
   front_at(y - cb) linear_extrude(t - cb - cf) children();
@@ -201,7 +257,7 @@ module bar_2d() {                                                   // front vie
   difference() {
     offset(r=1) offset(delta=-1) polygon([[bx0, bz0], [bx1, bz0], [bx1, hr], [x_in, hr], [x_in, 0],
       [bx0, -abs(x_in - bx0)]]);   // 45° under the dispenser (prints upside down)
-    translate([a_x, a_z]) circle(d=sh_d + 0.5);
+    if (cam) translate([a_x, a_z]) circle(d=sh_d + 0.5);
   }
 }
 module tongue_slot_2d() {                                           // U-slot round the tongue (root on the left)
@@ -223,13 +279,13 @@ module bar() {
   difference() {
     union() { sslab(y_bb, bar_t) bar_2d(); if (rib) rib(); }
     cylinder(r=r_in + 0.3, h=hr + 1, $fn=180);   // above z = 0 only the column up the ring's outside
-    if (clicks) {
+    if (cam && clicks) {
       front_at(y_bb + 0.01) linear_extrude(bar_t + 0.02) tongue_slot_2d();
       // thin the tongue from the back: it bends backwards while the bump rides on the knob
       front_at(y_bb + 0.01) linear_extrude(bar_t - tt + 0.01) translate([a_x + 2 - tl, a_z - r_d - tw/2 - 0.01]) square([tl + 0.01, tw + 0.02]);
     }
   }
-  if (clicks) translate([a_x, y_bf + 0.05, a_z - r_d]) rotate([90, 0, 0])   // click bump on the tongue's front
+  if (cam && clicks) translate([a_x, y_bf + 0.05, a_z - r_d]) rotate([90, 0, 0])   // click bump on the tongue's front
     cylinder(d1=bump_d, d2=bump_d - 2*bump_h*0.8, h=bump_h + 0.05);
 }
 module ring() {
@@ -243,8 +299,10 @@ module ring() {
         }
       }
       bar();
+      if (!cam) housing();
     }
     // opening at the back with a 45° lead-in on the tips (as lib/attach.scad's pipe claw)
+    if (!cam) housing_cuts();
     translate([0, 0, -1]) linear_extrude(hr + 2) polygon([[-op_a, op_y], [op_a, op_y], [op_a + 3*r_out, op_y + 3*r_out], [-op_a - 3*r_out, op_y + 3*r_out]]);
   }
 }
@@ -294,10 +352,50 @@ module knob() {
   }
 }
 module pin() { translate([a_x, pin_y, a_z]) cylinder(d=pin_d, h=kn_hub[0] - 0.6, center=true); }
+// ---------- wedge lock (drawn open: wedge low, handle at the right) ----------
+module gate_2d(d) {                                                 // the handle's path: up, left, down into the notch
+  pts = [[w_xc, w_hz], [w_xc, w_hz + w_rise], [w_xc - notch_len, w_hz + w_rise], [w_xc - notch_len, w_hz + w_lock]];
+  for (i=[0:2]) hull() { translate(pts[i]) circle(d=d); translate(pts[i + 1]) circle(d=d); }
+}
+module housing() { cslab(y_hb1, y_hb1 - y_ff) offset(r=1.5) offset(delta=-1.5) translate([hx0, hz0]) square([bx1 - hx0, z_ht - hz0]); }
+module housing_cuts() {                                             // cut from the whole ring part (the bar may reach into them)
+  union() {
+    // wedge cavity, open at the bottom; room to the left for the notch
+    translate([w_xc - w_w/2 - notch_len - cw, y_wf - cw, hz0 - 1]) cube([w_w + notch_len + 2*cw, y_pf + w_T + 2*cw - y_wf, z_ht - wall - hz0 + 1]);
+    // pusher channel, open at the back
+    translate([p_x - pu_w/2 - cw, y_wf, p_z - p_hh/2 - cw]) cube([pu_w + 2*cw, y_hb1 - y_wf + 1, p_hh + 2*cw]);
+    front_at(y_wf - cw + 0.01) linear_extrude(wall + 0.02) gate_2d(h_d + 0.6);
+  }
+}
+module wedge_2d() {                                                 // side view (Y, Z): thin at the top, thick (dwell) at the foot
+  offset(r=0.6) offset(delta=-0.6) polygon([[y_wf, w_bot], [y_wf, w_top], [y_pf - 2*tan(wedge_angle), w_top],
+    [y_pf + w_T, p_z - w_S], [y_pf + w_T, w_bot]]);
+}
+module wedge() {
+  difference() {
+    xslab(w_xc - w_w/2, w_w) wedge_2d();
+    translate([w_xc, y_wf - 0.01, w_hz]) rotate([-90, 0, 0]) cylinder(d=h_d + 0.1, h=4.5);   // handle socket
+  }
+}
+module pusher() {                                                   // rounded front on the ramp, smooth dome onto the paddle
+  hull() {
+    translate([p_x - pu_w/2 + 0.6, y_pf + 0.3 + p_hh/2, p_z]) rotate([0, 90, 0]) cylinder(r=p_hh/2, h=pu_w - 1.2);
+    cslab(y_pe - p_hh/2, 0.01, 0.005, 0.005) translate([p_x, p_z]) offset(r=1) square([pu_w - 2, p_hh - 2], center=true);
+    translate([p_x, y_pe - p_hh/2, p_z]) sphere(r=p_hh/2, $fn=48);
+  }
+}
+module handle() {
+  translate([w_xc, y_wf + 4, w_hz]) rotate([90, 0, 0]) {
+    cylinder(d=h_d + 0.2, h=4 + cw + wall + h_len);
+    translate([0, 0, 4 + cw + wall + h_len]) sphere(d=h_ball, $fn=48);
+  }
+}
+module wedge_at() { if (show_locked) translate([-notch_len, 0, w_lock]) children(); else children(); }
+
 // ---------- ghosts (preview only) ----------
 module ghosts() {                                                   // cut short round the lock, so the pictures show it
   gx0 = paddle_edge - 45; gz0 = -paddle_top - 70;                    // the stand-ins end here (left, bottom)
-  pin_ = abs(turn - 180) < 45 ? press : 0;                          // paddle pressed while the cam is on it
+  pin_ = (cam ? abs(turn - 180) < 45 : show_locked) ? press : 0;     // paddle pressed while locked
   %cylinder(d=head_d, h=ring_h + 12, $fn=120);                      // dispenser band
   %translate([-op/2 + 4, 0, 0]) cube([op - 8, paddle_front + paddle_proud, ring_h + 12]);   // beam to the fridge
   %translate([gx0, paddle_front + pin_, gz0]) cube([paddle_edge - gx0, paddle_proud + 3, gz0 < -paddle_top ? -paddle_top - gz0 : 1]);   // paddle
@@ -306,13 +404,16 @@ module ghosts() {                                                   // cut short
 }
 
 // ---------- assembly ----------
-if (probe == 1) intersection() { ring(); about_axle(45) knob(); } else {
+if (cam && probe == 1) intersection() { ring(); about_axle(45) knob(); } else {
 pick("ring") ring();
-about_axle(turn) {
+if (cam) about_axle(turn) {
   pick("cam") cam();
   pick("shaft") shaft();
   pick("knob") knob();
   pick("hw_pin") pin();
+} else {
+  wedge_at() { pick("wedge") wedge(); pick("handle") handle(); }
+  translate([0, show_locked ? w_T - 0.3 : 0, 0]) pick("pusher") pusher();
 }
 if (ghosts && part == "all" && $preview) ghosts();
 }

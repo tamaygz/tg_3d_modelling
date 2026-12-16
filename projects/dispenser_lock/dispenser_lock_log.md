@@ -45,7 +45,17 @@
 - Click strain counts the bump's real lever (tl - 2 = 10 mm) and the knob pressed against the bar: 1.7 %.
 - Flange flat cut in the shaft's plane, so the shaft prints lying on its flats.
 
-## Prints and feedback
+## v2.0: gate-slot wedge lock (default), cam optional
+- Tamay: turning the cam twisted the clip out of its seat. Sketched alternatives (lock_options_v2 / _BC in the
+  project files); Tamay proposed a handle in a gate slot (up, then left into a notch) driving a rising wedge.
+  A wedge coming down from above cannot work: only ~3 mm between the dispenser and the paddle's top.
+- `mechanism = "wedge"` (default): housing under the bar (part of the ring print), wedge rising in a cavity open at
+  the bottom (room to the left for the notch), pusher sliding in a channel open at the back (dome onto the paddle,
+  rounded front on the ramp), handle pressed into the wedge through the gate slot. Ramp `wedge_angle` 15° (self-
+  locking with friction 0.3), then a 3 mm flat foot where it sits when locked (no back-push on the notch). Hand
+  force ~0.62 x paddle force. Pusher axis at least 3 mm below the paddle's top edge.
+- `mechanism = "cam"` keeps v1.4 unchanged. Tests marked per mechanism (35 variants).
+
 - (none yet)
 
 ## Open questions

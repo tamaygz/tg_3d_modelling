@@ -1,6 +1,5 @@
 kind,item,note,qty,material,id
-"bought","Filament pin","1.75 mm filament, cut to length","1","","hw_pin"
-"made","Cam","PETG; presser slides onto the paddle","1","PETG","cam"
 "made","Clamp ring with bar","PETG; snaps on from the front, open side round the beam","1","PETG","ring"
-"made","Knob","PETG; pinned to the shaft with 1.75 mm filament","1","PETG","knob"
-"made","Shaft","PETG; printed lying on its flat","1","PETG","shaft"
+"made","Handle","PETG; through the gate slot, pressed into the wedge","1","PETG","handle"
+"made","Pusher","PETG; slides in from the back of the housing, dome onto the paddle","1","PETG","pusher"
+"made","Wedge","PETG; slides up in the housing, the handle presses into its front","1","PETG","wedge"

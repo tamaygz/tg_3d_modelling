@@ -1,8 +1,11 @@
 # pictures for README.md: python3 tools/make_screenshots.py dispenser_lock
 # image | parameters | camera tilt,turn
 dispenser_lock.png | | 70,335
-dispenser_lock_open.png | turn = 0 | 70,335
+dispenser_lock_open.png | show_locked = false | 70,335
 dispenser_lock_front.png | ghosts = false | 90,0
+dispenser_lock_gate.png | ghosts = false; show_locked = false | 90,0
+dispenser_lock_wedge.png | ghosts = false; part = "wedge" | 80,250
 dispenser_lock_back.png | ghosts = false | 65,160
-dispenser_lock_cam.png | ghosts = false; part = "cam" | 50,200
+dispenser_lock_cam_mode.png | mechanism = "cam" | 70,335
+dispenser_lock_cam.png | ghosts = false; mechanism = "cam"; part = "cam" | 50,200
 dispenser_lock_bead.png | ghosts = false; part = "ring" | 75,200
