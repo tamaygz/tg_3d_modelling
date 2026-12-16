@@ -112,6 +112,8 @@ Read `docs/README.md` (index: quickstart, building and tools, project layout, ad
 - Appending in Python: NEVER `open(f, "w").write(open(f).read() + x)`: the "w" open truncates the file before the
   read (it emptied tests.txt twice). Read first, then write. After editing tests.txt, compare the variant count.
 - Guard long-running Python scripts with `__main__` (an import once re-ran a 30-minute fit).
+- An unknown name (missing `use`, a variable used above its definition, a line swallowed by a comment) is only a
+  warning in OpenSCAD: `build.py --test` now fails a variant on "Ignoring unknown ..." / "undefined operation".
 
 ## Browser configurator
 - The web configurator (OpenSCAD snapshot in yawkat's editor) silently CLAMPS every number to its Customizer

@@ -138,8 +138,6 @@ function to_rail(x) = run_dir > 0 ? x : length - x;                  // the same
 cr = run_dir > 0 ? closed : [closed[1], closed[0]];
 outer_r = run_dir > 0 ? outer : [outer[1], outer[0]];               // the rail's outer joints at the runner's back / front
 function run_joints(i) = [i > 0 ? "socket" : run_split ? outer_r[0] : "none", i < n_run - 1 ? "tab" : run_split ? outer_r[1] : "none"];
-run_jz = concat([for (i=[1:1:n_run - 1]) i*seg_run], run_joints(0)[0] == "socket" ? [0] : [], run_joints(n_run - 1)[1] == "socket" ? [run_L - j_len] : []);
-run_ends = [runner_end_start == "closed" && run_joints(0)[0] == "none", runner_end_end == "closed" && run_joints(n_run - 1)[1] == "none"];   // a joint replaces a closed end
 lo_r = cr[0] ? e_len : 0; hi_r = length - (cr[1] ? e_len : 0);
 // runner length: never longer than the room between the rail's closed ends (it starts at lo_r when pushed in)
 run_room = hi_r - lo_r;
@@ -149,6 +147,8 @@ run_note = runner_len > max_piece + 0.01 ? str("the runner is one piece: ", runn
 n_run = run_split ? max(1, min(n_pieces, floor(run_L/40 + 0.01))) : 1;   // pieces of at least 40 mm (end blocks, joints)
 run_n_note = run_split && n_run < n_pieces ? str("a ", run_L, " mm runner makes pieces under 40 mm: made ", n_run, " piece(s) instead of ", n_pieces) : "";
 seg_run = run_L/n_run;                                               // runner piece length
+run_jz = concat([for (i=[1:1:n_run - 1]) i*seg_run], run_joints(0)[0] == "socket" ? [0] : [], run_joints(n_run - 1)[1] == "socket" ? [run_L - j_len] : []);
+run_ends = [runner_end_start == "closed" && run_joints(0)[0] == "none", runner_end_end == "closed" && run_joints(n_run - 1)[1] == "none"];   // a joint replaces a closed end
 jz_r = run_dir > 0 ? joint_zones : [for (j=joint_zones) length - j - j_len];
 t_lim = min(hi_r - 2 - lz[1] - lo_r - run_g, run_L - run_g - 3 - 2.5);   // the tongue stays on the rail, the tooth under the runner
 t_want = runner_travel > 0 ? runner_travel : run_L/2;

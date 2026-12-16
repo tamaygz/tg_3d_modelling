@@ -105,3 +105,5 @@
   heads where the screw heads were (countersunk for the tray hinge). New `pegs` part (10, printed on their heads).
   5 mm pegs add 2 mm of plate per side (86 mm bottle: 152 mm; link_t = 4 brings it back to 148).
   The test build did not catch a missing `use <fits.scad>` (unknown function = warning only).
+- Review fixes: countersunk hinge pegs were 2.25 mm too long (head counted twice); links grow to pin + 4 mm (warning);
+  build.py --test now fails on unknown names (it found n_run used before its definition in attachment_slide_rail).

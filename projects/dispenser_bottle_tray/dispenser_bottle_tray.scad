@@ -100,7 +100,6 @@ probe = 0;   // 1 = plate pressed onto the lip with the hook level with the face
 all = !is_undef($all_parts) && $all_parts;                     // the tools list every optional part
 t = wall; pt = t; ta = t;                                      // plate thickness = plate top; snap arm thickness = its front face
 D = tray_d - 1;                                                // plate depth (1 mm short of the back wall)
-r = link_w/2;                                                  // link end radius
 ft = 3;                                                        // cradle floor thickness
 g = 0.5;                                                       // gap between moving parts side by side
 pw = 5; ct = 6;                                                // cradle side wall, cheek thickness
@@ -109,6 +108,8 @@ pe = pegs ? 5 : pin_d;                                         // pivot diameter
 pin_tap = pegs ? fit_mid("H7", pe) : pin_d - 0.2;              // the peg is pressed / the screw taps into this hole
 pin_clr = pe + 0.3;                                            // and turns in this one
 peg_d = fit_mid("p6", pe);
+lw = max(link_w, pe + 4);                                      // at least 2 mm of link round the pin
+r = lw/2;                                                      // link end radius
 // X layout from the middle out: cup, side wall, lower link, upper link, cheek. The two links of a pair turn in
 // planes side by side: on the way over the top they pass each other (the parallelogram's dead point)
 ci = bottle_d/2 + 4;                                           // (the cradle screw heads sit inside the cup)
@@ -190,7 +191,7 @@ LINKS = [["link_lower_left", -1, x_lo, P2z, "Lower link, left"], ["link_lower_ri
          ["link_upper_left", -1, x_up, P1z, "Upper link, left"], ["link_upper_right", 1, x_up, P1z, "Upper link, right"]];
 screw_l = function(n) ceil(n/2)*2;                             // screw length rounded to even mm
 // pegs: [length, countersunk] each pair; heads where the screw heads were, pressed through the whole link / 9.5 mm into the tray
-PEGS = [[ct + g + link_t, false], [ct + 2*g + 2*link_t, false], [pw + g + link_t, false], [pw + 2*g + 2*link_t, false], [pw + g + 9.5, true]];
+PEGS = [[ct + g + link_t, false], [ct + 2*g + 2*link_t, false], [pw + g + link_t, false], [pw + 2*g + 2*link_t, false], [pw + g + 9.5 - pe*0.55, true]];   // countersunk: the head sits in the wall
 screws = pegs ? str("10 printed ", pe, " mm pegs (the pegs part), pressed into the links and the tray; no screws") : str("M", pin_d, " screws: 2 x ", screw_l(ct + g + link_t*0.8), " (cheek -> upper link), 2 x ", screw_l(ct + 2*g + link_t*1.8),
   " (cheek -> lower link), 2 x ", screw_l(pw + g + link_t*0.8), " and 2 x ", screw_l(pw + 2*g + link_t*1.8), " (from inside the cradle -> lower / upper link)");
 fold_front = fold_q2[0] + yc1;                                 // folded cradle front (Y)
@@ -253,6 +254,7 @@ notes = concat(
   emblem != "none" && em_h <= 5 ? ["the front face is too short for an emblem: left out"] : [],
   tray_back_y < ta + 0.5 + (has_em ? emblem_relief : 0) ? [str("the open tray's back end reaches the fridge's front face: tilt it less")] : [],
   tray_lip > 0 && lip_top > tray_lip + 0.01 ? [str("front lip raised from ", tray_lip, " to ", lip_top, " mm to hold the hinge pin")] : [],
+  lw > link_w + 0.01 ? [str("links widened from ", link_w, " to ", lw, " mm: 2 mm round the ", pe, " mm pin")] : [],
   u0 > u0_full + 0.01 ? [str("tray cut ", round(u0 - u0_full), " mm short at the back to fold into the ", tray_d, " mm recess: the bottle's back edge overhangs it")] : [],
   fold_front > ta + 0.01 ? [str("folded, the cradle sticks out ", round(fold_front - ta), " mm in front of the plate", fold_span > D + ta - 2 + 0.01 ? str(": the tray for a ", bottle_d, " mm bottle is ", round(fold_span), " mm long, the recess ", tray_d, " mm deep") : "")] : [],
   W > bed + 0.01 ? [str("the plate prints on its side ", W, " mm tall: more than a ", bed, " mm printer")] : []);
