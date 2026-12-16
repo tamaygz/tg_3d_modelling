@@ -9,6 +9,9 @@
 include <../../lib/core.scad>
 use <../../lib/thread.scad>
 use <../../lib/shapes.scad>
+use <../../lib/label.scad>
+use <../../lib/icons.scad>
+use <../../lib/fonts.scad>
 
 part = "all";                    // which part to export ("all" = assembly); set by the build tools
 
@@ -61,6 +64,24 @@ round_r = 2; // [0:0.5:6]
 clip = "snap"; // [snap, snap + screw]
 // thumb screw size (it has to fit into the step's depth)
 clamp_screw = "M6"; // [M6, M8, M10]
+
+/* [Emblem] */
+// raised design centred on the front face that hangs down the lip: none, text and icon, or your own STL file
+emblem = "none"; // [none, text and icon, stl]
+// text (empty = the icon alone, centred)
+emblem_text = "WATER";
+// text size (pt; 0 = as large as the face allows)
+emblem_pt = 0; // [0:1:200]
+// font
+emblem_font = "sans bold"; // [serif, serif bold, sans, sans bold, book serif bold, round sans bold]
+// icon beside the text: none, left or right
+emblem_icon_side = "left"; // [none, left, right]
+// the icon (category/name)
+emblem_icon = "household/water"; // [none, tools/wrench, tools/hammer, tools/screwdriver, tools/pliers, tools/hammer-wrench, tools/tools, tools/toolbox, tools/hand-saw, tools/saw-blade, tools/axe, tools/tape-measure, tools/ruler, tools/ruler-square-compass, tools/knife, diy/brush, diy/format-paint, diy/spray, diy/pencil, diy/scissors-cutting, diy/paperclip, diy/pin, diy/magnet, diy/shovel, diy/bucket, diy/layers, diy/shape, diy/flower, diy/sprout, electronics/chip, electronics/memory, electronics/integrated-circuit-chip, electronics/resistor, electronics/fuse, electronics/led-on, electronics/led-strip-variant, electronics/electric-switch, electronics/battery, electronics/battery-charging, electronics/power-plug, electronics/lightning-bolt, electronics/sine-wave, electronics/soldering-iron, electronics/cable-data, electronics/sd, electronics/micro-sd, electronics/antenna, electronics/wifi, electronics/bluetooth, electronics/fan, electronics/speaker, electronics/thermometer, electronics/gauge, arduino/developer-board, arduino/expansion-card, arduino/led-outline, arduino/usb, arduino/usb-port, 3dprint/printer-3d, 3dprint/printer-3d-nozzle, 3dprint/cube-outline, 3dprint/cube, 3dprint/layers-triple, 3dprint/hexagon-multiple, screws/screw-flat-top, screws/screw-round-top, screws/screw-lag, screws/screw-machine-flat-top, screws/screw-machine-round-top, screws/bolt, screws/nut, screws/nail, general/home, general/tag, general/star, general/heart, general/flag, general/key, general/lock, general/lightbulb, general/gift, general/map-marker, general/clock, general/timer, general/book-open-variant, general/camera, general/headphones, general/glasses, general/paw, general/archive, general/package-variant-closed, general/grid, general/dots-grid, general/puzzle, general/music-note, general/gamepad-variant, household/silverware-fork-knife, household/coffee, household/cup, household/pot-steam, household/spray-bottle, household/broom, household/bucket-outline, household/washing-machine, household/tshirt-crew, household/toothbrush, household/pill, household/bandage, household/medical-bag, household/needle, household/water, household/candle, household/lamp, household/lightbulb-on, household/bottle-tonic, screws/washer]
+// your STL file (stl mode): drawn in XY, centred on the origin, raised along +Z; it is scaled to the face's height
+emblem_stl = "";
+// height of the raised design (mm)
+emblem_relief = 1; // [0.4:0.1:4]
 
 /* [Preview] */
 // how far folded: 0 = open (bottle in), 1 = folded into the base (the studio page plays it)
@@ -149,7 +170,7 @@ tt = th*(1 - fold);                                            // tray tilt (sho
 sw = 180 + a;
 orb = str("orbit=1,0,0,0,", py, ",", P2z, ",", sw, ",0,", q2[0], ",", q2[1]);
 tray_mo = [orb, str("turn=1,0,0,0,", q2[0] + yH, ",", q2[1], ",", -th)];
-configurator = [["animate", "fold"]];
+configurator = [["animate", "fold"], ["upload", "emblem_stl", "mid", "mid", "min"]];   // file button: centred, raised along +Z
 // links: id, side, inner face x, pivot height, label
 LINKS = [["link_lower_left", -1, x_lo, P2z, "Lower link, left"], ["link_lower_right", 1, x_lo, P2z, "Lower link, right"],
          ["link_upper_left", -1, x_up, P1z, "Upper link, left"], ["link_upper_right", 1, x_up, P1z, "Upper link, right"]];
@@ -174,6 +195,19 @@ bed = 250;                                                     // printer bed: t
 // bottle top must not hit the opening's top edge (front surface where it passes Y = 0)
 tf = (front_y)/sin(phi);                                       // distance up the bottle's front surface to Y = 0
 z_at_opening = -Dr + bottle_d*sin(phi) + tf*cos(phi);
+// emblem on the snap arm's front face (y = ta): a window between the hook's bottom and the plate top, kept low
+// enough that the leaning bottle clears the raised design
+em_z0 = -lip_h - hook_t + 3;
+em_z1 = pt - max(3, (emblem_relief + 1)/tan(max(phi, 5)));
+em_w = W - 2*(round_r + 6); em_h = em_z1 - em_z0;
+em_font = font_for(emblem_font);
+em_side = emblem_icon == "none" ? "none" : len(emblem_text) == 0 ? "left" : emblem_icon_side;
+em_pt = label_fit_pt(emblem_text, emblem_pt > 0 ? emblem_pt : 1000, em_font, em_side, em_w, em_h);
+em_pw = min(em_w, label_auto_w(emblem_text, em_pt, em_font, em_side)); em_ph = label_h(em_pt);   // virtual label plate
+has_em_text = emblem == "text and icon" && em_h > 5 && (len(emblem_text) > 0 || em_side != "none");
+has_em_stl = emblem == "stl" && emblem_stl != "" && em_h > 5;
+has_em = has_em_text || has_em_stl;
+em_pieces = has_em_stl ? 1 : label_text_pieces(emblem_text) + (em_side != "none" ? icon_pieces(emblem_icon) : 0);
 notes = concat(
   W > tray_w + 0.01 ? [str("plate widened from ", tray_w, " to ", W, " mm to hold the cradle")] : [],
   hook_d < hook_d0 - 0.01 ? [str("hook depth reduced from ", hook_d0, " to ", round(hook_d*10)/10, " mm: the snap arm would bend more than 2%")] : [],
@@ -184,7 +218,9 @@ notes = concat(
   tf < bottle_h && z_at_opening > opening_h ? [str("the bottle would hit the top edge of the opening (", round(z_at_opening), " mm > ", opening_h, ")")] : [],
   fold_back < -D - 0.01 ? [str("folded, the cradle reaches ", round(-fold_back), " mm back: deeper than the ", D, " mm plate (lower deploy_angle or drop)")] : [],
   th > phi + 1 ? [str("the tray (", round(th), "°) is tilted more than the bottle leans (", round(phi), "°): the bottle stands on its front edge")] : [],
-  tray_back_y < ta + 0.5 ? [str("the open tray's back end reaches the fridge's front face: tilt it less")] : [],
+  emblem == "stl" && emblem_stl == "" ? ["emblem stl needs a file in emblem_stl: no emblem drawn"] : [],
+  emblem != "none" && em_h <= 5 ? ["the front face is too short for an emblem: left out"] : [],
+  tray_back_y < ta + 0.5 + (has_em ? emblem_relief : 0) ? [str("the open tray's back end reaches the fridge's front face: tilt it less")] : [],
   tray_lip > 0 && lip_top > tray_lip + 0.01 ? [str("front lip raised from ", tray_lip, " to ", lip_top, " mm to hold the hinge pin")] : [],
   fold_front > ta + 0.01 ? [str("folded, the cradle sticks out ", round(fold_front - ta), " mm in front of the plate")] : [],
   W > bed + 0.01 ? [str("the plate prints on its side ", W, " mm tall: more than a ", bed, " mm printer")] : []);
@@ -192,7 +228,8 @@ for (n=notes) echo(str("WARNING: ", n));
 
 // tables read by the tools: parts (id, label, note, pull-apart, colour, tags), checks, report
 parts = concat([
-  ["plate", "Base", "PETG, printed on its side (the snap arm bends along the layers); the cradle folds into its pocket", [0,0,0], COL_FIXTURE, "print=y90", "mat=PETG"],
+  ["plate", "Base", "PETG, printed on its side (the snap arm bends along the layers); the cradle folds into its pocket", [0,0,0], COL_FIXTURE, "print=y90", "mat=PETG", "plate=base"],
+  if (has_em || all) ["emblem", "Emblem", "PETG; raised on the base's front face (2nd colour, or the same as the base)", [0,12,0], COL_INK, "print=y90", "mat=PETG", "plate=base", str("pieces=", max(1, em_pieces))],
   ["cradle", "Cradle frame", "PETG; side walls on the link pins, cross bar = the tray's stop", [0,40,0], COL_BRASS, "mat=PETG", orb],
   ["tray", "Tray", str("PETG, printed flat; the bottle stands on it; 2 M", pin_d, " x ", screw_l(pw + g + 6), " countersunk screws as hinge pins"), [0,60,10], COL_GOLD, str("print=x", -round(tt*10)/10), "mat=PETG", tray_mo[0], tray_mo[1]],
   for (k=LINKS) [k[0], k[4], "PETG; the M3 screws tap into both holes", [k[1]*12, 20, 0], COL_SILVER, "print=y90", "mat=PETG", str("turn=1,0,0,0,", py, ",", k[3], ",", sw)]],
@@ -200,7 +237,7 @@ parts = concat([
 checks = [];
 report = concat([["plate", str(W, " x ", D, " mm")], ["cradle drop", str(round(Dr*10)/10, " mm below the drip tray")],
   ["link length", round(L*10)/10], ["deploy angle", str(round(a*10)/10, "°")], ["bottle lean", str(round(phi*10)/10, "°")], ["bottle top", str(round(top_z), " mm (spout ", spout_h, ")")],
-  ["tray tilt", str(round(th*10)/10, "° open, flat folded")], ["base height", str(Hb, " mm (cradle folded inside)")], ["hook depth", round(hook_d*10)/10], ["snap strain %", round(strain*100)/100], ["thumb screws", screw_ok ? 2 : 0], ["pivot screws", screws]],
+  ["tray tilt", str(round(th*10)/10, "° open, flat folded")], ["base height", str(Hb, " mm (cradle folded inside)")], ["hook depth", round(hook_d*10)/10], ["snap strain %", round(strain*100)/100], ["thumb screws", screw_ok ? 2 : 0], ["emblem", has_em_stl ? str("STL, ", round(em_h), " mm high") : has_em_text ? str(round(em_pt), " pt, ", round(em_pw), " x ", round(em_ph), " mm") : "none"], ["pivot screws", screws]],
   [for (n=notes) ["note", n]]);
 
 // ---------- 2D profiles (Y, Z) ----------
@@ -276,6 +313,14 @@ module screw() {                                                   // knob below
   translate([0, 0, kh - 0.01]) thread_rod(clamp_screw, hook_t + 1.2);
 }
 
+module emblem() multmatrix([[-1, 0, 0, 0], [0, 0, 1, ta - 0.01], [0, 1, 0, 0], [0, 0, 0, 1]]) {   // 2D (x, z) on the front face, raised to +Y
+  if (has_em_stl) translate([0, (em_z0 + em_z1)/2, 0.01]) resize([0, em_h, emblem_relief], auto=[true, false, false]) import(emblem_stl);
+  else if (has_em_text) translate([0, em_z0 + (em_h - em_ph)/2, 0]) linear_extrude(emblem_relief + 0.01) {
+    label_text_2d(emblem_text, em_pw, em_ph, em_pt, em_font, em_side);
+    if (em_side != "none") label_icon_2d(emblem_icon, em_pw, em_ph, em_pt, em_side, emblem_text);
+  }
+}
+
 // ---------- ghosts (preview only) ----------
 module ghosts() {
   %union() {                                                       // fridge: lip, step, lower face, recess back wall, spout
@@ -295,6 +340,7 @@ if (probe == 1) intersection() {                                 // overlap dept
   yz(-W/2, W) translate([-step_d - 5, -lip_h]) square([step_d + 5, lip_h]);   // the lip's 40 mm face block
 } else {
 pick("plate") plate();
+if (has_em) pick("emblem") emblem();
 pick("cradle") translate([0, q2[0], q2[1]]) cradle();
 pick("tray") translate([0, q2[0] + yH, q2[1]]) rotate([tt, 0, 0]) tray();
 for (k=LINKS) pick(k[0]) translate([k[1] < 0 ? -k[2] - link_t : k[2], py, k[3]]) rotate([ang, 0, 0]) link();

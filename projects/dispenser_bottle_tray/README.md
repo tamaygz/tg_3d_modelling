@@ -1,6 +1,6 @@
 # Folding bottle tray for a fridge water dispenser
 
-<table><tr><td align="center"><img src="images/dispenser_bottle_tray.png" width="250" alt="cradle open, hanging from the base"><br><sub>cradle open, hanging from the base</sub></td><td align="center"><img src="images/dispenser_bottle_tray_side.png" width="250" alt="side view: bottle leaning on the base's front edge, mouth under the spout"><br><sub>side view: bottle leaning on the base's front edge, mouth under the spout</sub></td></tr><tr><td align="center"><img src="images/dispenser_bottle_tray_folded.png" width="250" alt="folded into the base's pocket, flush with its top"><br><sub>folded into the base's pocket, flush with its top</sub></td><td align="center"><img src="images/dispenser_bottle_tray_screws.png" width="250" alt="from below: snap hook and the optional thumb screws"><br><sub>from below: snap hook and the optional thumb screws</sub></td></tr></table>
+<table><tr><td align="center"><img src="images/dispenser_bottle_tray.png" width="250" alt="cradle open, hanging from the base"><br><sub>cradle open, hanging from the base</sub></td><td align="center"><img src="images/dispenser_bottle_tray_side.png" width="250" alt="side view: bottle leaning on the base's front edge, mouth under the spout"><br><sub>side view: bottle leaning on the base's front edge, mouth under the spout</sub></td></tr><tr><td align="center"><img src="images/dispenser_bottle_tray_folded.png" width="250" alt="folded into the base's pocket, flush with its top"><br><sub>folded into the base's pocket, flush with its top</sub></td><td align="center"><img src="images/dispenser_bottle_tray_screws.png" width="250" alt="from below: snap hook and the optional thumb screws"><br><sub>from below: snap hook and the optional thumb screws</sub></td></tr><tr><td align="center"><img src="images/dispenser_bottle_tray_emblem.png" width="250" alt="emblem: text and icon raised on the front face"><br><sub>emblem: text and icon raised on the front face</sub></td><td></td></tr></table>
 
 **[Open the online configurator](https://tamaygz.github.io/tg_3d_modelling/dispenser_bottle_tray)** · **[studio page](https://tamaygz.github.io/tg_3d_modelling/studio/dispenser_bottle_tray.html)** (plays the fold / unfold) · or open `dispenser_bottle_tray_configurator.html` from this folder · [model](dispenser_bottle_tray.scad) · [print files](dispenser_bottle_tray_print) · [design log](dispenser_bottle_tray_log.md)
 
@@ -18,6 +18,7 @@ from sliding off. Folded, the pocket floor pushes the tray level.
 | Fridge | `tray_w`, `tray_d`, `spout_h`, `spout_y`, `opening_h`, `lip_h`, `step_h`, `step_d` |
 | Bottle | `bottle_d`, `bottle_h`, `spout_gap`, `drop` (0 = automatic) |
 | Cradle | `tray_angle`, `tray_lip`, `deploy_angle`, `wall`, `link_w`, `link_t`, `pin_d`, `round_r` (edge rounding, 0 = sharp), `clip` (snap, snap + screw), `clamp_screw` |
+| Emblem | `emblem` (none, text and icon, stl), `emblem_text`, `emblem_pt` (0 = as large as fits), `emblem_font`, `emblem_icon_side`, `emblem_icon`, `emblem_stl`, `emblem_relief` |
 | Preview | `fold` (0 = open … 1 = folded), `ghosts` |
 
 ## Measure your fridge
@@ -61,3 +62,13 @@ the screws to buy; a WARNING says when the bottle cannot reach the spout or the 
 
 Files: `dispenser_bottle_tray.scad` (model), `dispenser_bottle_tray_print/` (print files), `dispenser_bottle_tray_configurator.html`,
 `tests.txt` (checked variants), `shots.txt` + `images/`, `dispenser_bottle_tray_log.md`.
+
+## Emblem
+
+`emblem` puts a raised design in the middle of the front face that hangs down the lip: text with an icon from the
+shared icon set (as on custombox's labels; `emblem_text = ""` gives the icon alone), or your own STL file. The text
+grows to the largest size that fits (`emblem_pt` caps it); the top of the area stays low enough that the leaning bottle
+clears it. An STL is drawn in XY, raised along +Z and scaled to the face's height (keep it wider than tall); on the
+studio page pick the file with its button, on the desktop give its path in `emblem_stl` (centre it on the origin).
+The emblem is its own part on the base's plate, so it can print in a second colour.
+

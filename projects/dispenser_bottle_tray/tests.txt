@@ -29,3 +29,9 @@ round_r = 0
 round_r = 6; wall = 2
 fold = 0.25
 fold = 0.75
+emblem = "text and icon"
+emblem = "text and icon"; emblem_text = ""
+emblem = "text and icon"; emblem_text = "DISPENSER BOTTLE TRAY"; emblem_icon_side = "right"; tray_w = 120
+emblem = "text and icon"; emblem_icon = "none"; emblem_pt = 20; emblem_relief = 2
+emblem = "stl"; emblem_stl = "test/emblem_test.stl"
+emblem = "stl"

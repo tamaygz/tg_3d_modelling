@@ -66,3 +66,10 @@
   so far that the lip lands on its flat back face. Now both touch within 1.5° of the solved angle (round_r 2 and 6).
 - Tray ends round by rt (1.45) only: the hinge screws tap in there (wall round the hole was 0.6 mm).
 - Fold tests at 0.25 and 0.75 (the scratch swing script had silently rendered nothing after the rename).
+
+## v1.7 (2026-12-16)
+- Tamay: an emblem on the front face, text + icon (as custombox labels) or a custom STL, or none, centred. Uses
+  lib/label.scad's fitting and layout on a virtual plate the size of the face; the window's top stays below the
+  leaning bottle. STL: the page's file button (centred, raised along +Z), scaled to the window height. Test STL in
+  test/. Note: a block that used hook_t before its definition rendered no emblem and build.py --test still passed
+  (it doesn't fail on "unknown variable" warnings).
