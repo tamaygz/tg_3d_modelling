@@ -53,3 +53,9 @@
   tags and the cradle and tray a new `orbit=` tag (a point swings round the pivot, the part moves without turning:
   a parallelogram's coupler) in tools/configurator_template.html. The tray's flattening is shown evenly over the fold.
   Checked headless in Chromium at fold 0, 0.5 and 1. This branch carries PR 47's configurator tool changes.
+
+## v1.6 (2026-12-16)
+- Tamay: no hard or sharp corners anywhere. New `round_r` (2 mm; 0 = sharp): every edge of the base, links, cradle
+  frame and tray is rounded, thin walls by at most half their thickness. New library helpers in lib/shapes.scad:
+  `round_2d()` and `rounded_extrude()` (profile corners rounded, roundover on both faces). The printed thumb screws
+  keep their knurled knob. Swing re-checked, 22 test variants pass (new: round_r 0 and 6 with 2 mm walls).

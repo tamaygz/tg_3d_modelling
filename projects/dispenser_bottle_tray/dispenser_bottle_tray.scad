@@ -8,6 +8,7 @@
 // Sizes of the fridge are assumptions (LG GSXE90EVDD: no published dispenser drawing): measure yours.
 include <../../lib/core.scad>
 use <../../lib/thread.scad>
+use <../../lib/shapes.scad>
 
 part = "all";                    // which part to export ("all" = assembly); set by the build tools
 
@@ -54,6 +55,8 @@ link_w = 10; // [6:0.5:20]
 link_t = 5; // [3:0.5:10]
 // pivot screws (M3 = 3 mm; the holes are tapped by the screw)
 pin_d = 3; // [2:0.5:5]
+// radius of the rounded edges and corners (mm; 0 = sharp; thin walls round by at most half their thickness)
+round_r = 2; // [0:0.5:6]
 // clamp: snap = the arm clicks under the lip; snap + screw = two printed thumb screws also press up into the step
 clip = "snap"; // [snap, snap + screw]
 // thumb screw size (it has to fit into the step's depth)
@@ -132,6 +135,8 @@ yc0 = yH + Fs[0] + 0.05; yc1 = yc0 + 5;                        // cross bar (sto
 zb = -vh - ft;                                                 // frame and flat tray bottom
 H_fold = P2z + max(s + r, -vh + lip_top);                      // folded cradle top above the drip tray
 Hb = ceil((H_fold + 0.5)*2)/2;                                         // base slab height: the folded cradle sits 0.5 below its top
+rt = max(0, min(round_r, min(t, ft)/2 - 0.05));               // rounding of the thin walls (plate, arm, tray floor)
+rs = max(0, min(round_r, Hb/2 - 0.05));                         // rounding of the slab beside the pocket
 acc_d = pin_d*2 + 1.5;                                         // bore from the slab's side to the pivot screw heads
 ang = -a + fold*(180 + a);                                     // link angle about the cheek pivots
 q2 = [py, P2z] + L*[cos(ang), sin(ang)];                       // lower cradle pin
@@ -220,10 +225,12 @@ module slot_2d() { polygon([[-7, 0], [-5.5, -1.5], [5.5, -1.5], [7, 0], [5.5, 1.
 
 // ---------- solids ----------
 module yz(x0, w) translate([x0, 0, 0]) rotate([90, 0, 90]) linear_extrude(w) children();   // 2D (Y, Z) -> slab from x0, w wide
+module yzr(x0, w, r2d) translate([x0, 0, 0]) rotate([90, 0, 90]) rounded_extrude(w, round_r, r2d) children();   // same, every edge rounded
 module plate() difference() {
   union() {
-    yz(-W/2, W) plate_2d();
-    for (sg=[-1, 1]) yz(sg < 0 ? -W/2 : x_cheek, W/2 - x_cheek) side_2d();   // pocket between the cheeks' inner faces
+    yz(-x_cheek - round_r - 0.1, 2*(x_cheek + round_r + 0.1)) round_2d(rt) plate_2d();   // pocket floor + arm; ends hidden in the sides
+    for (sg=[-1, 1]) yzr(sg < 0 ? -W/2 : x_cheek, W/2 - x_cheek, 0)   // sides of the pocket, rounded all round
+      round_2d(rt) union() { plate_2d(); round_2d(rs) side_2d(); }
   }
   for (sg=[-1, 1]) for (z=[P1z, P2z]) translate([sg < 0 ? -x_out - 1 : x_cheek - 1, py, z]) rotate([0, 90, 0]) cylinder(d=pin_clr, h=ct + 2);
   // access bores from the side faces to the pivot screw heads at the cheeks' outer faces
@@ -234,11 +241,11 @@ module plate() difference() {
       translate([x, y, -1]) linear_extrude(Hb + 2) slot_2d();
   if (screw_ok) for (sg=[-1, 1]) translate([sg*sc_x, -hook_d/2, -lip_h - hook_t - 0.2]) thread_cutter(clamp_screw, hook_t + 0.4);
 }
-module link() rotate([90, 0, 90]) linear_extrude(link_t) link_2d();   // in the YZ plane from x = 0, along +Y
+module link() rotate([90, 0, 90]) rounded_extrude(link_t, round_r, 0) link_2d();   // in the YZ plane from x = 0, along +Y
 module cradle() difference() {                                     // frame; origin at the lower pin
   union() {
-    for (sg=[-1, 1]) yz(sg < 0 ? -ci - pw : ci, pw) wall_2d();
-    translate([-ci - 0.01, yc0, zb]) cube([2*ci + 0.02, yc1 - yc0, -1 - zb]);             // cross bar: the tray's stop
+    for (sg=[-1, 1]) yzr(sg < 0 ? -ci - pw : ci, pw, min(round_r, 2.4)) wall_2d();
+    yz(-ci - 0.01, 2*ci + 0.02) round_2d(min(round_r, 2.4)) translate([yc0, zb]) square([yc1 - yc0, -1 - zb]);   // cross bar: the tray's stop
   }
   for (sg=[-1, 1]) for (z=[0, s]) translate([sg < 0 ? -ci - pw - 1 : ci - 1, 0, z]) rotate([0, 90, 0]) cylinder(d=pin_clr, h=pw + 2);   // screws from inside the cup
   for (sg=[-1, 1]) translate([0, yH, 0]) rotate([0, sg*90, 0]) {                          // hinge: countersunk screw from outside
@@ -248,15 +255,14 @@ module cradle() difference() {                                     // frame; ori
 }
 module tray() difference() {                                       // tray frame: origin at the hinge pin
   tw = ci - g;                                                     // half width (side walls of the frame either side)
-  union() {
-    translate([-tw, u0, -vh - ft]) cube([2*tw, 4 - u0, ft]);                               // floor
-    translate([-tw, -4, -vh - ft]) cube([2*tw, 8, ft + lip_top]);                          // front lip, holds the hinge pin
+  yzr(-tw, 2*tw, rt) {
+    translate([u0, -vh - ft]) square([4 - u0, ft]);                                       // floor
+    translate([-4, -vh - ft]) square([8, ft + lip_top]);                                  // front lip, holds the hinge pin
     // wedge in front of the bottle's back edge when the tray is flatter than the bottle: its bottom rests on it
-    if (phi - th > 1) translate([-tw, 0, -vh - 0.01]) rotate([90, 0, 90]) linear_extrude(2*tw)
-      intersection() {                                             // a near-upright bottle makes a long wedge: end it at the lip
-        polygon([[uK, 0], [uK + seat_h/tan(phi - th), seat_h], [uK + seat_h/tan(phi - th) + seat_h, 0]]);
-        translate([u0, 0]) square([-4 - u0, seat_h]);
-      }
+    if (phi - th > 1) translate([0, -vh - 0.01]) intersection() {   // a near-upright bottle makes a long wedge: end it at the lip
+      polygon([[uK, 0], [uK + seat_h/tan(phi - th), seat_h], [uK + seat_h/tan(phi - th) + seat_h, 0]]);
+      translate([u0, 0]) square([-4 - u0, seat_h]);
+    }
   }
   for (sg=[-1, 1]) translate([0, 0, 0]) rotate([0, sg*90, 0]) translate([0, 0, tw - 10]) cylinder(d=pin_tap, h=11);   // hinge holes (tapped)
   for (u=[u0 + 6:10:-10], x=[-tw + 8:12:tw - 8]) translate([x, u, -vh - ft - 1]) cylinder(d=5, h=ft + 2);   // drain holes

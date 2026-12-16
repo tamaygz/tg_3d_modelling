@@ -25,3 +25,5 @@ tray_angle = 10; tray_lip = 25; fold = 1
 tray_lip = 4; deploy_angle = 40
 tray_angle = 40
 fold = 0.5
+round_r = 0
+round_r = 6; wall = 2
