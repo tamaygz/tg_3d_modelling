@@ -191,6 +191,15 @@ def show_clashes(text, parts):
             and re.search(rf"^\s*show_{re.escape(p['id'])}\s*=", text, re.M)]
 
 
+def cheat_link(scad):
+    """Link to the settings cheatsheet (tools/make_cheatsheet.py) when the project has one."""
+    img = scad.parent / "images" / f"{scad.stem}_cheatsheet.png"
+    if not img.exists():
+        return ""
+    url = f"https://github.com/tamaygz/tg_3d_modelling/blob/main/{img.relative_to(repo_root(scad)).as_posix()}"
+    return f' <a class="sub" href="{url}" target="_blank" rel="noopener">settings cheatsheet</a>'
+
+
 def build(scad):
     scad = Path(scad)
     text = scad.read_text()
@@ -207,7 +216,8 @@ def build(scad):
     }
     html = TEMPLATE.replace("__MODEL_JSON__", json.dumps(model).replace("</", "<\\/")) \
                    .replace("__SUMMARY_JS__", SUMMARY_JS).replace("__OPENSCAD_JS__", OPENSCAD_JS).replace("__THREE__", THREE) \
-                   .replace("__PAGE_TITLE__", scad.stem.replace("_", " ").title() + " Configurator")
+                   .replace("__PAGE_TITLE__", scad.stem.replace("_", " ").title() + " Configurator") \
+                   .replace("__CHEAT_LINK__", cheat_link(scad))
     clash = show_clashes(text, model["parts"])
     if clash:
         raise SystemExit(f"{scad.name}: rename {', '.join(clash)}: the web configurator adds a variable of that name per part")

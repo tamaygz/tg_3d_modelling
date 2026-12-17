@@ -1,0 +1,5 @@
+kind,item,note,qty,material,id
+"made","Clamp ring with bar","PETG; snaps on from the front, open side round the beam","1","PETG","ring"
+"made","Handle","PETG; through the gate slot, pressed into the wedge","1","PETG","handle"
+"made","Pusher","PETG; slides in from the back of the housing, dome onto the paddle","1","PETG","pusher"
+"made","Wedge","PETG; slides up in the housing, the handle presses into its front","1","PETG","wedge"

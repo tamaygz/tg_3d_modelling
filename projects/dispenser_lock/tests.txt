@@ -1,0 +1,62 @@
+# parameter variants checked by: python3 tools/build.py dispenser_lock --test
+# one variant per line: name = value; name = value
+mechanism = "cam"; turn = 180
+mechanism = "cam"; turn = 0
+mechanism = "cam"; clicks = false
+mechanism = "cam"; head_d = 80; paddle_edge = 25; paddle_front = 10
+head_d = 80; paddle_edge = 25; paddle_front = 10
+mechanism = "cam"; paddle_front = -10
+paddle_front = -10
+opening = 70; ring_h = 20; ring_wall = 6
+mechanism = "cam"; lock_drop = 40; knob_d = 40; cam_w = 20
+mechanism = "cam"; axle_x = 50; reach = 12
+
+# --- settings that do not fit are reduced or reported (WARNING, no error) ---
+mechanism = "cam"; paddle_front = 45
+paddle_front = 45
+mechanism = "cam"; reach = 25
+reach = 25
+mechanism = "cam"; press = 8
+press = 8
+mechanism = "cam"; axle_x = 36
+mechanism = "cam"; lock_drop = 5
+opening = 90
+ring_wall = 8; opening = 20
+ring_clear = -1.5
+ring_clear = 0.5
+opening = 80; paddle_front = 40
+mechanism = "cam"; reach = 4
+reach = 4
+mechanism = "cam"; head_d = 80; press = 20; reach = 20; knob_d = 40; side_wall = 60
+bead_depth = 0
+bead_z = 25; bead_depth = 1.5; bead_w = 5
+bead_z = 0; bead_depth = 3; bead_w = 2
+
+
+# --- wedge lock ---
+show_locked = false
+wedge_angle = 8
+wedge_angle = 30; notch_len = 15
+paddle_top = 25
+paddle_edge = 0; reach = 30
+mechanism = "cam"
+notch_side = "right"
+notch_side = "right"; show_locked = false; notch_len = 15
+paddle_edge = 45
+paddle_edge = 45; notch_side = "right"; housing_wall = 5
+bar_offset = -15
+bar_offset = -80
+bar_offset = 80
+mechanism = "cam"; bar_offset = -10
+lock_shift = 3
+lock_shift = 40; notch_side = "right"
+lock_shift = -20
+box_drop = 20
+box_drop = 30; notch_side = "right"; lock_shift = 4
+mechanism = "push"
+mechanism = "push"; show_locked = false
+mechanism = "push"; press = 1
+mechanism = "push"; press = 20; show_locked = false
+mechanism = "push"; paddle_edge = 45; housing_wall = 5
+mechanism = "push"; bar_offset = -15
+mechanism = "push"; box_drop = 20; lock_shift = 3
