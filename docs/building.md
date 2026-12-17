@@ -54,7 +54,7 @@ users of 2021 get. The other tools that render (`make_screenshots.py` with `rend
 |---|---|
 | `python3 tools/build.py <project> --test` | the one command after any change (above) |
 | `python3 tools/make_screenshots.py <project> \| lib \| all` | renders the README pictures listed in `shots.txt` (library pictures from `lib/examples/*.scad`) |
-| `python3 tools/make_cheatsheet.py <project>` | draws `images/<project>_cheatsheet.png`: views with an arrow per setting (the model's `cheatsheet_views` / `cheatsheet` tables) and every setting's description; the configurator pages link it |
+| `python3 tools/make_cheatsheet.py <project>` | draws `images/<project>_cheatsheet.png`: views with an arrow per setting (the model's `cheatsheet_views` / `cheatsheet` tables) and every setting's description; the configurator pages link it. Needs `xvfb-run` + OpenSCAD, trimesh, matplotlib, Pillow (Linux / web / CI, like the screenshots) |
 | `python3 tools/make_marketing.py [page]` | renders the marketing pictures in `marketing/images/` from the current models (see [`marketing/`](../marketing)) |
 | `python3 tools/make_showcase_3mf.py` | `marketing/showcase.3mf`: a Bambu Studio project with five demo plates |
 | `python3 tools/flatten_scad.py projects/<name>/<name>.scad [--verify]` | one-file copy of a model with its library inlined (`<name>_makerworld.scad`, for MakerWorld's customizer); build.py does it for the projects in its `MAKERWORLD` set |

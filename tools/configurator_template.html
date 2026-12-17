@@ -433,7 +433,7 @@ async function generate() {
     animP0 = Math.max(0, Math.min(1, +rawValue(MODEL.params.find(p => p.name === ANIM)) || 0)); animA = animP0; $("anim").value = animA;
     // the motion tags depend on the settings (gear size, travel, mode): read them from the model as set now
     const probe = (MAIN_DIR ? MAIN_DIR + "/" : "") + "_motion_probe.scad";
-    const src = `include <${MODEL.main.split("/").pop()}>\necho(MOTION_JSON=[for (r=parts) [r[0], [for (t=r) if (is_string(t) && len(t) > 5 && (((t[0] == "m" || t[0] == "t") && t[4] == "=") || (t[0] == "o" && t[5] == "="))) t]]]);\n`;
+    const src = `include <${MODEL.main.split("/").pop()}>\necho(MOTION_JSON=[for (r=parts) [r[0], [for (t=r) if (is_string(t) && len(t) > 5 && (let(h = str(t[0], t[1], t[2], t[3], t[4])) h == "move=" || h == "turn=" || (h == "orbit" && t[5] == "="))) t]]]);\n`;
     const r = await runJob({ files: FILES.concat(Object.entries(UPLOADS), [[probe, enc.encode(src)]]), main: probe, part: "__none__", defs });
     if (my !== gen) return;
     const line = r.log.find(l => l.includes("MOTION_JSON"));

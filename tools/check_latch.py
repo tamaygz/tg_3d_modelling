@@ -5,9 +5,16 @@ straight along the push axis and lets it slide along any wall it meets. Every wa
 on must be at least 30 degrees off square to the push (friction 0.3 needs 16.7).
 Run: python3 tools/check_latch.py
 """
+import json
 import math
 import pathlib
 import re
+import subprocess
+import sys
+import tempfile
+
+sys.path.insert(0, str(pathlib.Path(__file__).resolve().parent))
+import setup_openscad
 
 SCAD = pathlib.Path(__file__).resolve().parent.parent / "lib" / "latch.scad"
 STEP = 0.01
@@ -15,9 +22,15 @@ TOL = 1e-6
 
 
 def track(L):
-    src = SCAD.read_text()
-    out = eval(re.search(r"function latch_heart_out\(L\) = (\[\[.*?\]\]);", src).group(1), {"L": L})
-    isl = eval(re.search(r"function latch_heart_island\(L\) = (\[\[.*?\]\]);", src).group(1), {"L": L})
+    """the two outlines as OpenSCAD evaluates them (echo export), so any formatting of latch.scad works"""
+    with tempfile.TemporaryDirectory() as d:
+        probe, echo = pathlib.Path(d) / "p.scad", pathlib.Path(d) / "p.echo"
+        probe.write_text(f"use <{SCAD.as_posix()}>\necho(TRACK=[latch_heart_out({L}), latch_heart_island({L})]);\n")
+        subprocess.run(setup_openscad.cmd(render=False) + ["-o", str(echo), str(probe)], capture_output=True, check=True)
+        m = re.search(r"TRACK = (\[.*\])\s*$", echo.read_text(), re.M)
+    if not m:
+        raise SystemExit(f"no track from {SCAD} for L = {L}")
+    out, isl = json.loads(m.group(1))
     return out, isl
 
 

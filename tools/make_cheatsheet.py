@@ -14,6 +14,10 @@ The model lists what to draw in two tables after `report` (evaluated with each v
         the optional [dx, dy] moves the label (points)
 
 Writes <project>/images/<project>_cheatsheet.png. The configurator pages link it when it exists.
+
+Needs, like make_screenshots.py: OpenSCAD (the snapshot from setup_openscad.py for the model, `openscad` on PATH
+under `xvfb-run` for the pictures; Linux / Claude Code on the web / CI), Python trimesh, matplotlib and Pillow;
+ImageMagick `convert` only shrinks the PNG and is skipped when missing.
 """
 import json, re, subprocess, sys, tempfile, textwrap
 from pathlib import Path
@@ -134,7 +138,10 @@ def draw(scad: Path):
     out = scad.parent / "images" / f"{scad.stem}_cheatsheet.png"
     out.parent.mkdir(exist_ok=True)
     fig.savefig(out)
-    subprocess.run(["convert", str(out), "-strip", "-colors", "128", str(out)], check=False)
+    try:
+        subprocess.run(["convert", str(out), "-strip", "-colors", "128", str(out)], check=False)
+    except OSError:                                     # no ImageMagick: keep the larger PNG
+        pass
     return out
 
 

@@ -30,6 +30,9 @@ What it reads from the .scad (OpenSCAD Customizer conventions, so the built-in C
 import base64, json, re, sys
 from pathlib import Path
 
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+import setup_openscad
+
 OPENSCAD_JS = "https://cdn.jsdelivr.net/npm/openscad-wasm-prebuilt@1.2.0/dist/openscad.js"
 THREE = "https://cdn.jsdelivr.net/npm/three@0.160.0"
 TEMPLATE = (Path(__file__).parent / "configurator_template.html").read_text()
@@ -132,7 +135,7 @@ def eval_parts(scad: Path):
     # slide track, fin, ball joint): the configurators offer every part a model can have
     tmp.write_text(f'$all_parts = true;\ninclude <{scad.name}>\necho(PARTS_JSON=parts);\n')
     try:
-        out = subprocess.run(["openscad", "-o", str(tmp.with_suffix(".echo")), "-D", 'part="__none__"', str(tmp)],
+        out = subprocess.run(setup_openscad.cmd(render=False) + ["-o", str(tmp.with_suffix(".echo")), "-D", 'part="__none__"', str(tmp)],
                              capture_output=True, text=True, timeout=300)
         txt = out.stdout + out.stderr
         echo = tmp.with_suffix(".echo")
@@ -170,7 +173,7 @@ def eval_extras(scad: Path):
     tmp = scad.with_name("_cfg_probe.scad")
     tmp.write_text(f'include <{scad.name}>\necho(CFG_JSON=configurator);\n')
     try:
-        out = subprocess.run(["openscad", "-o", str(tmp.with_suffix(".echo")), "-D", 'part="__none__"', str(tmp)],
+        out = subprocess.run(setup_openscad.cmd(render=False) + ["-o", str(tmp.with_suffix(".echo")), "-D", 'part="__none__"', str(tmp)],
                              capture_output=True, text=True, timeout=300)
         txt = out.stdout + out.stderr
         echo = tmp.with_suffix(".echo")

@@ -83,10 +83,11 @@ module profiled_slab2(t, top="roundover", r_top=2, bottom="flat", r_bottom=2, st
 // chamfered slab of a CONVEX 2D outline: children() extruded from z = 0 to t, with 45° chamfers c0 round the
 // z = 0 face and c1 round the z = t face (a hull, so the outline must be convex: chamfer_extrude_steps() for any)
 module chamfer_extrude(t, c0=0.6, c1=0.6) {
-    hull() {
-        linear_extrude(0.01) offset(delta=-c0) children();
-        translate([0, 0, c0]) linear_extrude(t - c0 - c1) children();
-        translate([0, 0, t - 0.01]) linear_extrude(0.01) offset(delta=-c1) children();
+    k = c0 + c1 > t - 0.02 ? max(0, t - 0.02)/(c0 + c1) : 1;   // thin slab: both chamfers shrink, the middle keeps 0.02 mm
+    hull() {                                                    // a hull of three slices: cheap, not a CSG boolean
+        linear_extrude(0.01) offset(delta=-c0*k) children();
+        translate([0, 0, c0*k]) linear_extrude(t - (c0 + c1)*k) children();
+        translate([0, 0, t - 0.01]) linear_extrude(0.01) offset(delta=-c1*k) children();
     }
 }
 
