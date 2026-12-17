@@ -27,3 +27,30 @@
   variant. Proved it bites: with the clamp removed, lip_h = 10 on washi and electrical tape fail with an overlap.
 - Top flange: `roll_gap` is raised to lip + 1 mm, otherwise a full roll could not be lifted over the lip.
 - Removed a root-flare limit that protected nothing.
+
+## v1.2 (2026-12-17)
+- Tamay asked for a tape mount in a tape mount: a hook below the main one so a small roll hangs inside the duct
+  tape roll's core. `inner_preset` (none default) + custom size. The inner hook stands on the plate (a stem from the
+  main hook would cut through the small roll), its roll's top sits 2 mm + its lip under the main hook's belly, and
+  the largest roll is solved in closed form (`outer_d2_max`): the lifted main core's bottom is the limit.
+- The lip no longer grows below the belly of its half moon (it only has to stand up at the top); otherwise a wide
+  inner roll ran into the main lip.
+- `hw_lift` / `hw_lift2` are now the whole roll (core to outer diameter) lifted by its lip and swept along the
+  hooks, so they also catch a roll running into the other roll or the hook above it. Proved: with the 2 mm margin
+  set to -2 five inner variants fail.
+- Plate: `plate as asked` warned with plate_d = 0 when root_flare > 4 (auto size below the hook's minimum); it now
+  only warns for a typed plate_d.
+- Tamay: the inner roll slid back to the wall, where it is hard to fetch; asked for a configurable stopper / forward
+  pusher. `inner_align` front (default: front flush with the main roll) / offset (`inner_offset`, capped at the main
+  roll's width) / wall; the stop is a tube collar round the inner axis, `inner_stop_h` past the core and kept inside
+  the inner roll's outer diameter, so the main roll's clearance rules stay valid. The lifted-roll check starts at the
+  collar.
+- Tamay: the tube collar used far too much filament; asked for a small lip / wall behind the roll instead. Now a stop
+  rib on the inner hook: the lip outline grown by play + `inner_stop_h`, 1.2 mm flat with its front face as the seat,
+  45° slope behind it. No room for it behind the roll (small offset): no rib, the roll sits at the plate.
+- Review of PR 54: an inner core with 2 x play or less gave an inner hook of radius 0 that was still reported as
+  fitted; now the inner hook needs a radius of 4 mm or the roll is left out with a WARNING. The stop rib was dropped
+  silently when its 45° slope had no room (offset 5, painter's 25 + office 19): it is now cut off at the plate face
+  and stands on the plate there, so it is always built where the roll must stand forward. The rib's height cap now
+  subtracts the play (it stood up to play - 1 mm past the inner roll). `inner_offset` is documented as counted from
+  the main roll's back face. `stop_rib()` takes its values as parameters; `outer_d2_max` split into named steps.
