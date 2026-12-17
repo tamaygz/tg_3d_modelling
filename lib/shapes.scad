@@ -60,6 +60,17 @@ module outline_groove(t, inset=5.5, w=0.8, depth=0.8, style="single", gap=1.6) {
                 border_2d(d, w) children();
 }
 
+// round the convex corners of children() (2D) with radius r; concave corners stay sharp
+module round_2d(r) { if (r > 0) offset(r=r) offset(delta=-r) children(); else children(); }
+
+// a solid with no sharp edge: children() (2D) with corners rounded by r2d (default r), extruded to t with a roundover
+// of r (at most t/2) round both faces. Keep r2d below half the thinnest feature, or that feature disappears.
+module rounded_extrude(t, r, r2d=-1, steps=6) {
+    rr = min(r, t/2 - 0.01);
+    if (rr <= 0) linear_extrude(t) round_2d(max(0, r2d)) children();
+    else profiled_slab2(t, "roundover", rr, "roundover", rr, steps) round_2d(r2d < 0 ? r : r2d) children();
+}
+
 // slab with routed profiles on BOTH edges: top (as profiled_slab) and bottom (mirrored), e.g. a table top with a
 // rounded underside. Profiles from EDGE_PROFILES; r_bottom + r_top must not exceed t.
 module profiled_slab2(t, top="roundover", r_top=2, bottom="flat", r_bottom=2, steps=8) {

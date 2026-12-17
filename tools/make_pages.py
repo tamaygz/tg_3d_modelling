@@ -27,7 +27,7 @@ ROOT = Path(__file__).resolve().parent.parent
 OPENSCAD_VERSION = "2026.01.19"
 # site and release-notes order, the same as the projects list in README.md; other projects follow alphabetically
 ORDER = ["pattern_gallery", "attachments", "attachment_slide_rail", "custombox", "earbuds", "sunglasses", "planter",
-         "ashtray", "scoreboard", "led_kit", "snooker_guide", "bolavuit_logo"]
+         "ashtray", "key_holder", "scoreboard", "led_kit", "snooker_guide", "bolavuit_logo"]
 
 
 def title_of(scad: Path) -> str:
@@ -174,6 +174,10 @@ def main():
                 f'<a href="{a.repo_url}/tree/{a.ref}/lib">shared library</a>'
                 + (f' · <a href="{a.repo_url}/blob/{a.ref}/projects/{name}/images/{name}_cheatsheet.png">settings cheatsheet</a>'
                    if (src.parent / "images" / f"{name}_cheatsheet.png").exists() else "") + '</p>')
+        if re.search(r"^configurator\s*=", text, flags=re.M):
+            # this page cannot animate or take uploads: the workflow publishes the single-file configurator too
+            desc += (f'<p><b><a href="studio/{name}.html">Open the studio page</a></b> to play the animation '
+                     f'and load your own STL files.</p>')
         toml += ["[[model]]", f'file = "projects/{name}/{name}.scad"', 'preview-style = "colors"',
                  f"description-extra-html = {toml_str(desc)}",
                  "export-file-stem = {js = " + toml_str(f"'{name}-' + part") + "}", "",

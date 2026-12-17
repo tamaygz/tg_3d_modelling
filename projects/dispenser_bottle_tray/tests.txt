@@ -1,0 +1,54 @@
+# parameter variants checked by: python3 tools/build.py dispenser_bottle_tray --test
+# one variant per line: name = value; name = value
+fold = 1
+clip = "snap + screw"; step_d = 12
+clip = "snap + screw"; step_d = 14; clamp_screw = "M8"; fold = 1
+bottle_d = 90; bottle_h = 320; tray_d = 130
+bottle_d = 60; bottle_h = 200; drop = 40; deploy_angle = 45
+deploy_angle = 65; link_w = 8; link_t = 4; wall = 2.5
+lip_h = 25; step_h = 8; step_d = 5
+
+# --- settings that do not fit are reduced or reported (WARNING, no error) ---
+clip = "snap + screw"
+lip_h = 15; step_d = 12
+tray_w = 80
+bottle_h = 400
+drop = 150
+spout_y = 150
+# --- review fixes: lean solver first root, wedge capped at the floor, bed warning ---
+bottle_h = 400; drop = 150
+spout_y = 0; bottle_d = 30; bottle_h = 600
+tray_w = 300
+# --- tilted floor and front lip ---
+tray_angle = 0; tray_lip = 0
+tray_angle = 10; tray_lip = 25; fold = 1
+tray_lip = 4; deploy_angle = 40
+tray_angle = 40
+fold = 0.5
+round_r = 0
+round_r = 6; wall = 2
+fold = 0.25
+fold = 0.75
+emblem = "text and icon"
+emblem = "text and icon"; emblem_text = ""
+emblem = "text and icon"; emblem_text = "DISPENSER BOTTLE TRAY"; emblem_icon_side = "right"; tray_w = 120
+emblem = "text and icon"; emblem_icon = "none"; emblem_pt = 20; emblem_relief = 2
+emblem = "stl"; emblem_stl = "../dispenser_bottle_tray/test/emblem_test.stl"
+emblem = "stl"
+emblem = "svg"; emblem_svg = "../dispenser_bottle_tray/test/emblem_test.svg" | ignore PIECES
+emblem = "svg"
+# --- short lip: bolts through the arm (Tamay's fridge numbers) ---
+clip = "bolts"; lip_h = 11; step_h = 51; step_d = 27; tray_w = 150; tray_d = 80; bottle_d = 86; tray_lip = 12
+clip = "bolts"
+clip = "bolts"; emblem = "text and icon"
+clip = "bolts"; step_h = 12
+clip = "snap"; lip_h = 11; step_h = 51; step_d = 27
+# --- Tamay's fridge: long lip, deep step, short recess (tray longer than the plate: folds sticking out at the front) ---
+clip = "bolts"; tray_w = 150; tray_d = 80; lip_h = 50; step_h = 40; step_d = 28.5; bottle_d = 86; tray_lip = 12
+clip = "bolts"; tray_w = 150; tray_d = 80; lip_h = 50; step_h = 40; step_d = 28.5; bottle_d = 86; tray_lip = 12; fold = 1
+pivots = "printed pegs"
+pivots = "printed pegs"; clip = "bolts"; tray_w = 150; tray_d = 80; lip_h = 50; step_h = 40; step_d = 28.5; bottle_d = 86; tray_lip = 12
+pivots = "printed pegs"; fold = 1
+pivots = "printed pegs"; link_w = 6
+clip = "bolts"; clamp_screw = "M10"; lip_h = 50; step_h = 40; step_d = 28.5
+pivots = "printed pegs"; tray_w = 150; tray_d = 80; bottle_d = 86; clip = "bolts"; lip_h = 50; step_h = 40; step_d = 28.5
