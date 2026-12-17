@@ -1,6 +1,6 @@
 # Tape mount
 
-<table><tr><td align="center"><img src="images/tape_mount.png" width="250" alt="duct tape roll on the wall plate"><br><sub>duct tape on the wall plate</sub></td><td align="center"><img src="images/tape_mount_hook.png" width="250" alt="the half-moon hook with its lip"><br><sub>the half-moon hook, lip at the front</sub></td></tr><tr><td align="center"><img src="images/tape_mount_shelf.png" width="250" alt="painter's tape hung under a shelf (top flange)"><br><sub>under a shelf (top flange)</sub></td><td align="center"><img src="images/tape_mount_washi.png" width="250" alt="washi tape standing on a desk (bottom flange)"><br><sub>washi tape on a desk (bottom flange)</sub></td></tr><tr><td align="center"><img src="images/tape_mount_inner.png" width="250" alt="washi tape inside a duct tape roll"><br><sub>inner roll: washi tape inside the duct tape</sub></td><td align="center"><img src="images/tape_mount_inner_hooks.png" width="250" alt="the two hooks"><br><sub>main hook and the inner hook below it</sub></td></tr></table>
+<table><tr><td align="center"><img src="images/tape_mount.png" width="250" alt="duct tape roll on the wall plate"><br><sub>duct tape on the wall plate</sub></td><td align="center"><img src="images/tape_mount_hook.png" width="250" alt="the half-moon hook with its lip"><br><sub>the half-moon hook, lip at the front</sub></td></tr><tr><td align="center"><img src="images/tape_mount_shelf.png" width="250" alt="painter's tape hung under a shelf (top flange)"><br><sub>under a shelf (top flange)</sub></td><td align="center"><img src="images/tape_mount_washi.png" width="250" alt="washi tape standing on a desk (bottom flange)"><br><sub>washi tape on a desk (bottom flange)</sub></td></tr><tr><td align="center"><img src="images/tape_mount_inner.png" width="250" alt="washi tape inside a duct tape roll"><br><sub>inner roll: washi tape inside the duct tape, flush at the front</sub></td><td align="center"><img src="images/tape_mount_inner_hooks.png" width="250" alt="the two hooks"><br><sub>main hook, inner hook and the stop collar that pushes the inner roll forward</sub></td></tr></table>
 
 **[Open the online configurator](https://tamaygz.github.io/tg_3d_modelling/tape_mount)** · or open `tape_mount_configurator.html` from this folder · [model](tape_mount.scad) · [print files](tape_mount_print) · [design log](tape_mount_log.md)
 
@@ -14,7 +14,7 @@ A second, small roll can hang inside the big one: `inner_preset` adds its own ho
 | Group | Settings |
 |---|---|
 | Tape roll | `preset` (below) or `custom` with `custom_width`, `custom_core_d`, `custom_outer_d`; `hook_clearance` (radial play, default 1.5 mm), `width_clearance` |
-| Inner roll | `inner_preset` (none, electrical tape 15 mm x 10 m, office tape 19 / 15 mm, washi tape 15 mm, custom) with `inner_custom_width`, `inner_custom_core_d`, `inner_custom_outer_d` |
+| Inner roll | `inner_preset` (none, electrical tape 15 mm x 10 m, office tape 19 / 15 mm, washi tape 15 mm, custom) with `inner_custom_width`, `inner_custom_core_d`, `inner_custom_outer_d`; `inner_align` (front, offset, wall) + `inner_offset`, `inner_stop_h` |
 | Hook | `hook_depth` (0 = automatic), `lip_h` (lowered with a WARNING if the roll could not be lifted over it), `lip_len`, `root_flare` |
 | Plate | `mount_face` (back, top, bottom), `plate_d` (0 = automatic), `plate_t`, `roll_gap` (over the roll at least the lip height + 1 mm, so the roll can be lifted off), `flange_t` |
 | Mounting | `attach_type` (none, wall, keyhole, skadis, hook, magnet, stand, flat, roof, slide, clamp, pipe), `attach_size`, `attach_count`, `attach_joint` (none, ball, angle) + `attach_angle` / `attach_angle_axis`, and per type: `screw_d`, `screw_head_d`, `magnet`, `hook_gap`, `stand_angle`, `stand_depth`, `roof_gap`, `roof_angle`, `roof_depth`, `slide_axis`, `track_len`, `ball_d`, `clamp_gap` / `clamp_reach` / `clamp_screw`, `pipe_d` / `pipe_axis` |
@@ -52,7 +52,10 @@ Notes
   when the main roll is lifted over its lip, so the main roll slides on and off over it. The largest inner roll is
   in the report ("largest inner roll": about 52 mm in a 76 mm core with the default lip, so office and washi tape fit;
   a full 15 mm x 10 m electrical tape roll (58 mm) does not, a half-used one does). A roll that does not fit is left
-  out with a WARNING. Checks `hw_lift` / `hw_lift2`: each roll lifted by its lip height and pushed off along the
+  out with a WARNING. A stop collar (a tube from the plate round the inner roll's axis, `inner_stop_h` past its core,
+  kept inside the roll) holds the inner roll away from the wall so it is easy to grab: `front` (default) makes its
+  front flush with the main roll's, `offset` holds it `inner_offset` mm off the plate (at most the main roll's width),
+  `wall` leaves the collar out. Checks `hw_lift` / `hw_lift2`: each roll lifted by its lip height and pushed off along the
   hooks clears the mount and the other roll.
 - The plate grows to hold the sockets: an S socket needs about 52 mm, so on small rolls (office, washi tape) the
   plate shows around the roll (report line "plate hidden behind the roll"). A flange or `attach_type = flat`

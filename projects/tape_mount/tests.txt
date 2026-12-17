@@ -40,3 +40,6 @@ inner_preset = "custom"; inner_custom_width = 80; inner_custom_core_d = 20; inne
 inner_preset = "electrical tape 15 mm x 10 m"
 inner_preset = "washi tape 15 mm x 10 m"; preset = "electrical tape 19 mm x 20 m"
 inner_preset = "washi tape 15 mm x 10 m"; lip_h = 10; hook_clearance = 3
+inner_preset = "washi tape 15 mm x 10 m"; inner_align = "wall"
+inner_preset = "office tape 15 mm x 10 m"; inner_align = "offset"; inner_offset = 5; inner_stop_h = 15
+inner_preset = "washi tape 15 mm x 10 m"; inner_align = "offset"; inner_offset = 200; mount_face = "top"

@@ -40,3 +40,8 @@
   set to -2 five inner variants fail.
 - Plate: `plate as asked` warned with plate_d = 0 when root_flare > 4 (auto size below the hook's minimum); it now
   only warns for a typed plate_d.
+- Tamay: the inner roll slid back to the wall, where it is hard to fetch; asked for a configurable stopper / forward
+  pusher. `inner_align` front (default: front flush with the main roll) / offset (`inner_offset`, capped at the main
+  roll's width) / wall; the stop is a tube collar round the inner axis, `inner_stop_h` past the core and kept inside
+  the inner roll's outer diameter, so the main roll's clearance rules stay valid. The lifted-roll check starts at the
+  collar.

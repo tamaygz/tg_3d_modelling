@@ -31,6 +31,12 @@ inner_custom_width = 15; // [5:1:200]
 inner_custom_core_d = 25; // [10:0.5:100]
 // custom inner roll: outer diameter of the full roll (mm)
 inner_custom_outer_d = 40; // [15:1:150]
+// where the inner roll sits along its hook: front = a stop collar pushes it forward until its front is flush with the main roll's (easy to grab), offset = the collar holds it inner_offset mm off the plate, wall = no collar, it slides back to the plate
+inner_align = "front"; // [front, offset, wall]
+// offset: distance from the plate to the inner roll (mm)
+inner_offset = 15; // [0:1:200]
+// how far the stop collar stands out past the inner core, so the roll's side rests on it (mm; kept inside the roll)
+inner_stop_h = 3; // [1:0.5:15]
 
 /* [Hook] */
 // depth of the half-moon at its middle (mm; 0 = a depth that suits the core)
@@ -1116,12 +1122,18 @@ has2 = inner_on && outer_d2 <= outer_d2_max + 0.01;
 inner_note = inner_on && !has2 ? str("inner roll left out: a roll of ", outer_d2, " mm does not fit inside this core (", max(0, outer_d2_max), " mm at most)") : "";
 roll2_y = (R - hd) - gap2 - lip2 - outer_d2/2;                 // inner roll axis when it hangs
 hook2_y = roll2_y + hook_clearance;                            // centre of the inner hook circle
-z_lip2 = z_roll + tape_w2 + width_clearance;
+// stop collar: the inner roll's back face rests on it at z_stop (wall: no collar, the roll goes back to z_roll)
+off2 = min(inner_offset, tape_w);                               // further out the inner roll would stand clear of the main one
+off2_note = has2 && inner_align == "offset" && off2 < inner_offset - 0.01 ? str("inner_offset lowered from ", inner_offset, " to ", off2, " mm (the main roll's width)") : "";
+z_stop = z_roll + max(0, inner_align == "front" ? tape_w - tape_w2 : inner_align == "offset" ? off2 : 0);
+has_stop = has2 && z_stop > z_roll + 0.5;
+stop_h = min(inner_stop_h, (outer_d2 - core_d2)/2 - 1);          // inside the inner roll, so the main roll passes it
+z_lip2 = z_stop + tape_w2 + width_clearance;
 z_end2 = hook_end(z_lip2, lip2);
 // mounting
 face = mount_face;
 sq_need = max(attach_socket_len(attach_size) + 4, attach_count*attach_socket_w(attach_size) + (attach_count - 1)*6 + 4);   // square the sockets need
-pd_min = max(2*R, has2 ? 2*(abs(hook2_y) + R2) : 0) + 2*flare + 4;   // the plate must carry the whole hook roots
+pd_min = max(2*R, has2 ? 2*(abs(hook2_y) + R2) : 0, has_stop ? 2*(abs(roll2_y) + core_d2/2 + stop_h) : 0) + 2*flare + 4;   // the plate must carry the whole hook roots
 pd_ask = plate_d > 0 ? plate_d : face == "back" && attach_type != "none" ? max(2*R + 12, sq_need*sqrt(2)) : 2*R + 12;
 pd = max(pd_ask, pd_min);
 pd_note = plate_d > 0 && pd > pd_ask + 0.01 ? str("plate enlarged from ", pd_ask, " to ", pd, " mm: it must carry the whole hook") : "";
@@ -1158,7 +1170,8 @@ report = [["tape width", tape_w], ["core diameter", core_d], ["roll diameter", o
           ["hook depth", hd], ["lip height", lip], ["hook length", z_end - t], ["plate diameter", pd],
           ["plate hidden behind the roll", pd <= outer_d - 2*hook_clearance ? 1 : 0],
           ["mounting plates fitted", a_type == "none" ? 0 : len(a_x)], ["mounting as asked", a_fit[2] == "" ? 1 : 0], ["plate as asked", pd_note == "" ? 1 : 0], ["roll gap as asked", gap_note == "" ? 1 : 0],
-          ["inner roll fitted", has2 ? 1 : 0], ["largest inner roll", outer_d2_max], ["inner lip height", has2 ? lip2 : 0]];
+          ["inner roll fitted", has2 ? 1 : 0], ["largest inner roll", outer_d2_max], ["inner lip height", has2 ? lip2 : 0],
+          ["inner roll from the plate", has2 ? z_stop - z_roll : 0], ["inner stop collar height", has_stop ? stop_h : 0]];
 
 // ---------- 2D shapes ----------
 // half moon: the top of a circle of radius r minus a larger circle below, horn tips rounded, top flat by 0.4 mm
@@ -1207,6 +1220,13 @@ module hook(r, h, lp, zl) {
         slab(ze - 0.51, ze) offset(delta=-0.5) moon_2d(r, h);
     }
 }
+// stop collar for the inner roll: a tube from the plate round the inner roll's axis, from just inside its core to
+// stop_h past it, its front face (z_stop) the seat for the roll's side; outer edge chamfered 45° by 1 mm
+module stop_collar() {
+    ri = core_d2/2 - hook_clearance - 1.5; ro = core_d2/2 + stop_h;
+    slab(t - 0.01, z_stop - 1) difference() { circle(r=ro); circle(r=ri); }
+    hull() { slab(z_stop - 1.01, z_stop - 1) circle(r=ro); slab(z_stop - 0.01, z_stop) circle(r=ro - 1); }
+}
 // plate (web) with its front edge chamfered by 1 mm
 module web() {
     c = 1;
@@ -1232,6 +1252,7 @@ pick("mount") {
     }
     hook(R, hd, lip, z_lip);
     if (has2) translate([0, hook2_y]) hook(R2, hd2, lip2, z_lip2);
+    if (has_stop) translate([0, roll2_y]) stop_collar();
     if (face != "back") flange();
 }
 pick("hw_roll") translate([0, roll_y, z_roll + width_clearance/2]) difference() {
@@ -1243,16 +1264,16 @@ if (part == "hw_lift") translate([0, roll_y + lip, z_roll]) difference() {
     cylinder(d=outer_d, h=fl_d - z_roll + 1);                     // the whole way off, past the inner hook too
     translate([0, 0, -1]) cylinder(d=core_d, h=fl_d - z_roll + 3);
 }
-pick("hw_roll2") if (has2) translate([0, roll2_y, z_roll + width_clearance/2]) difference() {
+pick("hw_roll2") if (has2) translate([0, roll2_y, z_stop + width_clearance/2]) difference() {
     cylinder(d=outer_d2, h=tape_w2);
     translate([0, 0, -1]) cylinder(d=core_d2, h=tape_w2 + 2);
 }
-if (part == "hw_lift2" && has2) translate([0, roll2_y + lip2, z_roll]) difference() {
-    cylinder(d=outer_d2, h=z_end2 - z_roll + 1);
+if (part == "hw_lift2" && has2) translate([0, roll2_y + lip2, z_stop + 0.5]) difference() {
+    cylinder(d=outer_d2, h=z_end2 - z_stop + 1);
     translate([0, 0, -1]) cylinder(d=core_d2, h=z_end2 - z_roll + 3);
 }
 attach_note(a_fit[2]);
-for (n=[lip_note, pd_note, gap_note, inner_note]) if (n != "") echo(str("WARNING: ", n));
+for (n=[lip_note, pd_note, gap_note, inner_note, off2_note]) if (n != "") echo(str("WARNING: ", n));
 if (face == "back") attach_all(part, a_type, a_size, a_x, a_y, a_opts, -pd/2, pd/2, attach_joint);
 else multmatrix(fl_frame()) attach_all(part, a_type, a_size, a_x, a_y, a_opts, 0, fl_d, attach_joint);
 
