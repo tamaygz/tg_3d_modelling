@@ -24,9 +24,11 @@ RACK_GAP = 1;        // clearance between a tray and the row below it when it si
 // vertical step from the upper row's back bottom edge down to the lower row's: either the upper floor runs over
 // the lower row's tools (E + headroom along the tilt), or (tilt > 0) the upper tray fits whole in the wedge
 // behind the lower row, above its back wall. The smaller one that works.
+// Returns that vertical step (z, mm).
 function rack_step(a, upper, lower, headroom) = let(
-    over = (lower[1] + headroom)/cos(a),
-    behind = a <= 0 ? 1e9 : max((upper[0] + RACK_GAP)/sin(a), (lower[2] + RACK_GAP)/cos(a)))
+    over = (lower[1] + headroom)/cos(a),                                                  // floor over the tools
+    behind = a <= 0 ? 1e9 : max((upper[0] + RACK_GAP)/sin(a), (lower[2] + RACK_GAP)/cos(a)) // whole tray in the wedge
+)
     min(over, behind);
 function _rack_cum(s, k) = k <= 0 ? 0 : _rack_cum(s, k - 1) + s[k - 1];
 // spec: [angle, rows, z of each row's back bottom edge (lowest point of the rack at z = 0), plate_t, headroom,

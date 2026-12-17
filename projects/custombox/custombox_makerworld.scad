@@ -4073,9 +4073,11 @@ RACK_GAP = 1;        // clearance between a tray and the row below it when it si
 // vertical step from the upper row's back bottom edge down to the lower row's: either the upper floor runs over
 // the lower row's tools (E + headroom along the tilt), or (tilt > 0) the upper tray fits whole in the wedge
 // behind the lower row, above its back wall. The smaller one that works.
+// Returns that vertical step (z, mm).
 function rack_step(a, upper, lower, headroom) = let(
-    over = (lower[1] + headroom)/cos(a),
-    behind = a <= 0 ? 1e9 : max((upper[0] + RACK_GAP)/sin(a), (lower[2] + RACK_GAP)/cos(a)))
+    over = (lower[1] + headroom)/cos(a),                                                  // floor over the tools
+    behind = a <= 0 ? 1e9 : max((upper[0] + RACK_GAP)/sin(a), (lower[2] + RACK_GAP)/cos(a)) // whole tray in the wedge
+)
     min(over, behind);
 function _rack_cum(s, k) = k <= 0 ? 0 : _rack_cum(s, k - 1) + s[k - 1];
 // spec: [angle, rows, z of each row's back bottom edge (lowest point of the rack at z = 0), plate_t, headroom,
@@ -4427,6 +4429,7 @@ rk_src = len(rk_pre) > 0 ? rk_pre[0] : [rack_slots, rack_slot_d, rack_item_h, ra
 rk_slots0 = [for (g=str_groups(rk_src[0])) let(v = [for (x=g) if (x > 0) x]) if (len(v) > 0) v];
 rk_slots = len(rk_slots0) > 0 ? rk_slots0 : [[60]];
 rk_n = len(rk_slots);
+// one value per row from text like "40 / 30": the first number of each "/" group; rows past the end repeat the last
 function rk_list(text) = let(g = [for (v=str_groups(text)) v[0]]) [for (k=[0:1:rk_n - 1]) len(g) == 0 ? 0 : g[min(k, len(g) - 1)]];
 rk_in_d = [for (d=rk_list(rk_src[1])) max(5, d)];                  // inside depth per row
 rk_item = [for (h=rk_list(rk_src[2])) max(1, h)];                   // tool height per row
@@ -4458,6 +4461,7 @@ rk_mrows = rk_n > 1 ? [0, rk_n - 1] : [0];
 rk_pads = rk_a_type == "none" ? [] : rack_pads(rk, rk_a_size, rk_a_x, rk_mrows, mount_margin);
 rk_a_y = [for (k=rk_mrows) rack_socket_y(rk, rk_a_size, k, mount_margin)];
 rk_sz = rack_size(rk);
+// container_grid splits the inside width by the slot widths as weights: a narrower row's slots grow in proportion
 rk_wide = [for (k=[0:1:rk_n - 1]) if (rk_row_w[k] < max(rk_row_w) - 0.01) k + 1];
 // screw holes in the rails: [shank, head] (head 0 = plain), heights that a driver can reach
 rk_screw = rack_screws ? [rack_screw_d, rack_screw_head_d > rack_screw_d ? rack_screw_head_d : 0] : [];
@@ -4505,6 +4509,7 @@ module rk_full() {
 feat = pattern_features(split ? side_spec(wall_pattern) : wall_spec);
 parts = [
   ["box", rack ? "Rack (tilted rows)" : "Box", rack ? "PLA / PETG, printed lying on its side" : "PLA / PETG", [0,0,0], COL_TAN, if (rack) "print=y90"],
+  // the configurators evaluate the table once for every setting ($all_parts): they must still offer the plain box's lid
   if (!rack || all) ["lid", "Lid", "PLA / PETG", [0,0,30], COL_BRASS],
   each (rack ? attach_rows(rk_a_type, len(rk_a_x)*len(rk_mrows), attach_joint, pull=[0, 40, 0], frame="back", opts=a_opts)
              : container_attach_rows(attach_type, mount, attach_joint, opts=a_opts)),
@@ -4513,6 +4518,8 @@ parts = [
   if ((has_label && lb_text_n > 0) || all) ["label_text", "Label text", "PLA / PETG, 2nd colour", [0,0,0], COL_INK, str("pieces=", lb_text_n), "plate=label", "print=auto"],
   if (has_label_icon || all) ["label_icon", "Label icon", "PLA / PETG, 2nd colour", [0,0,0], COL_INK, str("pieces=", lb_n*icon_pieces(label_icon)), "plate=label", "print=auto"]
 ];
+// rack: plates clear the rack, and the tool blocks (hw_items) keep a distance >= 0 from it, i.e. every tool fits its
+// slot and clears the row above (this caught round corners that took room from the end slots)
 checks = rack ? concat(rk_a_type != "none" ? [["attach", "box", "clear"]] : [], rack_show_items ? [["hw_items", "box", ">=", 0]] : [])
     : concat(has_lid ? [["lid", "box", "clear"]] : [], has_att ? [["attach", "box", "clear"]] : [], has_label ? [["label", "box", "clear"]] : []);
 report = [["perimeter", perimeter], ["wall cell used", is_list(wall_spec[1]) ? wall_spec[1][0] : wall_spec[1]],

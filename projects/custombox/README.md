@@ -158,11 +158,18 @@ Every part the configurators offer (`part` dropdown, **Show parts** checkboxes);
 <!-- parts: written by tools/make_configurator.py -->
 | Part | id | Material |
 |---|---|---|
-| box | `box` | - |
-| Lid | `lid` | - |
-| Label plate | `label` | - |
-| Label text | `label_text` | - |
-| Label icon | `label_icon` | - |
+| Box | `box` | PLA / PETG |
+| Lid | `lid` | PLA / PETG |
+| Attachment plate | `attach` | PLA |
+| Slide track / fin | `attach_track` | PLA / PETG |
+| Clamp screw | `attach_screw` | PETG |
+| Ball plate | `attach_ball` | PETG |
+| Ball joint adapter | `attach_joint` | PETG |
+| Ball joint lock ring | `attach_ring` | PETG |
+| Angle adapter | `attach_angle` | PETG |
+| Label plate | `label` | PLA / PETG |
+| Label text | `label_text` | PLA / PETG, 2nd colour |
+| Label icon | `label_icon` | PLA / PETG, 2nd colour |
 <!-- /parts -->
 
 ## Printing
