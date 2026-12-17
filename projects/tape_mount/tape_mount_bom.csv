@@ -1,5 +1,5 @@
 kind,item,note,qty,material,id
-"bought","Core lifted over the lip (check only, not a part)","-","1","","hw_lift"
+"bought","Roll lifted over the lip (check only, not a part)","-","1","","hw_lift"
 "bought","Tape roll (reference)","your tape","1","","hw_roll"
 "made","Attachment plate","PLA","1","","attach"
 "made","Tape mount","PETG or PLA, printed on its back (plate on the bed)","1","","mount"

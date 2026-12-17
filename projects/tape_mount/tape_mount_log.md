@@ -27,3 +27,16 @@
   variant. Proved it bites: with the clamp removed, lip_h = 10 on washi and electrical tape fail with an overlap.
 - Top flange: `roll_gap` is raised to lip + 1 mm, otherwise a full roll could not be lifted over the lip.
 - Removed a root-flare limit that protected nothing.
+
+## v1.2 (2026-12-17)
+- Tamay asked for a tape mount in a tape mount: a hook below the main one so a small roll hangs inside the duct
+  tape roll's core. `inner_preset` (none default) + custom size. The inner hook stands on the plate (a stem from the
+  main hook would cut through the small roll), its roll's top sits 2 mm + its lip under the main hook's belly, and
+  the largest roll is solved in closed form (`outer_d2_max`): the lifted main core's bottom is the limit.
+- The lip no longer grows below the belly of its half moon (it only has to stand up at the top); otherwise a wide
+  inner roll ran into the main lip.
+- `hw_lift` / `hw_lift2` are now the whole roll (core to outer diameter) lifted by its lip and swept along the
+  hooks, so they also catch a roll running into the other roll or the hook above it. Proved: with the 2 mm margin
+  set to -2 five inner variants fail.
+- Plate: `plate as asked` warned with plate_d = 0 when root_flare > 4 (auto size below the hook's minimum); it now
+  only warns for a typed plate_d.

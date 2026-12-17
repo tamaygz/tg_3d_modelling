@@ -31,3 +31,12 @@ attach_count = 4; attach_size = "L"; preset = "electrical tape 15 mm x 10 m"
 mount_face = "top"; flange_t = 5.2; attach_size = "L"; preset = "office tape 15 mm x 10 m"
 mount_face = "top"; roll_gap = 1
 hook_clearance = 0.5; lip_h = 10; hook_depth = 9; preset = "electrical tape 19 mm x 20 m"
+
+# --- inner roll inside the main core ---
+inner_preset = "washi tape 15 mm x 10 m"
+inner_preset = "office tape 19 mm x 33 m"; preset = "packing tape 48 mm x 66 m"; attach_type = "wall"
+inner_preset = "office tape 15 mm x 10 m"; mount_face = "top"; preset = "painter's tape 25 mm x 50 m"
+inner_preset = "custom"; inner_custom_width = 80; inner_custom_core_d = 20; inner_custom_outer_d = 30; mount_face = "bottom"
+inner_preset = "electrical tape 15 mm x 10 m"
+inner_preset = "washi tape 15 mm x 10 m"; preset = "electrical tape 19 mm x 20 m"
+inner_preset = "washi tape 15 mm x 10 m"; lip_h = 10; hook_clearance = 3

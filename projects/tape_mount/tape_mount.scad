@@ -21,6 +21,16 @@ hook_clearance = 1.5; // [0.5:0.1:5]
 // extra room along the hook beyond the tape width (mm)
 width_clearance = 3; // [0:0.5:20]
 
+/* [Inner roll] */
+// a second, smaller roll on its own hook below the main one, inside the main roll's core (none = off; left out with a WARNING if it does not fit)
+inner_preset = "none"; // [none, electrical tape 15 mm x 10 m, office tape 19 mm x 33 m, office tape 15 mm x 10 m, washi tape 15 mm x 10 m, custom]
+// custom inner roll: tape width (mm)
+inner_custom_width = 15; // [5:1:200]
+// custom inner roll: inner diameter of the core (mm)
+inner_custom_core_d = 25; // [10:0.5:100]
+// custom inner roll: outer diameter of the full roll (mm)
+inner_custom_outer_d = 40; // [15:1:150]
+
 /* [Hook] */
 // depth of the half-moon at its middle (mm; 0 = a depth that suits the core)
 hook_depth = 0; // [0:0.5:40]
@@ -94,7 +104,7 @@ pipe_axis = "horizontal"; // [horizontal, vertical]
 /* [Hidden] */
 $fn = 96;
 // [width, core inner diameter, outer diameter] of a roll; outer diameters estimated from length x thickness
-function preset_roll(n) =
+function preset_roll(n, custom) =
     n == "duct tape 50 mm x 50 m" ? [50, 76, 160] : n == "duct tape 50 mm x 25 m" ? [50, 76, 120] :
     n == "painter's tape 50 mm x 50 m" ? [50, 76, 119] : n == "painter's tape 38 mm x 50 m" ? [38, 76, 119] :
     n == "painter's tape 30 mm x 50 m" ? [30, 76, 119] : n == "painter's tape 25 mm x 50 m" ? [25, 76, 119] :
@@ -102,41 +112,57 @@ function preset_roll(n) =
     n == "packing tape 48 mm x 66 m" ? [48, 76, 100] : n == "double-sided tape 50 mm x 25 m" ? [50, 76, 135] :
     n == "electrical tape 19 mm x 20 m" ? [19, 38, 73] : n == "electrical tape 15 mm x 10 m" ? [15, 38, 58] :
     n == "office tape 19 mm x 33 m" ? [19, 25, 52] : n == "office tape 15 mm x 10 m" ? [15, 25, 36] :
-    n == "washi tape 15 mm x 10 m" ? [15, 25, 41] : [custom_width, custom_core_d, max(custom_outer_d, custom_core_d + 2)];
-roll = preset_roll(preset);
+    n == "washi tape 15 mm x 10 m" ? [15, 25, 41] : [custom[0], custom[1], max(custom[2], custom[1] + 2)];
+roll = preset_roll(preset, [custom_width, custom_core_d, custom_outer_d]);
 tape_w = roll[0]; core_d = roll[1]; outer_d = roll[2];
 R = core_d/2 - hook_clearance;                                  // hook's outer radius (the core rests on its top)
-hd = min(hook_depth > 0 ? hook_depth : max(5, min(20, 0.4*R)), 0.8*R);   // half-moon depth at the middle
-// how far the roll can be lifted before its core hits the half moon's horns or belly: the lip may stand that high
-// (the lip stays inside the hook circle lifted by its height, which the lifted core always clears)
-moon_rb = 1.3*R; moon_yb = R - hd - moon_rb;                   // lower circle of the half moon
-moon_yh = (R*R - moon_rb*moon_rb + moon_yb*moon_yb)/(2*moon_yb); // height of the horn tips
-moon_pts = concat(
-    [for (i=[0:20]) let(a=asin(moon_yh/R) + (90 - asin(moon_yh/R))*i/20) R*[cos(a), sin(a)]],
-    [for (i=[0:20]) let(a0=atan2(moon_yh - moon_yb, sqrt(R*R - moon_yh*moon_yh)), a=a0 + (90 - a0)*i/20) [0, moon_yb] + moon_rb*[cos(a), sin(a)]]);
-function lift_ok(d) = max([for (p=moon_pts) norm(p - [0, d - hook_clearance])]) <= core_d/2 - 0.05;
-function lift_max(d=0) = d > 40 || !lift_ok(d + 0.1) ? d : lift_max(d + 0.1);
-lip = min(lip_h, lift_max());
+function moon_depth(r) = min(hook_depth > 0 ? hook_depth : max(5, min(20, 0.4*r)), 0.8*r);   // half-moon depth at the middle
+hd = moon_depth(R);
+// how far a roll can be lifted before its core (diameter cd) hits the half moon's horns or belly: the lip may stand
+// that high (the lip stays inside the hook circle lifted by its height, which the lifted core always clears)
+function moon_pts(r, h) = let(rb = 1.3*r, yb = r - h - rb, yh = (r*r - rb*rb + yb*yb)/(2*yb), a0 = asin(yh/r), b0 = atan2(yh - yb, sqrt(r*r - yh*yh)))
+    concat([for (i=[0:20]) let(a=a0 + (90 - a0)*i/20) r*[cos(a), sin(a)]],
+           [for (i=[0:20]) let(a=b0 + (90 - b0)*i/20) [0, yb] + rb*[cos(a), sin(a)]]);
+function lift_max(r, h, cd, d=0) = let(pts = moon_pts(r, h))
+    d > 40 || max([for (p=pts) norm(p - [0, d + 0.1 - hook_clearance])]) > cd/2 - 0.05 ? d : lift_max(r, h, cd, d + 0.1);
+lip = min(lip_h, lift_max(R, hd, core_d));
 lip_note = lip < lip_h - 0.01 ? str("lip lowered from ", lip_h, " to ", lip, " mm: lifted higher, the core would hit the half moon's horns") : "";
 flare = root_flare;
 t = plate_t;
 z_roll = t + flare;                                            // the roll's back face
 z_lip = z_roll + tape_w + width_clearance;                     // lip starts here
-z_end = z_lip + (lip > 0 ? lip + lip_len + lip : 1);           // hook's front end
+z_end = hook_end(z_lip, lip);                                  // main hook's front end
 roll_y = -hook_clearance;                                      // roll axis when it hangs on the hook
+// inner roll: hangs on its own half moon from the plate, inside the main core, its top just under the main moon
+// (room to lift it over its lip); it must stay inside the main core with 2 mm to spare even when the main roll
+// is lifted over its lip, so the main roll slides on and off over it
+inner_on = inner_preset != "none";
+roll2 = preset_roll(inner_preset, [inner_custom_width, inner_custom_core_d, inner_custom_outer_d]);
+tape_w2 = roll2[0]; core_d2 = roll2[1]; outer_d2 = roll2[2];
+R2 = core_d2/2 - hook_clearance;
+hd2 = moon_depth(R2);
+lip2 = min(lip_h, lift_max(R2, hd2, core_d2));
+gap2 = 2;                                                      // margin round the inner roll
+outer_d2_max = (R - hd) - 2*gap2 - lip2 + hook_clearance - lip + core_d/2;   // largest inner roll that fits
+has2 = inner_on && outer_d2 <= outer_d2_max + 0.01;
+inner_note = inner_on && !has2 ? str("inner roll left out: a roll of ", outer_d2, " mm does not fit inside this core (", max(0, outer_d2_max), " mm at most)") : "";
+roll2_y = (R - hd) - gap2 - lip2 - outer_d2/2;                 // inner roll axis when it hangs
+hook2_y = roll2_y + hook_clearance;                            // centre of the inner hook circle
+z_lip2 = z_roll + tape_w2 + width_clearance;
+z_end2 = hook_end(z_lip2, lip2);
 // mounting
 face = mount_face;
 sq_need = max(attach_socket_len(attach_size) + 4, attach_count*attach_socket_w(attach_size) + (attach_count - 1)*6 + 4);   // square the sockets need
-pd_min = 2*R + 2*flare + 4;                                     // the plate must carry the whole hook root
+pd_min = max(2*R, has2 ? 2*(abs(hook2_y) + R2) : 0) + 2*flare + 4;   // the plate must carry the whole hook roots
 pd_ask = plate_d > 0 ? plate_d : face == "back" && attach_type != "none" ? max(2*R + 12, sq_need*sqrt(2)) : 2*R + 12;
 pd = max(pd_ask, pd_min);
-pd_note = pd > pd_ask + 0.01 ? str("plate enlarged from ", pd_ask, " to ", pd, " mm: it must carry the whole hook") : "";
+pd_note = plate_d > 0 && pd > pd_ask + 0.01 ? str("plate enlarged from ", pd_ask, " to ", pd, " mm: it must carry the whole hook") : "";
 sq = pd/sqrt(2);                                               // square inside the round plate (sockets go there)
 gap = face == "top" ? max(roll_gap, lip + 1) : roll_gap;          // over the roll: room to lift it over the lip
 gap_note = gap > roll_gap + 0.01 ? str("roll_gap raised from ", roll_gap, " to ", gap, " mm: the roll is lifted ", lip, " mm over the lip") : "";
 y_fl = face == "top" ? roll_y + outer_d/2 + gap : roll_y - outer_d/2 - gap;   // flange face next to the roll
 fl_w = max(pd, face == "back" ? 0 : sq_need);                  // flange width (x)
-fl_d = z_end;                                                  // flange depth (z): over the whole roll
+fl_d = max(z_end, has2 ? z_end2 : 0);                         // flange depth (z): over the whole roll and hooks
 a_fit = face == "back" ? attach_fit(attach_type, attach_size, sq, thickness=t) : attach_fit(attach_type, attach_size, fl_d, thickness=flange_t);
 a_type = a_fit[0]; a_size = a_fit[1];
 a_x = attach_xs(attach_count, face == "back" ? sq : fl_w, a_type, size=a_size);
@@ -154,13 +180,17 @@ parts = [
   ["mount", "Tape mount", "PETG or PLA, printed on its back (plate on the bed)", [0,0,0], COL_GREY_DARK],
   each attach_rows(a_type, len(a_x), attach_joint, opts=a_opts),
   ["hw_roll", "Tape roll (reference)", "your tape", [0,0,60], COL_SAGE],
-  ["hw_lift", "Core lifted over the lip (check only, not a part)", "-", [0,0,0], COL_CLEAR, "flex=hw_roll"]
+  ["hw_lift", "Roll lifted over the lip (check only, not a part)", "-", [0,0,0], COL_CLEAR, "flex=hw_roll"],
+  each has2 ? [["hw_roll2", "Inner tape roll (reference)", "your tape", [0,0,60], COL_PETAL],
+               ["hw_lift2", "Inner roll lifted over its lip (check only, not a part)", "-", [0,0,0], COL_CLEAR, "flex=hw_roll2"]] : []
 ];
-checks = concat([["hw_roll", "mount", ">=", 0], ["hw_lift", "mount", ">=", 0]], a_type == "none" ? [] : [["attach", "mount", "clear"]]);
+checks = concat([["hw_roll", "mount", ">=", 0], ["hw_lift", "mount", ">=", 0]],
+    has2 ? [["hw_roll2", "mount", ">=", 0], ["hw_lift2", "mount", ">=", 0]] : [], a_type == "none" ? [] : [["attach", "mount", "clear"]]);
 report = [["tape width", tape_w], ["core diameter", core_d], ["roll diameter", outer_d], ["hook radius", R],
           ["hook depth", hd], ["lip height", lip], ["hook length", z_end - t], ["plate diameter", pd],
           ["plate hidden behind the roll", pd <= outer_d - 2*hook_clearance ? 1 : 0],
-          ["mounting plates fitted", a_type == "none" ? 0 : len(a_x)], ["mounting as asked", a_fit[2] == "" ? 1 : 0], ["plate as asked", pd_note == "" ? 1 : 0], ["roll gap as asked", gap_note == "" ? 1 : 0]];
+          ["mounting plates fitted", a_type == "none" ? 0 : len(a_x)], ["mounting as asked", a_fit[2] == "" ? 1 : 0], ["plate as asked", pd_note == "" ? 1 : 0], ["roll gap as asked", gap_note == "" ? 1 : 0],
+          ["inner roll fitted", has2 ? 1 : 0], ["largest inner roll", outer_d2_max], ["inner lip height", has2 ? lip2 : 0]];
 
 // ---------- 2D shapes ----------
 // half moon: the top of a circle of radius r minus a larger circle below, horn tips rounded, top flat by 0.4 mm
@@ -171,11 +201,15 @@ module moon_2d(r=R, h=hd) {
         translate([0, r - h - rb]) circle(r=rb, $fn=144);
     }
 }
-// the lip: the half moon grown by d, but only inside the hook circle lifted by d (the lifted core clears it)
-module lip_2d(d) {
+// the lip: the half moon grown by d, but only inside the hook circle lifted by d (the lifted core clears it) and above the belly
+module lip_2d(d, r=R, h=hd) {
     union() {
-        moon_2d();
-        intersection() { offset(delta=d) moon_2d(); translate([0, d]) circle(r=R); }
+        moon_2d(r, h);
+        intersection() {                                       // never below the belly: the inner roll passes there
+            offset(delta=d) moon_2d(r, h);
+            translate([0, d]) circle(r=r);
+            translate([-r - d, r - h]) square([2*r + 2*d, h + 2*d]);
+        }
     }
 }
 module web_2d() {
@@ -187,19 +221,22 @@ module web_2d() {
 
 // ---------- solids ----------
 st = 0.4;                                                       // step height of the 45° slopes (a print layer or two)
-module hook() {
+// a half moon of radius r and depth h from the plate, lip lp high from z = zl on
+function hook_end(zl, lp) = zl + (lp > 0 ? lp + lip_len + lp : 1);
+module hook(r, h, lp, zl) {
+    ze = hook_end(zl, lp);
     nf = max(1, ceil(flare/st));
-    for (i=[0:1:nf-1]) slab(t - 0.01 + i*flare/nf, t + (i + 1)*flare/nf) offset(delta=flare*(1 - (i + 0.5)/nf)) moon_2d();
-    slab(z_roll - 0.01, z_lip + 0.01) moon_2d();
-    if (lip > 0) {
-        nl = max(1, ceil(lip/st));
-        for (i=[0:1:nl-1]) slab(z_lip + i*lip/nl, z_lip + (i + 1)*lip/nl + 0.01) lip_2d(lip*(i + 0.5)/nl);           // back slope
-        slab(z_lip + lip, z_lip + lip + lip_len + 0.01) lip_2d(lip);
-        for (i=[0:1:nl-1]) slab(z_lip + lip + lip_len + i*lip/nl, z_lip + lip + lip_len + (i + 1)*lip/nl + (i < nl - 1 ? 0.01 : 0))
-            lip_2d(lip*(1 - (i + 0.5)/nl));                                                                            // front chamfer
+    for (i=[0:1:nf-1]) slab(t - 0.01 + i*flare/nf, t + (i + 1)*flare/nf) offset(delta=flare*(1 - (i + 0.5)/nf)) moon_2d(r, h);
+    slab(z_roll - 0.01, zl + 0.01) moon_2d(r, h);
+    if (lp > 0) {
+        nl = max(1, ceil(lp/st));
+        for (i=[0:1:nl-1]) slab(zl + i*lp/nl, zl + (i + 1)*lp/nl + 0.01) lip_2d(lp*(i + 0.5)/nl, r, h);                // back slope
+        slab(zl + lp, zl + lp + lip_len + 0.01) lip_2d(lp, r, h);
+        for (i=[0:1:nl-1]) slab(zl + lp + lip_len + i*lp/nl, zl + lp + lip_len + (i + 1)*lp/nl + (i < nl - 1 ? 0.01 : 0))
+            lip_2d(lp*(1 - (i + 0.5)/nl), r, h);                                                                         // front chamfer
     } else {
-        slab(z_lip, z_end - 0.5) moon_2d();
-        slab(z_end - 0.51, z_end) offset(delta=-0.5) moon_2d();
+        slab(zl, ze - 0.5) moon_2d(r, h);
+        slab(ze - 0.51, ze) offset(delta=-0.5) moon_2d(r, h);
     }
 }
 // plate (web) with its front edge chamfered by 1 mm
@@ -225,19 +262,28 @@ pick("mount") {
         web();
         if (face == "back") attach_sockets(a_type, a_size, a_x, a_y);
     }
-    hook();
+    hook(R, hd, lip, z_lip);
+    if (has2) translate([0, hook2_y]) hook(R2, hd2, lip2, z_lip2);
     if (face != "back") flange();
 }
 pick("hw_roll") translate([0, roll_y, z_roll + width_clearance/2]) difference() {
     cylinder(d=outer_d, h=tape_w);
     translate([0, 0, -1]) cylinder(d=core_d, h=tape_w + 2);
 }
-// the core lifted by the lip height: it must clear hook and lip, or the roll cannot be put on or taken off
+// the roll lifted by the lip height, swept along the hooks: it must clear them (and the flange), or it cannot be put on or taken off
 if (part == "hw_lift") translate([0, roll_y + lip, z_roll]) difference() {
-    cylinder(d=core_d + 4, h=z_end - z_roll + 1);
-    translate([0, 0, -1]) cylinder(d=core_d, h=z_end - z_roll + 3);
+    cylinder(d=outer_d, h=fl_d - z_roll + 1);                     // the whole way off, past the inner hook too
+    translate([0, 0, -1]) cylinder(d=core_d, h=fl_d - z_roll + 3);
+}
+pick("hw_roll2") if (has2) translate([0, roll2_y, z_roll + width_clearance/2]) difference() {
+    cylinder(d=outer_d2, h=tape_w2);
+    translate([0, 0, -1]) cylinder(d=core_d2, h=tape_w2 + 2);
+}
+if (part == "hw_lift2" && has2) translate([0, roll2_y + lip2, z_roll]) difference() {
+    cylinder(d=outer_d2, h=z_end2 - z_roll + 1);
+    translate([0, 0, -1]) cylinder(d=core_d2, h=z_end2 - z_roll + 3);
 }
 attach_note(a_fit[2]);
-for (n=[lip_note, pd_note, gap_note]) if (n != "") echo(str("WARNING: ", n));
+for (n=[lip_note, pd_note, gap_note, inner_note]) if (n != "") echo(str("WARNING: ", n));
 if (face == "back") attach_all(part, a_type, a_size, a_x, a_y, a_opts, -pd/2, pd/2, attach_joint);
 else multmatrix(fl_frame()) attach_all(part, a_type, a_size, a_x, a_y, a_opts, 0, fl_d, attach_joint);
