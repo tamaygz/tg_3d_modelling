@@ -111,3 +111,8 @@
   1.6 + 1 mm outside the cheeks (150 mm holds); pivot screw lengths rounded down to stay inside the link (warning under
   3 mm of thread); bought screws drawn in place as hw_screws1..5 so the BOM lists them. Drawing them showed the
   cradle-side screw heads hitting the tray ends (1.5 mm, level tray): those pivots are countersunk now (screws and pegs).
+
+## v1.9.1 (2026-12-17): library parts
+- The links come from `lib/linkage.scad` (angle, far pin, length, pin spacing past the dead point, link outline,
+  animation tags) and the pivots from `lib/pins.scad` (tapped screw holes, turning holes, printed pegs, countersinks).
+  Parts and the studio animation tags unchanged (volumes, triangle counts and the parts table compared).
