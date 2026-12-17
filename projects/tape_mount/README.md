@@ -59,14 +59,7 @@ Every part the configurators offer (`part` dropdown, **Show parts** checkboxes);
 <!-- parts: written by tools/make_configurator.py -->
 | Part | id | Material |
 |---|---|---|
-| Tape mount | `mount` | PETG or PLA, printed on its back (plate on the bed) |
-| Attachment plate | `attach` | PLA |
-| Slide track / fin | `attach_track` | PLA / PETG |
-| Clamp screw | `attach_screw` | PETG |
-| Ball plate | `attach_ball` | PETG |
-| Ball joint adapter | `attach_joint` | PETG |
-| Ball joint lock ring | `attach_ring` | PETG |
-| Angle adapter | `attach_angle` | PETG |
+| Tape mount | `mount` | - |
 <!-- /parts -->
 
 Files: `tape_mount.scad` (model), `tape_mount_print/` (print files), `tape_mount_configurator.html`, `tests.txt` (checked

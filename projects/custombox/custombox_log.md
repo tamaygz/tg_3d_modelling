@@ -148,3 +148,20 @@
   when the box hangs on back plates; a foot is left out (WARNING) when a mounting zone reaches the floor, and every
   style when the rim is not flat or the box is too low. `stack_show` draws boxes stacked on top in the preview.
 - 19 test variants; pictures custombox_stack*.png, lib/examples/stack_styles.png, marketing/images/12_stacking.png.
+
+## v2.5 (2026-12-17) – tilted rows for a door
+- Tamay wants tools on the inside of a cupboard door at little depth, in top-open trays stacked in rows, each
+  row angled, every lower row recessed into the room the upper row's tilt leaves. Answers to the questions asked:
+  rows lean out (top away from the door), one angle for all rows, slots per row like the compartments, one piece,
+  the attachment system, the box's own settings for walls and rim; first use: his measuring tools (photo).
+- New `lib/rack.scad`: `rack_spec()` puts the rows' back bottom edges on a plate and steps each row down by the
+  smaller of two placements that work: the upper floor parallel over the lower tools (height + headroom along the
+  tilt), or the whole upper tray in the wedge behind the lower row (possible once depth / sin(angle) is less than the
+  tools' height). The plate is a ladder (rails, a band per row, socket pads; 5.2 mm so a socket fits anywhere),
+  cheeks and a wedge strip tie each tray to it. No solid plate (print time).
+- custombox: `rack = true` builds the rows from the box's wall, rim, floor and divider code per row
+  (`rack_slots` in mm, top row first, narrower rows stretched), sockets in the top and bottom rows, `hw_items` draws
+  the tools and the tests check they clear the rack. Lid, stacking, label, open walls and other shapes are not used
+  (warning). Prints lying on its side (`print=y90`): no overhangs in the side view, dividers bridge.
+- Preset `measuring_tools`: sizes from the Bosch manuals (PLR 15 100 × 36 × 23, PLR 25 104 × 58 × 36, PLL 1 P
+  154 × 30 × 24), the rest (caliper, folding ruler, tapes) estimated. Not measured, not printed.
