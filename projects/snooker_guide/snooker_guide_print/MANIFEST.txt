@@ -1,5 +1,5 @@
 model snooker_guide.scad
-rev b8ba8fa
-made 2026-11-30 03:56
+rev 8bb0a8f
+made 2026-12-17 09:36
 Attachment_plate.stl
 guide.3mf

@@ -203,6 +203,14 @@ module csk_hole(t, d=3.4, head_d=6.6, depth=1.55) {
 }
 
 // ---------- 2D outline atoms ----------
+// round hole for a horizontal axis (2D, centred): a circle with a 45° point towards +y, so the hole's roof
+// prints without support. Extrude it along the axis with +y = up in the print. flat > 0 cuts the point off at
+// that height above the centre (a short bridge instead of a sharp tip, d/2 <= flat <= d/2*sqrt(2))
+module teardrop_2d(d, flat=0) {
+    tip = d/2*sqrt(2);
+    if (flat > 0) intersection() { teardrop_2d(d); translate([-d, -d]) square([2*d, d + flat]); }
+    else hull() { circle(d=d); translate([0, tip]) square(0.02, center=true); }
+}
 // outline of children() as a band of width w, centred on the edge (or inside it with inside=true)
 module stroke_2d(w=1, inside=false) {
     difference() { offset(delta=inside ? 0 : w/2) children(); offset(delta=inside ? -w : -w/2) children(); }
