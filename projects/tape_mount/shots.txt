@@ -4,3 +4,5 @@ tape_mount.png | | 30,0
 tape_mount_hook.png | part = "mount" | 50,30
 tape_mount_shelf.png | mount_face = "top"; attach_type = "wall"; preset = "painter's tape 38 mm x 50 m" | 55,-25
 tape_mount_washi.png | preset = "washi tape 15 mm x 10 m"; mount_face = "bottom"; attach_type = "flat" | 30,-20
+tape_mount_inner.png | inner_preset = "washi tape 15 mm x 10 m" | 30,0
+tape_mount_inner_hooks.png | part = "mount"; inner_preset = "washi tape 15 mm x 10 m" | 35,-35

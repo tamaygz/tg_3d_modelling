@@ -1,6 +1,6 @@
 # Tape mount
 
-<table><tr><td align="center"><img src="images/tape_mount.png" width="250" alt="duct tape roll on the wall plate"><br><sub>duct tape on the wall plate</sub></td><td align="center"><img src="images/tape_mount_hook.png" width="250" alt="the half-moon hook with its lip"><br><sub>the half-moon hook, lip at the front</sub></td></tr><tr><td align="center"><img src="images/tape_mount_shelf.png" width="250" alt="painter's tape hung under a shelf (top flange)"><br><sub>under a shelf (top flange)</sub></td><td align="center"><img src="images/tape_mount_washi.png" width="250" alt="washi tape standing on a desk (bottom flange)"><br><sub>washi tape on a desk (bottom flange)</sub></td></tr></table>
+<table><tr><td align="center"><img src="images/tape_mount.png" width="250" alt="duct tape roll on the wall plate"><br><sub>duct tape on the wall plate</sub></td><td align="center"><img src="images/tape_mount_hook.png" width="250" alt="the half-moon hook with its lip"><br><sub>the half-moon hook, lip at the front</sub></td></tr><tr><td align="center"><img src="images/tape_mount_shelf.png" width="250" alt="painter's tape hung under a shelf (top flange)"><br><sub>under a shelf (top flange)</sub></td><td align="center"><img src="images/tape_mount_washi.png" width="250" alt="washi tape standing on a desk (bottom flange)"><br><sub>washi tape on a desk (bottom flange)</sub></td></tr><tr><td align="center"><img src="images/tape_mount_inner.png" width="250" alt="washi tape inside a duct tape roll"><br><sub>inner roll: washi tape inside the duct tape, flush at the front</sub></td><td align="center"><img src="images/tape_mount_inner_hooks.png" width="250" alt="the two hooks"><br><sub>main hook and the inner hook below it (stop rib on its top)</sub></td></tr></table>
 
 **[Open the online configurator](https://tamaygz.github.io/tg_3d_modelling/tape_mount)** · or open `tape_mount_configurator.html` from this folder · [model](tape_mount.scad) · [print files](tape_mount_print) · [design log](tape_mount_log.md)
 
@@ -9,10 +9,12 @@ low lip at the front keeps it from walking off; lift the roll a little to take i
 plate that hides behind the roll and snaps onto the [attachment plates](../../lib/README.md#attachment-plates)
 (magnet, wall screws, keyhole, Skådis, slide track, clamp, pipe claw …). Or move the sockets to a flange over the
 roll (`mount_face = top`, under a shelf or cabinet) or under it (`bottom`, standing on a desk or shelf).
+A second, small roll can hang inside the big one: `inner_preset` adds its own hook below the main hook.
 
 | Group | Settings |
 |---|---|
 | Tape roll | `preset` (below) or `custom` with `custom_width`, `custom_core_d`, `custom_outer_d`; `hook_clearance` (radial play, default 1.5 mm), `width_clearance` |
+| Inner roll | `inner_preset` (none, electrical tape 15 mm x 10 m, office tape 19 / 15 mm, washi tape 15 mm, custom) with `inner_custom_width`, `inner_custom_core_d`, `inner_custom_outer_d`; `inner_align` (front, offset, wall) + `inner_offset`, `inner_stop_h` |
 | Hook | `hook_depth` (0 = automatic), `lip_h` (lowered with a WARNING if the roll could not be lifted over it), `lip_len`, `root_flare` |
 | Plate | `mount_face` (back, top, bottom), `plate_d` (0 = automatic), `plate_t`, `roll_gap` (over the roll at least the lip height + 1 mm, so the roll can be lifted off), `flange_t` |
 | Mounting | `attach_type` (none, wall, keyhole, skadis, hook, magnet, stand, flat, roof, slide, clamp, pipe), `attach_size`, `attach_count`, `attach_joint` (none, ball, angle) + `attach_angle` / `attach_angle_axis`, and per type: `screw_d`, `screw_head_d`, `magnet`, `hook_gap`, `stand_angle`, `stand_depth`, `roof_gap`, `roof_angle`, `roof_depth`, `slide_axis`, `track_len`, `ball_d`, `clamp_gap` / `clamp_reach` / `clamp_screw`, `pipe_d` / `pipe_axis` |
@@ -45,6 +47,16 @@ Notes
   that much and it slides over the lip. The roll can be lifted until its core hits the half moon's horns (about
   18 mm on a 76 mm core, 12 mm on 38 mm, 8 mm on 25 mm); a higher `lip_h` is lowered with a WARNING. A check in
   `tests.txt` proves it: the core lifted by the lip height (part `hw_lift`, check only) must not touch the hook.
+- Inner roll: its own half moon from the plate, below the main hook, with the same play and lip rules. The roll
+  hangs with its top 2 mm + its lip height under the main hook's belly and must stay 2 mm inside the main core even
+  when the main roll is lifted over its lip, so the main roll slides on and off over it. The largest inner roll is
+  in the report ("largest inner roll": about 52 mm in a 76 mm core with the default lip, so office and washi tape fit;
+  a full 15 mm x 10 m electrical tape roll (58 mm) does not, a half-used one does). A roll that does not fit is left
+  out with a WARNING. A thin stop rib on the inner hook (1.2 mm wall,
+  `inner_stop_h` past the core, lowered so it stays 1 mm inside the inner roll, 45° back; where the slope has no room it stands on the plate) holds the inner roll away from the wall so it is
+  easy to grab: `front` (default) makes its front flush with the main roll's, `offset` holds it `inner_offset` mm in front of the main roll's back face (plate + root flare)
+  (at most the main roll's width), `wall` leaves the rib out. Checks `hw_lift` / `hw_lift2`: each roll lifted by its lip height and pushed off along the
+  hooks clears the mount and the other roll.
 - The plate grows to hold the sockets: an S socket needs about 52 mm, so on small rolls (office, washi tape) the
   plate shows around the roll (report line "plate hidden behind the roll"). A flange or `attach_type = flat`
   (glue or tape) keeps it small.
