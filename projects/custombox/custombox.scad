@@ -135,6 +135,15 @@ rack_wall_h = "0";
 rack_headroom = 10; // [0:1:100]
 // draw the tools as see-through blocks (assembly preview only, not a part to print)
 rack_show_items = true;
+// screw holes in the two upright beams of the back plate that tie the rows together, to screw the rack straight
+// to the door (with or without the attachment plates). Heights a tray covers are skipped: a driver must reach them
+rack_screws = false;
+// distance between the screw holes along each beam (mm)
+rack_screw_pitch = 40; // [10:1:300]
+// screw shank diameter (mm); a hole wider than the beam allows gets a round lip
+rack_screw_d = 4; // [2:0.5:8]
+// countersunk head diameter (mm; 0 = plain hole, no countersink)
+rack_screw_head_d = 8; // [0:0.5:16]
 
 /* [Walls] */
 // build the front wall (off = open front, like a drawer or a shelf bin; box shape only)
@@ -637,12 +646,16 @@ rk_pads = rk_a_type == "none" ? [] : rack_pads(rk, rk_a_size, rk_a_x, rk_mrows, 
 rk_a_y = [for (k=rk_mrows) rack_socket_y(rk, rk_a_size, k, mount_margin)];
 rk_sz = rack_size(rk);
 rk_wide = [for (k=[0:1:rk_n - 1]) if (rk_row_w[k] < max(rk_row_w) - 0.01) k + 1];
+// screw holes in the rails: [pitch, shank, head] (head 0 = plain), heights that a driver can reach
+rk_screw = rack_screws ? [rack_screw_pitch, rack_screw_d, rack_screw_head_d > rack_screw_d ? rack_screw_head_d : 0] : [];
+rk_screw_z = len(rk_screw) == 3 ? rack_screw_z(rk, rk_w, rk_cheeks, rk_screw, rk_pads) : [];
 rack_note = !rack ? "" : str(
     attach_type == "fin" ? "tilted rows: no fin (it hangs under a floor), no mounting; " : rk_fit[2] != "" ? str(rk_fit[2], "; ") : "",
     len(rk_wide) > 0 ? str("tilted rows: the slots of row(s) ", rk_wide, " are stretched to the widest row (", max(rk_row_w), " mm inside); ") : "",
     shape != "box" || lid != "none" || stack != "none" || label_wall != "none" || !all_walls ? "tilted rows: shape, lid, stacking, label and open walls are not used; " : "",
     rack_angle > 0 && max(rk_sz[0], rk_sz[1]) > bed_size + 0.01 && bed_size > 0 ? str("the rack's side view is ", round(rk_sz[0]), " x ", round(rk_sz[1]), " mm, larger than the bed (it prints lying on its side); ") : "",
-    rk_w > bed_size + 0.01 && bed_size > 0 ? str("the rack is ", round(rk_w), " mm wide, taller than the bed allows when printed on its side; ") : "");
+    rk_w > bed_size + 0.01 && bed_size > 0 ? str("the rack is ", round(rk_w), " mm wide, taller than the bed allows when printed on its side; ") : "",
+    rack_screws && len(rk_screw_z) == 0 ? "tilted rows: no screw holes fit, the trays cover the beams everywhere (try a smaller angle or a shorter pitch); " : "");
 // the tray of row k, upright in the row frame (back outer face y = 0, front y = -D, floor underside z = 0)
 module rk_tray(k) {
     P = rk_pts(k); D = rk_d[k]; hr = rk_range(k)[1]; hf = rk_rim(k);
@@ -672,7 +685,7 @@ module rk_items(k) {
 }
 module rk_full() {
     for (k=[0:1:rk_n - 1]) rack_row(rk, k) rk_tray(k);
-    rack_back(rk, rk_w, rk_cheeks, wall_t, rk_span, rk_pads, [rk_a_type, rk_a_size, rk_a_x, rk_a_y]);
+    rack_back(rk, rk_w, rk_cheeks, wall_t, rk_span, rk_pads, [rk_a_type, rk_a_size, rk_a_x, rk_a_y], rk_screw);
 }
 
 // tables read by the tools
@@ -702,7 +715,10 @@ report = [["perimeter", perimeter], ["wall cell used", is_list(wall_spec[1]) ? w
           ["rack rows", rack ? rk_n : 0], ["rack width", rack ? round(rk_w*10)/10 : 0], ["rack height", rack ? round(rk_sz[0]*10)/10 : 0],
           ["rack depth", rack ? round(rk_sz[1]*10)/10 : 0], ["rack depth with the tools", rack ? round(rk_sz[2]*10)/10 : 0],
           ["rack row steps", rack ? [for (x=rk[5]) round(x*10)/10] : "-"], ["rack rows covered by the row above (mm)", rack ? [for (x=rack_overlap(rk)) round(x*10)/10] : "-"],
-          ["rack plates fitted", rack ? len(rk_a_x)*len(rk_mrows) : 0], ["rack as asked", rack_note == "" ? 1 : 0]];
+          ["rack plates fitted", rack ? len(rk_a_x)*len(rk_mrows) : 0],
+          ["rack screw holes", rack ? 2*len(rk_screw_z) : 0], ["rack screw hole heights", rack && len(rk_screw_z) > 0 ? [for (z=rk_screw_z) round(z*10)/10] : "-"],
+          ["rack screw lips", rack && len(rk_screw) == 3 && rack_screw_lip(rk_screw) ? 2*len(rk_screw_z) : 0],
+          ["rack as asked", rack_note == "" ? 1 : 0]];
 
 // ---------- 2D shapes ----------
 module plan_2d() { polygon(pts); }
