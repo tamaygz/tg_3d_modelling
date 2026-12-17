@@ -1,6 +1,6 @@
 # Dispenser paddle lock
 
-<table><tr><td align="center"><img src="images/dispenser_lock.png" width="250" alt="locked: handle up and left in the notch"><br><sub>locked: handle up and left in the notch</sub></td><td align="center"><img src="images/dispenser_lock_open.png" width="250" alt="open: handle down at the right"><br><sub>open: handle down at the right</sub></td><td align="center"><img src="images/dispenser_lock_front.png" width="250" alt="from the front: handle in the notch"><br><sub>from the front: handle in the notch</sub></td></tr><tr><td align="center"><img src="images/dispenser_lock_gate.png" width="250" alt="the gate slot: up, then left"><br><sub>the gate slot: up, then left</sub></td><td align="center"><img src="images/dispenser_lock_wedge.png" width="250" alt="the wedge: ramp, then a flat foot"><br><sub>the wedge: ramp, then a flat foot</sub></td><td align="center"><img src="images/dispenser_lock_back.png" width="250" alt="from behind: the pusher's dome"><br><sub>from behind: the pusher's dome</sub></td></tr><tr><td align="center"><img src="images/dispenser_lock_cam_mode.png" width="250" alt="optional: the turning cam"><br><sub>optional: the turning cam</sub></td><td align="center"><img src="images/dispenser_lock_cam.png" width="250" alt="the cam: D-hole, smooth presser"><br><sub>the cam: D-hole, smooth presser</sub></td><td align="center"><img src="images/dispenser_lock_bead.png" width="250" alt="inside the clip: the grip bead"><br><sub>inside the clip: the grip bead</sub></td></tr></table>
+<table><tr><td align="center"><img src="images/dispenser_lock.png" width="250" alt="locked: handle up and left in the notch"><br><sub>locked: handle up and left in the notch</sub></td><td align="center"><img src="images/dispenser_lock_open.png" width="250" alt="open: handle down at the right"><br><sub>open: handle down at the right</sub></td><td align="center"><img src="images/dispenser_lock_front.png" width="250" alt="from the front: handle in the notch"><br><sub>from the front: handle in the notch</sub></td></tr><tr><td align="center"><img src="images/dispenser_lock_gate.png" width="250" alt="the gate slot: up, then left"><br><sub>the gate slot: up, then left</sub></td><td align="center"><img src="images/dispenser_lock_wedge.png" width="250" alt="the wedge: ramp, then a flat foot"><br><sub>the wedge: ramp, then a flat foot</sub></td><td align="center"><img src="images/dispenser_lock_back.png" width="250" alt="from behind: the pusher's dome"><br><sub>from behind: the pusher's dome</sub></td></tr><tr><td align="center"><img src="images/dispenser_lock_cam_mode.png" width="250" alt="optional: the turning cam"><br><sub>optional: the turning cam</sub></td><td align="center"><img src="images/dispenser_lock_cam.png" width="250" alt="the cam: D-hole, smooth presser"><br><sub>the cam: D-hole, smooth presser</sub></td><td align="center"><img src="images/dispenser_lock_bead.png" width="250" alt="inside the clip: the grip bead"><br><sub>inside the clip: the grip bead</sub></td></tr><tr><td align="center"><img src="images/dispenser_lock_push.png" width="250" alt="optional: push-push button"><br><sub>optional: push-push button</sub></td></tr></table>
 
 **[Open the online configurator](https://tamaygz.github.io/tg_3d_modelling/dispenser_lock)** · or open `dispenser_lock_configurator.html` from this folder · [model](dispenser_lock.scad) · [print files](dispenser_lock_print) · [design log](dispenser_lock_log.md)
 
@@ -19,11 +19,17 @@ could twist the clip off its seat). The hand force is about 0.6 × the paddle's 
 presser slides onto the paddle (it clicks: locked). Keep turning over the top and it slides off and clicks at the
 right (open).
 
+**Optional: `mechanism = "push"`.** Push the button once: the plunger presses the paddle and stays (locked). Push it
+again and the paddle's own spring sends it back (open). Inside, a filament pin on a freely swinging arm runs round a
+heart-shaped track in the plunger's side, like a click pen. The track needs room: 5.2 mm of travel to the locked
+position plus 3.1 mm more while you push, so **the paddle must travel about 8 mm** (`press` 4.7 or more). With less,
+a WARNING says so, and after opening you pull the button out the last mm by hand.
+
 | Group | Settings |
 |---|---|
 | Dispenser | `head_d` (91 mm), `ring_h`, `ring_clear`, `ring_wall`, `opening` (wider than the beam), grip bead `bead_z`, `bead_depth`, `bead_w` |
 | Paddle: measure yours | `paddle_edge`, `paddle_front`, `press`, `paddle_proud`, `paddle_top`, `side_wall` |
-| Lock | `bar_offset` (move the bar front / back on the ring), `mechanism` (wedge / cam), `wedge_angle`, `notch_len`, `notch_side` (left / right), `lock_shift` (box right / left), `box_drop` (box lower), `housing_wall`, `reach`; cam: `lock_drop`, `axle_x` (0 = automatic), `cam_w`, `knob_d`, `clicks` |
+| Lock | `bar_offset` (move the bar front / back on the ring), `mechanism` (wedge / push / cam), `wedge_angle`, `notch_len`, `notch_side` (left / right), `lock_shift` (box right / left), `box_drop` (box lower), `housing_wall`, `reach`; cam: `lock_drop`, `axle_x` (0 = automatic), `cam_w`, `knob_d`, `clicks` |
 | Preview | `show_locked` (wedge), `turn` (cam: 180 = locked, 0 = open), `ghosts` |
 
 ## Measure before printing
@@ -45,6 +51,12 @@ Wedge (default):
 1. Slide the pusher into its channel from the back of the housing, rounded front first, so the dome sticks out at the back.
 2. Push the wedge up into the housing from below, ramp towards the back, and press the handle through the gate slot into the hole in its front (a drop of glue if it is loose). The handle keeps the wedge in.
 
+Push-push (optional):
+1. Push a 1.75 mm filament pin into the arm's tip hole, flush with its outer face and 6.1 mm long, so it reaches 1 mm into the track.
+2. Slide the plunger into its channel from the back, button first through the housing (the dome sticks out at the back).
+3. Push the arm up into its slot from below, its pin through the window into the track at the plunger's start, and push
+   a second filament pin through the housing's side and the arm's pivot hole. Trim it flush. The arm must swing freely.
+
 Cam (optional):
 1. Push the shaft's flange into the cam's back (the D lines up), the shaft through the bar from behind.
 2. Slide the knob onto the shaft from the front, its point on the same side as the cam's arm, and push a piece of
@@ -62,7 +74,7 @@ Then push the clip onto the dispenser's band from the front: its open side goes 
 ## Print
 
 PETG. Ring with bar and housing upside down (as in the print file); wedge, pusher and handle as in the print files.
-Cam option: cam on its front face, shaft on its flat, knob on its back. The print files hold the default (wedge) set; for the cam export the ring, cam, shaft and knob from the configurator with `mechanism = "cam"` (its ring has the bar with the click tongue).
+Push option: the plunger on its side with the track up (no support). Cam option: cam on its front face, shaft on its flat, knob on its back. The print files hold the default (wedge) set; for the cam export the ring, cam, shaft and knob from the configurator with `mechanism = "cam"` (its ring has the bar with the click tongue).
 
 The pusher's back end, the only part that touches the paddle, is a smooth dome that pushes straight in without sliding.
 
@@ -81,6 +93,8 @@ Every part the configurators offer (`part` dropdown, **Show parts** checkboxes);
 | Part | id | Material |
 |---|---|---|
 | Clamp ring with bar | `ring` | PETG; snaps on from the front, open side round the beam |
+| Plunger | `plunger` | PETG; slides in the housing, heart track on its right side, button in front |
+| Follower arm | `follower` | PETG; goes up into the housing from below, swings freely on its pivot |
 | Wedge | `wedge` | PETG; slides up in the housing, the handle presses into its front |
 | Pusher | `pusher` | PETG; slides in from the back of the housing, dome onto the paddle |
 | Handle | `handle` | PETG; through the gate slot, pressed into the wedge |

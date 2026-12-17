@@ -53,3 +53,10 @@ lock_shift = 40; notch_side = "right"
 lock_shift = -20
 box_drop = 20
 box_drop = 30; notch_side = "right"; lock_shift = 4
+mechanism = "push"
+mechanism = "push"; show_locked = false
+mechanism = "push"; press = 1
+mechanism = "push"; press = 20; show_locked = false
+mechanism = "push"; paddle_edge = 45; housing_wall = 5
+mechanism = "push"; bar_offset = -15
+mechanism = "push"; box_drop = 20; lock_shift = 3

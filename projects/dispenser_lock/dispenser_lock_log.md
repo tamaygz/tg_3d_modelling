@@ -65,6 +65,7 @@
 - `mechanism = "cam"` keeps v1.4 unchanged. Tests marked per mechanism (35 variants).
 
 - (none yet)
+- v2.1 (2026-12-17): third mechanism `push` (push to lock, push again to open): plunger with a heart track in its side, free-swinging follower arm on a filament pivot, filament track pin; every slope the pin slides on is 35°. Needs 5.2 mm lock travel + 3.1 mm extra push (paddle travel ~8 mm), WARNING when `press` is smaller. The Printables model (496329) could not be fetched (403), so this is an own design of the usual heart cam.
 
 ## Open questions
 - Real paddle depth, travel and side-wall position: measure and update the defaults.
