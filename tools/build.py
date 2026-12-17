@@ -274,6 +274,33 @@ def variant_file(name, label):
     return test_dir(name) / f"{hashlib.sha1(label.encode()).hexdigest()[:10]}.scad"
 
 
+_UNKNOWN_SKIPPED = False
+UNKNOWN = re.compile(r"WARNING: (?:Ignoring unknown (?:variable|function|module)|undefined operation)")
+
+
+def unknown_names(scad: Path):
+    """OpenSCAD only warns about an unknown name (a missing `use`, a typo, a line swallowed by a comment) and goes on
+    with undef: the part comes out wrong while asm.py's checks pass. One quick evaluation (echo export) finds them."""
+    exe = str(setup_openscad.exe()) if ENGINE == "manifold" else "openscad"
+    echo = scad.with_suffix(".echo")
+    try:
+        r = subprocess.run([exe, "-o", echo.name, scad.name], cwd=scad.parent, capture_output=True, text=True, check=False)
+        out = r.stdout + r.stderr + (echo.read_text(errors="replace") if echo.exists() else "")   # warnings land in the .echo
+    except OSError:                                     # no OpenSCAD on PATH: say once that the check was skipped
+        global _UNKNOWN_SKIPPED
+        if not _UNKNOWN_SKIPPED:
+            _UNKNOWN_SKIPPED = True
+            print(f"  NOTE: {exe} not found: the unknown-name check is skipped", flush=True)
+        return []
+    finally:
+        echo.unlink(missing_ok=True)
+    seen = []
+    for l in out.splitlines():
+        if UNKNOWN.search(l) and l.strip() not in seen:
+            seen.append(l.strip())
+    return [f"UNKNOWN NAME {l}" for l in seen[:3]]
+
+
 def run_variant(name, variant):
     label, assigns, ignore, inside = variant
     proj = ROOT / "projects" / name
@@ -284,6 +311,7 @@ def run_variant(name, variant):
         tmp.write_text(set_params(src, assigns))
         bad = problems(run_asm(tmp, "--check", "--clash", "--brief", engine=engine_for(proj / f"{name}.scad")), allow_empty=True,
                        parts_dir=tmp.parent / f"{tmp.stem}_parts")
+        bad += unknown_names(tmp)
         bad = [b for b in bad if not any(w in b for w in ignore.split())]
         for rule in inside:
             bad += containment_problems(tmp.parent / f"{tmp.stem}_parts", rule)

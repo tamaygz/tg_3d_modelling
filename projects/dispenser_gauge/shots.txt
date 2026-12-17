@@ -1,0 +1,6 @@
+# pictures for README.md: python3 tools/make_screenshots.py dispenser_gauge
+# image | parameters | camera tilt,turn
+dispenser_gauge.png | | 45,0
+dispenser_gauge_depth.png | part = "depth" | 50,20
+dispenser_gauge_beam.png | part = "beam" | 35,0
+dispenser_gauge_clip.png | part = "clip2"; clip_bead = true | 45,160

@@ -248,6 +248,212 @@ module thread_knob(d=30, h=12, style="wave", waves=8) {
 }
 
 
+// ----------------------- lib/shapes.scad -----------------------
+// Board / plaque shapes: 2D outlines, routed-edge slabs, decorative grooves.
+// Use:  use <../../lib/shapes.scad>   (mounting: see attach.scad)
+// Conventions: 2D outlines are centred on the origin; slabs sit on z=0 (back face) and rise to z=t.
+function has_edge_wave(shape) = shape == "arched" || shape == "wave" || shape == "scalloped";   // these add `amp` above and below
+
+PLAQUE_SHAPES  = ["rect", "rounded", "chamfered", "notched", "arched", "wave", "scalloped"];
+EDGE_PROFILES  = ["flat", "roundover", "chamfer", "cove", "ogee"];
+GROOVE_STYLES  = ["none", "single", "double"];
+
+// ---------- outlines ----------
+// size = [length, height] of the plain body; arched/wave/scalloped edges add up to `amp` above and below.
+// r = corner radius (rounded), corner cut (chamfered) or notch radius (notched).
+module plaque_2d(size, shape="rounded", r=8, amp=5, waves=2, n=160) {
+    L = size[0]; H = size[1];
+    function edge(t) =
+        shape == "arched"    ? amp * sin(180*t) :
+        shape == "wave"      ? amp * 0.5 * (1 + cos(360*waves*t)) :
+        shape == "scalloped" ? amp * abs(sin(180*max(1, round(waves*4))*t)) : 0;
+    if (shape == "rect") square([L, H], center=true);
+    else if (shape == "rounded") offset(r=r) offset(delta=-r) square([L, H], center=true);
+    else if (shape == "chamfered") offset(delta=r, chamfer=true) offset(delta=-r) square([L, H], center=true);
+    else if (shape == "notched") difference() {
+        square([L, H], center=true);
+        for (sx=[-1,1], sy=[-1,1]) translate([sx*L/2, sy*H/2]) circle(r=r, $fn=48);
+    }
+    else {
+        top = [for (i=[0:n]) let(t=i/n) [-L/2 + t*L,  H/2 + edge(t)]];
+        bot = [for (i=[n:-1:0]) let(t=i/n) [-L/2 + t*L, -H/2 - edge(t)]];
+        rr = min(r, H/4);
+        offset(r=rr) offset(delta=-rr) polygon(concat(top, bot));
+    }
+}
+
+// ---------- routed edge ----------
+// inset of the edge at height z' (0 = bottom of the profile zone, r = top face)
+function edge_inset(profile, r, zp) =
+    profile == "roundover" ? r - sqrt(max(0, r*r - zp*zp)) :
+    profile == "chamfer"   ? zp :
+    profile == "cove"      ? sqrt(max(0, r*r - (r - zp)*(r - zp))) :
+    profile == "ogee"      ? (zp < r/2 ? sqrt(max(0, pow(r/2,2) - pow(r/2 - zp, 2)))
+                                       : r/2 + (r/2 - sqrt(max(0, pow(r/2,2) - pow(zp - r/2, 2))))) :
+    0;
+
+// extrude children() (a 2D outline) to thickness t with a routed top edge of size r
+module profiled_slab(t, profile="roundover", r=3, steps=8) {
+    if (profile == "flat" || r <= 0) linear_extrude(t) children();
+    else {
+        linear_extrude(t - r + 0.01) children();
+        for (k=[1:steps]) translate([0, 0, t - r + (k-1)*r/steps])
+            linear_extrude(r/steps + 0.01) offset(delta=-edge_inset(profile, r, k*r/steps)) children();
+    }
+}
+
+// decorative groove following children() (2D outline), cut down from the top face z=t
+module outline_groove(t, inset=5.5, w=0.8, depth=0.8, style="single", gap=1.6) {
+    if (style != "none")
+        for (i=[0:(style == "double" ? 1 : 0)]) let(d = inset + i*(w + gap))
+            translate([0, 0, t - depth]) linear_extrude(depth + 1)
+                border_2d(d, w) children();
+}
+
+// round the convex corners of children() (2D) with radius r; concave corners stay sharp
+module round_2d(r) { if (r > 0) offset(r=r) offset(delta=-r) children(); else children(); }
+
+// a solid with no sharp edge: children() (2D) with corners rounded by r2d (default r), extruded to t with a roundover
+// of r (at most t/2) round both faces. Keep r2d below half the thinnest feature, or that feature disappears.
+module rounded_extrude(t, r, r2d=-1, steps=6) {
+    rr = min(r, t/2 - 0.01);
+    if (rr <= 0) linear_extrude(t) round_2d(max(0, r2d)) children();
+    else profiled_slab2(t, "roundover", rr, "roundover", rr, steps) round_2d(r2d < 0 ? r : r2d) children();
+}
+
+// slab with routed profiles on BOTH edges: top (as profiled_slab) and bottom (mirrored), e.g. a table top with a
+// rounded underside. Profiles from EDGE_PROFILES; r_bottom + r_top must not exceed t.
+module profiled_slab2(t, top="roundover", r_top=2, bottom="flat", r_bottom=2, steps=8) {
+    intersection() {
+        profiled_slab(t, top, r_top, steps) children();
+        translate([0, 0, t]) mirror([0, 0, 1]) profiled_slab(t, bottom, r_bottom, steps) children();
+    }
+}
+
+// chamfered slab of a CONVEX 2D outline: children() extruded from z = 0 to t, with 45° chamfers c0 round the
+// z = 0 face and c1 round the z = t face (a hull, so the outline must be convex: chamfer_extrude_steps() for any)
+module chamfer_extrude(t, c0=0.6, c1=0.6) {
+    hull() {
+        linear_extrude(0.01) offset(delta=-c0) children();
+        translate([0, 0, c0]) linear_extrude(t - c0 - c1) children();
+        translate([0, 0, t - 0.01]) linear_extrude(0.01) offset(delta=-c1) children();
+    }
+}
+
+// the same for ANY outline (concave, with holes): the chamfer c at both faces is built from steps of `step` mm
+// (default 0.2, a layer), which print as a chamfer. The middle overlaps the steps, so no faces touch.
+module chamfer_extrude_steps(t, c=0.6, step=0.2) {
+    n = max(1, round(c/step));
+    translate([0, 0, c - 0.01]) linear_extrude(t - 2*c + 0.02) children();
+    for (i=[1:1:n]) {
+        translate([0, 0, c - c*i/n]) linear_extrude(c/n + 0.01) offset(delta=-c*i/n) children();
+        translate([0, 0, t - c + c*(i - 1)/n]) linear_extrude(c/n + 0.01) offset(delta=-c*i/n) children();
+    }
+}
+
+
+// ----------------------- lib/clip.scad -----------------------
+// Snap-on C-clips round a round body (a pipe, a dispenser band, a rod): the ring, its opening with a 45° lead-in,
+// an inner grip bead, the bending check, and anti-twist jaws that wedge into the clip's ends either side of a beam
+// or rib the body hangs from.
+//   use <../../lib/clip.scad>
+// Frame: the ring's axis is Z, its bottom edge at z = 0, the opening faces +Y. r_in = inside radius (the body's
+// radius plus the clearance; a negative clearance grips), r_out = r_in + wall.
+// The clip bends like a split ring while it is pushed on: strain = opening change * wall / (3 pi R^2), R = mean
+// radius (lib/attach.scad's pipe claw uses the same numbers). Keep it at 2% or less.
+
+CLIP_JAW_CLR = 0.15;                               // jaw to clip end, each side
+CLIP_JAW_TONGUE = [2.0, 1.0];                      // jaw tongue: width along the clip end, height into the groove
+
+// bending strain while a clip of inside diameter d_in (default d) and wall `wall` is pushed onto a body of
+// diameter d through `opening`; `bead` = how far a grip bead stands in (it passes the body too)
+function clip_strain(d, opening, wall, d_in=-1, bead=0) =
+    let(di = d_in < 0 ? d : d_in, R = (di + wall)/2) (d - opening - min(0, di - d) + 2*bead)*wall/(3*PI*R*R);
+// the opening that bends the clip by `strain` (no squeeze, no bead)
+function clip_open_for(d, wall, strain=0.015) = let(R = (d + wall)/2) d - strain*3*PI*R*R/wall;
+// widest opening that still holds the clip on: 0.88 of the diameter
+function clip_open_max(d) = 0.88*d;
+// where the opening (half width a) meets the inside circle
+function clip_open_y(r_in, a) = sqrt(max(0, r_in*r_in - a*a));
+
+// grip bead fitted to its width: never deeper than half its width (no sharp edge), centre at least w/2 + 0.5 up
+function clip_bead_depth(depth, w) = min(depth, w/2);
+function clip_bead_z(z, depth, w) = clip_bead_depth(depth, w) > 0 ? max(z, w/2 + 0.5) : z;
+// clip height that holds the bead (at least h)
+function clip_height(h, bead_z, depth, w) = let(bd = clip_bead_depth(depth, w))
+    bd > 0 ? max(h, clip_bead_z(bead_z, depth, w) + w/2 + 1) : h;
+
+// the closed ring (cut the opening with clip_opening_cutter): chamfer c outside, 0.5 mm lead-in chamfers inside,
+// and an inner grip bead `bead` = [z of its middle, depth, width] as a smooth arc (depth 0 = none)
+module clip_ring(r_in, wall, h, bead=[0, 0, 3], c=0.6, fn=180) {
+    r_out = r_in + wall;
+    bd = clip_bead_depth(bead[1], bead[2]); bz = clip_bead_z(bead[0], bead[1], bead[2]); bw = bead[2];
+    bR = bd > 0 ? (bw*bw/4 + bd*bd)/(2*bd) : 0;
+    rotate_extrude($fn=fn) {
+        polygon([[r_in + 0.5, 0], [r_out - c, 0], [r_out, c], [r_out, h - c], [r_out - c, h], [r_in + 0.5, h],
+                 [r_in, h - 0.5], [r_in, 0.5]]);
+        if (bd > 0) intersection() {
+            translate([r_in - bd + bR, bz]) circle(r=bR, $fn=360);
+            translate([r_in - bd - 0.01, bz - bw/2]) square([bd + 0.5, bw]);
+        }
+    }
+}
+// cutter: the opening (half width a) with its ends flaring out at 45° as a lead-in, through z = -1 .. h + 1
+module clip_opening_cutter(r_in, wall, a, h) {
+    r_out = r_in + wall; y = clip_open_y(r_in, a);
+    translate([0, 0, -1]) linear_extrude(h + 2)
+        polygon([[-a, y], [a, y], [a + 3*r_out, y + 3*r_out], [-a - 3*r_out, y + 3*r_out]]);
+}
+
+// ---- anti-twist jaws: two blocks wedged into the clip's 45° ends, either side of a beam `beam_w` wide that
+// leaves the body through the opening. A torque on the clip presses an end onto a jaw and the jaw onto the beam,
+// so the clip cannot turn round the body. Each jaw slides up from below into a groove in its end (the groove
+// narrows towards the top: the jaw wedges in and stays). Left jaw = the right one mirrored. ----
+// the right end's face: from p0 on the inside circle along u (45°) to the outside circle, length clip_end_len
+function _clip_p0(r_in, a) = [a, clip_open_y(r_in, a)];
+function clip_end_len(r_in, wall, a) = let(p = _clip_p0(r_in, a), u = [1, 1]/sqrt(2), r = r_in + wall,
+    b = p*u, cc = p*p - r*r) -b + sqrt(max(0, b*b - cc));
+// gap between a jaw and the beam's side (the jaw's inner face)
+function clip_jaw_x(beam_w) = beam_w/2 + 0.2;
+// width of a jaw where it meets the inside circle (0 when the beam leaves no room)
+function clip_jaw_w(r_in, a, beam_w) = a - CLIP_JAW_CLR - clip_jaw_x(beam_w);
+// jaws fit: a beam, at least 2 mm of jaw beside it, a clip end long enough for the groove
+function clip_jaws_ok(r_in, wall, a, beam_w) = beam_w > 0 && clip_jaw_w(r_in, a, beam_w) >= 2 - 0.01
+    && clip_end_len(r_in, wall, a) >= CLIP_JAW_TONGUE[0] + 1.5 - 0.01;
+// the right jaw's outline (2D, the clip's frame); it reaches `back` mm behind the clip's outside
+module clip_jaw_2d(r_in, wall, a, beam_w, back=3) {
+    p = _clip_p0(r_in, a); u = [1, 1]/sqrt(2); n = [1, -1]/sqrt(2); L = clip_end_len(r_in, wall, a);
+    y1 = p[1] + L/sqrt(2) + back; xj = clip_jaw_x(beam_w); m = p + u*L/2; tw = CLIP_JAW_TONGUE;
+    difference() {
+        union() {
+            intersection() {   // inside the V of the two ends, less the clearance; right of the beam
+                polygon([p - n*CLIP_JAW_CLR, [p[0] + (y1 - p[1]), y1] - n*CLIP_JAW_CLR, [xj, y1], [xj, p[1] - 5]]);
+                translate([xj, p[1] - 5]) square([a + y1, y1 - p[1] + 5]);
+            }
+            translate(m) rotate(45) translate([-tw[0]/2, CLIP_JAW_CLR - tw[1]]) square([tw[0], tw[1] + 0.02]);   // tongue (local +y = out of the end)
+        }
+        circle(r=r_in + 0.5, $fn=180);   // clear of the body
+    }
+}
+// the right jaw, h tall (the tongue stops 1.2 below its top so it seats against the groove's end)
+module clip_jaw(r_in, wall, a, beam_w, h, back=3, c=0.4) {
+    p = _clip_p0(r_in, a); L = clip_end_len(r_in, wall, a); m = p + [1, 1]/sqrt(2)*L/2; tw = CLIP_JAW_TONGUE;
+    difference() {
+        chamfer_extrude_steps(h, c) clip_jaw_2d(r_in, wall, a, beam_w, back);
+        translate([0, 0, h - 1.2]) linear_extrude(2) translate(m) rotate(45)   // the tongue ends 1.2 below the top
+            translate([-tw[0], CLIP_JAW_CLR - tw[1] - 1]) square([2*tw[0], tw[1] + 1]);
+    }
+}
+// cutter: the grooves in both clip ends (open at the bottom, closed 1 mm below the top, 0.4 mm narrower at the top)
+module clip_jaw_grooves(r_in, wall, a, h) {
+    p = _clip_p0(r_in, a); L = clip_end_len(r_in, wall, a); m = p + [1, 1]/sqrt(2)*L/2; tw = CLIP_JAW_TONGUE;
+    for (s=[-1, 1]) mirror([s < 0 ? 1 : 0, 0, 0]) translate([m[0], m[1], 0]) rotate(45) hull() {
+        translate([-(tw[0] + 0.3)/2, CLIP_JAW_CLR - tw[1] - 0.3, -1]) cube([tw[0] + 0.3, tw[1] - CLIP_JAW_CLR + 0.3 + 0.01, 0.01]);
+        translate([-(tw[0] - 0.1)/2, CLIP_JAW_CLR - tw[1] - 0.3, h - 1 - 0.01]) cube([tw[0] - 0.1, tw[1] - CLIP_JAW_CLR + 0.3 + 0.01, 0.01]);
+    }
+}
+
+
 // ----------------------- lib/attach.scad -----------------------
 // Universal attachment plates: one socket in a host's back, many interchangeable plates.
 // Use:  use <../../lib/attach.scad>
@@ -611,8 +817,7 @@ module _slide_flank_band_2d(a, b, z0=-1, z1=SLIDE_H + 1, fit=0) {
     polygon([[SLIDE_N/2 + k*z0 + a + sh, z0], [SLIDE_N/2 + k*z0 + b + sh, z0], [SLIDE_N/2 + k*z1 + b + sh, z1], [SLIDE_N/2 + k*z1 + a + sh, z1]]);
 }
 module _slide_along(x0, x1) { translate([x0, 0, 0]) rotate([90, 0, 90]) linear_extrude(x1 - x0) children(); }   // 2D (y, z) along x
-module _slide_tab_2d(grow=0) {
-    j = SLIDE_JOINT;
+module _slide_tab_2d(grow=0, j=SLIDE_JOINT) {
     offset(delta=grow) polygon([[-1, -j[1]/2], [0, -j[1]/2], [j[0], -j[2]/2], [j[0], j[2]/2], [0, j[1]/2], [-1, j[1]/2]]);
 }
 // L: length; holes: x positions; head "countersunk" | "pan" (head_h = counterbore depth); ends = [start, end]
@@ -621,7 +826,7 @@ module _slide_tab_2d(grow=0) {
 // reach it), depth = bump height; fit: extra play per side (+ = the rail is made smaller); stops: x of the
 // stopper grooves across the back (for slide_stopper's snap plug; keep them off screw holes and snap springs)
 module slide_rail(L, holes=[], screw_d=4.5, head_d=8.5, head="countersunk", head_h=2.6, ends=[false, false],
-                  joints=["none", "none"], detents=[], size="M", depth=0.7, spacer_h=0, spacer_d=14, fit=0, stops=[]) {
+                  joints=["none", "none"], detents=[], size="M", depth=0.7, spacer_h=0, spacer_d=14, fit=0, stops=[], latch=undef) {
     r = 2.5; H = SLIDE_H; D = SLIDE_DET; e = slide_carriage_len(size)/2;
     sq = [for (i=[0, 1]) ends[i] || joints[i] != "none"];             // square end (closed or joined), else rounded
     difference() {
@@ -636,6 +841,7 @@ module slide_rail(L, holes=[], screw_d=4.5, head_d=8.5, head="countersunk", head
             for (d=detents, side=[-1, 1], s=[-1, 1]) if (_slide_det_in(d, side, size, L)) let(x0 = d + side*(e + 0.2), xm = x0 + side*D[3]/2, x1 = x0 + side*D[3])
                 mirror([0, s < 0 ? 1 : 0, 0]) hull() for (x=[x0, xm, x1])                       // ramped bumps
                     _slide_along(x - 0.005, x + 0.005) _slide_flank_band_2d(-0.3, x == xm ? depth : 0.01, 0.4, H - 0.6, fit);
+            if (!is_undef(latch)) translate([latch[0], 0, 0]) mirror([latch[1] < 0 ? 1 : 0, 0, 0]) _slide_latch_tooth(fit);
             if (spacer_h > 0) for (x=holes) translate([x, 0, -spacer_h]) {
                 cylinder(d=spacer_d, h=max(0.01, spacer_h - (spacer_d - SLIDE_N)/2) + 0.01, $fn=48);
                 translate([0, 0, max(0, spacer_h - (spacer_d - SLIDE_N)/2)]) cylinder(d1=spacer_d, d2=SLIDE_N, h=min(spacer_h, (spacer_d - SLIDE_N)/2) + 0.01, $fn=48);
@@ -648,6 +854,7 @@ module slide_rail(L, holes=[], screw_d=4.5, head_d=8.5, head="countersunk", head
         }
         for (i=[0, 1]) if (joints[i] == "socket") translate([i*L, 0, -1]) mirror([i, 0, 0]) linear_extrude(H + 2) _slide_tab_2d(SLIDE_JOINT[3]);
         for (x=stops) translate([x, 0, 0]) _slide_clip_groove();   // stopper grooves in the back
+        if (!is_undef(latch)) translate([latch[0], 0, 0]) mirror([latch[1] < 0 ? 1 : 0, 0, 0]) _slide_latch_cut(fit);   // spring tongue of the runner's end stop
         for (d=detents, side=[-1, 1], s=[-1, 1]) if (_slide_det_in(d, side, size, L)) mirror([0, s < 0 ? 1 : 0, 0]) {   // springs: slot + end cut
             xa = d + side*(e - D[2]); xb = d + side*(e + D[0]);
             _slide_along(min(xa, xb), max(xa, xb)) _slide_flank_band_2d(-D[1] - D[2], -D[1], fit=fit);
@@ -683,6 +890,67 @@ module slide_stopper(len=14, fit=0) {
         linear_extrude(c[1]) polygon([[-c[0]/2, o - 1], [-c[0]/2, -c[4] - 0.1], [-c[0]/2 - c[3], -c[4] - 0.1 - c[3]],
             [-c[0]/2 + 0.2, tip], [c[0]/2 - 0.2, tip], [c[0]/2 + c[3], -c[4] - 0.1 - c[3]], [c[0]/2, -c[4] - 0.1], [c[0]/2, o - 1]]);
         translate([-c[2]/2, tip - 1, -1]) cube([c[2], root - tip + 1, c[1] + 2]);   // split: two legs
+    }
+}
+
+// ---------- runner: a rail that slides on a rail (telescopic, for drawers) ----------
+// The runner has the slide channel on its wall side (it rides on a slide_rail like a plate does) and a slide_rail
+// on its other side, so plates, stoppers and further runners ride on it. Frame: as slide_rail (the rail it rides on
+// has its back on z = 0); the runner runs from x = 0 (back end) to L, its own rail's back is at z = slide_runner_h().
+// End stop: the rail it rides on gets a spring tongue with a tooth in its top face (slide_rail's latch = x of the
+// tooth's stop face; latch = [x, 1] or [x, -1] when the runner pulls out towards -x). The runner's channel roof has a groove from x = SLIDE_LATCH[0] to its front end: the runner
+// slides on from the rail's front end (the tooth's ramp lets the solid back of the roof over it), the tooth springs
+// into the groove and stops the runner at the groove's back wall when it is pulled out. To take the runner off,
+// push the tooth down through the release hole (2-3 mm pin or hex key) and pull. The back stop is a closed end of the
+// rail below. Soft stops: pockets in the channel flanks at x = q - e - 3.2 and q + e + 3.2 (q = slide_runner_q(size),
+// e = half a carriage) take the spring bumps of the rail's snap points, so the runner clicks in at each snap point
+// d where its back end is at d - q (the same bumps hold a plate, so the rail's snap points work for both).
+// clicks = true (pockets centred on q), false, or a list of pocket-pair centres: give the snap points the runner
+// covers when pushed in their own pockets (x = d - back end), so it rests with no bump pressed.
+// Pieces: joints = [back, front] "none" | "tab" | "socket" join runner pieces end to end (a tab fits any socket). The
+// tabs sit in the channel's side walls, full height from the print bed, so they print without support; the runner's
+// own rail meets its neighbour square. x0 = where the piece starts in the runner (the end stop's groove and the
+// release hole are placed from the runner's back end; clicks stay piece-local).
+SLIDE_RUN_H = 7.5;                       // runner height: channel 4.75 + 2.75 web
+SLIDE_RUN_JOINT = [5, 2.6, 4.0, 0.15, 9.2];   // runner puzzle tabs (one in each side wall): length, neck, head, play, centre off the middle
+SLIDE_LATCH = [12, 19, 2.0, 1.25, 2.5];  // groove back wall in the runner, tongue length, tongue thickness, tooth height, tooth length
+function slide_runner_h() = SLIDE_RUN_H;
+function slide_runner_q(size) = slide_carriage_len(size)/2 + SLIDE_DET[0] + 3;   // soft-stop pockets centre, from the back end
+function slide_latch_offset() = SLIDE_LATCH[0];                                   // runner back end = latch - this, fully out
+function slide_latch_zone() = [-SLIDE_LATCH[1], SLIDE_LATCH[4] + 1.1];           // x range of the tongue, from the latch
+function slide_latch_strain(fit=0) = let(L = SLIDE_LATCH[1] + SLIDE_LATCH[4]/2, h = SLIDE_LATCH[3] - SLIDE_CLR - max(0, fit))
+    1.5*SLIDE_LATCH[2]*h/(L*L);
+module _slide_latch_cut(fit=0) {         // tongue cut free: sides, free end, underneath
+    w = 2.5; s = 0.6; z0 = SLIDE_H - fit - SLIDE_LATCH[2] - 1.2;
+    translate([-SLIDE_LATCH[1], -w - s, z0]) cube([SLIDE_LATCH[1] + SLIDE_LATCH[4] + 0.5 + s, 2*(w + s), 1.2]);
+    for (y=[-1, 1]) translate([-SLIDE_LATCH[1], y > 0 ? w : -w - s, z0]) cube([SLIDE_LATCH[1] + SLIDE_LATCH[4] + 0.5 + s, s, SLIDE_H + 1]);
+    translate([SLIDE_LATCH[4] + 0.5, -w - s, z0]) cube([s, 2*(w + s), SLIDE_H + 1]);
+}
+module _slide_latch_tooth(fit=0) {       // vertical stop face at x = 0, ramp towards +x
+    t = SLIDE_H - fit; h = SLIDE_LATCH[3]; l = SLIDE_LATCH[4];
+    rotate([90, 0, 0]) linear_extrude(4, center=true) polygon([[0, t - 0.01], [0, t + h], [l - h, t + h], [l, t - 0.01]]);
+}
+module slide_runner(L, size="M", depth=0.7, ends=[true, false], detents=[], fit=0, clicks=true, joints=["none", "none"], x0=0) {
+    e = slide_carriage_len(size)/2; q = slide_runner_q(size); c = cos(slide_flank_angle()); J = SLIDE_RUN_JOINT;
+    module tabs(grow=0, z0=0.2, z1=SLIDE_RUN_H) for (s=[-1, 1]) translate([0, s*J[4], z0]) linear_extrude(z1 - z0) _slide_tab_2d(grow, J);
+    difference() {
+        union() {
+            translate([0, -SLIDE_END[1]/2, 0.2]) attach_chamfer_box([L, SLIDE_END[1], SLIDE_RUN_H - 0.2], 0.8);
+            translate([0, 0, SLIDE_RUN_H]) slide_rail(L, [], ends=ends, joints=[for (j=joints) j == "none" ? "none" : "butt"], detents=detents, size=size, depth=depth, fit=fit);
+            for (i=[0, 1]) if (joints[i] == "tab") translate([i*L, 0, 0]) mirror([1 - i, 0, 0]) tabs();
+        }
+        _slide_along(-J[0] - 1, L + J[0] + 1) union() { slide_profile_2d(SLIDE_CLR); translate([-SLIDE_N/2 - SLIDE_CLR, -1]) square([SLIDE_N + 2*SLIDE_CLR, 1 + SLIDE_R]); }
+        for (i=[0, 1]) if (joints[i] == "socket") translate([i*L, 0, 0]) mirror([i, 0, 0]) tabs(J[3], -1, SLIDE_RUN_H);
+        for (s=[-1, 1]) mirror([0, s < 0 ? 1 : 0, 0]) for (i=[0, 1]) if (joints[i] == "none") let(x = i*L) hull() {   // lead-in at the free ends: they push the bumps in
+            _slide_along(x - 0.01, x + 0.01) _slide_flank_band_2d(0, depth + 0.6, 0.2, SLIDE_H - 0.3);
+            _slide_along(x - 2, x + 2) _slide_flank_band_2d(0, SLIDE_CLR/c, 0.2, SLIDE_H - 0.3);
+        }
+        gx = max(-J[0] - 1, SLIDE_LATCH[0] - x0);                                                          // groove for the tooth, all along
+        if (gx < L) translate([gx, -2.6, SLIDE_H + SLIDE_CLR - 0.01]) cube([L + J[0] + 1 - gx, 5.2, SLIDE_LATCH[3] + 0.3]);
+        translate([SLIDE_LATCH[0] + 1.5 - x0, 0, SLIDE_H]) cylinder(d=3, h=SLIDE_RUN_H + 1, $fn=24);  // release hole (in whichever piece holds it)
+        pk = is_list(clicks) ? clicks : clicks ? [q] : [];   // centres between the two pockets of a pair
+        for (c=pk, xc=[c - e - 3.2, c + e + 3.2], s=[-1, 1]) if (xc > -4.5 && xc < L + 4.5) mirror([0, s < 0 ? 1 : 0, 0]) hull() for (x=[xc - 4.5, xc - 3.5, xc + 3.5, xc + 4.5])
+            _slide_along(x - 0.005, x + 0.005) _slide_flank_band_2d(0, abs(x - xc) > 4 ? SLIDE_CLR/c : depth + 0.35, 0.3, SLIDE_H - 0.4);
     }
 }
 
@@ -949,8 +1217,8 @@ module clamp_screw_seated(size="M", gap=40, reach=25, screw="M16") {
 // under 2%: split-ring bending, strain = opening change * wall / (3 pi R^2)). The tips flare out at 45 degrees as a
 // lead-in. axis "horizontal": the pipe runs along the plate's width; "vertical": along its length.
 function pipe_wall(d) = max(2.2, 0.12*d);
-function pipe_open(d) = let(t = pipe_wall(d), R = (d + t)/2) min(0.88, max(0.72, 1 - 0.015*3*PI*R*R/(t*d)));   // opening / d
-function pipe_strain(d) = let(t = pipe_wall(d), R = (d + t)/2) d*(1 - pipe_open(d))*t/(3*PI*R*R);
+function pipe_open(d) = min(0.88, max(0.72, clip_open_for(d, pipe_wall(d), 0.015)/d));   // opening / d (lib/clip.scad)
+function pipe_strain(d) = clip_strain(d, pipe_open(d)*d, pipe_wall(d));
 PIPE_CLR = 0.2;
 module pipe_claw_2d(d=20, base=4, base_w=20) {
     t = pipe_wall(d); ri = d/2 + PIPE_CLR; ro = ri + t; vc = 0.6 + base + ro;      // v = distance behind the plate

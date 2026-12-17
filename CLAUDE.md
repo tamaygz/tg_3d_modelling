@@ -42,7 +42,9 @@ Read `docs/README.md` (index: quickstart, building and tools, project layout, ad
 - **READMEs have pictures:** each project lists them in `shots.txt` (image | parameters | camera), rendered by
   `python3 tools/make_screenshots.py <project>|lib|all` into `images/`; library pictures come from
   `lib/examples/*.scad`. Re-render after a visible change. Each project README starts with its pictures and the
-  link to its online configurator (`https://tamaygz.github.io/tg_3d_modelling/<project>`). Marketing pictures (4:3, for
+  link to its online configurator (`https://tamaygz.github.io/tg_3d_modelling/<project>`). Settings cheatsheet (one picture, an arrow per setting
+  + every setting's description): `cheatsheet_views` / `cheatsheet` tables after `report`, drawn by `python3 tools/make_cheatsheet.py <project>`
+  into `images/<project>_cheatsheet.png`; both configurator page kinds link it when it exists. Re-draw it after a visible change. Marketing pictures (4:3, for
   MakerWorld and the main README) come from `python3 tools/make_marketing.py`; the listing plan is `marketing/makerworld.md`;
   the MakerWorld print-profile 3MF from `tools/make_showcase_3mf.py` (Bambu plates format, read from BambuStudio's
   bbs_3mf.cpp / PartPlate.cpp). build.py writes `<name>_makerworld.scad` (one file, `tools/flatten_scad.py`) for the
@@ -50,6 +52,10 @@ Read `docs/README.md` (index: quickstart, building and tools, project layout, ad
 - **Stacking:** `lib/stack.scad` (`stack_box()` on a finished box: foot, collar, pegs; flat rims only). Check a style with
   an intersection of two copies at `stack_pitch()`: touching, no volume; 45° faces in 0.2 mm slices, seat one step deeper.
 - **Lighting and wiring:** `lib/led.scad` and `lib/cable.scad`, not one-off parts.
+- **Mechanisms:** pins and pivots from `lib/pins.scad` (filament pins with named fits, printed p6/H7 pegs, self-tapping
+  screws), snap-on C-clips round round bodies from `lib/clip.scad` (bead, opening, strain, anti-twist jaws), latches from
+  `lib/latch.scad` (push-push heart track: run `tools/check_latch.py` after changing it; gate slot; wedge maths),
+  parallelogram links from `lib/linkage.scad`. Chamfered slabs: `chamfer_extrude()` / `chamfer_extrude_steps()` in `lib/shapes.scad`.
 - **Patterns** (lattices, cube rosette, weaves, Voronoi, sandy, scales, Truchet, Girih, asanoha, waves, ripples, fluted): `lib/patterns.scad`, never
   project code. Pick by name via `pattern_spec()`, apply with `pattern_panel(mode, ...)` or the single helpers
   (`pattern_cutout_2d`, `pattern_relief`, `pattern_cutter`, `pattern_lining`). Frame: XY plane, surface z = 0,
@@ -118,6 +124,8 @@ Read `docs/README.md` (index: quickstart, building and tools, project layout, ad
 - Appending in Python: NEVER `open(f, "w").write(open(f).read() + x)`: the "w" open truncates the file before the
   read (it emptied tests.txt twice). Read first, then write. After editing tests.txt, compare the variant count.
 - Guard long-running Python scripts with `__main__` (an import once re-ran a 30-minute fit).
+- An unknown name (missing `use`, a variable used above its definition, a line swallowed by a comment) is only a
+  warning in OpenSCAD: `build.py --test` now fails a variant on "Ignoring unknown ..." / "undefined operation".
 
 ## Browser configurator
 - The web configurator (OpenSCAD snapshot in yawkat's editor) silently CLAMPS every number to its Customizer
@@ -186,6 +194,9 @@ compartment follow-ups #25. Run the web workflow after model changes.
 | `projects/ashtray` | v1.3, not printed yet | table ashtray in a tabletop hole (issue 9): tray + rests on a mounting lip, threaded connector onto a glass jar (Mason presets, any thread from lib/thread.scad, lug / twist-off via thread_segment) or a printed screw container with rails for a cut-can liner; tray outline (round, polygon, wavy) + library patterns on the wall, over the rim and down its inner wall; one-piece option (tray + connector, printed upside down); fixed / insert funnel, snuffer, lid, centring pins of filament. hangs in the table hole, or (attach_type) on attachment plates from a pad on the tube, then the tube grows and no hole is needed |
 | `projects/tool_hanger` | v1, not printed yet | undershelf tool hanger: channel / hook / pocket / rack shapes with tool presets (drill, heat gun, jigsaw, sander, staple gun, stapler, screwdriver rack), countersunk top screws in ears beside the walls (NOT the attachment system: heavy loads), back stop, front click ridge, cord hook arm with screwdriver access holes, separate coil clip; printed on its back (`print=x-90`) |
 | `projects/tape_mount` | v1.2, not printed yet | half-moon hook for a tape roll's core, optional inner hook for a small roll inside the big core (`inner_preset`, size solved as `outer_d2_max`) (lip passable by lifting the roll until the core meets the horns: `lift_max()`, checked by `hw_lift`), EU tape presets (76 / 38 / 25 mm cores, roll Ø estimated), sockets in the round back plate or in a top / bottom flange |
+| `projects/dispenser_lock` | v2.2, not printed yet | fridge water dispenser: snap-on C-clip round the 91 mm band (open at the back round the fridge beam, no screw, inner grip bead for a dent) + bar beside the paddle; default lock = handle in a gate slot (up, left into a notch) raising a wedge behind a pusher (no twist on the clip); optional full-turn cam (right->bottom->left slides on = locked, over the top slides off) with click tongue in the bar and dimples in the knob; D-shaft + filament pin; paddle position / travel are photo estimates (measure) (+ optional push-push: heart track, ~8 mm paddle travel); optional anti-twist jaws (`beam_w`) wedged into the clip's ends either side of the beam |
+| `projects/dispenser_gauge` | v1, not printed yet | measuring kit for the dispenser projects: depth staircase (paddle stand-out / travel), test clips at several `ring_clear` values (optional bead), tapered beam-width gauge |
+| `projects/dispenser_bottle_tray` | v1.9, not printed yet | folding bottle tray for a fridge water dispenser: base slab on the drip tray with a snap hook under the lip (optional printed thumb screws into the step, or bolts through the arm for short lips), parallelogram cradle that hangs level below the lip (stop = lower links on the plate edge) and folds into a pocket in the base, flush (no hinges stick out); level frame + tray hinged at its front tilts by gravity onto a stop bar; bottle lean and drop solved from the spout position; optional front emblem (text + icon, custom STL or SVG); fridge sizes are assumptions |
 | `projects/scoreboard` | v3.2, not printed yet | sliding-pin scoreboard; styles, presets, attachment plates |
 | `projects/led_kit` | v1, not printed yet | LED tracks, diffusers, corners, cable parts |
 | `projects/snooker_guide` | v1, not printed yet | multi-colour relief plaque of the snooker setup with points |

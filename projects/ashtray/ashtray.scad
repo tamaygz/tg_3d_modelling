@@ -4,6 +4,7 @@
 // guides them into the jar. Threads from lib/thread.scad (glass-jar profile, any pitch, starts and hand).
 // Frame: z = 0 is the tabletop, the axis is the hole's axis; the table reaches down to z = -table_t.
 include <../../lib/core.scad>
+use <../../lib/pins.scad>
 use <../../lib/thread.scad>
 use <../../lib/shell.scad>
 use <../../lib/patterns.scad>
@@ -570,8 +571,8 @@ module funnel_shell(flange=false) {
 }
 
 // ---------- centring pins ----------
-module pin_holes(z0, h) { for (k=[0:2]) rotate(pin_a0 + 120*k) translate([pin_r, 0, z0]) cylinder(d=pin_d + 0.25, h=h + 0.01, $fn=16); }
-module pins_ref() { for (k=[0:2]) rotate(pin_a0 + 120*k) translate([pin_r, 0, z_p - pin_l + 0.3]) cylinder(d=pin_d, h=pin_len, $fn=16); }
+module pin_holes(z0, h) { for (k=[0:2]) rotate(pin_a0 + 120*k) translate([pin_r, 0, z0]) pin_hole(pin_d, h + 0.01, "slip", fn=16); }
+module pins_ref() { for (k=[0:2]) rotate(pin_a0 + 120*k) translate([pin_r, 0, z_p - pin_l + 0.3]) pin_rod(pin_d, pin_len, fn=16); }
 
 // ---------- solids ----------
 // the outline as a solid with its bottom chamfer and top edge (chamfer, or a quarter round in steps); the

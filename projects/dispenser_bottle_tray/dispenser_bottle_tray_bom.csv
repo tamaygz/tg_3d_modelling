@@ -1,0 +1,13 @@
+kind,item,note,qty,material,id
+"bought","M3 x 10 countersunk screw (cradle -> lower link)","","2","","hw_screws3"
+"bought","M3 x 10 pan head screw (cheek -> upper link)","","2","","hw_screws1"
+"bought","M3 x 14 countersunk screw (cradle -> tray hinge, countersunk)","","2","","hw_screws5"
+"bought","M3 x 14 countersunk screw (cradle -> upper link)","","2","","hw_screws4"
+"bought","M3 x 16 pan head screw (cheek -> lower link)","","2","","hw_screws2"
+"made","Base","PETG, printed on its side (the snap arm bends along the layers); the cradle folds into its pocket","1","PETG","plate"
+"made","Cradle frame","PETG; side walls on the link pins, cross bar = the tray's stop","1","PETG","cradle"
+"made","Lower link, left","PETG; the M3 screws tap into both holes","1","PETG","link_lower_left"
+"made","Lower link, right","PETG; the M3 screws tap into both holes","1","PETG","link_lower_right"
+"made","Tray","PETG, printed flat; the bottle stands on it; 2 M3 x 14 countersunk screws as hinge pins","1","PETG","tray"
+"made","Upper link, left","PETG; the M3 screws tap into both holes","1","PETG","link_upper_left"
+"made","Upper link, right","PETG; the M3 screws tap into both holes","1","PETG","link_upper_right"

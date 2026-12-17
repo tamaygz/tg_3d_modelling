@@ -1,0 +1,7 @@
+model dispenser_lock.scad
+rev 56f5eb5
+made 2026-12-17 13:53
+Clamp_ring_with_bar.stl
+Handle.stl
+Pusher.stl
+Wedge.stl
