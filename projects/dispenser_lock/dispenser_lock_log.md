@@ -68,5 +68,18 @@
 - v2.1 (2026-12-17): third mechanism `push` (push to lock, push again to open): plunger with a heart track in its side, free-swinging follower arm on a filament pivot, filament track pin; every slope the pin slides on is 35°. Needs 5.2 mm lock travel + 3.1 mm extra push (paddle travel ~8 mm), WARNING when `press` is smaller. The Printables model (496329) could not be fetched (403), so this is an own design of the usual heart cam.
 - v2.1 review fixes: access hole for the track pin (it goes in last; the old order could not be assembled), plunger goes in from the front, always-on WARNING that the paddle must travel press + 3.1 mm, `track_check.py` walks a pin round the track (latch + open, walls >= 30°), duplicate check removed, wording.
 
+## v2.2 (2026-12-17): library parts, anti-twist jaws
+- Tamay picked ideas from the improvement round: the clip now comes from `lib/clip.scad` (ring, bead, opening,
+  bending check), the heart track and gate slot from `lib/latch.scad` (`track_check.py` moved to
+  `tools/check_latch.py`), pins from `lib/pins.scad`, chamfered slabs from `lib/shapes.scad`. Parts unchanged
+  (volumes and triangle counts compared for wedge, cam and push).
+- L1 anti-twist jaws: `beam_w` (0 = none). The paddle's push sits ~28 mm right of the band's centre and twists the
+  clip; friction and the bead were all that held it. Rigid jaws in the opening would narrow it and make the clip bend
+  far over 2 % while it snaps on, so the jaws are separate: two blocks pushed up into grooves in the clip's 45°
+  ends after it is on, one either side of the beam; the grooves narrow from 2.3 to 1.9 mm towards the top, the
+  2.0 mm tongues wedge. Left out with a WARNING under 2 mm of jaw beside the beam. Overlap with the ring is only the
+  wedge (0.26 mm³ at the groove tops), so there is no clash check for them.
+- Measuring kit for paddle, clip grip and beam: `projects/dispenser_gauge`.
+
 ## Open questions
 - Real paddle depth, travel and side-wall position: measure and update the defaults.

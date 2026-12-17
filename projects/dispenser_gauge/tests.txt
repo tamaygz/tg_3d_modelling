@@ -1,0 +1,12 @@
+# parameter variants checked by: python3 tools/build.py dispenser_gauge --test
+# one variant per line: name = value; name = value
+
+clip_bead = true
+clip_clears = "-1.5, -1, -0.5, 0, 0.5"
+clip_clears = ""
+clip_clears = "0"; opening = 90
+depth_min = 2; depth_max = 9.3; depth_step = 1
+depth_min = 0.5; depth_max = 30; depth_step = 0.5; depth_w = 20
+beam_min = 70; beam_max = 60
+beam_min = 10; beam_max = 120; beam_len = 200
+head_d = 60; ring_wall = 3; clip_h = 6; clip_bead = true; bead_z = 3

@@ -1,0 +1,8 @@
+model dispenser_gauge.scad
+rev 32c2134
+made 2026-12-17 09:17
+Beam_gauge.stl
+Depth_gauge.stl
+Test_clip_1_-1.2.stl
+Test_clip_2_-0.6.stl
+Test_clip_3_0.stl

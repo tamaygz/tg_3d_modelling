@@ -10,3 +10,4 @@ dispenser_lock_cam_mode.png | mechanism = "cam" | 70,335
 dispenser_lock_cam.png | ghosts = false; mechanism = "cam"; part = "cam" | 50,200
 dispenser_lock_bead.png | ghosts = false; part = "ring" | 75,200
 dispenser_lock_push.png | mechanism = "push" | 70,335
+dispenser_lock_jaws.png | ghosts = false; beam_w = 40; part = "all" | 55,165

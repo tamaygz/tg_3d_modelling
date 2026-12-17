@@ -1,0 +1,6 @@
+kind,item,note,qty,material,id
+"made","Beam gauge","PETG or PLA, printed flat","1","","beam"
+"made","Depth gauge","PETG or PLA, printed flat on its bottom","1","","depth"
+"made","Test clip 1 (-1.2)","PETG, printed flat; snap it onto the band from the front","1","","clip1"
+"made","Test clip 2 (-0.6)","PETG, printed flat; snap it onto the band from the front","1","","clip2"
+"made","Test clip 3 (0)","PETG, printed flat; snap it onto the band from the front","1","","clip3"
