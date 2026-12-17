@@ -30,7 +30,7 @@ a WARNING says so, and after opening you pull the button out the last mm by hand
 | Dispenser | `head_d` (91 mm), `ring_h`, `ring_clear`, `ring_wall`, `opening` (wider than the beam), grip bead `bead_z`, `bead_depth`, `bead_w` |
 | Paddle: measure yours | `paddle_edge`, `paddle_front`, `press`, `paddle_proud`, `paddle_top`, `side_wall` |
 | Lock | `bar_offset` (move the bar front / back on the ring), `mechanism` (wedge / push / cam), `wedge_angle`, `notch_len`, `notch_side` (left / right), `lock_shift` (box right / left), `box_drop` (box lower), `housing_wall`, `reach`; cam: `lock_drop`, `axle_x` (0 = automatic), `cam_w`, `knob_d`, `clicks` |
-| Preview | `show_locked` (wedge), `turn` (cam: 180 = locked, 0 = open), `ghosts` |
+| Preview | `show_locked` (wedge, push), `turn` (cam: 180 = locked, 0 = open), `ghosts` |
 
 ## Measure before printing
 
@@ -41,6 +41,7 @@ The paddle settings are estimates from photos (91 mm head): **measure yours**, f
 - `press`: how far the paddle goes in until water runs, at the height of the lock (3). Too little and nothing
   runs; a little more is fine. Reprint only the wedge (or the cam) to change it.
 - `paddle_proud`: how far the paddle stands out of the wall behind it (the presser must not reach that wall).
+- Push-push only: the paddle must travel `press` + 3.1 mm, or the second push cannot open the lock (the report and a WARNING say how far).
 - `side_wall`: where the recess wall right of the dispenser is (the cam's tip and the bar must stay left of it).
 
 Settings that do not fit are adjusted and reported (WARNING lines in the console and the report).
@@ -52,10 +53,11 @@ Wedge (default):
 2. Push the wedge up into the housing from below, ramp towards the back, and press the handle through the gate slot into the hole in its front (a drop of glue if it is loose). The handle keeps the wedge in.
 
 Push-push (optional):
-1. Push a 1.75 mm filament pin into the arm's tip hole, flush with its outer face and 6.1 mm long, so it reaches 1 mm into the track.
-2. Slide the plunger into its channel from the back, button first through the housing (the dome sticks out at the back).
-3. Push the arm up into its slot from below, its pin through the window into the track at the plunger's start, and push
-   a second filament pin through the housing's side and the arm's pivot hole. Trim it flush. The arm must swing freely.
+1. Push the arm up into its slot from below and push a 1.75 mm filament pin through the housing's side and the arm's
+   pivot hole (the front hole). Trim it flush. The arm must swing freely.
+2. Slide the plunger into its channel from the front, dome first, until the button is as far from the housing as the report's "button to housing at rest" (10.8 mm by default).
+3. Cut a 6.1 mm piece of filament and push it through the small hole in the housing's side (the back hole) into the arm's
+   tip with a thin rod until it stops in the track. Push the button twice: it locks, then opens.
 
 Cam (optional):
 1. Push the shaft's flange into the cam's back (the D lines up), the shaft through the bar from behind.
