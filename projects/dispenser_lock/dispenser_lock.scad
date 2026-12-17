@@ -55,6 +55,10 @@ wedge_angle = 15; // [8:1:30]
 notch_len = 6; // [4:0.5:15]
 // wedge: which way the handle moves into the notch at the top (the way back to open is the other way)
 notch_side = "left"; // [left, right]
+// wedge: move the whole lock box right (+) or left (-), e.g. clear of parts under the dispenser (mm; the pusher stays on the paddle)
+lock_shift = 0; // [-60:0.5:60]
+// wedge: lower the lock box below parts under the dispenser (mm; the bar grows down to it)
+box_drop = 0; // [0:0.5:80]
 // wedge: wall of the housing round the wedge and pusher, every side (mm; the housing grows round the lock wherever the paddle is)
 housing_wall = 2.5; // [1.5:0.5:8]
 // cam: height of the axle below the ring's bottom (mm; lowered automatically so the cam clears the dispenser)
@@ -132,7 +136,8 @@ w_rise = w_S + w_drop + 0.5;                                        // top of th
 w_lock = w_rise - w_drop;                                           // rise when locked (inside the dwell)
 wall = housing_wall; cw = 0.3;                                      // housing wall, sliding clearance
 pu_w = 8; p_hh = 6;                                                 // pusher body width (X), height (Z)
-p_x = paddle_edge - max(reach/2, pu_w/2 + 1);                        // pusher x: on the paddle, near its right edge
+p_x0 = paddle_edge - max(reach/2, pu_w/2 + 1);                       // pusher x without a shift: on the paddle, near its right edge
+p_x = min(p_x0 + lock_shift, paddle_edge - 1);                      // pusher x (its centre stays 1 mm on the paddle)
 y_hb1 = paddle_front - 1;                                           // housing back face (clear of the paddle); the pusher runs out through it
 y_pf = y_hb1 - 11;                                                  // pusher's front (rounded, on the ramp) when open
 y_pe = paddle_front - 0.2;                                          // pusher's back end (dome on the paddle) when open; 0.3 more slack at the ramp
@@ -144,7 +149,7 @@ n_s = notch_side == "right" ? 1 : -1;                               // direction
 w_xc = p_x - n_s*notch_len/2;                                       // wedge centre x when open (the far side from the notch)
 w_cx0 = w_xc - w_w/2 - (n_s < 0 ? notch_len : 0) - cw;              // wedge cavity: left, width
 w_cw = w_w + notch_len + 2*cw;
-z_ht = -1;                                                          // housing top (just under the dispenser)
+z_ht = -1 - box_drop;                                               // housing top (just under the dispenser, or lower)
 p_z = min(z_ht - wall - cw - w_rise - 2, -paddle_top - p_hh/2 - 3); // pusher axis z (wedge top at full rise under the roof, pusher below the paddle's top)
 w_top = p_z + 2;                                                    // wedge top when open
 w_bot = p_z - w_S - w_dwell - 2;                                    // wedge bottom when open
@@ -219,6 +224,7 @@ notes = concat(
   flex > 0.15 ? [str("the bar flexes about ", round(flex*100)/100, " mm at the axle under a 10 N paddle: less lock_drop or a smaller knob (room for the rib)")] : [],
   !cam && wedge_angle > 16.7 + 0.01 ? [str("wedge angle ", wedge_angle, "°: the ramp would slide back on friction alone; the notch and the flat at its foot hold it")] : [],
   !cam && hx1 > side_wall - 0.5 + 0.01 ? [str("the housing reaches x = ", hx1, " mm, past the side wall at ", side_wall, " mm (paddle_edge, notch_side or housing_wall)")] : [],
+  !cam && p_x < p_x0 + lock_shift - 0.01 ? [str("lock shift reduced from ", lock_shift, " to ", p_x - p_x0, " mm: the pusher must stay on the paddle (notch_side = right puts the box's free room on the right)")] : [],
   !cam && hx0 < -paddle_edge + 0.01 ? [str("the housing reaches past the paddle's left side")] : []);
 for (n=notes) echo(str("WARNING: ", n));
 

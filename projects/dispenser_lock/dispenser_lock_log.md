@@ -59,6 +59,9 @@
   its side open, Tamay's screenshot); `housing_wall` sets its wall all round, report shows its x range.
 - `bar_offset` moves the bar front / back on the ring (Tamay). Wedge: the housing grows forward to meet the bar
   (longer handle and slot tunnel); back limit = just in front of the paddle. Cam: forward thickens the cam body.
+- Tamay: parts under the dispenser's band collide with the box. `lock_shift` moves the box right (the pusher's
+  centre stays 1 mm on the paddle, so only ~4 mm at the defaults; `notch_side = right` frees ~10 mm more on the
+  left), `box_drop` lowers it below those parts (the bar grows down with a 45° gusset).
 - `mechanism = "cam"` keeps v1.4 unchanged. Tests marked per mechanism (35 variants).
 
 - (none yet)

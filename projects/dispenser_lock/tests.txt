@@ -48,3 +48,8 @@ bar_offset = -15
 bar_offset = -80
 bar_offset = 80
 mechanism = "cam"; bar_offset = -10
+lock_shift = 3
+lock_shift = 40; notch_side = "right"
+lock_shift = -20
+box_drop = 20
+box_drop = 30; notch_side = "right"; lock_shift = 4
