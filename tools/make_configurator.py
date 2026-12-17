@@ -15,6 +15,15 @@ What it reads from the .scad (OpenSCAD Customizer conventions, so the built-in C
     A trailing comment without brackets is used as the description. `part` and `$` variables are skipped.
   * parts: the `parts = [ ["id","Label","note",[dx,dy,dz],"#colour", ...], ... ]` table, if present.
     Each part is rendered separately with -D part="id". Without a table the whole model is one part.
+    A part row may carry `move=dx,dy,dz` (shift at full motion) and `turn=ax,ay,az,px,py,pz,deg` (turn about an axis
+    through a pivot at full motion) tags: the page then moves the rendered parts without rendering again.
+  * extras: an optional `configurator` table in the model (after its parameters), rows of
+      ["animate", "<parameter>"]   a 0..1 parameter whose motion the move= / turn= tags describe: the page gets a
+                                   slider and a play button that animate the parts (no re-render)
+      ["view", "wall"]             the model is in a wall frame (Y up, Z out of the wall): the camera looks at its front
+      ["upload", "<parameter>", "min|mid|max|keep", x3]   a string parameter that names an STL file: the page gets a
+                                   file picker; the file is moved so the given side of its bounding box (x, y, z) is
+                                   at 0 and handed to OpenSCAD as uploads/<parameter>.stl
 """
 import base64, json, re, sys
 from pathlib import Path
@@ -141,9 +150,43 @@ def eval_parts(scad: Path):
             continue
         vec = r[3] if len(r) > 3 and isinstance(r[3], list) else [0, 0, 0]
         col = r[4] if len(r) > 4 and isinstance(r[4], str) and r[4].startswith("#") else pal[len(parts) % len(pal)]
-        parts.append({"id": r[0], "label": r[1] if len(r) > 1 and r[1] else r[0], "color": col,
-                      "explode": [float(v) for v in vec], "note": r[2] if len(r) > 2 and isinstance(r[2], str) else ""})
+        p = {"id": r[0], "label": r[1] if len(r) > 1 and r[1] else r[0], "color": col, "explode": [float(v) for v in vec],
+             "note": r[2] if len(r) > 2 and isinstance(r[2], str) else ""}
+        for t in r[5:]:                                   # motion tags for the page's animation
+            m2 = re.fullmatch(r"(move|turn)=([-\d.e,\s]+)", t) if isinstance(t, str) else None
+            if m2:
+                p.setdefault("motion", {})[m2.group(1)] = [float(v) for v in m2.group(2).split(",")]
+        parts.append(p)
     return parts
+
+
+def eval_extras(scad: Path):
+    """The model's optional `configurator` table (animation, wall view, STL uploads) as a dict."""
+    import json as _json, subprocess
+    if not re.search(r"^configurator\s*=", scad.read_text(), re.M):
+        return {}
+    tmp = scad.with_name("_cfg_probe.scad")
+    tmp.write_text(f'include <{scad.name}>\necho(CFG_JSON=configurator);\n')
+    try:
+        out = subprocess.run(["openscad", "-o", str(tmp.with_suffix(".echo")), "-D", 'part="__none__"', str(tmp)],
+                             capture_output=True, text=True, timeout=300)
+        txt = out.stdout + out.stderr
+        echo = tmp.with_suffix(".echo")
+        if echo.exists():
+            txt += echo.read_text(); echo.unlink()
+        m = re.search(r"CFG_JSON = (\[.*\])\s*$", txt, re.M)
+        rows = _json.loads(m.group(1)) if m else []
+    except Exception:
+        rows = []
+    finally:
+        tmp.unlink(missing_ok=True)
+    cfg = {"uploads": {}}
+    for r in rows:
+        if r and r[0] in ("animate", "view") and len(r) > 1:
+            cfg[r[0]] = r[1]
+        elif r and r[0] == "upload" and len(r) > 4:
+            cfg["uploads"][r[1]] = r[2:5]
+    return cfg
 
 
 README_START, README_END = "<!-- parts: written by tools/make_configurator.py -->", "<!-- /parts -->"
@@ -204,6 +247,7 @@ def build(scad):
         "files": collect_files(scad, root),
         "params": parse_params(text),
         "parts": eval_parts(scad) or parse_parts(text),
+        "config": eval_extras(scad),
     }
     html = TEMPLATE.replace("__MODEL_JSON__", json.dumps(model).replace("</", "<\\/")) \
                    .replace("__SUMMARY_JS__", SUMMARY_JS).replace("__OPENSCAD_JS__", OPENSCAD_JS).replace("__THREE__", THREE) \

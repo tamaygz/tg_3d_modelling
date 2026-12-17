@@ -16,6 +16,22 @@ file it includes and the fonts embedded: change the settings, look at the result
 - The web OpenSCAD clamps every number to its Customizer range (`// [min:step:max]`). If a value seems stuck, the
   range is too small: the models give sizes generous ranges and warn about the printer bed instead.
 
+## Animation, wall view and uploads (offline page)
+
+The single-file configurator reads two optional things from the model, evaluated like the `parts` table:
+
+- **Motion tags** on part rows: `move=dx,dy,dz` (a straight move at full travel) and `turn=ax,ay,az,px,py,pz,deg`
+  (a turn about axis `a` through point `p`). The page then shows an animation slider and a Play button that move the
+  parts without rendering again; the tags are re-read after each Generate, so they follow the settings.
+- A **`configurator` table** of rows: `["animate", "pull"]` (the parameter the slider stands for, 0–1; parts move
+  from the value they were rendered at), `["view", "wall"]` (camera with +Y up and +Z out of the wall, for wall-hung models),
+  `["upload", "pot_stl", ax, ay, az]` (a file picker for a string parameter: the page moves the STL so that its bounding box's
+  `ax ay az` point (`min`, `mid` or `max` per axis) sits at the origin, writes it to `uploads/<param>.stl` and sets the parameter).
+
+The online pages (web-openscad-editor) can do neither, so the workflow also publishes the single-file page of every
+model with a `configurator` table as `studio/<name>.html`, and its online page links there. See
+`projects/key_holder` for an example.
+
 ## Publishing the site
 
 The manual workflow **Web configurators and release** (`.github/workflows/configurators.yml`; Actions → Run
