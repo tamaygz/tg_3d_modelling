@@ -102,6 +102,32 @@ divider_pattern = "match"; // [match, solid, hex_honeycomb, square_grid, diamond
 // how the divider pattern is applied (match = like those walls)
 divider_mode = "match"; // [match, solid, through_cut, open_lattice, raised, recessed, overlay]
 
+/* [Tilted rows] */
+// tilted rows for a wall or the inside of a cupboard door: top-open trays stacked on a back plate, each leaning out
+// (top away from the wall) so tools taller than the tray stand in it at little depth; every row tucks up into the
+// room the tilt leaves under the row above. Width, depth, compartments, lid, label and stacking of the plain box
+// are not used; walls, rim, floor and mounting are
+rack = false;
+// ready-made rows: custom = the settings below; measuring_tools = laser measures, tape measures, caliper, folding
+// ruler, line laser (sizes looked up or estimated: check them against your own tools)
+rack_preset = "custom"; // [custom, measuring_tools]
+// how far every row leans out (degrees; 0 = upright)
+rack_angle = 20; // [0:1:45]
+// slots of each row, top row first: their inside widths in mm separated by ",", rows by "/". Rows narrower than the
+// widest are stretched to its width
+rack_slots = "60, 60 / 40, 40, 40";
+// inside depth of the slots of each row (mm), top row first, separated by "/" (one number = every row)
+rack_slot_d = "40";
+// height of the tools in each row (mm), top row first (one number = every row): the row above clears them
+rack_item_h = "80";
+// wall height of each row (mm, before the rim's raises and waves), top row first; 0 = the box height (height),
+// but not higher than the tools
+rack_wall_h = "0";
+// room above the tools to lift them out where the row above covers them (mm)
+rack_headroom = 10; // [0:1:100]
+// draw the tools as see-through blocks (assembly preview only, not a part to print)
+rack_show_items = true;
+
 /* [Walls] */
 // build the front wall (off = open front, like a drawer or a shelf bin; box shape only)
 front_wall = true;
@@ -4012,6 +4038,103 @@ module stack_lid_cut_2d(st, pts, clr=0.3, keep=[true, true, true, true]) {
 }
 
 
+// ----------------------- lib/rack.scad -----------------------
+// Tilted rows on a back plate: top-open trays stacked on a wall or the inside of a door, each leaning out by the
+// same angle (top away from the wall), so tools taller than the tray stand in it at little depth. A row moves up
+// until it just clears the row below: its slanted floor runs parallel over the tools below, or, when the tilt
+// leaves room, the whole tray sits in the wedge between the row below and the wall.
+// Use:  use <../../lib/rack.scad>   (builds on attach.scad)
+//
+// Frame: the plate's back face (on the wall) is y = 0, everything stands in front of it (y < 0), +Z is up, x runs
+// along the rows. A row's own frame (rack_row): its back outer face is y = 0, it reaches to y = -D (front), its
+// floor's underside is z = 0; rack_row() leans it out by the angle and puts its back bottom edge on the plate.
+//
+//   rows = [[D, E, hb, hr], ...]  top row first: outer depth, height it keeps clear along its tilt (walls, or the
+//                              floor plus its tools, the larger), height of its back wall (its lowest rim), its highest rim
+//   rk = rack_spec(angle, rows, headroom, plate_t);
+//   rack_row(rk, k) tray(k);                      // each tray built upright in its own frame
+//   rack_back(rk, w, xs_cheek, ...);              // plate (a ladder: rails, a band per row, pads round the sockets),
+//                                                 // cheeks and a wedge strip tying each tray to it, sockets cut
+//   rack_attach_frame() attach_all(...);          // plates in the sockets (attach frame on the plate's back face)
+
+RACK_BAND = 10;      // plate band and wedge strip along each row's back bottom edge (height on the plate)
+RACK_RAIL = 8;       // width of the plate's upright rails behind the cheeks
+RACK_GAP = 1;        // clearance between a tray and the row below it when it sits in their wedge
+
+// vertical step from the upper row's back bottom edge down to the lower row's: either the upper floor runs over
+// the lower row's tools (E + headroom along the tilt), or (tilt > 0) the upper tray fits whole in the wedge
+// behind the lower row, above its back wall. The smaller one that works.
+function rack_step(a, upper, lower, headroom) = let(
+    over = (lower[1] + headroom)/cos(a),
+    behind = a <= 0 ? 1e9 : max((upper[0] + RACK_GAP)/sin(a), (lower[2] + RACK_GAP)/cos(a)))
+    min(over, behind);
+function _rack_cum(s, k) = k <= 0 ? 0 : _rack_cum(s, k - 1) + s[k - 1];
+// spec: [angle, rows, z of each row's back bottom edge (lowest point of the rack at z = 0), plate_t, headroom,
+//        steps, overlap of each row over the opening of the row below (mm along that row's depth; 0 = none),
+//        [height, depth of the structure, depth with the tools]]
+function rack_spec(a, rows, headroom=10, plate_t=5.2) = let(
+    n = len(rows),
+    steps = [for (k=[0:1:n - 2]) rack_step(a, rows[k], rows[k + 1], headroom)],
+    z0 = [for (k=[0:1:n - 1]) -_rack_cum(steps, k)],
+    low = min(concat([for (k=[0:1:n - 1]) z0[k] - rows[k][0]*sin(a)], [z0[n - 1] - 1])),   // front bottom corners, plate foot
+    zs = [for (z=z0) z - low],
+    // the upper floor in the lower row's frame starts (back) at y = step*sin(a): it covers the lower opening by D - that
+    over = [for (k=[0:1:n - 2]) max(0, rows[k][0] - steps[k]*sin(a))],
+    top = max([for (k=[0:1:n - 1]) zs[k] + rows[k][3]*cos(a)]),
+    // front extent: the tray's front top corner (at its highest rim, an upper bound) and with its tools (E)
+    d_tray = plate_t + max([for (r=rows) r[0]*cos(a) + r[3]*sin(a)]),
+    d_tools = plate_t + max([for (r=rows) r[0]*cos(a) + r[1]*sin(a)]))
+    [a, rows, zs, plate_t, headroom, steps, over, [top, d_tray, d_tools]];
+function rack_z(rk, k) = rk[2][k];
+function rack_size(rk) = rk[7];                  // [height, depth of the trays, depth with the tools]
+function rack_overlap(rk) = rk[6];
+// a row's frame (see the top of this file); its back bottom edge sinks 0.1 mm into the plate (a joint, not an edge)
+module rack_row(rk, k) { translate([0, -rk[3] + 0.1, rk[2][k]]) rotate([rk[0], 0, 0]) children(); }
+// the attach frame (attach.scad: back face z = 0, body z > 0, +Y up) on the plate's back face
+module rack_attach_frame() { rotate([90, 0, 0]) children(); }
+
+// the wedge between a tray's back wall (up to height h along it) and the plate, as a 2D (y, z) profile, row k.
+// It reaches `lap` into the back wall and the plate (strips and cheeks use different laps: no faces in line)
+module _rack_wedge_2d(rk, k, h, lap=0.6) {
+    a = rk[0]; t = rk[3]; z = rk[2][k];
+    i = [-cos(a), -sin(a)];                       // into the tray's back wall (along its floor)
+    u = [-sin(a), cos(a)];                        // up the back wall
+    polygon([[-t + lap/2, z], [-t + lap/2, z + h*cos(a)], [-t - h*sin(a), z + h*cos(a)] + lap*i, [-t, z] + lap*i + 0.3*u]);
+}
+module _rack_yz(x0, w) { multmatrix([[0, 0, 1, x0], [1, 0, 0, 0], [0, 1, 0, 0], [0, 0, 0, 1]]) linear_extrude(w) children(); }
+// plate pieces (x, z rectangles) with chamfered edges
+module _rack_rect(x0, x1, z0, z1, t, c=1) {
+    translate([x0, 0, z0]) rotate([90, 0, 0]) attach_chamfer_box([x1 - x0, z1 - z0, t], min(c, (x1 - x0)/3, (z1 - z0)/3));
+}
+// Pads round the sockets, as [x0, x1, z0, z1] rectangles: sockets of `size` at x positions xs, in the rows `mrows`,
+// each pad starting at the row's back bottom edge and growing up by the socket and `margin` all round.
+function rack_pads(rk, size, xs, mrows, margin=4) = [for (k=mrows) for (x=xs) let(z0 = rk[2][k] - 1)
+    [x - attach_socket_w(size)/2 - margin, x + attach_socket_w(size)/2 + margin, z0, z0 + attach_socket_len(size) + 2*margin]];
+// attach y (up) of the sockets in row k's pads (centre of socket + pry notch)
+function rack_socket_y(rk, size, k, margin=4) = rk[2][k] - 1 + margin + attach_socket_len(size)/2 + (attach_socket_len(size) - attach_dims(size)[1])/2;
+// Plate, cheeks and wedge strips. w = width (x, centred), cheeks = x centres of the cheeks (wall_t thick),
+// cheek_t = their thickness, span = [x0, x1] where each tray's back wall is straight (the wedge strip runs there),
+// pads = rack_pads(...), sockets: [type, size, xs, [attach y, ...]]
+module rack_back(rk, w, cheeks, cheek_t, span, pads=[], sockets=["none", "S", [], []]) {
+    n = len(rk[1]); t = rk[3]; a = rk[0];
+    zt = max([for (k=[0:1:n - 1]) rk[2][k] + rk[1][k][2]*cos(a)]);
+    zb = min(rk[2]) - 1;
+    difference() {
+        union() {
+            for (x=cheeks) _rack_rect(max(-w/2, x - RACK_RAIL/2), min(w/2, x + RACK_RAIL/2), zb, zt, t);   // rails
+            for (k=[0:1:n - 1]) _rack_rect(-w/2, w/2, rk[2][k] - 1, min(rk[2][k] + RACK_BAND, zt), t);   // bands
+            for (p=pads) _rack_rect(max(-w/2, p[0]), min(w/2, p[1]), max(zb, p[2]), p[3], t);
+            for (k=[0:1:n - 1]) {
+                hb = rk[1][k][2];
+                for (x=cheeks) _rack_yz(x - cheek_t/2, cheek_t) _rack_wedge_2d(rk, k, hb);
+                _rack_yz(span[0], span[1] - span[0]) _rack_wedge_2d(rk, k, min(RACK_BAND, hb) - 0.05, 0.5);
+            }
+        }
+        if (sockets[0] != "none") rack_attach_frame() for (y=sockets[3]) attach_sockets(sockets[0], sockets[1], sockets[2], y);
+    }
+}
+
+
 // ======================= custombox.scad: the rest =======================
 /* [Hidden] */
 $fn = 48;
@@ -4178,7 +4301,7 @@ lb_split = str_split(label_text, ";");
 lb_n = label_count;
 lb_txt = [for (i=[0:1:lb_n - 1]) i < len(lb_split) ? str_trim(lb_split[i]) : ""];
 lb_side = label_icon == "none" ? "none" : label_icon_side;
-lb_want = label_wall != "none";
+lb_want = label_wall != "none" && !rack;
 lb_wall_ok = lb_want && boxy && side_wave == 0 && side_on(label_wall);
 lb_run = [for (r=runs0) if (r[0] == label_wall) r];
 lb_run_len = len(lb_run) > 0 ? norm(lb_run[0][1][len(lb_run[0][1]) - 1] - lb_run[0][1][0]) : 0;   // straight part of the wall
@@ -4227,17 +4350,99 @@ module lb_frame(c) {
         translate([0, lb_y0, 0]) children();
 }
 
+// ---------- tilted rows (rack): trays leaning out, stacked on a back plate ----------
+// presets: [slots, slot depths, tool heights, wall heights, corner radius] (tool sizes looked up or estimated, 2 mm play in width).
+// measuring_tools: top = caliper 236 x 78 x 16, line laser PLL 1 P 154 x 30 x 24, folding ruler 232 x 36 x 16;
+// middle = laser measures PLR 15 100 x 36 x 23 and PLR 25 104 x 58 x 36, sewing tape roll; bottom = two 3 m tapes
+RACK_PRESETS = [["measuring_tools", ["84, 34, 42 / 40, 62, 66 / 76, 68", "28 / 40 / 44", "236 / 104 / 70", "55 / 45 / 32", 6]]];
+rk_pre = [for (q=RACK_PRESETS) if (q[0] == rack_preset) q[1]];
+rk_src = len(rk_pre) > 0 ? rk_pre[0] : [rack_slots, rack_slot_d, rack_item_h, rack_wall_h];
+rk_slots0 = [for (g=str_groups(rk_src[0])) let(v = [for (x=g) if (x > 0) x]) if (len(v) > 0) v];
+rk_slots = len(rk_slots0) > 0 ? rk_slots0 : [[60]];
+rk_n = len(rk_slots);
+function rk_list(text) = let(g = [for (v=str_groups(text)) v[0]]) [for (k=[0:1:rk_n - 1]) len(g) == 0 ? 0 : g[min(k, len(g) - 1)]];
+rk_in_d = [for (d=rk_list(rk_src[1])) max(5, d)];                  // inside depth per row
+rk_item = [for (h=rk_list(rk_src[2])) max(1, h)];                   // tool height per row
+rk_wall0 = rk_list(rk_src[3]);
+rk_wall = [for (k=[0:1:rk_n - 1]) max(min_wall_h, rk_wall0[k] > 0 ? rk_wall0[k] : min(height, floor_t + rk_item[k]))];
+rk_row_w = [for (g=rk_slots) g*[for (x=g) 1] + (len(g) - 1)*dt];   // inside width each row asks for
+rk_w = max(rk_row_w) + 2*wall_t;                                   // outer width of every tray
+rk_d = [for (d=rk_in_d) d + 2*wall_t];                             // outer depth per row
+rk_r = corners == "square" ? 0 : max(0, min(len(rk_pre) > 0 ? rk_pre[0][4] : corner_r, min(rk_d)/2 - 0.5));   // corner radius, the same on every tray (small in the presets: rectangular tools)
+function rk_size(k) = [rk_w, rk_d[k]];
+function rk_pts(k) = container_box_pts(shell_rect_runs(rk_size(k), corners, rk_r, max(3, ceil(rk_r*PI/2/facet)), 1));
+// rim notches of a row: no deeper than its walls allow
+function rk_notches(k) = let(lo = shell_rim_range(rk_size(k), rk_wall[k], raise, waves)[0], mx = max(0, lo - min_wall_h))
+    [for (n=notch_ask) if (n[1] > 0) [n[0], min(n[1], mx), n[2]]];
+function rk_rim(k) = function(p) shell_rim(p, rk_size(k), rk_wall[k], raise, waves, rim_wave_phase, rk_notches(k));
+function rk_range(k) = shell_rim_range(rk_size(k), rk_wall[k], raise, waves, rk_notches(k));
+rk_rows = [for (k=[0:1:rk_n - 1]) let(rg = rk_range(k)) [rk_d[k], max(rg[1], floor_t + rk_item[k]), rg[0], rg[1]]];
+rk_bands = [base_band + floor_t, rim_band];                       // plain wall at the floor and the rim
+rk_plate_t = attach_host_t();                                      // sockets fit anywhere in the plate
+rk = rack_spec(rack_angle, rk_rows, rack_headroom, rk_plate_t);
+rk_cheeks = [-1, 1]*(rk_w/2 - rk_r - wall_t/2 - (rk_r > 0 ? 0.5 : 0));   // on the straight back wall
+rk_span = [-rk_w/2 + rk_r + 0.5, rk_w/2 - rk_r - 0.5];
+// mounting: sockets in the top row's band and, with more rows, the bottom row's
+rk_fit = attach_fit(attach_type == "fin" ? "none" : attach_type, attach_size, 1e3, thickness=rk_plate_t);
+rk_a_type = rk_fit[0]; rk_a_size = rk_fit[1];
+rk_a_x = rk_a_type == "none" ? [] : attach_xs(attach_count, rk_w - 2*mount_margin, rk_a_type, size=rk_a_size);
+rk_mrows = rk_n > 1 ? [0, rk_n - 1] : [0];
+rk_pads = rk_a_type == "none" ? [] : rack_pads(rk, rk_a_size, rk_a_x, rk_mrows, mount_margin);
+rk_a_y = [for (k=rk_mrows) rack_socket_y(rk, rk_a_size, k, mount_margin)];
+rk_sz = rack_size(rk);
+rk_wide = [for (k=[0:1:rk_n - 1]) if (rk_row_w[k] < max(rk_row_w) - 0.01) k + 1];
+rack_note = !rack ? "" : str(
+    attach_type == "fin" ? "tilted rows: no fin (it hangs under a floor), no mounting; " : rk_fit[2] != "" ? str(rk_fit[2], "; ") : "",
+    len(rk_wide) > 0 ? str("tilted rows: the slots of row(s) ", rk_wide, " are stretched to the widest row (", max(rk_row_w), " mm inside); ") : "",
+    shape != "box" || lid != "none" || stack != "none" || label_wall != "none" || !all_walls ? "tilted rows: shape, lid, stacking, label and open walls are not used; " : "",
+    rack_angle > 0 && max(rk_sz[0], rk_sz[1]) > bed_size + 0.01 && bed_size > 0 ? str("the rack's side view is ", round(rk_sz[0]), " x ", round(rk_sz[1]), " mm, larger than the bed (it prints lying on its side); ") : "",
+    rk_w > bed_size + 0.01 && bed_size > 0 ? str("the rack is ", round(rk_w), " mm wide, taller than the bed allows when printed on its side; ") : "");
+// the tray of row k, upright in the row frame (back outer face y = 0, front y = -D, floor underside z = 0)
+module rk_tray(k) {
+    P = rk_pts(k); D = rk_d[k]; hr = rk_range(k)[1]; hf = rk_rim(k);
+    spec = fit_cells ? pattern_wrapped(wall_spec0, shell_len(P)) : wall_spec0;
+    lay = [[rk_slots[k]], [1]];
+    g = container_grid(P, wall_t, lay[0], lay[1], "rows", dt);
+    translate([0, -D/2, 0]) {
+        container_floor(P, floor_t, floor_spec, safe_mode(floor_mode, floor_spec), wall_t + floor_margin,
+                        floor_mode == "overlay" ? min(floor_relief, 0.4) : floor_relief, floor_relief);
+        container_wall(P, 0, len(P) - 1, wall_t, hr, hf, spec, safe_mode(wall_mode, spec), [0, rk_bands[0], rk_bands[1]],
+                       wall_mode == "overlay" ? min(wall_relief, 0.4) : wall_relief, wall_relief,
+                       plain=len(g[1]) > 0 ? container_grid_plain(P, g, dt, post_w) : [], fit=fit_cells);
+        if (len(g[1]) > 0) container_dividers(P, g, dt, hr, function(p) hf(p) - min(divider_drop, max(0, rk_range(k)[0] - min_wall_h)),
+            [div_style("front"), div_style("left")], rk_bands, post_w, wall_relief, wall_relief, [divider_notch, divider_notch_w], floor_t);
+    }
+}
+// the tools as blocks in their slots (width as asked, centred in the slot)
+module rk_items(k) {
+    P = rk_pts(k); D = rk_d[k];
+    g = container_grid(P, wall_t, [rk_slots[k]], [1], "rows", dt);
+    // a round corner takes room from the end slots: the blocks show what fits there
+    translate([0, -D/2, 0]) intersection() {
+        for (i=[0:1:len(g[0]) - 1]) let(c = g[0][i], w = min(rk_slots[k][i] - 2, c[1][0] - c[0][0] - 1))
+            translate([(c[0][0] + c[1][0])/2 - w/2, c[0][1] + 1, floor_t + 0.05]) cube([w, c[1][1] - c[0][1] - 2, rk_item[k] - 0.05]);
+        linear_extrude(floor_t + rk_item[k] + 1) offset(delta=-wall_t - 1) polygon(P);
+    }
+}
+module rk_full() {
+    for (k=[0:1:rk_n - 1]) rack_row(rk, k) rk_tray(k);
+    rack_back(rk, rk_w, rk_cheeks, wall_t, rk_span, rk_pads, [rk_a_type, rk_a_size, rk_a_x, rk_a_y]);
+}
+
 // tables read by the tools
 feat = pattern_features(split ? side_spec(wall_pattern) : wall_spec);
 parts = [
-  ["box", "Box", "PLA / PETG", [0,0,0], COL_TAN],
-  ["lid", "Lid", "PLA / PETG", [0,0,30], COL_BRASS],
-  each container_attach_rows(attach_type, mount, attach_joint, opts=a_opts),
+  ["box", rack ? "Rack (tilted rows)" : "Box", rack ? "PLA / PETG, printed lying on its side" : "PLA / PETG", [0,0,0], COL_TAN, if (rack) "print=y90"],
+  if (!rack || all) ["lid", "Lid", "PLA / PETG", [0,0,30], COL_BRASS],
+  each (rack ? attach_rows(rk_a_type, len(rk_a_x)*len(rk_mrows), attach_joint, pull=[0, 40, 0], frame="back", opts=a_opts)
+             : container_attach_rows(attach_type, mount, attach_joint, opts=a_opts)),
+  if ((rack && rack_show_items) || all) ["hw_items", "Tools (reference)", "your tools", [0,0,0], COL_CLEAR],
   if (has_label || all) ["label", "Label plate", "PLA / PETG", [0,0,0], COL_WHITE, str("pieces=", lb_n), "plate=label", "print=auto"],
   if ((has_label && lb_text_n > 0) || all) ["label_text", "Label text", "PLA / PETG, 2nd colour", [0,0,0], COL_INK, str("pieces=", lb_text_n), "plate=label", "print=auto"],
   if (has_label_icon || all) ["label_icon", "Label icon", "PLA / PETG, 2nd colour", [0,0,0], COL_INK, str("pieces=", lb_n*icon_pieces(label_icon)), "plate=label", "print=auto"]
 ];
-checks = concat(has_lid ? [["lid", "box", "clear"]] : [], has_att ? [["attach", "box", "clear"]] : [], has_label ? [["label", "box", "clear"]] : []);
+checks = rack ? concat(rk_a_type != "none" ? [["attach", "box", "clear"]] : [], rack_show_items ? [["hw_items", "box", ">=", 0]] : [])
+    : concat(has_lid ? [["lid", "box", "clear"]] : [], has_att ? [["attach", "box", "clear"]] : [], has_label ? [["label", "box", "clear"]] : []);
 report = [["perimeter", perimeter], ["wall cell used", is_list(wall_spec[1]) ? wall_spec[1][0] : wall_spec[1]],
           ["wall rib width", feat[0]], ["wall opening", feat[1]], ["lowest rim", h_low], ["highest rim", h_ref],
           ["lid fitted", has_lid ? 1 : 0],
@@ -4247,7 +4452,11 @@ report = [["perimeter", perimeter], ["wall cell used", is_list(wall_spec[1]) ? w
           ["divider drop", drop], ["compartments as asked", div_note == "" ? 1 : 0], ["rim notches as asked", notch_note == "" ? 1 : 0],
           ["open walls", open_n], ["open-side slope", slope_drop], ["labels fitted", has_label ? lb_n : 0], ["label size pt", has_label ? round(lb_pt*10)/10 : 0],
           ["label plate", has_label ? str(round(lb_w*10)/10, " x ", round(lb_h*10)/10) : "-"], ["label as asked", label_note == "" ? 1 : 0], ["outer width", bw], ["outer depth", bd],
-          ["stacking", st_on ? stack : "none"], ["stack pitch", round(stack_pitch(st, h_ref)*100)/100], ["stacking as asked", stack_note == "" ? 1 : 0], ["width at the collar", bw_top], ["fits the bed", bed_note == "" ? 1 : 0]];
+          ["stacking", st_on ? stack : "none"], ["stack pitch", round(stack_pitch(st, h_ref)*100)/100], ["stacking as asked", stack_note == "" ? 1 : 0], ["width at the collar", bw_top], ["fits the bed", bed_note == "" ? 1 : 0],
+          ["rack rows", rack ? rk_n : 0], ["rack width", rack ? round(rk_w*10)/10 : 0], ["rack height", rack ? round(rk_sz[0]*10)/10 : 0],
+          ["rack depth", rack ? round(rk_sz[1]*10)/10 : 0], ["rack depth with the tools", rack ? round(rk_sz[2]*10)/10 : 0],
+          ["rack row steps", rack ? [for (x=rk[5]) round(x*10)/10] : "-"], ["rack rows covered by the row above (mm)", rack ? [for (x=rack_overlap(rk)) round(x*10)/10] : "-"],
+          ["rack plates fitted", rack ? len(rk_a_x)*len(rk_mrows) : 0], ["rack as asked", rack_note == "" ? 1 : 0]];
 
 // ---------- 2D shapes ----------
 module plan_2d() { polygon(pts); }
@@ -4298,22 +4507,29 @@ module box_lid() {
 }
 
 // ---------- assembly ----------
-attach_note(mount_note);
-attach_note(notch_note);
-attach_note(div_note);
-attach_note(size_note);
-attach_note(bed_note);
-attach_note(open_note);
-attach_note(label_note);
-attach_note(slope_note);
-attach_note(stack_note);
-pick("box") box_full();
-if (part == "all") for (k=[1:1:st_on ? stack_show : 0]) translate([0, 0, k*stack_pitch(st, h_ref)]) color(COL_TAN) box_full();   // preview of a stack
-if (has_lid) pick("lid") box_lid();
-if (has_label) pick("label") for (c=lb_cs) lb_frame(c) translate([0, 0.15, label_clearance/2]) label_plate(lb_w, lb_h, label_t);
-if (has_label && lb_text_n > 0) pick("label_text") for (i=[0:1:lb_n - 1]) lb_frame(lb_cs[i]) translate([0, 0.15, label_clearance/2])
-    label_text(lb_txt[i], lb_w, lb_h, lb_pt, lb_font, lb_side, label_t, label_relief);
-if (has_label_icon) pick("label_icon") for (i=[0:1:lb_n - 1]) lb_frame(lb_cs[i]) translate([0, 0.15, label_clearance/2])
-    label_icon(label_icon, lb_w, lb_h, lb_pt, lb_side, label_t, label_relief, lb_txt[i]);
-container_attach(part, mount, a_opts, 0, h_ref, attach_joint);
+if (rack) {
+    attach_note(rack_note);
+    pick("box") rk_full();
+    if (rack_show_items) pick("hw_items") for (k=[0:1:rk_n - 1]) rack_row(rk, k) rk_items(k);
+    rack_attach_frame() for (y=rk_a_y) attach_all(part, rk_a_type, rk_a_size, rk_a_x, y, a_opts, 0, rk_sz[0], attach_joint);
+} else {
+    attach_note(mount_note);
+    attach_note(notch_note);
+    attach_note(div_note);
+    attach_note(size_note);
+    attach_note(bed_note);
+    attach_note(open_note);
+    attach_note(label_note);
+    attach_note(slope_note);
+    attach_note(stack_note);
+    pick("box") box_full();
+    if (part == "all") for (k=[1:1:st_on ? stack_show : 0]) translate([0, 0, k*stack_pitch(st, h_ref)]) color(COL_TAN) box_full();   // preview of a stack
+    if (has_lid) pick("lid") box_lid();
+    if (has_label) pick("label") for (c=lb_cs) lb_frame(c) translate([0, 0.15, label_clearance/2]) label_plate(lb_w, lb_h, label_t);
+    if (has_label && lb_text_n > 0) pick("label_text") for (i=[0:1:lb_n - 1]) lb_frame(lb_cs[i]) translate([0, 0.15, label_clearance/2])
+        label_text(lb_txt[i], lb_w, lb_h, lb_pt, lb_font, lb_side, label_t, label_relief);
+    if (has_label_icon) pick("label_icon") for (i=[0:1:lb_n - 1]) lb_frame(lb_cs[i]) translate([0, 0.15, label_clearance/2])
+        label_icon(label_icon, lb_w, lb_h, lb_pt, lb_side, label_t, label_relief, lb_txt[i]);
+    container_attach(part, mount, a_opts, 0, h_ref, attach_joint);
+}
 
