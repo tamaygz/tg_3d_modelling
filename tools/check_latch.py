@@ -1,23 +1,23 @@
 """Walk a free pin round the push-push heart track and check that it latches and opens.
 
-Reads the track points from dispenser_lock.scad (module track_2d), moves the pin's centre
+Reads the track points from lib/latch.scad (latch_heart_out / latch_heart_island), moves the pin's centre
 straight along the push axis and lets it slide along any wall it meets. Every wall it slides
 on must be at least 30 degrees off square to the push (friction 0.3 needs 16.7).
-Run: python3 projects/dispenser_lock/track_check.py
+Run: python3 tools/check_latch.py
 """
 import math
 import pathlib
 import re
 
-SCAD = pathlib.Path(__file__).with_name("dispenser_lock.scad")
+SCAD = pathlib.Path(__file__).resolve().parent.parent / "lib" / "latch.scad"
 STEP = 0.01
 TOL = 1e-6
 
 
 def track(L):
     src = SCAD.read_text()
-    out = eval(re.search(r"out = (\[\[.*?\]\]);", src).group(1), {"L": L})
-    isl = eval(re.search(r"isl = (\[\[.*?\]\]);", src).group(1), {"L": L})
+    out = eval(re.search(r"function latch_heart_out\(L\) = (\[\[.*?\]\]);", src).group(1), {"L": L})
+    isl = eval(re.search(r"function latch_heart_island\(L\) = (\[\[.*?\]\]);", src).group(1), {"L": L})
     return out, isl
 
 

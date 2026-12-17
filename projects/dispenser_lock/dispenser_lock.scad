@@ -11,6 +11,7 @@
 include <../../lib/core.scad>
 use <../../lib/pins.scad>
 use <../../lib/clip.scad>
+use <../../lib/latch.scad>
 use <../../lib/shapes.scad>
 
 part = "all";                    // which part to export ("all" = assembly); set by the build tools
@@ -136,7 +137,7 @@ q_w = 8; q_h = 12;                                                  // push: plu
 // ---- wedge mechanism (front to back: handle, housing front wall with the gate slot, wedge, pusher, paddle) ----
 w_gap = 0.5;                                                        // pusher tip in front of the paddle when open
 w_T = press + w_gap;                                                // pusher travel
-w_S = w_T/tan(wedge_angle);                                         // wedge rise along the ramp
+w_S = latch_wedge_rise(w_T, wedge_angle);                           // wedge rise along the ramp
 w_dwell = 3;                                                        // flat at the ramp's foot: locked, no back-push
 w_drop = 1;                                                         // the handle drops this much into the notch
 w_rise = w_S + w_drop + 0.5;                                        // top of the slot (rise from open)
@@ -164,7 +165,7 @@ w_hz = (w_top + w_bot)/2;                                           // handle ax
 h_d = 6; h_len = 14; h_ball = 12;                                   // handle stick diameter, length in front, knob
 hx0 = push ? p_x - q_w/2 - cw - wall : w_cx0 - wall;                                                // housing left
 hz0 = push ? p_z - q_h/2 - cw - wall : w_bot - 1;                                                  // housing bottom (the cavity is open below)
-w_force = tan(wedge_angle + atan(0.3));                             // hand force / paddle force while the ramp pushes (friction 0.3)
+w_force = latch_wedge_force(wedge_angle, 0.3);                      // hand force / paddle force while the ramp pushes (friction 0.3)
 y_cb = paddle_front - cl;                                           // cam body back face
 y_bmax = r_out - 3;                                                 // the bar must stay over the ring wall
 y_bb_auto = min(y_cb - cam_t - ax, y_bmax);                         // bar back face without an offset
@@ -176,8 +177,8 @@ y_bf = y_bb - bar_t;                                                // bar front
 y_hf = min(y_ff, y_bf - 1);                                         // wedge housing front (grows forward to the bar; the handle gets longer)
 // ---- push-push: the paddle's own spring pushes the plunger back; a free-swinging follower arm carries a
 // filament pin that runs round the heart track in the plunger's side (no spring of its own) ----
-q_lock = max(w_T, 5.2);                                             // plunger travel to the locked notch (the track needs 5.2)
-q_over = 3.1;                                                       // pushed this much past the lock to switch
+q_lock = max(w_T, latch_heart_lock_min());                          // plunger travel to the locked notch (the track needs 5.2)
+q_over = latch_heart_over();                                        // pushed this much past the lock to switch
 y_pin = y_hb1 - 8;                                                  // track pin (fixed in the housing, on the arm's tip)
 y_pv = y_ff + 5;                                                    // arm's pivot (filament pin across the housing)
 y_qe = paddle_front + press - q_lock;                               // plunger's back end (dome) at rest
@@ -240,7 +241,7 @@ notes = concat(
   cam && d_edge < hub_r + 0.5 - 0.01 ? [str("the axle is ", d_edge, " mm from the paddle's edge: the cam hub rubs the paddle")] : [],
   cam && strain > 0.02 ? [str("click tongue strain ", round(strain*1000)/10, " % (over 2 %)")] : [],
   flex > 0.15 ? [str("the bar flexes about ", round(flex*100)/100, " mm at the axle under a 10 N paddle: less lock_drop or a smaller knob (room for the rib)")] : [],
-  wedge && wedge_angle > 16.7 + 0.01 ? [str("wedge angle ", wedge_angle, "°: the ramp would slide back on friction alone; the notch and the flat at its foot hold it")] : [],
+  wedge && !latch_wedge_holds(wedge_angle, 0.3) ? [str("wedge angle ", wedge_angle, "°: the ramp would slide back on friction alone; the notch and the flat at its foot hold it")] : [],
   !cam && hx1 > side_wall - 0.5 + 0.01 ? [str("the housing reaches x = ", hx1, " mm, past the side wall at ", side_wall, " mm (paddle_edge", wedge ? ", notch_side" : "", " or housing_wall)")] : [],
   !cam && p_x < p_x0 + lock_shift - 0.01 ? [str("lock shift reduced from ", lock_shift, " to ", p_x - p_x0, " mm: the pusher must stay on the paddle (notch_side = right puts the box's free room on the right)")] : [],
   !cam && hx0 < -paddle_edge + 0.01 ? [str("the housing reaches past the paddle's left side")] : [],
@@ -278,7 +279,7 @@ report = concat([["mechanism", mechanism], ["presses the paddle in", press]],
   : push ? [["push to lock / to open: the paddle must go this far (mm)", press + q_over], ["plunger x / below the ring", str(p_x, " / ", round(-p_z*10)/10)],
   ["lock travel / extra push to switch (mm)", str(q_lock, " / ", q_over)], ["button to housing at rest (assembly, mm)", round((y_hf - y_q0 - 0.5)*10)/10]]
   : [[str("handle travel up, then ", notch_side, " (mm)"), str(round(w_rise*10)/10, " / ", notch_len)], ["pusher x / below the ring", str(p_x, " / ", round(-p_z*10)/10)],
-  ["hand force while pushing, x paddle force", round(w_force*100)/100], ["holds on friction alone", wedge_angle <= 16.7 ? "yes" : "no: the notch holds it"]],
+  ["hand force while pushing, x paddle force", round(w_force*100)/100], ["holds on friction alone", latch_wedge_holds(wedge_angle, 0.3) ? "yes" : "no: the notch holds it"]],
   [["bar right edge (x)", bx1], ["bar depth (back face, from the centre; offset)", str(round(y_bb*10)/10, "; ", round((y_bb - y_bb_auto)*10)/10)]], cam ? [] : [["housing x (left / right)", str(round(hx0*10)/10, " / ", round(hx1*10)/10)]],
   [["bar flex at 10 N (mm, rough)", round(flex*100)/100], ["clip opening", round(op*10)/10], ["clip height", hr], ["grip bead (height, depth, width)", bd > 0 ? str(bz, " / ", bd, " / ", bead_w) : "none"], ["clip snap strain (%)", round(clip_strain*1000)/10], ["anti-twist jaws", jaws ? str("2, ", round(clip_jaw_w(r_in, op_a, beam_w)*10)/10, " mm wide beside a ", beam_w, " mm beam") : "none"]],
   [for (n=notes) ["note", n]]);
@@ -424,10 +425,7 @@ module knob() {
 }
 module pin() { translate([a_x, pin_y, a_z]) pin_rod(pin_d, kn_hub[0] - 0.6, center=true, fn=64); }
 // ---------- wedge lock (drawn open: wedge low, handle at the right) ----------
-module gate_2d(d) {                                                 // the handle's path: up, left, down into the notch
-  pts = [[w_xc, w_hz], [w_xc, w_hz + w_rise], [w_xc + n_s*notch_len, w_hz + w_rise], [w_xc + n_s*notch_len, w_hz + w_lock]];
-  for (i=[0:2]) hull() { translate(pts[i]) circle(d=d); translate(pts[i + 1]) circle(d=d); }
-}
+module gate_2d(d) latch_gate_2d([w_xc, w_hz], w_rise, n_s*notch_len, w_drop, d);   // the handle's path: up, sideways, down into the notch (lib/latch.scad)
 module housing() { cslab(y_hb1, y_hb1 - y_hf) offset(r=1.5) offset(delta=-1.5) translate([hx0, hz0]) square([hx1 - hx0, z_ht - hz0]); }
 module housing_cuts() {                                             // cut from the whole ring part (the bar may reach into them)
   if (push) union() {
@@ -469,15 +467,8 @@ module handle() {
   }
 }
 // ---------- push-push (drawn at rest) ----------
-// heart track for the pin's centre, (s along Y, u down) from the pin at rest; L = lock depth. The pin swings freely:
-// pushed, the island's top sends it left; let go, it slides up into the notch (locked); pushed again, the floor
-// under the notch sends it right; let go, it runs back up the right side to the start.
-// track_check.py walks a pin round these points: run it after changing them
-module track_2d(L=q_lock) {                                         // every slope the pin slides on is 35° or steeper (friction)
-  out = [[-0.4,0],[0.4,0],[0.4,-0.4],[3,-2.22],[3,-L-3.1],[-0.3,-L-0.8],[-1.2,-L-2.46],[-3,-L-1.2],[-3,-2.22],[-0.4,-0.4]];
-  isl = [[0.8,-1.2],[2,-2.04],[2,-L-1.4],[0,-L],[-2,-L-1.4],[-2,-3.16]];
-  offset(r=1, $fn=24) difference() { polygon([for (p=out) [p[1], -p[0]]]); polygon([for (p=isl) [p[1], -p[0]]]); }
-}
+// heart track for the pin (lib/latch.scad, checked by tools/check_latch.py); L = lock depth
+module track_2d(L=q_lock) latch_heart_2d(L);
 module plunger() {
   difference() {
     union() {
