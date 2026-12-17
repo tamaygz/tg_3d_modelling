@@ -9,6 +9,8 @@
 // Frame: Z up along the dispenser's axis, the ring's bottom edge (= bottom of the dispenser band) at z = 0;
 // X to the right, Y from the front (-) to the back (+, towards the fridge). The paddle is pressed towards +Y.
 include <../../lib/core.scad>
+use <../../lib/pins.scad>
+use <../../lib/shapes.scad>
 
 part = "all";                    // which part to export ("all" = assembly); set by the build tools
 
@@ -104,7 +106,7 @@ cam_t = 5;                                                          // cam body 
 bar_t = 5;                                                          // bar thickness
 kn_t = 3;                                                           // knob disc thickness
 kn_hub = [12, 9];                                                   // knob boss in front: diameter, length
-pin_d = 1.75;                                                       // filament pin
+pin_d = filament_d();                                                  // filament pin
 ax = 0.2;                                                           // axial play: knob - bar and bar - cam
 cl = 0.8;                                                           // cam body in front of the paddle at rest
 a_x = axle_x != 0 ? axle_x : paddle_edge + hub_r + 1.5;             // axle x
@@ -178,7 +180,7 @@ y_pin = y_hb1 - 8;                                                  // track pin
 y_pv = y_ff + 5;                                                    // arm's pivot (filament pin across the housing)
 y_qe = paddle_front + press - q_lock;                               // plunger's back end (dome) at rest
 y_q0 = y_hf - q_lock - q_over - 3;                                  // plunger body's front at rest (stays out of the housing)
-fil = 1.75;                                                         // filament pins
+fil = filament_d();                                                    // filament pins
 y_kb = y_bf - ax;                                                   // knob back face
 y_kf = y_kb - kn_t;                                                 // knob disc front face
 sh_len = c_t + ax + bar_t + ax + kn_t + kn_hub[1] - 1;   // flange at the cam's back face to 1 mm inside the knob's boss
@@ -313,21 +315,11 @@ cheatsheet = [
 module front_at(y) { translate([0, y, 0]) rotate([90, 0, 0]) children(); }
 // rotation about the axle as seen from the front (a = 0 points right, 90 up)
 module about_axle(a) { translate([a_x, 0, a_z]) rotate([0, -a, 0]) translate([-a_x, 0, -a_z]) children(); }
-// slab of a CONVEX 2D outline from y back to y - t, with 45° chamfers ch at both faces
-// slab of a CONVEX profile drawn in the side view (Y right, Z up) from x0 to x0 + w, chamfered at both ends
-module xslab(x0, w, c=ch) { hull() {
-  translate([x0, 0, 0]) rotate([90, 0, 90]) linear_extrude(0.01) offset(delta=-c) children();
-  translate([x0 + c, 0, 0]) rotate([90, 0, 90]) linear_extrude(w - 2*c) children();
-  translate([x0 + w - 0.01, 0, 0]) rotate([90, 0, 90]) linear_extrude(0.01) offset(delta=-c) children(); } }
-module cslab(y, t, cb=ch, cf=ch) { hull() {
-  front_at(y) linear_extrude(0.01) offset(delta=-cb) children();
-  front_at(y - cb) linear_extrude(t - cb - cf) children();
-  front_at(y - t + 0.01) linear_extrude(0.01) offset(delta=-cf) children(); } }
-// the same for any outline, chamfers as 0.2 mm steps
-module sslab(y, t, c=ch) { n = max(1, round(c/0.2));
-  front_at(y - c + 0.01) linear_extrude(t - 2*c + 0.02) children();   // overlaps the steps: no faces touching
-  for (i=[1:1:n]) { front_at(y - c + c*i/n) linear_extrude(c/n + 0.01) offset(delta=-c*i/n) children();
-    front_at(y - t + c - c*(i - 1)/n) linear_extrude(c/n + 0.01) offset(delta=-c*i/n) children(); } }
+// chamfered slabs (lib/shapes.scad): cslab = convex outline in the front view, from y towards the front to y - t;
+// xslab = convex profile in the side view (Y right, Z up) from x0 to x0 + w; sslab = any outline (0.2 mm steps)
+module cslab(y, t, cb=ch, cf=ch) front_at(y) chamfer_extrude(t, cb, cf) children();
+module xslab(x0, w, c=ch) translate([x0, 0, 0]) rotate([90, 0, 90]) chamfer_extrude(w, c, c) children();
+module sslab(y, t, c=ch) front_at(y) chamfer_extrude_steps(t, c) children();
 module d_2d(d, flat, c=0) { intersection() { circle(d=d + c); translate([-d, -d/2 + flat - c/2]) square([2*d, 2*d]); } }
 
 // ---------- ring with the bar ----------
@@ -410,7 +402,7 @@ module shaft() {
       front_at(y_cb) linear_extrude(sh_len) translate([a_x, a_z]) d_2d(sh_d, sh_flat);
       front_at(y_cb) linear_extrude(fl_h) translate([a_x, a_z]) d_2d(fl_d, fl_flat);
     }
-    translate([a_x, pin_y, a_z]) cylinder(d=pin_d + 0.15, h=20, center=true);   // pin across the flat
+    translate([a_x, pin_y, a_z]) pin_hole(pin_d, 20, "hold", center=true, fn=64);   // pin across the flat
   }
 }
 module knob() {
@@ -423,13 +415,13 @@ module knob() {
         polygon([[-knob_d/2 + 2, -3], [knob_d/2 - 5, -3], [knob_d/2 - 1, 0], [knob_d/2 - 5, 3], [-knob_d/2 + 2, 3]]);
     }
     front_at(y_kb + 0.01) linear_extrude(kn_t + kn_hub[1] - 1 + 0.01) translate([a_x, a_z]) d_2d(sh_d, sh_flat, 0.3);
-    translate([a_x, pin_y, a_z]) cylinder(d=pin_d + 0.25, h=40, center=true);
+    translate([a_x, pin_y, a_z]) pin_hole(pin_d, 40, "slip", center=true, fn=64);
     // click dimples: the bump sits below the axle (270°); locked = arm at 180°, open = arm at 0°
     if (clicks) for (a=[270 - 180, 270 - 0]) translate([a_x + r_d*cos(a), y_kb, a_z + r_d*sin(a)])
       rotate([90, 0, 0]) translate([0, 0, -0.01]) cylinder(d1=bump_d + 0.4, d2=bump_d + 0.4 - 2*(bump_h + 0.1)*0.8, h=bump_h + 0.1);
   }
 }
-module pin() { translate([a_x, pin_y, a_z]) cylinder(d=pin_d, h=kn_hub[0] - 0.6, center=true); }
+module pin() { translate([a_x, pin_y, a_z]) pin_rod(pin_d, kn_hub[0] - 0.6, center=true, fn=64); }
 // ---------- wedge lock (drawn open: wedge low, handle at the right) ----------
 module gate_2d(d) {                                                 // the handle's path: up, left, down into the notch
   pts = [[w_xc, w_hz], [w_xc, w_hz + w_rise], [w_xc + n_s*notch_len, w_hz + w_rise], [w_xc + n_s*notch_len, w_hz + w_lock]];
@@ -442,8 +434,8 @@ module housing_cuts() {                                             // cut from 
     // follower: arm cavity and the window for the track pin, open at the bottom (it goes in from below); pivot hole
     translate([xb0, y_pv - 3, hz0 - 1]) cube([3.6, y_pin + 2.5 - y_pv + 3, p_z + 5.2 - hz0 + 1]);
     translate([p_x + q_w/2 - 0.1, y_pin - 1.3, hz0 - 1]) cube([xb0 - p_x - q_w/2 + 0.2, 2.6, p_z + 4.2 - hz0 + 1]);
-    translate([xb0 - 1, y_pv, p_z]) rotate([0, 90, 0]) cylinder(d=fil + 0.1, h=hx1 - xb0 + 2, $fn=24);
-    translate([xb0, y_pin, p_z]) rotate([0, 90, 0]) cylinder(d=fil + 0.3, h=hx1 - xb0 + 1, $fn=24);   // the track pin goes in last, through here
+    translate([xb0 - 1, y_pv, p_z]) rotate([0, 90, 0]) pin_hole(fil, hx1 - xb0 + 2, "snug");
+    translate([xb0, y_pin, p_z]) rotate([0, 90, 0]) pin_hole(fil, hx1 - xb0 + 1, "turn");   // the track pin goes in last, through here
   } else union() {
     // wedge cavity, open at the bottom; room to the notch side
     translate([w_cx0, y_wf - cw, hz0 - 1]) cube([w_cw, y_pf + w_T + 2*cw - y_wf, z_ht - wall - hz0 + 1]);
@@ -501,12 +493,12 @@ module plunger() {
 module follower() {                                                // arm on its pivot, the track pin at its tip
   difference() {
     hull() for (p=[[y_pv, 5], [y_pin, 4]]) translate([xb0 + 0.3, p[0], p_z]) rotate([0, 90, 0]) cylinder(d=p[1], h=3, $fn=32);
-    translate([xb0, y_pv, p_z]) rotate([0, 90, 0]) cylinder(d=fil + 0.3, h=4, $fn=24);    // swings freely
-    translate([xb0, y_pin, p_z]) rotate([0, 90, 0]) cylinder(d=fil, h=4, $fn=24);         // pin pressed in
+    translate([xb0, y_pv, p_z]) rotate([0, 90, 0]) pin_hole(fil, 4, "turn");    // swings freely
+    translate([xb0, y_pin, p_z]) rotate([0, 90, 0]) pin_hole(fil, 4, "press");         // pin pressed in
   }
 }
-module pivot_pin() { translate([xb0 - 1, y_pv, p_z]) rotate([0, 90, 0]) cylinder(d=fil, h=hx1 - xb0 + 1, $fn=24); }
-module tip_pin() { translate([p_x + q_w/2 - 1, y_pin, p_z]) rotate([0, 90, 0]) cylinder(d=fil, h=xb0 + 3.3 - p_x - q_w/2 + 1, $fn=24); }
+module pivot_pin() { translate([xb0 - 1, y_pv, p_z]) rotate([0, 90, 0]) pin_rod(fil, hx1 - xb0 + 1); }
+module tip_pin() { translate([p_x + q_w/2 - 1, y_pin, p_z]) rotate([0, 90, 0]) pin_rod(fil, xb0 + 3.3 - p_x - q_w/2 + 1); }
 module wedge_at() { if (show_locked) translate([n_s*notch_len, 0, w_lock]) children(); else children(); }
 
 // ---------- ghosts (preview only) ----------

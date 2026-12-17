@@ -79,3 +79,24 @@ module profiled_slab2(t, top="roundover", r_top=2, bottom="flat", r_bottom=2, st
         translate([0, 0, t]) mirror([0, 0, 1]) profiled_slab(t, bottom, r_bottom, steps) children();
     }
 }
+
+// chamfered slab of a CONVEX 2D outline: children() extruded from z = 0 to t, with 45° chamfers c0 round the
+// z = 0 face and c1 round the z = t face (a hull, so the outline must be convex: chamfer_extrude_steps() for any)
+module chamfer_extrude(t, c0=0.6, c1=0.6) {
+    hull() {
+        linear_extrude(0.01) offset(delta=-c0) children();
+        translate([0, 0, c0]) linear_extrude(t - c0 - c1) children();
+        translate([0, 0, t - 0.01]) linear_extrude(0.01) offset(delta=-c1) children();
+    }
+}
+
+// the same for ANY outline (concave, with holes): the chamfer c at both faces is built from steps of `step` mm
+// (default 0.2, a layer), which print as a chamfer. The middle overlaps the steps, so no faces touch.
+module chamfer_extrude_steps(t, c=0.6, step=0.2) {
+    n = max(1, round(c/step));
+    translate([0, 0, c - 0.01]) linear_extrude(t - 2*c + 0.02) children();
+    for (i=[1:1:n]) {
+        translate([0, 0, c - c*i/n]) linear_extrude(c/n + 0.01) offset(delta=-c*i/n) children();
+        translate([0, 0, t - c + c*(i - 1)/n]) linear_extrude(c/n + 0.01) offset(delta=-c*i/n) children();
+    }
+}

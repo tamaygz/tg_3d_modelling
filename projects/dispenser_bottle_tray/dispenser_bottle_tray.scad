@@ -12,7 +12,7 @@ use <../../lib/shapes.scad>
 use <../../lib/label.scad>
 use <../../lib/icons.scad>
 use <../../lib/fonts.scad>
-use <../../lib/fits.scad>
+use <../../lib/pins.scad>
 
 part = "all";                    // which part to export ("all" = assembly); set by the build tools
 
@@ -105,9 +105,8 @@ g = 0.5;                                                       // gap between mo
 pw = 5; ct = 6;                                                // cradle side wall, cheek thickness
 pegs = pivots == "printed pegs";
 pe = pegs ? 5 : pin_d;                                         // pivot diameter (printed pegs need 5 mm to be strong enough)
-pin_tap = pegs ? fit_mid("H7", pe) : pin_d - 0.2;              // the peg is pressed / the screw taps into this hole
-pin_clr = pe + 0.3;                                            // and turns in this one
-peg_d = fit_mid("p6", pe);
+pin_tap = pegs ? pin_peg_hole_d(pe) : pin_hole_d(pin_d, "tap"); // the peg is pressed / the screw taps into this hole
+pin_clr = pin_hole_d(pe, "turn");                              // and turns in this one
 lw = max(link_w, pe + 4);                                      // at least 2 mm of link round the pin
 r = lw/2;                                                      // link end radius
 // X layout from the middle out: cup, side wall, lower link, upper link, cheek. The two links of a pair turn in
@@ -189,7 +188,7 @@ configurator = [["animate", "fold"], ["upload", "emblem_stl", "mid", "mid", "min
 // links: id, side, inner face x, pivot height, label
 LINKS = [["link_lower_left", -1, x_lo, P2z, "Lower link, left"], ["link_lower_right", 1, x_lo, P2z, "Lower link, right"],
          ["link_upper_left", -1, x_up, P1z, "Upper link, left"], ["link_upper_right", 1, x_up, P1z, "Upper link, right"]];
-screw_l = function(n) floor(n/2)*2;                            // stock length (even mm) that stays inside: n = flush length
+screw_l = function(n) pin_screw_len(n);                            // stock length (even mm) that stays inside: n = flush length
 // pegs: [length, countersunk] each pair; heads where the screw heads were, pressed through the whole link / 9.5 mm into the tray
 PEGS = [[ct + g + link_t, false], [ct + 2*g + 2*link_t, false], [pw + g + link_t - pe*0.55, true], [pw + 2*g + 2*link_t - pe*0.55, true], [pw + g + 9.5 - pe*0.55, true]];   // countersunk: the head sits in the wall
 // pivot screws: [length, mm of thread in the part it taps into, what]; each ends 0.5 mm short of that part's far face
@@ -336,7 +335,7 @@ module cradle() difference() {                                     // frame; ori
   }
   for (sg=[-1, 1]) for (z=[0, s]) translate([sg < 0 ? -ci - pw - 1 : ci - 1, 0, z]) rotate([0, 90, 0]) cylinder(d=pin_clr, h=pw + 2);   // screws from inside the cup
   for (sg=[-1, 1]) for (z=[0, s]) translate([sg*ci, 0, z]) rotate([0, sg*90, 0])   // countersunk: the heads stay clear of the tray
-    translate([0, 0, -0.01]) cylinder(d1=pe*2 + 0.4, d2=pin_clr, h=pe*0.55 + 0.01);
+    pin_csk_cutter(pe);
   for (sg=[-1, 1]) translate([0, yH, 0]) rotate([0, sg*90, 0]) {                          // hinge: countersunk screw from outside
     cylinder(d=pin_clr, h=ci + pw + 1);
     translate([0, 0, ci + pw - pe*0.55]) cylinder(d1=pin_clr, d2=pe*2 + 0.4, h=pe*0.55 + 0.01);
@@ -361,12 +360,7 @@ module screw(len=hook_t + 1.2) {                                   // knob below
   translate([0, 0, 6 - 0.01]) thread_rod(clamp_screw, len);
 }
 
-module peg(len, cs) {                                              // head down: flat, or countersunk to match the cradle's hinge holes
-  hh = cs ? pe*0.55 : 1.6;
-  if (cs) cylinder(d1=pe*2, d2=peg_d, h=hh, $fn=40); else cylinder(d=pe + 3, h=hh, $fn=40);
-  translate([0, 0, hh - 0.01]) cylinder(d=peg_d, h=len - 0.5, $fn=40);
-  translate([0, 0, hh + len - 0.51]) cylinder(d1=peg_d, d2=peg_d - 1, h=0.5, $fn=40);   // lead-in
-}
+module peg(len, cs) pin_peg(pe, len, cs);                         // head down: flat, or countersunk to match the cradle's hinge holes
 module screw_ref(len, cs) {                                        // bought screw (BOM): head below z = 0, shank up; thinner than the hole
   if (cs) cylinder(d1=pin_d*2 - 0.4, d2=pin_d - 0.3, h=pin_d*0.55, $fn=24); else translate([0, 0, -2]) cylinder(d=pin_d*1.8, h=2, $fn=24);
   cylinder(d=pin_d - 0.3, h=len, $fn=16);
