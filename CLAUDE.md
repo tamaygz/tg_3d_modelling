@@ -73,7 +73,10 @@ Read `docs/README.md` (index: quickstart, building and tools, project layout, ad
   horizontal holes as `teardrop_2d(d, flat)` (lib/core.scad); a hole opening in a ceiling gets a 0.2–0.3 mm sacrificial
   layer; walls and ribs in whole 0.4 mm lines (0.8 / 1.2 / 1.6 / 2.0 / 2.4 mm, nothing load-bearing under 0.8);
   hollow by shape (shells, ribs, cut-through patterns), never solid blocks or plates; split a part rather than support
-  it; keep Z low and islands per layer few.
+  it; keep Z low and islands per layer few. **Never save on load paths:** bending and pulling in the bed plane
+  (not across layers), loaded arms / ribs / hook necks thinner than 2 × walls × line width (≈ 2.7 mm: all perimeters,
+  solid whatever the infill), r ≥ 1 mm or 45° gussets at roots, tapers instead of steps, ≥ 2 mm wall round screws,
+  screw / thread axes vertical; README print notes name walls, infill and material for parts that need more than defaults.
 - **Snap fits** must bend the flexing part by 2% or less; prove it with a probe (see `projects/led_kit`, `probe`).
 - **Logos / artwork:** exact reproduction = `tools/svg_to_scad.py` into `lib/emblems/` (never `import()` an SVG:
   the browser engine scales it differently). Verify with `tools/artfit.py overlay`. The user wants a 100% match

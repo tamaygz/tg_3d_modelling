@@ -1,4 +1,4 @@
-# Printing economy: less filament, less time, no supports
+# Printing economy: less filament, less time, no supports, strong where it counts
 
 Design rules for FDM parts that are cheap and quick to print and need no supports. Collected from printer makers'
 and university design guides (sources at the end), then checked against what this repository already does. The
@@ -50,6 +50,28 @@ lists the rules every model follows.
 | **Fewer islands per layer** | each island adds travel, retraction and a seam | tie patterns into one network (they are), avoid forests of thin pins |
 | **Vase mode** (spiral, one wall, no top) for shades, sleeves and pot covers | fastest and lightest possible print | a candidate for a pot cover / shade option: one continuous wall, no internal walls, flat bottom |
 
+## Where not to save: strength
+
+Saving stops where a part carries load. FDM parts are strong along their lines and weak across layers: a part
+pulled or bent so that layers separate can hold as little as a fifth of what it holds along the layers.
+
+| Rule | Why | In this repo |
+|---|---|---|
+| **Load along the layers.** Orient (or split) a part so that bending and pulling run in XY; snap arms, hooks, clips and pegs lie flat with their bending plane in the bed plane | layers peel apart under tension across them | tool_hanger prints on its back (`print=x-90`), attachment plates lie flat; a hook printed standing breaks at a layer line |
+| **Walls before infill.** Strength per gram comes from perimeters (outside of the section, where bending stress is highest); infill adds little beyond ~25%, walls little beyond ~6 | | recommend 3 walls as a baseline, 4–6 for parts that carry tools or screws, in the README print notes |
+| **Design load paths solid by size.** A feature thinner than 2 × walls × line width (≈ 2.7 mm with 3 walls) is all perimeters, whatever infill the user picks: make arms, ribs, lugs and hook necks that thin or a little less, and they are solid without slicer modifiers | the model then decides the strength, not the slicer settings | snap arms, pipe claw, clamp jaw; thicken them by adding ribs, not by one fat block filled with 15% infill |
+| **Round or chamfer inside corners at roots** (arm meets body, hook neck, rib foot): r ≥ 1 mm, or a 45° gusset where the corner faces down | a sharp inside corner multiplies stress several times and starts the crack | vertical roots can be round; roots on a downward face get a 45° gusset so they stay support-free |
+| **No sudden steps in thickness** under load: taper from thick to thin | the step is a stress raiser | check hook and arm profiles when adding them |
+| **Screws:** ≥ 1.6–2 mm solid wall round a screw hole (4–6 perimeters), heat-set insert bosses ≥ 1.5–2 × the insert's knurl diameter; screw axis vertical where possible so the threads are not cut across layers | thin walls round a screw split along a layer | tool_hanger: countersunk screws in ears beside the walls; `lib/thread.scad` threads print with their axis vertical |
+| **Spread the load** at mounting points: solid corners, wide ears, washers or plates instead of a single small hole | point loads tear perimeters | attachment plates: solid corners carry the load; mounting zones blend into rim / base bands |
+| **Snap fits ≤ 2% strain**, in the bed plane, with a root radius | repeated bending fatigues; across layers it cracks | `projects/led_kit` probe, `pipe` claw ≤ 2% |
+| **Material by job:** PLA stiff but creeps under constant load and warms soft (~55 °C); PETG / ASA for loaded, warm or outdoor parts | a hanger in a sunny window or car sags in PLA | parts tables name the material (ashtray: PETG / ASA) |
+| **Tell the user what must stay strong.** A part that needs more walls or infill than the defaults says so in the README print notes (walls, infill, material, orientation) | slicer defaults are made for looks | README "Printing" sections |
+
+Where to save freely: decorative walls, covers, lids, trays, diffusers, labels, anything that only holds its own
+shape. Where never: hook necks, snap arms, screw ears, pegs and dowels, thread roots, the band that ties a patterned
+wall into its rim and base.
+
 ## Checks before calling a part printable
 
 1. Its print face: which face lies on the bed (`print=` tag), and is it flat and big enough?
@@ -57,7 +79,8 @@ lists the rules every model follows.
 3. Horizontal holes are teardrops or have a short flat roof.
 4. Wall and rib thicknesses are whole numbers of 0.4 mm lines; nothing under 0.8 mm carries load.
 5. No solid block where a shell or ribs would do; no solid plate behind a pattern.
-6. Each part is one watertight piece (build.py's tests) and the islands per layer are few.
+6. Loaded features: bending in the bed plane, thin enough to be all perimeters, rounded roots, ≥ 2 mm round screws.
+7. Each part is one watertight piece (build.py's tests) and the islands per layer are few.
 
 For a numeric check of overhangs on an exported STL, the `mesh-3dprint` skill can report the faces steeper than
 45° and slice previews.
@@ -74,4 +97,8 @@ For a numeric check of overhangs on an exported STL, the `mesh-3dprint` skill ca
 - Markforged: [Design for 3D printing: decreasing print time](https://www.markforged.com/blog/design-for-3d-printing-part-3-decreasing-print-time)
 - PrintPal: [Wall thickness, tolerances and overhangs](https://printpal.io/docs/3d-printing-design-guide)
 - Enraged Rabbit Community: [ERCF v2 design notes](https://github.com/Enraged-Rabbit-Community/ERCF_v2/blob/master/Assets/Dev_Notes.md)
+- University of Wisconsin ME Design Lab: [Printing a strong part](https://medesignlab.me.wisc.edu/?p=160), [Heat set inserts](https://medesignlab.me.wisc.edu/?p=162)
+- Sovol: [Why do 3D printed parts break](https://www.sovol3d.com/blogs/news/why-do-3d-printed-parts-break-5-design-mistakes-that-affect-strength-and-durability), [Strong screw bosses for heat-set inserts](https://www.sovol3d.com/blogs/news/3d-printing-with-heat-set-inserts-design-strong-screw-bosses-that-last)
+- Spirol: [Selecting a threaded insert for 3D printed assemblies](https://www.spirol.com/resources/white-papers/how-to-select-a-threaded-insert-for-your-3d-printed-assembly/)
+- DoITPoMS (Cambridge): [Fused deposition modelling](https://www.doitpoms.ac.uk/tlplib/add_manuf/fdm.php)
 - Bambu Lab forum: [Fixing sagging in supportless holes](https://forum.bambulab.com/t/3-ways-to-fix-filament-sagging-in-supportless-holes/192129)
