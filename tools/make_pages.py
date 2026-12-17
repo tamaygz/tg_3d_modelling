@@ -171,7 +171,9 @@ def main():
         desc = (f"<p>{title}</p><p>Pick a <b>part</b> to show and export a single printable piece; "
                 f"<i>all</i> shows the assembly.</p>"
                 f'<p class="cfg-links"><a href="{tree}">Source and README</a> · <a href="{tree}/{name}_print">print files</a> · '
-                f'<a href="{a.repo_url}/tree/{a.ref}/lib">shared library</a></p>')
+                f'<a href="{a.repo_url}/tree/{a.ref}/lib">shared library</a>'
+                + (f' · <a href="{a.repo_url}/blob/{a.ref}/projects/{name}/images/{name}_cheatsheet.png">settings cheatsheet</a>'
+                   if (src.parent / "images" / f"{name}_cheatsheet.png").exists() else "") + '</p>')
         toml += ["[[model]]", f'file = "projects/{name}/{name}.scad"', 'preview-style = "colors"',
                  f"description-extra-html = {toml_str(desc)}",
                  "export-file-stem = {js = " + toml_str(f"'{name}-' + part") + "}", "",

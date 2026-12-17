@@ -275,6 +275,38 @@ report = concat([["mechanism", mechanism], ["presses the paddle in", press]],
   [["bar right edge (x)", bx1], ["bar depth (back face, from the centre; offset)", str(round(y_bb*10)/10, "; ", round((y_bb - y_bb_auto)*10)/10)]], cam ? [] : [["housing x (left / right)", str(round(hx0*10)/10, " / ", round(hx1*10)/10)]],
   [["bar flex at 10 N (mm, rough)", round(flex*100)/100], ["clip opening", round(op*10)/10], ["clip height", hr], ["grip bead (height, depth, width)", bd > 0 ? str(bz, " / ", bd, " / ", bead_w) : "none"], ["clip snap strain (%)", round(clip_strain*1000)/10]],
   [for (n=notes) ["note", n]]);
+// settings cheatsheet (tools/make_cheatsheet.py): views, then one arrow (or pointer) per setting in the view's plane
+cheatsheet_views = [["front", "From the front (wedge, the default)", "front", ""], ["side", "From the right", "side", ""],
+  ["top", "From above", "top", ""], ["cam", "mechanism = cam (turn = 0: open)", "front", "mechanism = 'cam'; turn = 0"],
+  ["push", "mechanism = push, from the right", "side", "mechanism = 'push'"]];
+cheatsheet = [
+  ["front", "head_d", [-head_d/2, hr + 4], [head_d/2, hr + 4]],
+  ["front", "ring_h", [-r_out - 5, 0], [-r_out - 5, hr]],
+  ["front", "ring_wall", [-r_out + ring_wall/2, hr - 2], [-r_out + ring_wall/2, hr - 2], [-70, 20]],
+  ["front", "ring_clear (- = grips)", [-r_in, 3], [-r_in, 3], [-110, -30]],
+  ["front", "bead_z / bead_depth / bead_w", [-r_in + 8, 0], [-r_in + 8, bz]],
+  ["front", "side_wall", [0, hr + 12], [side_wall, hr + 12]],
+  ["front", "paddle_edge", [0, -paddle_top], [paddle_edge, -paddle_top]],
+  ["front", "reach", [paddle_edge - reach, hz0 - 4], [paddle_edge, hz0 - 4]],
+  ["front", "notch_len, notch_side", [w_xc, w_hz + w_rise + 4.5], [w_xc + n_s*notch_len, w_hz + w_rise + 4.5], [0, -20]],
+  ["front", "lock_shift (pusher here)", [p_x, p_z], [p_x, p_z], [-150, -40]],
+  ["front", "housing_wall", [hx1 - wall/2, hz0 + 4], [hx1 - wall/2, hz0 + 4], [30, -30]],
+  ["front", "box_drop (lowers the box)", [hx1, z_ht], [hx1, z_ht], [30, 20]],
+  ["side", "paddle_front", [0, -paddle_top - 3], [paddle_front, -paddle_top - 3]],
+  ["side", "press", [paddle_front, p_z - 6], [paddle_front + press, p_z - 6], [0, -16]],
+  ["side", "paddle_proud", [paddle_front, -paddle_top - 12], [paddle_front + paddle_proud, -paddle_top - 12], [25, 0]],
+  ["side", "paddle_top", [paddle_front + 2, 0], [paddle_front + 2, -paddle_top], [45, -4]],
+  ["side", "bar_offset (front / back)", [(y_bb + y_bf)/2, hr], [(y_bb + y_bf)/2, hr], [-90, 25]],
+  ["side", "wedge_angle (ramp inside)", [y_pf + w_T/2, p_z - w_S/2], [y_pf + w_T/2, p_z - w_S/2], [-140, -40]],
+  ["top", "opening (wider than the beam)", [-op/2, op_y], [op/2, op_y]],
+  ["top", "head_d", [-head_d/2, 0], [head_d/2, 0]],
+  ["cam", "axle_x", [0, a_z], [a_x, a_z]],
+  ["cam", "lock_drop", [a_x - knob_d/2 - 4, 0], [a_x - knob_d/2 - 4, a_z]],
+  ["cam", "cam_w", [a_x + L, a_z - cam_w/2], [a_x + L, a_z + cam_w/2], [30, 0]],
+  ["cam", "knob_d", [a_x - knob_d/2, a_z - knob_d/2 - 3], [a_x + knob_d/2, a_z - knob_d/2 - 3], [0, -16]],
+  ["cam", "clicks (tongue in the bar)", [a_x - tl/2, a_z - r_d], [a_x - tl/2, a_z - r_d], [-150, -30]],
+  ["push", "button: push to lock, push to open", [y_q0 - 2, p_z], [y_q0 - 2, p_z], [-60, 40]],
+  ["push", "press + 0.5 (at least 5.2) to lock", [y_qe, p_z - 9], [y_qe + q_lock, p_z - 9], [0, -16]]];
 
 // ---------- helpers ----------
 // place 2D / 3D children drawn in the front view (X right, Y up) at depth y, extruded towards the front (-Y)

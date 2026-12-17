@@ -42,7 +42,9 @@ Read `docs/README.md` (index: quickstart, building and tools, project layout, ad
 - **READMEs have pictures:** each project lists them in `shots.txt` (image | parameters | camera), rendered by
   `python3 tools/make_screenshots.py <project>|lib|all` into `images/`; library pictures come from
   `lib/examples/*.scad`. Re-render after a visible change. Each project README starts with its pictures and the
-  link to its online configurator (`https://tamaygz.github.io/tg_3d_modelling/<project>`). Marketing pictures (4:3, for
+  link to its online configurator (`https://tamaygz.github.io/tg_3d_modelling/<project>`). Settings cheatsheet (one picture, an arrow per setting
+  + every setting's description): `cheatsheet_views` / `cheatsheet` tables after `report`, drawn by `python3 tools/make_cheatsheet.py <project>`
+  into `images/<project>_cheatsheet.png`; both configurator page kinds link it when it exists. Re-draw it after a visible change. Marketing pictures (4:3, for
   MakerWorld and the main README) come from `python3 tools/make_marketing.py`; the listing plan is `marketing/makerworld.md`;
   the MakerWorld print-profile 3MF from `tools/make_showcase_3mf.py` (Bambu plates format, read from BambuStudio's
   bbs_3mf.cpp / PartPlate.cpp). build.py writes `<name>_makerworld.scad` (one file, `tools/flatten_scad.py`) for the

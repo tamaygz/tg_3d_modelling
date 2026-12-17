@@ -25,6 +25,8 @@ heart-shaped track in the plunger's side, like a click pen. The track needs room
 position plus 3.1 mm more while you push, so **the paddle must travel about 8 mm** (`press` 4.7 or more). With less,
 a WARNING says so, and after opening you pull the button out the last mm by hand.
 
+[![Settings cheatsheet: every setting on the model](images/dispenser_lock_cheatsheet.png)](images/dispenser_lock_cheatsheet.png)
+
 | Group | Settings |
 |---|---|
 | Dispenser | `head_d` (91 mm), `ring_h`, `ring_clear`, `ring_wall`, `opening` (wider than the beam), grip bead `bead_z`, `bead_depth`, `bead_w` |
