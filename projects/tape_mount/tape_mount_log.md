@@ -45,3 +45,6 @@
   roll's width) / wall; the stop is a tube collar round the inner axis, `inner_stop_h` past the core and kept inside
   the inner roll's outer diameter, so the main roll's clearance rules stay valid. The lifted-roll check starts at the
   collar.
+- Tamay: the tube collar used far too much filament; asked for a small lip / wall behind the roll instead. Now a stop
+  rib on the inner hook: the lip outline grown by play + `inner_stop_h`, 1.2 mm flat with its front face as the seat,
+  45° slope behind it. No room for it behind the roll (small offset): no rib, the roll sits at the plate.
