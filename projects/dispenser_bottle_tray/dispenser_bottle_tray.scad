@@ -13,6 +13,7 @@ use <../../lib/label.scad>
 use <../../lib/icons.scad>
 use <../../lib/fonts.scad>
 use <../../lib/pins.scad>
+use <../../lib/linkage.scad>
 
 part = "all";                    // which part to export ("all" = assembly); set by the build tools
 
@@ -161,13 +162,13 @@ fold_front_aim = max(ta - 1, -D + 1 + fold_span);
 a_auto = 2*atan((P2z - q2z)/(Yk - dK[0] + Fs[0] + 5.05 - fold_front_aim));
 a = deploy_angle > 0 ? deploy_angle : min(65, max(15, a_auto));
 // pin spacing in a pair (vertical): the screw that crosses the other link's plane must miss that link when open
-s = max(r + pe/2 + 1, (r + pe/2 + 0.6)/cos(a));
+s = plink_spacing(r, pe, a);
 P1z = P2z + s;
 // pivot Y: the open lower link touches C's rounded corner (centre [ta - rt, pt - rt], radius rt)
 py = ta - rt - ((P2z - pt + rt)*cos(a) - (r + rt + 0.05))/sin(a);
-L = (P2z - q2z)/sin(a);                                        // link length
-open_q2 = [py + L*cos(a), P2z - L*sin(a)];                     // lower cradle pin, open
-fold_q2 = [py - L, P2z];                                       // and folded
+L = plink_len(P2z - q2z, a);                                   // link length
+open_q2 = plink_end([py, P2z], L, -a);                         // lower cradle pin, open
+fold_q2 = plink_end([py, P2z], L, 180);                        // and folded
 yH = Yk - open_q2[0] - dK[0];                                  // hinge, forward of the lower pin
 yc0 = yH + Fs[0] + 0.05; yc1 = yc0 + 5;                        // cross bar (stop) in front of the lip block
 zb = -vh - ft;                                                 // frame and flat tray bottom
@@ -176,14 +177,14 @@ H_fold = P2z + max(s + r, -vh + lip_top);                      // folded cradle 
 Hb = ceil((H_fold + 0.5)*2)/2;                                         // base slab height: the folded cradle sits 0.5 below its top
 rs = max(0, min(round_r, Hb/2 - 0.05));                         // rounding of the slab beside the pocket
 acc_d = pe*2 + 1.5;                                         // bore from the slab's side to the pivot screw heads
-ang = -a + fold*(180 + a);                                     // link angle about the cheek pivots
-q2 = [py, P2z] + L*[cos(ang), sin(ang)];                       // lower cradle pin
+ang = plink_angle(-a, 180 + a, fold);                          // link angle about the cheek pivots
+q2 = plink_end([py, P2z], L, ang);                             // lower cradle pin
 tt = th*(1 - fold);                                            // tray tilt (shown flattening evenly while it folds)
 // motion tags for the studio page's animation (from this pose to fully folded): links turn about their pivots,
 // the cradle swings round with the lower pin without turning, the tray as well and turns flat about its hinge
 sw = 180 + a;
-orb = str("orbit=1,0,0,0,", py, ",", P2z, ",", sw, ",0,", q2[0], ",", q2[1]);
-tray_mo = [orb, str("turn=1,0,0,0,", q2[0] + yH, ",", q2[1], ",", -th)];
+orb = plink_orbit_tag([py, P2z], sw, q2);
+tray_mo = [orb, plink_turn_tag([q2[0] + yH, q2[1]], -th)];
 configurator = [["animate", "fold"], ["upload", "emblem_stl", "mid", "mid", "min"], ["upload", "emblem_svg", "svg", "", ""]];   // file button: centred, raised along +Z
 // links: id, side, inner face x, pivot height, label
 LINKS = [["link_lower_left", -1, x_lo, P2z, "Lower link, left"], ["link_lower_right", 1, x_lo, P2z, "Lower link, right"],
@@ -271,7 +272,7 @@ parts = concat([
   if (has_em || all) ["emblem", "Emblem", "PETG; raised on the base's front face (2nd colour, or the same as the base)", [0,12,0], COL_INK, "print=y90", "mat=PETG", "plate=base", str("pieces=", max(1, em_pieces))],
   ["cradle", "Cradle frame", "PETG; side walls on the link pins, cross bar = the tray's stop", [0,40,0], COL_BRASS, "mat=PETG", orb],
   ["tray", "Tray", str("PETG, printed flat; the bottle stands on it; ", pegs ? "2 countersunk printed pegs" : str("2 M", pin_d, " x ", SCREWS[4][0], " countersunk screws"), " as hinge pins"), [0,60,10], COL_GOLD, str("print=x", -round(tt*10)/10), "mat=PETG", tray_mo[0], tray_mo[1]],
-  for (k=LINKS) [k[0], k[4], pegs ? "PETG; the pegs press into both holes" : str("PETG; the M", pin_d, " screws tap into both holes"), [k[1]*12, 20, 0], COL_SILVER, "print=y90", "mat=PETG", str("turn=1,0,0,0,", py, ",", k[3], ",", sw)]],
+  for (k=LINKS) [k[0], k[4], pegs ? "PETG; the pegs press into both holes" : str("PETG; the M", pin_d, " screws tap into both holes"), [k[1]*12, 20, 0], COL_SILVER, "print=y90", "mat=PETG", plink_turn_tag([py, k[3]], sw)]],
   pegs ? [] : [for (i=[0:4]) let(k = SCREWS[i]) [str("hw_screws", i + 1),   // bought: in the BOM, not drawn
     str("M", pin_d, " x ", k[0], i >= 2 ? " countersunk" : " pan head", " screw (", k[2], ")"), "", [0, 0, 0], "pieces=2"]],
   pegs || all ? [["pegs", "Pivot pegs", str("PETG, 10 printed ", pe, " mm pegs standing on their heads; push them in through the side slots / from inside the cradle"), [0,-20,0], COL_SILVER, "pieces=10", "mat=PETG"]] : [],
@@ -294,10 +295,7 @@ module side_2d() hull() {                                          // slab besid
   for (z=[P1z, P2z]) translate([py, z]) circle(r=r + 1.5);
   translate([-D, 0]) square([D + ta, Hb]);
 }
-module link_2d() difference() {                                    // pin to pin along +X; both holes tapped by the screws
-  hull() { circle(r=r); translate([L, 0]) circle(r=r); }
-  for (y=[0, L]) translate([y, 0]) circle(d=pin_tap);
-}
+module link_2d() plink_link_2d(L, r, pin_tap);                    // pin to pin along +X; both holes tapped by the screws
 module wall_2d() hull() {                                          // frame side wall: both link pins, the hinge, the stop bar
   translate([0, s]) circle(r=r); circle(r=r);
   translate([yH, 0]) circle(r=r);
