@@ -67,6 +67,13 @@ Read `docs/README.md` (index: quickstart, building and tools, project layout, ad
   One facet per outline edge: keep straight sides as a single edge. Frame widths as `[sides, bottom, top]`.
   A wall that closes on itself must use a pattern that repeats after the perimeter: `pattern_wrapped()` (the
   container walls do it); check a seam by subtracting the pattern moved by one perimeter from itself.
+- **Print economy** (filament, time, no supports; details and sources in `docs/printability.md`): pick each part's
+  flat print face when designing it (`print=` tag); downward faces ≥ 45° from horizontal or a bridge < 10 mm anchored
+  at both ends; chamfer (never fillet) downward edges, 0.4–0.5 mm chamfer on bed edges that must fit something;
+  horizontal holes as `teardrop_2d(d, flat)` (lib/core.scad); a hole opening in a ceiling gets a 0.2–0.3 mm sacrificial
+  layer; walls and ribs in whole 0.4 mm lines (0.8 / 1.2 / 1.6 / 2.0 / 2.4 mm, nothing load-bearing under 0.8);
+  hollow by shape (shells, ribs, cut-through patterns), never solid blocks or plates; split a part rather than support
+  it; keep Z low and islands per layer few.
 - **Snap fits** must bend the flexing part by 2% or less; prove it with a probe (see `projects/led_kit`, `probe`).
 - **Logos / artwork:** exact reproduction = `tools/svg_to_scad.py` into `lib/emblems/` (never `import()` an SVG:
   the browser engine scales it differently). Verify with `tools/artfit.py overlay`. The user wants a 100% match

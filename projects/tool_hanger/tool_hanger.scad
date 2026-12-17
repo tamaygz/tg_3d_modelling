@@ -156,8 +156,6 @@ module profile_2d() {
     }
   }
 }
-// screw hole seen from below (X, Y): a teardrop pointing to the front, so it prints as a horizontal hole
-module teardrop_2d(d) { hull() { circle(d=d); translate([0, -d/2*sqrt(2)]) square(0.02, center=true); } }
 
 // ---------- solids ----------
 module back_wall() {                                                // closes the back between the walls
@@ -180,10 +178,10 @@ module rack_slots() {                                               // comb: slo
 }
 module screw_holes() {
   for (xx=[hole_l, hole_r]) for (y=hole_ys) {
-    translate([xx, y, Ht - t - 1]) linear_extrude(t + 2) teardrop_2d(screw_d);
+    translate([xx, y, Ht - t - 1]) linear_extrude(t + 2) rotate(180) teardrop_2d(screw_d);   // tip to the front: prints as a horizontal hole
     translate([xx, y, Ht - t - 0.01]) cylinder(d1=screw_head_d + 0.02, d2=screw_d, h=csk + 0.01);   // countersink from below
     // a cord arm under the ear: hole for the screwdriver and the screw head
-    translate([xx, y, -1]) linear_extrude(Ht - t + 1 - 0.5) teardrop_2d(screw_head_d + 1.5);
+    translate([xx, y, -1]) linear_extrude(Ht - t + 1 - 0.5) rotate(180) teardrop_2d(screw_head_d + 1.5);
   }
 }
 module hanger() {

@@ -97,6 +97,14 @@ module csk_hole(t, d=3.4, head_d=6.6, depth=1.55) {
 }
 
 // ---------- 2D outline atoms ----------
+// round hole for a horizontal axis (2D, centred): a circle with a 45° point towards +y, so the hole's roof
+// prints without support. Extrude it along the axis with +y = up in the print. flat > 0 cuts the point off at
+// that height above the centre (a short bridge instead of a sharp tip, d/2 <= flat <= d/2*sqrt(2))
+module teardrop_2d(d, flat=0) {
+    tip = d/2*sqrt(2);
+    if (flat > 0) intersection() { teardrop_2d(d); translate([-d, -d]) square([2*d, d + flat]); }
+    else hull() { circle(d=d); translate([0, tip]) square(0.02, center=true); }
+}
 // outline of children() as a band of width w, centred on the edge (or inside it with inside=true)
 module stroke_2d(w=1, inside=false) {
     difference() { offset(delta=inside ? 0 : w/2) children(); offset(delta=inside ? -w : -w/2) children(); }
@@ -238,8 +246,6 @@ module profile_2d() {
     }
   }
 }
-// screw hole seen from below (X, Y): a teardrop pointing to the front, so it prints as a horizontal hole
-module teardrop_2d(d) { hull() { circle(d=d); translate([0, -d/2*sqrt(2)]) square(0.02, center=true); } }
 
 // ---------- solids ----------
 module back_wall() {                                                // closes the back between the walls
@@ -262,10 +268,10 @@ module rack_slots() {                                               // comb: slo
 }
 module screw_holes() {
   for (xx=[hole_l, hole_r]) for (y=hole_ys) {
-    translate([xx, y, Ht - t - 1]) linear_extrude(t + 2) teardrop_2d(screw_d);
+    translate([xx, y, Ht - t - 1]) linear_extrude(t + 2) rotate(180) teardrop_2d(screw_d);   // tip to the front: prints as a horizontal hole
     translate([xx, y, Ht - t - 0.01]) cylinder(d1=screw_head_d + 0.02, d2=screw_d, h=csk + 0.01);   // countersink from below
     // a cord arm under the ear: hole for the screwdriver and the screw head
-    translate([xx, y, -1]) linear_extrude(Ht - t + 1 - 0.5) teardrop_2d(screw_head_d + 1.5);
+    translate([xx, y, -1]) linear_extrude(Ht - t + 1 - 0.5) rotate(180) teardrop_2d(screw_head_d + 1.5);
   }
 }
 module hanger() {

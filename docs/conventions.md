@@ -8,7 +8,7 @@ way, are in [`CLAUDE.md`](../CLAUDE.md); the library's own conventions (layers, 
   `WARNING` in the render log and a line in the `report` table (attachments pick a smaller plate, patterns that
   would fall apart are raised instead of cut). Only settings that cannot produce a printable part stop with a
   message that says what to change.
-- **Printable as designed.** No supports where a 45° face or a bridge will do, snap fits bend 2% or less, cut-through
+- **Printable as designed** ([printability.md](printability.md)). Every part has a flat print face, no supports where a 45° face, a teardrop hole or a short bridge will do, snap fits bend 2% or less, cut-through
   patterns are tied into one network, every part is one watertight piece (the tests check this). Parts that stand
   out are chamfered.
 - **Library first, one way to do each thing.** Patterns, shells, containers, attachments, LED and cable parts,

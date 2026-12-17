@@ -7,6 +7,7 @@
 | [configurators.md](configurators.md) | the online and single-file configurators, publishing the site and releases |
 | [projects.md](projects.md) | what a project folder holds, how a model file is laid out, adding a project |
 | [conventions.md](conventions.md) | design rules every model and library part follows |
+| [printability.md](printability.md) | printing economy: less filament, less time, no supports (researched rules, mapped to this repo) |
 | [claude-skills.md](claude-skills.md) | research notes: the Claude skills used to build this repository |
 
 Elsewhere in the repository:
