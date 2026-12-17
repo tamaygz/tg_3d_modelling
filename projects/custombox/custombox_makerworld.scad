@@ -123,15 +123,15 @@ rack_item_h = "80";
 // wall height of each row (mm, before the rim's raises and waves), top row first; 0 = the box height (height),
 // but not higher than the tools
 rack_wall_h = "0";
-// room above the tools to lift them out where the row above covers them (mm)
-rack_headroom = 10; // [0:1:100]
+// room above the tools to lift them out where the row above covers them (mm), top row first, separated by "/"
+// (one number = every row)
+rack_headroom = "10"; // [0:1:100]
 // draw the tools as see-through blocks (assembly preview only, not a part to print)
 rack_show_items = true;
 // screw holes in the two upright beams of the back plate that tie the rows together, to screw the rack straight
-// to the door (with or without the attachment plates). Heights a tray covers are skipped: a driver must reach them
+// to the door (with or without the attachment plates). One hole at the top of each beam, then one at the vertical
+// center between each pair of rows. A driver must reach them: heights a tray covers are skipped.
 rack_screws = false;
-// distance between the screw holes along each beam (mm)
-rack_screw_pitch = 40; // [10:1:300]
 // screw shank diameter (mm); a hole wider than the beam allows gets a round lip
 rack_screw_d = 4; // [2:0.5:8]
 // countersunk head diameter (mm; 0 = plain hole, no countersink)
@@ -4081,9 +4081,12 @@ function _rack_cum(s, k) = k <= 0 ? 0 : _rack_cum(s, k - 1) + s[k - 1];
 // spec: [angle, rows, z of each row's back bottom edge (lowest point of the rack at z = 0), plate_t, headroom,
 //        steps, overlap of each row over the opening of the row below (mm along that row's depth; 0 = none),
 //        [height, depth of the structure, depth with the tools]]
+// headroom may be a single number (same for every row) or an array with one value per row (top row first);
+// the step from row k to row k+1 uses the lower row's headroom
 function rack_spec(a, rows, headroom=10, plate_t=5.2) = let(
     n = len(rows),
-    steps = [for (k=[0:1:n - 2]) rack_step(a, rows[k], rows[k + 1], headroom)],
+    hr = is_undef(len(headroom)) ? [for (k=[0:1:n - 1]) headroom] : headroom,
+    steps = [for (k=[0:1:n - 2]) rack_step(a, rows[k], rows[k + 1], hr[k + 1])],
     z0 = [for (k=[0:1:n - 1]) -_rack_cum(steps, k)],
     low = min(concat([for (k=[0:1:n - 1]) z0[k] - rows[k][0]*sin(a)], [z0[n - 1] - 1])),   // front bottom corners, plate foot
     zs = [for (z=z0) z - low],
@@ -4121,27 +4124,34 @@ function rack_pads(rk, size, xs, mrows, margin=4) = [for (k=mrows) for (x=xs) le
     [x - attach_socket_w(size)/2 - margin, x + attach_socket_w(size)/2 + margin, z0, z0 + attach_socket_len(size) + 2*margin]];
 // attach y (up) of the sockets in row k's pads (centre of socket + pry notch)
 function rack_socket_y(rk, size, k, margin=4) = rk[2][k] - 1 + margin + attach_socket_len(size)/2 + (attach_socket_len(size) - attach_dims(size)[1])/2;
-// height range of the plate's rails: [bottom, top]
+// height range of the plate's rails: [bottom, top]. Uses the highest rim (hr)
+// so the rail extends above the tallest tray element, leaving room for the top
+// screw hole above row 1.
 function rack_rail_z(rk) = let(n = len(rk[1]), a = rk[0])
-    [min(rk[2]) - 1, max([for (k=[0:1:n - 1]) rk[2][k] + rk[1][k][2]*cos(a)])];
+    [min(rk[2]) - 1, max([for (k=[0:1:n - 1]) rk[2][k] + rk[1][k][3]*cos(a)])];
 // x centres of the rails (behind the cheeks, kept inside the plate's width w)
 function rack_rail_xs(w, cheeks) = [for (x=cheeks) let(x0 = max(-w/2, x - RACK_RAIL/2), x1 = min(w/2, x + RACK_RAIL/2)) (x0 + x1)/2];
 // z range each tray takes in front of the plate (its leaned box up to its highest rim, plus the wedge behind it):
 // a screwdriver from the front cannot reach the plate there
 function rack_tray_z(rk, k) = let(a = rk[0], z = rk[2][k], D = rk[1][k][0], h = rk[1][k][3])
     [min(z, z - D*sin(a)), max(z + h*cos(a), z - D*sin(a) + h*cos(a))];
-// Screw holes along the rails: z centres on a pitch from the rail's foot, kept where a driver reaches the plate
-// from the front (no tray in front: rack_tray_z + clear), not in a socket pad, and inside the rail by r.
-// screw = [pitch, shank d, head d (0 = plain hole)]
-function rack_screw_r(screw) = max(screw[1], screw[2])/2 + 2;     // half the room a hole needs (with its rim)
+// Screw holes on the vertical rails: first hole at the top of the rail (above row 1),
+// then at the vertical center between each adjacent pair of rows, none at the bottom.
+// screw = [shank d, head d (0 = plain hole)]
+function rack_screw_r(screw) = max(screw[0], screw[1])/2 + 2;     // half the room a hole needs (with its rim)
 function rack_screw_lip(screw) = 2*rack_screw_r(screw) > RACK_RAIL; // the hole gets a lip (wider than the rail)
 function rack_screw_z(rk, w, cheeks, screw, pads=[]) = let(
-    n = len(rk[1]), rz = rack_rail_z(rk), r = rack_screw_r(screw), clr = max(screw[2], screw[1])/2 + 3,
-    p = max(5, screw[0]), m = floor((rz[1] - rz[0] - 2*r)/p),
-    zs = [for (i=[0:1:max(0, m)]) rz[0] + r + i*p],
-    xs = rack_rail_xs(w, cheeks))
-    [for (z=zs) if (z <= rz[1] - r + 0.01
-        && len([for (k=[0:1:n - 1]) let(b = rack_tray_z(rk, k)) if (z > b[0] - clr && z < b[1] + clr) k]) == 0
+    n = len(rk[1]),
+    zs = [for (z=rk[2]) z],                          // row back bottom edges, top row first
+    zt = rack_rail_z(rk)[1],
+    zb = rack_rail_z(rk)[0],
+    r = rack_screw_r(screw),
+    clr = max(screw[0], screw[1])/2 + 3,
+    xs = rack_rail_xs(w, cheeks),
+    zscrew = concat([zt],                    // first screw: at top of rail, above row 1's tray
+                   [for (k=[0:1:n - 2]) (zs[k] + zs[k+1]) / 2]))  // between-row centers
+    [for (z=zscrew) if (z >= zb + r && z <= zt + 0.01
+        && len([for (k=[0:1:n - 1]) let(b = rack_tray_z(rk, k)) if (z > b[0] - clr && z < b[1]) k]) == 0
         && len([for (q=pads) for (x=xs) if (x > q[0] - r && x < q[1] + r && z > q[2] - r && z < q[3] + r) 1]) == 0) z];
 // lip round a hole when it needs more room than the rail is wide: a disc that meets the rail with 45° flanks
 // (prints in any direction), in the plate's (x, z) plane
@@ -4165,13 +4175,13 @@ module _rack_screw_hole(x, z, t, d, head) {
 // Plate, cheeks and wedge strips. w = width (x, centred), cheeks = x centres of the cheeks (wall_t thick),
 // cheek_t = their thickness, span = [x0, x1] where each tray's back wall is straight (the wedge strip runs there),
 // pads = rack_pads(...), sockets: [type, size, xs, [attach y, ...]],
-// screws = [pitch, shank d, head d] or [] (none): holes along the rails at rack_screw_z(), lips where needed
+// screws = [shank d, head d] or [] (none): holes along the rails at rack_screw_z(), lips where needed
 module rack_back(rk, w, cheeks, cheek_t, span, pads=[], sockets=["none", "S", [], []], screws=[]) {
     n = len(rk[1]); t = rk[3]; a = rk[0];
     zt = rack_rail_z(rk)[1];
     zb = rack_rail_z(rk)[0];
-    sz = len(screws) == 3 ? rack_screw_z(rk, w, cheeks, screws, pads) : [];
-    sr = len(screws) == 3 ? rack_screw_r(screws) : 0;
+    sz = len(screws) == 2 ? rack_screw_z(rk, w, cheeks, screws, pads) : [];
+    sr = len(screws) == 2 ? rack_screw_r(screws) : 0;
     sxs = rack_rail_xs(w, cheeks);
     difference() {
         union() {
@@ -4184,10 +4194,10 @@ module rack_back(rk, w, cheeks, cheek_t, span, pads=[], sockets=["none", "S", []
                 _rack_yz(span[0], span[1] - span[0]) _rack_wedge_2d(rk, k, min(RACK_BAND, hb) - 0.05, 0.5);
             }
             // a lip round each screw hole that needs more room than the rail is wide
-            if (len(screws) == 3 && rack_screw_lip(screws)) for (x=sxs) for (z=sz) _rack_screw_lip(x, z, sr, t, w);
+            if (len(screws) == 2 && rack_screw_lip(screws)) for (x=sxs) for (z=sz) _rack_screw_lip(x, z, sr, t, w);
         }
         if (sockets[0] != "none") rack_attach_frame() for (y=sockets[3]) attach_sockets(sockets[0], sockets[1], sockets[2], y);
-        for (x=sxs) for (z=sz) _rack_screw_hole(x, z, t, screws[1], screws[2]);
+        for (x=sxs) for (z=sz) _rack_screw_hole(x, z, t, screws[0], screws[1]);
     }
 }
 
@@ -4422,6 +4432,7 @@ rk_in_d = [for (d=rk_list(rk_src[1])) max(5, d)];                  // inside dep
 rk_item = [for (h=rk_list(rk_src[2])) max(1, h)];                   // tool height per row
 rk_wall0 = rk_list(rk_src[3]);
 rk_wall = [for (k=[0:1:rk_n - 1]) max(min_wall_h, rk_wall0[k] > 0 ? rk_wall0[k] : min(height, floor_t + rk_item[k]))];
+rk_headroom = [for (h=rk_list(rack_headroom)) max(0, h)];
 rk_row_w = [for (g=rk_slots) g*[for (x=g) 1] + (len(g) - 1)*dt];   // inside width each row asks for
 rk_w = max(rk_row_w) + 2*wall_t;                                   // outer width of every tray
 rk_d = [for (d=rk_in_d) d + 2*wall_t];                             // outer depth per row
@@ -4436,7 +4447,7 @@ function rk_range(k) = shell_rim_range(rk_size(k), rk_wall[k], raise, waves, rk_
 rk_rows = [for (k=[0:1:rk_n - 1]) let(rg = rk_range(k)) [rk_d[k], max(rg[1], floor_t + rk_item[k]), rg[0], rg[1]]];
 rk_bands = [base_band + floor_t, rim_band];                       // plain wall at the floor and the rim
 rk_plate_t = attach_host_t();                                      // sockets fit anywhere in the plate
-rk = rack_spec(rack_angle, rk_rows, rack_headroom, rk_plate_t);
+rk = rack_spec(rack_angle, rk_rows, rk_headroom, rk_plate_t);
 rk_cheeks = [-1, 1]*(rk_w/2 - rk_r - wall_t/2 - (rk_r > 0 ? 0.5 : 0));   // on the straight back wall
 rk_span = [-rk_w/2 + rk_r + 0.5, rk_w/2 - rk_r - 0.5];
 // mounting: sockets in the top row's band and, with more rows, the bottom row's
@@ -4448,9 +4459,9 @@ rk_pads = rk_a_type == "none" ? [] : rack_pads(rk, rk_a_size, rk_a_x, rk_mrows, 
 rk_a_y = [for (k=rk_mrows) rack_socket_y(rk, rk_a_size, k, mount_margin)];
 rk_sz = rack_size(rk);
 rk_wide = [for (k=[0:1:rk_n - 1]) if (rk_row_w[k] < max(rk_row_w) - 0.01) k + 1];
-// screw holes in the rails: [pitch, shank, head] (head 0 = plain), heights that a driver can reach
-rk_screw = rack_screws ? [rack_screw_pitch, rack_screw_d, rack_screw_head_d > rack_screw_d ? rack_screw_head_d : 0] : [];
-rk_screw_z = len(rk_screw) == 3 ? rack_screw_z(rk, rk_w, rk_cheeks, rk_screw, rk_pads) : [];
+// screw holes in the rails: [shank, head] (head 0 = plain), heights that a driver can reach
+rk_screw = rack_screws ? [rack_screw_d, rack_screw_head_d > rack_screw_d ? rack_screw_head_d : 0] : [];
+rk_screw_z = len(rk_screw) == 2 ? rack_screw_z(rk, rk_w, rk_cheeks, rk_screw, rk_pads) : [];
 rack_note = !rack ? "" : str(
     attach_type == "fin" ? "tilted rows: no fin (it hangs under a floor), no mounting; " : rk_fit[2] != "" ? str(rk_fit[2], "; ") : "",
     len(rk_wide) > 0 ? str("tilted rows: the slots of row(s) ", rk_wide, " are stretched to the widest row (", max(rk_row_w), " mm inside); ") : "",
@@ -4519,7 +4530,7 @@ report = [["perimeter", perimeter], ["wall cell used", is_list(wall_spec[1]) ? w
           ["rack row steps", rack ? [for (x=rk[5]) round(x*10)/10] : "-"], ["rack rows covered by the row above (mm)", rack ? [for (x=rack_overlap(rk)) round(x*10)/10] : "-"],
           ["rack plates fitted", rack ? len(rk_a_x)*len(rk_mrows) : 0],
           ["rack screw holes", rack ? 2*len(rk_screw_z) : 0], ["rack screw hole heights", rack && len(rk_screw_z) > 0 ? [for (z=rk_screw_z) round(z*10)/10] : "-"],
-          ["rack screw lips", rack && len(rk_screw) == 3 && rack_screw_lip(rk_screw) ? 2*len(rk_screw_z) : 0],
+          ["rack screw lips", rack && len(rk_screw) == 2 && rack_screw_lip(rk_screw) ? 2*len(rk_screw_z) : 0],
           ["rack as asked", rack_note == "" ? 1 : 0]];
 
 // ---------- 2D shapes ----------
