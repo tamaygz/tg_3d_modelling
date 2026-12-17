@@ -33,9 +33,9 @@ inner_custom_core_d = 25; // [10:0.5:100]
 inner_custom_outer_d = 40; // [15:1:150]
 // where the inner roll sits along its hook: front = a stop rib on its hook holds it forward until its front is flush with the main roll's (easy to grab), offset = the rib holds it inner_offset mm off the plate, wall = no rib, it slides back to the plate
 inner_align = "front"; // [front, offset, wall]
-// offset: distance from the plate to the inner roll (mm)
+// offset: distance from the main roll's back face (plate + root flare) to the inner roll (mm)
 inner_offset = 15; // [0:1:200]
-// how far the stop rib stands out past the inner core, so the roll's side rests on it (mm; kept inside the roll)
+// how far the stop rib stands out past the inner core, so the roll's side rests on it (mm; lowered so the rib stays inside the inner roll)
 inner_stop_h = 3; // [1:0.5:15]
 
 /* [Hook] */
@@ -1117,24 +1117,33 @@ R2 = core_d2/2 - hook_clearance;
 hd2 = moon_depth(R2);
 lip2 = min(lip_h, lift_max(R2, hd2, core_d2));
 gap2 = 2;                                                      // margin round the inner roll
-outer_d2_max = (R - hd) - 2*gap2 - lip2 + hook_clearance - lip + core_d/2;   // largest inner roll that fits
-has2 = inner_on && outer_d2 <= outer_d2_max + 0.01;
-inner_note = inner_on && !has2 ? str("inner roll left out: a roll of ", outer_d2, " mm does not fit inside this core (", max(0, outer_d2_max), " mm at most)") : "";
+r2_min = 4;                                                    // smaller inner hook would snap off
+belly = R - hd;                                                // main moon's belly (y), the inner roll hangs under it
+top2 = belly - gap2 - lip2;                                    // highest top of the inner roll (room to lift it over its lip)
+// lifted main roll: its core bottom is at -core_d/2 - hook_clearance + lip; the inner roll keeps gap2 above it
+outer_d2_max = top2 - gap2 - (-core_d/2 - hook_clearance + lip);   // largest inner roll that fits
+has2 = inner_on && outer_d2 <= outer_d2_max + 0.01 && R2 >= r2_min - 0.01;
+inner_note = !inner_on || has2 ? ""
+    : R2 < r2_min - 0.01 ? str("inner roll left out: its core of ", core_d2, " mm leaves an inner hook of only ", 2*R2, " mm (", 2*r2_min, " mm at least; lower hook_clearance)")
+    : str("inner roll left out: a roll of ", outer_d2, " mm does not fit inside this core (", max(0, outer_d2_max), " mm at most)");
 roll2_y = (R - hd) - gap2 - lip2 - outer_d2/2;                 // inner roll axis when it hangs
 hook2_y = roll2_y + hook_clearance;                            // centre of the inner hook circle
 // stop rib: the inner roll's back face rests on it at z_stop (wall: no rib, the roll goes back to z_roll)
 off2 = min(inner_offset, tape_w);                               // further out the inner roll would stand clear of the main one
 off2_note = has2 && inner_align == "offset" && off2 < inner_offset - 0.01 ? str("inner_offset lowered from ", inner_offset, " to ", off2, " mm (the main roll's width)") : "";
 z_seat = z_roll + max(0, inner_align == "front" ? tape_w - tape_w2 : inner_align == "offset" ? off2 : 0);
-stop_h = min(inner_stop_h, (outer_d2 - core_d2)/2 - 1);          // inside the inner roll, so the main roll passes it
-has_stop = has2 && z_seat - 1.2 - hook_clearance - stop_h > z_roll + 0.5;   // room for the rib behind the roll
-z_stop = has_stop ? z_seat : z_roll;                           // too close to the plate: no rib, the roll sits there
+// the hanging core rests on the hook top, so the rib reaches hook_clearance + stop_h past the core's inside there;
+// keep its top 1 mm inside the inner roll's outer diameter, so the main roll passes it
+stop_h = max(0, min(inner_stop_h, (outer_d2 - core_d2)/2 - 1 - hook_clearance));
+rib_w = 1.2;                                                   // flat part of the rib (its front face is the seat)
+has_stop = has2 && z_seat > z_roll + 0.01;                     // rib only where the roll must stand forward
+z_stop = has_stop ? z_seat : z_roll;                           // the 45° back slope is cut off at the plate face
 z_lip2 = z_stop + tape_w2 + width_clearance;
 z_end2 = hook_end(z_lip2, lip2);
 // mounting
 face = mount_face;
 sq_need = max(attach_socket_len(attach_size) + 4, attach_count*attach_socket_w(attach_size) + (attach_count - 1)*6 + 4);   // square the sockets need
-pd_min = max(2*R, has2 ? 2*(abs(hook2_y) + R2) : 0) + 2*flare + 4;   // the plate must carry the whole hook roots
+pd_min = max(2*R, has2 ? 2*(abs(hook2_y) + R2 + max(0, has_stop ? hook_clearance + stop_h - flare : 0)) : 0) + 2*flare + 4;   // the plate must carry the whole hook roots
 pd_ask = plate_d > 0 ? plate_d : face == "back" && attach_type != "none" ? max(2*R + 12, sq_need*sqrt(2)) : 2*R + 12;
 pd = max(pd_ask, pd_min);
 pd_note = plate_d > 0 && pd > pd_ask + 0.01 ? str("plate enlarged from ", pd_ask, " to ", pd, " mm: it must carry the whole hook") : "";
@@ -1184,6 +1193,7 @@ module moon_2d(r=R, h=hd) {
     }
 }
 // the lip: the half moon grown by d, but only inside the hook circle lifted by d (the lifted core clears it) and above the belly
+// (shared by the main hook, the inner hook and the stop rib: a change here changes all three)
 module lip_2d(d, r=R, h=hd) {
     union() {
         moon_2d(r, h);
@@ -1223,10 +1233,15 @@ module hook(r, h, lp, zl) {
 }
 // stop rib for the inner roll: a thin wall on the inner hook whose front face (z_stop) is the seat for the roll's
 // side; it stands stop_h past the core's inside (+ the play), 1.2 mm flat, its back sloped 45° (prints without support)
-module stop_rib() {
-    d = hook_clearance + stop_h; n = max(1, ceil(d/st)); w = 1.2;
-    for (i=[0:1:n-1]) slab(z_stop - w - d + i*d/n - 0.01, z_stop - w - d + (i + 1)*d/n) lip_2d(d*(i + 0.5)/n, R2, hd2);
-    slab(z_stop - w - 0.01, z_stop) lip_2d(d, R2, hd2);
+// stop rib on a hook of radius r / depth h: flat w wide ending at zs, outline grown by d, 45° back slope in st steps,
+// cut off at the plate face (where it does not fit, it stands on the plate: no overhang)
+module stop_rib(zs, r, h, d, w=rib_w) {
+    n = max(1, ceil(d/st));
+    for (i=[0:1:n-1]) {
+        lo = max(t - 0.01, zs - w - d + i*d/n - 0.01); hi = zs - w - d + (i + 1)*d/n;
+        if (hi > lo) slab(lo, hi) lip_2d(d*(i + 0.5)/n, r, h);
+    }
+    slab(max(t - 0.01, zs - w - 0.01), zs) lip_2d(d, r, h);
 }
 // plate (web) with its front edge chamfered by 1 mm
 module web() {
@@ -1253,7 +1268,7 @@ pick("mount") {
     }
     hook(R, hd, lip, z_lip);
     if (has2) translate([0, hook2_y]) hook(R2, hd2, lip2, z_lip2);
-    if (has_stop) translate([0, hook2_y]) stop_rib();
+    if (has_stop) translate([0, hook2_y]) stop_rib(z_stop, R2, hd2, hook_clearance + stop_h);
     if (face != "back") flange();
 }
 pick("hw_roll") translate([0, roll_y, z_roll + width_clearance/2]) difference() {

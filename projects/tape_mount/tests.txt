@@ -43,3 +43,7 @@ inner_preset = "washi tape 15 mm x 10 m"; lip_h = 10; hook_clearance = 3
 inner_preset = "washi tape 15 mm x 10 m"; inner_align = "wall"
 inner_preset = "office tape 15 mm x 10 m"; inner_align = "offset"; inner_offset = 5; inner_stop_h = 15
 inner_preset = "washi tape 15 mm x 10 m"; inner_align = "offset"; inner_offset = 200; mount_face = "top"
+inner_preset = "custom"; inner_custom_core_d = 10; inner_custom_outer_d = 15; hook_clearance = 5
+preset = "painter's tape 25 mm x 50 m"; inner_preset = "office tape 19 mm x 33 m"
+inner_preset = "washi tape 15 mm x 10 m"; hook_clearance = 5; lip_h = 0; inner_stop_h = 15
+inner_preset = "washi tape 15 mm x 10 m"; plate_d = 0; root_flare = 8

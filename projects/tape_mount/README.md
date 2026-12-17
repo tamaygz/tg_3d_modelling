@@ -53,9 +53,9 @@ Notes
   in the report ("largest inner roll": about 52 mm in a 76 mm core with the default lip, so office and washi tape fit;
   a full 15 mm x 10 m electrical tape roll (58 mm) does not, a half-used one does). A roll that does not fit is left
   out with a WARNING. A thin stop rib on the inner hook (1.2 mm wall,
-  `inner_stop_h` past the core, 45° back, kept inside the roll) holds the inner roll away from the wall so it is
-  easy to grab: `front` (default) makes its front flush with the main roll's, `offset` holds it `inner_offset` mm off
-  the plate (at most the main roll's width), `wall` leaves the rib out. Checks `hw_lift` / `hw_lift2`: each roll lifted by its lip height and pushed off along the
+  `inner_stop_h` past the core, lowered so it stays 1 mm inside the inner roll, 45° back; where the slope has no room it stands on the plate) holds the inner roll away from the wall so it is
+  easy to grab: `front` (default) makes its front flush with the main roll's, `offset` holds it `inner_offset` mm in front of the main roll's back face (plate + root flare)
+  (at most the main roll's width), `wall` leaves the rib out. Checks `hw_lift` / `hw_lift2`: each roll lifted by its lip height and pushed off along the
   hooks clears the mount and the other roll.
 - The plate grows to hold the sockets: an S socket needs about 52 mm, so on small rolls (office, washi tape) the
   plate shows around the roll (report line "plate hidden behind the roll"). A flange or `attach_type = flat`

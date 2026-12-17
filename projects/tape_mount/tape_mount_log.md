@@ -48,3 +48,9 @@
 - Tamay: the tube collar used far too much filament; asked for a small lip / wall behind the roll instead. Now a stop
   rib on the inner hook: the lip outline grown by play + `inner_stop_h`, 1.2 mm flat with its front face as the seat,
   45° slope behind it. No room for it behind the roll (small offset): no rib, the roll sits at the plate.
+- Review of PR 54: an inner core with 2 x play or less gave an inner hook of radius 0 that was still reported as
+  fitted; now the inner hook needs a radius of 4 mm or the roll is left out with a WARNING. The stop rib was dropped
+  silently when its 45° slope had no room (offset 5, painter's 25 + office 19): it is now cut off at the plate face
+  and stands on the plate there, so it is always built where the roll must stand forward. The rib's height cap now
+  subtracts the play (it stood up to play - 1 mm past the inner roll). `inner_offset` is documented as counted from
+  the main roll's back face. `stop_rib()` takes its values as parameters; `outer_d2_max` split into named steps.
