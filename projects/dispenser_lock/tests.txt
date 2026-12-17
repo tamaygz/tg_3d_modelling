@@ -60,3 +60,9 @@ mechanism = "push"; press = 20; show_locked = false
 mechanism = "push"; paddle_edge = 45; housing_wall = 5
 mechanism = "push"; bar_offset = -15
 mechanism = "push"; box_drop = 20; lock_shift = 3
+# anti-twist jaws: fit, beam too wide (left out), narrow opening, with the cam and push-push
+beam_w = 40
+beam_w = 47
+beam_w = 30; opening = 40
+beam_w = 40; mechanism = "cam"
+beam_w = 40; mechanism = "push"; ring_wall = 6

@@ -10,6 +10,7 @@
 // X to the right, Y from the front (-) to the back (+, towards the fridge). The paddle is pressed towards +Y.
 include <../../lib/core.scad>
 use <../../lib/pins.scad>
+use <../../lib/clip.scad>
 use <../../lib/shapes.scad>
 
 part = "all";                    // which part to export ("all" = assembly); set by the build tools
@@ -31,6 +32,8 @@ bead_depth = 0.8; // [0:0.1:4]
 bead_w = 3; // [1:0.5:15]
 // width of the clip's opening at the back = wider than the beam that joins the dispenser to the fridge (mm)
 opening = 50; // [10:1:200]
+// width of that beam, for the anti-twist jaws: two blocks pushed up into the clip's ends either side of the beam, so the clip cannot turn round the band (mm; 0 = no jaws)
+beam_w = 0; // [0:0.5:200]
 
 /* [Paddle: measure yours] */
 // x of the paddle's right edge, from the dispenser's centre (mm; + = right)
@@ -92,11 +95,10 @@ r_in = (head_d + ring_clear)/2;                                     // ring insi
 r_out = r_in + ring_wall;
 // grip bead: a round arc across its width (never deeper than half its width: no sharp edge; printed upside down its
 // upper flank is a small overhang, about 34° from flat at the default 0.8 / 3 mm)
-bd = min(bead_depth, bead_w/2);                                     // fitted depth
-bz = bd > 0 ? max(bead_z, bead_w/2 + 0.5) : bead_z;                 // fitted height (stays above the bottom edge)
-hr = bd > 0 ? max(ring_h, bz + bead_w/2 + 1) : ring_h;              // clip height (grows to hold the bead)
-bead_R = bd > 0 ? (bead_w*bead_w/4 + bd*bd)/(2*bd) : 0;             // the arc's radius
-op_max = 0.88*head_d;                                               // wider and the clip no longer holds (lib/attach.scad pipe_open)
+bd = clip_bead_depth(bead_depth, bead_w);                           // fitted depth (lib/clip.scad)
+bz = clip_bead_z(bead_z, bead_depth, bead_w);                       // fitted height (stays above the bottom edge)
+hr = clip_height(ring_h, bead_z, bead_depth, bead_w);               // clip height (grows to hold the bead)
+op_max = clip_open_max(head_d);                                     // wider and the clip no longer holds
 // ---- cam stack (front to back: knob, bar, cam, paddle) ----
 hub_r = 8;                                                          // cam hub radius
 sh_d = 6; sh_flat = 0.8;                                            // D-shaft: diameter, depth of the flat
@@ -214,9 +216,9 @@ x_joint = sqrt(max(0, r_out*r_out - y_bb*y_bb)) - 2;               // keep the r
 fit_a = function(lo, hi, n=30) n == 0 ? lo : let(m = (lo + hi)/2) cut_x(m, y_bb) <= x_joint ? fit_a(m, hi, n - 1) : fit_a(lo, m, n - 1);
 op_a = cut_x(min(opening, op_max)/2, y_bb) <= x_joint ? min(opening, op_max)/2 : fit_a(0, min(opening, op_max)/2);
 op = 2*op_a;                                                        // fitted opening
-op_y = sqrt(max(0, r_in*r_in - op_a*op_a));                         // where the opening cuts the inside circle
-R_m = (r_in + r_out)/2;
-clip_strain = (head_d - op - min(0, ring_clear) + 2*bd)*ring_wall/(3*PI*R_m*R_m);   // bending while it snaps on (split ring, as pipe_strain in lib/attach.scad)
+op_y = clip_open_y(r_in, op_a);                                     // where the opening cuts the inside circle
+clip_strain = clip_strain(head_d, op, ring_wall, 2*r_in, bd);       // bending while it snaps on (split ring)
+jaws = clip_jaws_ok(r_in, ring_wall, op_a, beam_w);                 // anti-twist jaws either side of the beam
 // ---- fit notes ----
 tip_right = a_x + lobe;                                             // presser tip at the open position
 notes = concat(
@@ -225,6 +227,7 @@ notes = concat(
   hr > ring_h + 0.01 ? [str("clip made ", hr, " mm tall (", ring_h, " asked) to hold the grip bead")] : [],
   op < min(opening, op_max) - 0.01 ? [str("opening reduced from ", opening, " to ", round(op*10)/10, " mm: a wider one cuts the clip off the bar (paddle far back)")] : [],
   opening > op_max + 0.01 ? [str("opening reduced from ", opening, " to ", op_max, " mm: a wider one does not hold the clip on")] : [],
+  beam_w > 0 && !jaws ? [str("anti-twist jaws left out: a ", beam_w, " mm beam leaves ", round(clip_jaw_w(r_in, op_a, beam_w)*10)/10, " mm beside it in the ", round(op*10)/10, " mm opening (2 needed): a wider opening")] : [],
   clip_strain > 0.02 ? [str("the clip bends ", round(clip_strain*1000)/10, " % while it snaps on (over 2 %): a wider opening or a thinner wall")] : [],
   cam && drop > lock_drop + 0.01 ? [str("lock height lowered from ", lock_drop, " to ", drop, " mm so the cam clears the dispenser at the top of its turn")] : [],
   y_bf < -(r_out - 2) ? [str("the paddle is in front of the ring: the bar misses it")] : [],
@@ -249,6 +252,8 @@ for (n=notes) echo(str("WARNING: ", n));
 all_ = !is_undef($all_parts) && $all_parts;
 parts = concat([
   ["ring", "Clamp ring with bar", "PETG; snaps on from the front, open side round the beam", [0, 0, 0], COL_FIXTURE, "print=x180", "mat=PETG"]],
+  jaws || all_ ? [
+  ["jaws", "Anti-twist jaws", "PETG, 2 pieces; push them up into the grooves in the clip's ends, either side of the beam, until they wedge", [0, 20, -10], COL_GOLD, "pieces=2", "mat=PETG"]] : [],
   push || all_ ? [
   ["plunger", "Plunger", "PETG; slides in the housing, heart track on its right side, button in front", [0, -20, 0], COL_GOLD, "print=auto", "mat=PETG"],
   ["follower", "Follower arm", "PETG; goes up into the housing from below, swings freely on its pivot", [0, 0, -15], COL_SILVER, "print=auto", "mat=PETG"],
@@ -275,7 +280,7 @@ report = concat([["mechanism", mechanism], ["presses the paddle in", press]],
   : [[str("handle travel up, then ", notch_side, " (mm)"), str(round(w_rise*10)/10, " / ", notch_len)], ["pusher x / below the ring", str(p_x, " / ", round(-p_z*10)/10)],
   ["hand force while pushing, x paddle force", round(w_force*100)/100], ["holds on friction alone", wedge_angle <= 16.7 ? "yes" : "no: the notch holds it"]],
   [["bar right edge (x)", bx1], ["bar depth (back face, from the centre; offset)", str(round(y_bb*10)/10, "; ", round((y_bb - y_bb_auto)*10)/10)]], cam ? [] : [["housing x (left / right)", str(round(hx0*10)/10, " / ", round(hx1*10)/10)]],
-  [["bar flex at 10 N (mm, rough)", round(flex*100)/100], ["clip opening", round(op*10)/10], ["clip height", hr], ["grip bead (height, depth, width)", bd > 0 ? str(bz, " / ", bd, " / ", bead_w) : "none"], ["clip snap strain (%)", round(clip_strain*1000)/10]],
+  [["bar flex at 10 N (mm, rough)", round(flex*100)/100], ["clip opening", round(op*10)/10], ["clip height", hr], ["grip bead (height, depth, width)", bd > 0 ? str(bz, " / ", bd, " / ", bead_w) : "none"], ["clip snap strain (%)", round(clip_strain*1000)/10], ["anti-twist jaws", jaws ? str("2, ", round(clip_jaw_w(r_in, op_a, beam_w)*10)/10, " mm wide beside a ", beam_w, " mm beam") : "none"]],
   [for (n=notes) ["note", n]]);
 // settings cheatsheet (tools/make_cheatsheet.py): views, then one arrow (or pointer) per setting in the view's plane
 cheatsheet_views = [["front", "From the front (wedge, the default)", "front", ""], ["side", "From the right", "side", ""],
@@ -302,6 +307,7 @@ cheatsheet = [
   ["side", "wedge_angle (ramp inside)", [y_pf + w_T/2, p_z - w_S/2], [y_pf + w_T/2, p_z - w_S/2], [-140, -40]],
   ["top", "opening (wider than the beam)", [-op/2, op_y], [op/2, op_y]],
   ["top", "head_d", [-head_d/2, 0], [head_d/2, 0]],
+  ["top", "beam_w (anti-twist jaws)", [-op/2 + 4, op_y + 10], [op/2 - 4, op_y + 10], [0, 16]],
   ["cam", "axle_x", [0, a_z], [a_x, a_z]],
   ["cam", "lock_drop", [a_x - knob_d/2 - 4, 0], [a_x - knob_d/2 - 4, a_z]],
   ["cam", "cam_w", [a_x + L, a_z - cam_w/2], [a_x + L, a_z + cam_w/2], [30, 0]],
@@ -361,19 +367,14 @@ module bar() {
 module ring() {
   difference() {
     union() {
-      rotate_extrude($fn=180) {
-        polygon([[r_in + 0.5, 0], [r_out - ch, 0], [r_out, ch], [r_out, hr - ch], [r_out - ch, hr], [r_in + 0.5, hr], [r_in, hr - 0.5], [r_in, 0.5]]);   // lead-in chamfers inside, chamfers outside
-        if (bd > 0) intersection() {                                // grip bead: a smooth arc standing in by bd
-          translate([r_in - bd + bead_R, bz]) circle(r=bead_R, $fn=360);
-          translate([r_in - bd - 0.01, bz - bead_w/2]) square([bd + 0.5, bead_w]);
-        }
-      }
+      clip_ring(r_in, ring_wall, hr, [bead_z, bead_depth, bead_w], ch);   // lead-in chamfers inside, chamfers outside, grip bead
       bar();
       if (!cam) housing();
     }
     // opening at the back with a 45° lead-in on the tips (as lib/attach.scad's pipe claw)
     if (!cam) housing_cuts();
-    translate([0, 0, -1]) linear_extrude(hr + 2) polygon([[-op_a, op_y], [op_a, op_y], [op_a + 3*r_out, op_y + 3*r_out], [-op_a - 3*r_out, op_y + 3*r_out]]);
+    clip_opening_cutter(r_in, ring_wall, op_a, hr);
+    if (jaws) clip_jaw_grooves(r_in, ring_wall, op_a, hr);
   }
 }
 
@@ -515,6 +516,7 @@ module ghosts() {                                                   // cut short
 // ---------- assembly ----------
 if (cam && probe == 1) intersection() { ring(); about_axle(45) knob(); } else {
 pick("ring") ring();
+if (jaws || (all_ && part == "jaws")) pick("jaws") for (m=[0, 1]) mirror([m, 0, 0]) clip_jaw(r_in, ring_wall, op_a, max(beam_w, 1), hr);
 if (cam) about_axle(turn) {
   pick("cam") cam();
   pick("shaft") shaft();

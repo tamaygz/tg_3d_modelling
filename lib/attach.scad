@@ -12,6 +12,7 @@
 // host hangs. The socket reaches from y=-l/2-ATTACH_NOTCH (pry notch) to y=+l/2.
 
 use <thread.scad>
+use <clip.scad>
 
 ATTACH_TYPES = ["none", "wall", "keyhole", "skadis", "hook", "magnet", "stand", "flat", "roof", "slide", "fin", "clamp", "pipe"];
 PIPE_AXES = ["horizontal", "vertical"];
@@ -761,8 +762,8 @@ module clamp_screw_seated(size="M", gap=40, reach=25, screw="M16") {
 // under 2%: split-ring bending, strain = opening change * wall / (3 pi R^2)). The tips flare out at 45 degrees as a
 // lead-in. axis "horizontal": the pipe runs along the plate's width; "vertical": along its length.
 function pipe_wall(d) = max(2.2, 0.12*d);
-function pipe_open(d) = let(t = pipe_wall(d), R = (d + t)/2) min(0.88, max(0.72, 1 - 0.015*3*PI*R*R/(t*d)));   // opening / d
-function pipe_strain(d) = let(t = pipe_wall(d), R = (d + t)/2) d*(1 - pipe_open(d))*t/(3*PI*R*R);
+function pipe_open(d) = min(0.88, max(0.72, clip_open_for(d, pipe_wall(d), 0.015)/d));   // opening / d (lib/clip.scad)
+function pipe_strain(d) = clip_strain(d, pipe_open(d)*d, pipe_wall(d));
 PIPE_CLR = 0.2;
 module pipe_claw_2d(d=20, base=4, base_w=20) {
     t = pipe_wall(d); ri = d/2 + PIPE_CLR; ro = ri + t; vc = 0.6 + base + ro;      // v = distance behind the plate
