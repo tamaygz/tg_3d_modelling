@@ -209,6 +209,15 @@ function attach_rows(type, count, joint="none", pull=[0, 0, -50], colour="#4d617
             ["attach_ring", "Ball joint lock ring", "PETG", pull*0.45, "#c9a13b", str("pieces=", count), "print=auto"]] : [],
         (type != "none" && joint == "angle") || all ? [
             ["attach_angle", "Angle adapter", "PETG", pull*0.5, "#a9b6bf", str("pieces=", count), "print=auto"]] : []);
+// Print settings of these parts for the `print_settings` table (docs/printing.md): print_settings = [ ...,
+// each attach_print(a_type, attach_joint, a_opts) ];  `colour`: one filament colour for all of them, so the plates,
+// tracks and joints (hidden behind the host) share one print plate.
+function attach_print(type, joint="none", opts=undef, colour="#4d6170") = let(all = !is_undef($all_parts) && $all_parts) concat(
+    [["attach", str("color=", colour), "wall_loops=5", "sparse_infill_density=40%"]],            // small loaded parts: nearly solid
+    type == "slide" || type == "fin" || all ? [["attach_track", str("color=", colour), "wall_loops=5", "sparse_infill_density=40%"]] : [],
+    type == "clamp" || all ? [["attach_screw", str("color=", colour), "wall_loops=6", "sparse_infill_density=40%"]] : [],
+    (type != "none" && joint == "ball") || all ? [["attach_ball attach_joint attach_ring", str("color=", colour), "wall_loops=5", "sparse_infill_density=40%"]] : [],
+    (type != "none" && joint == "angle") || all ? [["attach_angle", str("color=", colour), "wall_loops=5", "sparse_infill_density=40%"]] : []);
 // Draws all of it, seated on a host whose back face is z = 0 (sockets at xs, y). `part` = the project's part
 // variable ("all" or one id): only that part is drawn, so a project needs just this one line.
 module attach_all(part, type, size, xs, y, opts=undef, y_bottom=undef, y_top=undef, joint="none", skip_plates=false) {

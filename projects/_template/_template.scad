@@ -97,6 +97,11 @@ parts = [
   each attach_rows(a_type, len(a_x), attach_joint, opts=a_opts)
 ];
 checks = a_type == "none" ? [] : [["attach", "plaque", "clear"]];
+// how to print it, for the configurators' 3MF export: ["part ids", "key=value", ...]; every key: docs/printing.md
+print_settings = [
+  ["plaque", "wall_loops=4"],                                  // the sockets in its back carry the weight
+  each attach_print(a_type, attach_joint, a_opts)
+];
 report = [["width", width], ["height", height], ["text size", text_size]];
 
 // 2D shapes first, then solids, then the assembly at the bottom

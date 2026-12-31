@@ -207,7 +207,6 @@ const PrintExport = (() => {
 
   // purge volume between two colours, as Bambu Studio computes it (FlushVolCalc.cpp)
   function purge(from, to, min) {
-    if (from === to) return 0;
     const rgb = c => [1, 3, 5].map(i => parseInt(c.slice(i, i + 2), 16) / 255), a = rgb(from), b = rgb(to);
     const lum = c => 0.3 * c[0] + 0.59 * c[1] + 0.11 * c[2];
     const hs = ([r, g, b]) => { const v = Math.max(r, g, b), d = v - Math.min(r, g, b); let h = !d ? 0 : v === r ? ((g - b) / d) % 6 : v === g ? (b - r) / d + 2 : (r - g) / d + 4; h *= Math.PI / 3; return [Math.cos(h) * d, Math.sin(h) * d, v] };
@@ -274,7 +273,7 @@ const PrintExport = (() => {
       filament_self_index: fils.map((_, i) => String(i + 1)), filament_extruder_variant: fils.map(() => "Direct Drive Standard"),
       filament_diameter: fils.map(() => "1.75"),  // its length is the filament count for Preset::normalize
       curr_bed_type: P.bed_type, nozzle_diameter: ["0.4"], different_settings_to_system: [Object.keys(changed).join(";"), ...fils.map(() => ""), ""], ...changed,
-      flush_volumes_matrix: fils.flatMap(a => fils.map(b => String(purge(a.color, b.color, P.purge_min)))), flush_volumes_vector: fils.flatMap(() => ["140", "140"]), flush_multiplier: ["1"],
+      flush_volumes_matrix: fils.flatMap(a => fils.map(b => a === b ? "0" : String(purge(a.color, b.color, P.purge_min)))), flush_volumes_vector: fils.flatMap(() => ["140", "140"]), flush_multiplier: ["1"],
       wipe_tower_x: plates.map(p => String(p.tower ? p.tower[0] : 15)), wipe_tower_y: plates.map(p => String(p.tower ? p.tower[1] : 200)) };
     const xml = '<?xml version="1.0" encoding="UTF-8"?>\n';
     const head = xml + '<model unit="millimeter" xml:lang="en-US" xmlns="http://schemas.microsoft.com/3dmanufacturing/core/2015/02" xmlns:BambuStudio="http://schemas.bambulab.com/package/2021" xmlns:p="http://schemas.microsoft.com/3dmanufacturing/production/2015/06" requiredextensions="p">\n'
