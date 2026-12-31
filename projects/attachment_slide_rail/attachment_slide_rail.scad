@@ -218,6 +218,8 @@ function _s_place(n, i=0, acc=[]) = n == 0 || i >= len(stops) ? acc :
 s_on = _s_place(n_stop);                                             // at stopper grooves
 stop_xs = concat(s_on, [for (k=[0:1:n_stop - len(s_on) - 1]) length + 15 + stopper_len/2 + k*(stopper_len + 5)]);
 
+flex_on = run_on && (latch_ok || len(r_detents) > 0);
+
 parts = concat(
   // the configurators get rows for RAIL_OFFER pieces (their part list is fixed when the page is built)
   [for (i=[0:(all ? max(n_pieces, RAIL_OFFER) : n_pieces) - 1]) [str("rail", i + 1), n_pieces == 1 && !all ? "Rail" : str("Rail piece ", i + 1), "PETG", [0, 0, -10], COL_BRASS, "pieces=1",
@@ -225,8 +227,10 @@ parts = concat(
   n_stop > 0 ? [["stopper", "Stopper", "PETG", [0, 0, 20], COL_SILVER, str("pieces=", n_stop), "print=x0"]] : [],
   all || (run_on && n_run == 1) ? [["runner", "Runner", "PETG", [0, 0, 15], "#c98a2e", "pieces=1", "print=x180"]] : [],   // one piece (a set runner_len); channel up: its sliding faces and the end stop's groove need no supports
   [for (i=[0:1:(all ? max(n_run, RAIL_OFFER) : run_on && n_run > 1 ? n_run : 0) - 1]) [str("runner", i + 1), str("Runner piece ", i + 1), "PETG", [0, 0, 15], "#c98a2e", "pieces=1", "print=x180"]],   // split like the rail
-  plate_on ? [["plate", "Slide plate (fit test)", "PETG", [0, 0, 30], COL_FIXTURE, "pieces=1", "print=x180"]] : []);
-checks = [];
+  plate_on ? [["plate", "Slide plate (fit test)", "PETG", [0, 0, 30], COL_FIXTURE, "pieces=1", "print=x180"]] : [],
+  all || flex_on ? [["hw_flex", "Room the end stop's tongue and the runner's springs bend in (check only, not a part)", "-", [0, 0, 0], COL_CLEAR]] : []);
+checks = !flex_on ? [] : concat([for (i=[0:n_pieces - 1]) ["hw_flex", str("rail", i + 1), ">=", 0.01]],
+  [for (i=[0:1:n_run - 1]) ["hw_flex", n_run == 1 ? "runner" : str("runner", i + 1), ">=", 0.01]]);
 report = concat([["pieces", n_pieces], ["pieces the configurators can export", min(n_pieces, RAIL_OFFER)], ["piece length", seg], ["holes per piece", [for (h=holes) len(h)]], ["screw", sc[0]],
     ["screw length at least", H + spacer_h + 25], ["snap points", detents], ["snap spring strain %", round(d_strain*1000)/10],
     ["stand-off from the wall", spacer_h + H + dims[4]], ["room behind the rail", spacer_h], ["stopper grooves", len(stops)], ["stopper clip strain %", round(slide_clip_strain()*1000)/10]],
@@ -255,8 +259,8 @@ print_settings = concat(
   // but none in the slots of its snap springs, nor above the shoulders (the channel's flanks lean only 34 degrees)
   run_on ? [for (i=[0:n_run - 1], q=[[dims[1] + 1, slide_runner_h() - 1, H + 1, 0], [2*dims[0], 0, slide_runner_h() - 1, j_len + 1]])
       concat([n_run == 1 ? "runner" : str("runner", i + 1), "block"], print_box(run_x + i*seg_run - q[3], run_x + (i + 1)*seg_run + q[3], q[0], q[1], q[2], true))] : [],
-  // rail printed back down: the end stop's tongue (2 mm thick) floats over a 1.2 mm gap. Two small pads (middle, free end) carry it, so little has to be picked out
-  run_on && latch_ok ? [for (q=[[lz[0]/2, lz[0]/2 + 3], [lz[1] - 4, lz[1] - 1]]) concat([str("rail", floor(latch_x/seg) + 1), "enforce"], print_box(latch_r + q[0], latch_r + q[1], 5, H - fit - 3, 1.5, true))] : [],
+  // rail printed back down: the end stop's tongue (2 mm thick) hangs 2.5 mm over the bed; the rail's back is open there, so its support comes out from below
+  run_on && latch_ok ? [concat([str("rail", floor(latch_x/seg) + 1), "enforce"], print_box(latch_r + lz[0] + 0.5, latch_r + lz[1] - 1, 5, H - fit - 3, 1.5, true))] : [],
   // with wall spacers the rail's back hangs over the bed
   run_on && spacer_h > 0 ? [["rail*", "enable_support=1", "support_type=normal(auto)", "support_on_build_plate_only=1"]] : []);
 
@@ -291,6 +295,10 @@ translate([0, 0, spacer_h]) {
     slide_runner(seg_run, plate_size, detent_depth, [i == 0 && run_ends[0], i == n_run - 1 && run_ends[1]],
                  [for (d=r_detents) let(z = slide_detent_zones(d, plate_size)) if (z[1][1] > i*seg_run && z[0][0] < (i + 1)*seg_run) d - i*seg_run], fit,
                  [for (c=run_pockets) c - i*seg_run], run_joints(i), i*seg_run);
+  if (part == "hw_flex" && flex_on) translate([to_rail(0), 0, 0]) mirror([run_dir < 0 ? 1 : 0, 0, 0]) {
+    if (latch_ok) translate([latch_r + lz[0] + 0.1, -2.5, 0]) cube([lz[1] - lz[0] - 0.2, 5, H - fit - 2.05]);                // behind the tongue
+    for (d=r_detents, z=slide_detent_zones(d, plate_size), s=[-1, 1]) translate([run_x + z[0] + 0.1, s*4.1 - 1, slide_runner_h() + 0.05]) cube([z[1] - z[0] - 0.2, 2, 0.5]);   // under the springs
+  }
   if (plate_on) pick("plate") translate(run_on ? [to_rail(run_x + plate_rx), 0, slide_runner_h() + dims[2] + dims[4]] : [plate_x, 0, dims[2] + dims[4]])
     attach_plate("slide", plate_size, slide_axis="horizontal");
 }

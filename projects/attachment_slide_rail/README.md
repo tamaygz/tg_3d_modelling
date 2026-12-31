@@ -104,10 +104,11 @@ hung under a desk on two rails. The host stands 12.5 mm off the wall instead of 
   release hole is in the back piece.
 - **Stoppers** are left out: the runner covers the rail.
 - **Print:** the rail back down (the tooth stands on its top face; spacers then need supports). The end stop's tongue
-  floats over a 1.2 mm gap: the export puts two small support pads under it. Pick them out through the slots round the
-  tongue with a needle or a thin blade and check that the tongue goes down about 1 mm before you mount the rail.
+  hangs 2.5 mm over the bed: the export puts a support under it, and the rail's back is open there, so the support
+  comes out from below. Check that the tongue goes down about 1 mm before you mount the rail.
   The runner is printed channel up, on its own rail's sliding face: the channel and the end stop's groove stay free of
-  supports, which only stand under the shoulders beside the rail and peel off sideways.
+  supports, which only stand under the shoulders beside the rail and peel off sideways. The snap springs of the
+  runner's own rail have 0.6 mm of air under them, so they bend free of the runner's body.
 - The report lists the runner's length and travel, how far it overhangs when pushed in, its overlap with the rail
   when pulled out, where it clicks in, and the host's stand-off.
 

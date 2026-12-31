@@ -1,5 +1,5 @@
 model attachments.scad
-rev 7102aeb
-made 2026-12-31 08:20
+rev 96cf1b2
+made 2026-12-31 09:07
 Attachment_plate.stl
 Test_coupon.stl

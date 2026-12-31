@@ -30,6 +30,7 @@ SNAP_ARM     = 1.2;   // arm thickness
 SNAP_GAP     = 1.0;   // slot behind each arm
 SNAP_CORNER  = 4;     // solid corners at each end of the arms (they carry the load)
 SNAP_BUMP    = 6;     // bump length along each arm, at its free tip
+SNAP_UNDER   = 0.6;   // air under the arms (three layers) where a part's body carries on below its core
 
 function attach_dims(size) = size == "S" ? [30, 30] : size == "L" ? [60, 50] : [45, 40];   // [w (x), l (y)]
 function attach_socket_len(size) = attach_dims(size)[1] + ATTACH_NOTCH;                   // socket length (y)
@@ -68,6 +69,13 @@ module attach_core(size="M") {
     for (s=[-1,1], sx=[-1,1]) mirror([0, s > 0 ? 0 : 1, 0]) mirror([sx > 0 ? 0 : 1, 0, 0])
         translate([SNAP_GAP/2 + 0.3, ya - 0.01, 0]) rotate([90,0,90]) linear_extrude(min(SNAP_BUMP, xa - SNAP_GAP/2 - 2))
             polygon([[0, snap_z0() - 0.35*SNAP_B], [SNAP_B, snap_z0()], [SNAP_B, snap_z1() - SNAP_B], [0, snap_z1()]]);
+}
+
+// the room under the arms (z = -h .. 0) that must stay empty, or they are fused to what is below and cannot bend:
+// cut it out of a body wider than the core's middle; also drawn as a check part (projects/attachments, hw_arms)
+module attach_arm_room(size="M", h=SNAP_UNDER, over=0) {
+    w = attach_dims(size)[0]; l = attach_dims(size)[1]; y0 = l/2 - attach_strip();
+    for (s=[-1,1]) translate([-w/2 + SNAP_CORNER, s > 0 ? y0 : -y0 - (SNAP_ARM + SNAP_GAP + over), -h]) cube([w - 2*SNAP_CORNER, SNAP_ARM + SNAP_GAP + over, h]);
 }
 
 // type: see ATTACH_TYPES.  Options:
@@ -232,7 +240,7 @@ function attach_print(type, joint="none", opts=undef, colour="#4d6170") = let(
         concat(["attach_ball"], base, ["sparse_infill_density=100%"]),                        // the neck carries everything across its layers
         concat(["attach_joint"], base, bed),                                                  // the socket's ceiling: 40 mm and more, 4 mm above the bed
         concat(["attach_ring"], base)] : [],
-    (type != "none" && joint == "angle") || all ? [concat(["attach_angle"], base, bed)] : []);  // the wedge's rim round the snap core, 4 mm above the bed
+    (type != "none" && joint == "angle") || all ? [concat(["attach_angle"], base, bed, ["support_object_xy_distance=0.6"])] : []);  // the wedge's rim round the snap core, 4 mm above the bed; the distance keeps supports out of the arms' 1 mm slots
 // Print settings of the host's sockets (host part `id`, back face z = 0): a solid box round each one, which carries the
 // weight in its snap grooves, and support under the ceilings only: 30-60 mm bridges, too long for PETG, that lift out of
 // the open socket. down = false: the host prints with its sockets open upwards (no support). host_t = its thickness.
@@ -372,7 +380,7 @@ module slide_track_plain(L) {
 // ramped bump just outside each end of the plate's carriage, so the plate clicks into place between them and a
 // soft push takes it over. Stoppers: low jaws that clip into grooves in the rail's back (see slide_stopper).
 SLIDE_JOINT  = [5, 4.5, 6.5, 0.15];   // puzzle tab: length, neck width, head width, play per side
-SLIDE_DET    = [16, 2.0, 0.6, 6];     // snap spring: length, thickness (across, horizontal), slot width, bump length
+SLIDE_DET    = [16, 2.0, 0.6, 6, 0.6];   // snap spring: length, thickness (across, horizontal), slot width, bump length, air under it on a runner
 SLIDE_STOP_T = 3;                     // stopper jaw beside the rail's top edge
 SLIDE_END    = [6, 24];               // closed end block: length, width
 function slide_dims() = [SLIDE_W, SLIDE_N, SLIDE_H, SLIDE_CLR, SLIDE_GAP];   // for projects that `use` this file
@@ -402,9 +410,10 @@ module _slide_tab_2d(grow=0, j=SLIDE_JOINT) {
 // closed; joints = [start, end] "none" | "tab" | "socket" (puzzle joint, at either end: a tab fits any socket); detents: plate centres of snap points (for a plate of
 // `size`; each side is drawn where its springs lie within 0..L, so pass a piece every snap point whose springs
 // reach it), depth = bump height; fit: extra play per side (+ = the rail is made smaller); stops: x of the
-// stopper grooves across the back (for slide_stopper's snap plug; keep them off screw holes and snap springs)
+// stopper grooves across the back (for slide_stopper's snap plug; keep them off screw holes and snap springs);
+// under: air under the snap springs, for a rail whose back is fused to a body (the runner) instead of lying on a wall
 module slide_rail(L, holes=[], screw_d=4.5, head_d=8.5, head="countersunk", head_h=2.6, ends=[false, false],
-                  joints=["none", "none"], detents=[], size="M", depth=0.7, spacer_h=0, spacer_d=14, fit=0, stops=[], latch=undef) {
+                  joints=["none", "none"], detents=[], size="M", depth=0.7, spacer_h=0, spacer_d=14, fit=0, stops=[], latch=undef, under=0) {
     r = 2.5; H = SLIDE_H; D = SLIDE_DET; e = slide_carriage_len(size)/2;
     sq = [for (i=[0, 1]) ends[i] || joints[i] != "none"];             // square end (closed or joined), else rounded
     difference() {
@@ -437,6 +446,7 @@ module slide_rail(L, holes=[], screw_d=4.5, head_d=8.5, head="countersunk", head
             xa = d + side*(e - D[2]); xb = d + side*(e + D[0]);
             _slide_along(min(xa, xb), max(xa, xb)) _slide_flank_band_2d(-D[1] - D[2], -D[1], fit=fit);
             _slide_along(min(xa, d + side*e), max(xa, d + side*e)) _slide_flank_band_2d(-D[1] - 0.01, 2, fit=fit);
+            if (under > 0) _slide_along(min(xa, xb), max(xa, xb)) _slide_flank_band_2d(-D[1] - D[2], 2, -1, under, fit);
         }
     }
 }
@@ -498,11 +508,11 @@ function slide_latch_offset() = SLIDE_LATCH[0];                                 
 function slide_latch_zone() = [-SLIDE_LATCH[1], SLIDE_LATCH[4] + 1.1];           // x range of the tongue, from the latch
 function slide_latch_strain(fit=0) = let(L = SLIDE_LATCH[1] + SLIDE_LATCH[4]/2, h = SLIDE_LATCH[3] - SLIDE_CLR - max(0, fit))
     1.5*SLIDE_LATCH[2]*h/(L*L);
-module _slide_latch_cut(fit=0) {         // tongue cut free: sides, free end, underneath
-    w = 2.5; s = 0.6; z0 = SLIDE_H - fit - SLIDE_LATCH[2] - 1.2;
-    translate([-SLIDE_LATCH[1], -w - s, z0]) cube([SLIDE_LATCH[1] + SLIDE_LATCH[4] + 0.5 + s, 2*(w + s), 1.2]);
-    for (y=[-1, 1]) translate([-SLIDE_LATCH[1], y > 0 ? w : -w - s, z0]) cube([SLIDE_LATCH[1] + SLIDE_LATCH[4] + 0.5 + s, s, SLIDE_H + 1]);
-    translate([SLIDE_LATCH[4] + 0.5, -w - s, z0]) cube([s, 2*(w + s), SLIDE_H + 1]);
+module _slide_latch_cut(fit=0) {         // tongue cut free: sides, free end, and open to the rail's back, so its print support comes out there
+    w = 2.5; s = 0.6; z0 = -1;
+    translate([-SLIDE_LATCH[1], -w - s, z0]) cube([SLIDE_LATCH[1] + SLIDE_LATCH[4] + 0.5 + s, 2*(w + s), SLIDE_H - fit - SLIDE_LATCH[2] - z0]);
+    for (y=[-1, 1]) translate([-SLIDE_LATCH[1], y > 0 ? w : -w - s, z0]) cube([SLIDE_LATCH[1] + SLIDE_LATCH[4] + 0.5 + s, s, SLIDE_H + 2]);
+    translate([SLIDE_LATCH[4] + 0.5, -w - s, z0]) cube([s, 2*(w + s), SLIDE_H + 2]);
 }
 module _slide_latch_tooth(fit=0) {       // vertical stop face at x = 0, ramp towards +x
     t = SLIDE_H - fit; h = SLIDE_LATCH[3]; l = SLIDE_LATCH[4];
@@ -514,7 +524,7 @@ module slide_runner(L, size="M", depth=0.7, ends=[true, false], detents=[], fit=
     difference() {
         union() {
             translate([0, -SLIDE_END[1]/2, 0.2]) attach_chamfer_box([L, SLIDE_END[1], SLIDE_RUN_H - 0.2], 0.8);
-            translate([0, 0, SLIDE_RUN_H]) slide_rail(L, [], ends=ends, joints=[for (j=joints) j == "none" ? "none" : "butt"], detents=detents, size=size, depth=depth, fit=fit);
+            translate([0, 0, SLIDE_RUN_H]) slide_rail(L, [], ends=ends, joints=[for (j=joints) j == "none" ? "none" : "butt"], detents=detents, size=size, depth=depth, fit=fit, under=SLIDE_DET[4]);
             for (i=[0, 1]) if (joints[i] == "tab") translate([i*L, 0, 0]) mirror([1 - i, 0, 0]) tabs();
         }
         _slide_along(-J[0] - 1, L + J[0] + 1) union() { slide_profile_2d(SLIDE_CLR); translate([-SLIDE_N/2 - SLIDE_CLR, -1]) square([SLIDE_N + 2*SLIDE_CLR, 1 + SLIDE_R]); }
@@ -624,6 +634,7 @@ module angle_adapter(size="M", a=30, axis="tilt") {
             }
             angle_frame(size, a, axis) attach_socket(size);
             translate([-3*f[0], -3*f[1], 0]) cube([6*f[0], 6*f[1], 50]);        // nothing into the host's side
+            translate([0, 0, 0.01]) attach_arm_room(size, SNAP_UNDER + 0.01, 0.4);   // the snap arms bend free of the wedge
         }
     }
 }

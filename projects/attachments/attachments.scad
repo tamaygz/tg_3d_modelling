@@ -94,9 +94,11 @@ rows = attach_rows(attach_type, 1, attach_joint, [0,0,-25], COL_FIXTURE, opts=a_
 parts = [
   ["coupon", "Test coupon",  "PETG", [0,0,25],  COL_WOOD, curved ? "print=x0" : "print=x180"],
   ["plate",  "Attachment plate", "PETG", [0,0,-25], COL_FIXTURE, rows[0][6]],
-  each [for (i=[1:1:len(rows)-1]) rows[i]]
+  each [for (i=[1:1:len(rows)-1]) rows[i]],
+  ["hw_arms", "Room the snap arms bend in (check only, not a part)", "-", [0,0,0], COL_CLEAR]
 ];
-checks = concat([["plate", "coupon", "clear"]],
+checks = concat([["plate", "coupon", "clear"], ["hw_arms", "plate", ">=", 0]],
+  attach_joint == "ball" ? [["hw_arms", "attach_ball", ">=", 0]] : [], attach_joint == "angle" ? [["hw_arms", "attach_angle", ">=", 0]] : [],
   attach_type == "slide" || attach_type == "fin" ? [["attach_track", "plate", ">=", 0]] : [],
   attach_type == "clamp" ? [["attach_screw", "plate", "clear"]] : [],
   attach_joint == "ball" ? [["attach_ball", "coupon", "clear"], ["attach_ball", "attach_joint", "clear"], ["plate", "attach_joint", "clear"], ["attach_ring", "attach_ball", ">=", 0]] : [],
@@ -151,6 +153,7 @@ module coupon() {                                 // rounded by the margin, edge
 if (probe == 0) {
   pick("coupon") if (curved) curved_coupon(); else coupon();
   pick("plate") plate();
+  if (part == "hw_arms") { translate([0, 0, -0.02]) attach_arm_room(attach_size, 0.5); if (attach_joint != "none") seat() translate([0, 0, -0.02]) attach_arm_room(attach_size, 0.5); }   // under the arms of every core
   attach_all(part == "plate" ? "none" : part, attach_type, attach_size, [0], 0, a_opts, joint=attach_joint, skip_plates=true);   // track / fin / ball joint parts
 } else if (probe == 4) {
   // ball joint: the ball at the mouth of the cup; the overlap is how far the petals must bend (ball_petal_bend)

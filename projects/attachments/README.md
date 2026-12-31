@@ -139,7 +139,8 @@ When they appear and how they print:
 **Print notes** (calculated starting values, not printed yet; the 3MF export sets all of this): PETG, 5 walls and 40%
 infill (coupon 4 walls and 20%, clamp screw 6 walls, ball plate solid). Supports (normal, 0.2 mm gap) only for: Skådis,
 hook, clamp, roof, pipe, stand fins that lean far out, ball joint adapter, angle adapter and the curved coupon. Plates
-printed on their side or standing have support beside the snap arms: free the arms with a thin blade before the first use. Track and
+printed on their side or standing have support beside the snap arms: free the arms with a thin blade before the first use. The angle
+adapter's arms have 0.6 mm of air above them in the print and its supports keep out of their slots. Track and
 fin get a 5 mm brim. Plate 1 is the coupon (fit test), plate 2 everything else in one colour.
 
 The render log reports the plate size, the socket length, the ball joint's cup strain, tilt and stand-off, the slide's
@@ -152,7 +153,7 @@ the plate is clear of the coupon and every extra part is clear of the parts it m
 - `attachments_print/`: print-ready STLs (coupon upside down, plate) of the default build
 - `attachments_configurator.html`: change the settings in your browser and download STLs (internet needed for the OpenSCAD engine)
 - `attachments.html`: interactive 3D viewer of the default build; `attachments_bom.csv`: parts list
-- `attachments_log.md`: design log (v5.4)
+- `attachments_log.md`: design log (v5.5)
 
 Rebuild and check with `python3 tools/build.py attachments --test` (42 variants in `tests.txt`: every type in S and L,
 slide, fin, clamp, pipe, both joints, coupon margins, curved coupons). Re-render the pictures with

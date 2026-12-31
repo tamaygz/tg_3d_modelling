@@ -503,7 +503,8 @@ down). `detents` = plate centres of snap points for a plate of `size`: a 16 mm s
 slot parallel to the flank, carries a ramped bump just outside each end of the carriage (`slide_detent_zones()` are
 the x ranges they take; keep screw holes out of them). The plate clicks in between the bumps and a soft push moves it
 on; `slide_detent_strain(depth, fit)` is the spring's bending (0.5% at 0.7 mm, 1.2% at the 1.2 mm maximum).
-`fit` makes the rail smaller per side (+ = looser) and moves the springs with the flank.
+`fit` makes the rail smaller per side (+ = looser) and moves the springs with the flank. A rail whose back is fused to
+a body instead of lying on a wall (the runner) needs `under` = air below the springs, or they cannot bend.
 `slide_stopper(len, fit)` is a low jaw for the +Y flank (rotate 180° for the other): 0.3 mm below the rail top,
 hooked under the dovetail's overhang, with a split snap plug on its wall side (`SLIDE_CLIP`). It clips into one of
 the rail's stopper grooves (`stops` in `slide_rail()`: across the back, narrow in the middle, a catch step 3 mm from
@@ -513,7 +514,7 @@ carriage's path, so it stops the plate under the host. Helpers: `slide_dims()`,
 `slide_runner(L, size, depth, ends, detents, fit, clicks, joints, x0)` is a rail that slides on a rail (telescopic): the slide
 channel on its wall side, a `slide_rail(L, ends=ends, detents=detents)` on top of a 2.75 mm web
 (`slide_runner_h()` = 7.5 mm from the wall to its own rail's back). Its end stop needs `latch = [x, dir]` in the
-`slide_rail()` it rides on: a tooth (stop face at x, ramp towards `dir`) on a spring tongue in the top face
+`slide_rail()` it rides on: a tooth (stop face at x, ramp towards `dir`) on a spring tongue in the top face, open to the rail's back so its print support comes out there
 (`slide_latch_zone()` from x, keep screw holes out; `slide_latch_strain(fit)` 0.7%) runs in a groove in the runner's
 roof from `slide_latch_offset()` (12 mm) to its front end, so the runner stops with its back end at x − 12; a release
 hole lets a pin push the tooth down. With `clicks` the channel has pockets for the rail's snap bumps: the runner
@@ -536,7 +537,8 @@ it leans back and faces up (a bin you look into from above), − = it faces down
 − = right. The wedge keeps the full socket depth plus its closed back (`attach_host_t()`) at its thin end
 (`angle_span(size, angle, axis)` = [thin, thick], e.g. 5.7 / 31.2 mm for M at 30°) and has chamfered edges;
 `angle_frame(size, angle, axis)` is the tilted socket's frame (draw a plate in it). It prints
-with its snap core down, on supports under the wedge's rim (`attach_print()` sets them).
+with its snap core down, on supports under the wedge's rim (`attach_print()` sets them). A body that is wider than the
+core's middle fuses the snap arms unless `attach_arm_room(size)` (0.6 mm under them) is cut out of it, as here.
 
 <img src="examples/images/attach_curved.png" width="520" alt="Pads on a vertical cylinder, a horizontal cylinder and a sphere">
 
