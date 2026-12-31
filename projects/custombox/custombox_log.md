@@ -149,5 +149,5 @@
   style when the rim is not flat or the box is too low. `stack_show` draws boxes stacked on top in the preview.
 - 19 test variants; pictures custombox_stack*.png, lib/examples/stack_styles.png, marketing/images/12_stacking.png.
 - 2026-12-31: `print_settings` for the 3MF export (calculated, not printed): PETG, no supports except socket ceilings and
-  window tops of very large cells, 6 walls in the mounting zone, brim for slim or long square boxes; the label parts have a
+  window tops of very large cells, solid infill in the mounting zone, brim for slim or long square boxes; the label parts have a
   fixed `print=` turn per wall (auto stood the plate on end: 189 filament changes, 7 h; flat: 0.1 h).

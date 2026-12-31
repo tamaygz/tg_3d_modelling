@@ -13,3 +13,5 @@
 - Cord: integrated hook arm at lip level beside the tool (loose loops, no strain at the tool's cord entry), with
   screwdriver access holes under the ear screws; separate open-ring coil clip. Research sources in the README.
 - Not printed yet. Preset sizes are estimates from photos and typical tools (no HL 1500 S drawing found).
+- 2026-12-31: `print_settings` for the 3MF export (calculated, not printed): PETG, on its back as before, no supports, 5 walls,
+  solid screw ears and rack tooth roots. The boxes change the infill only: sliced with another wall count, they cut the walls at the box.

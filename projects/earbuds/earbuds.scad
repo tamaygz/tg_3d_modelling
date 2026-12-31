@@ -247,17 +247,15 @@ report = [["case width", cs[0]], ["case thickness", cs[1]], ["case height", cs[2
           ["mounting plates fitted", container_mount_count(mount)], ["mounting as asked", mount_note == "" ? 1 : 0]];
 
 // ---------- how to print it: docs/printing.md (calculated starting values) ----------
-// widest flat top of a wall opening: at most a cell less its rib
-open_top = let(f = pattern_features(wall_spec)) max(f[1], (is_list(wall_spec[1]) ? wall_spec[1][0] : wall_spec[1]) - f[0]);
-wide_open = (wmode == "through_cut" || wmode == "open_lattice") && open_top > 25;      // only with a large wall_cell
+airy = pattern_airy(wall_spec, wmode);      // wide window tops (large wall_cell), or ribs whose lowest points start in mid-air
 print_settings = [
   // upright, no supports: the pattern's bridges and the cable openings are short; the default 3 loops make walls up to
-  // 2.6 mm solid. But: the mounting sockets' ceilings, or every overhang where a large wall_cell leaves wide window tops.
+  // 2.6 mm solid. But: the mounting sockets' ceilings, or every overhang where the pattern cannot print in the air (airy).
   // Snug columns stay inside the opening, where they pull out again
-  each container_mount_print("holder", mount),                                                   // solid zone: 6 walls; support pulls out of the open socket
-  if (wide_open) ["holder", "enable_support=1", "support_type=normal(auto)", "support_style=snug", "support_top_z_distance=0.2"],
+  each container_mount_print("holder", mount),                                                   // solid zone; support pulls out of the open socket
+  if (airy) ["holder", "enable_support=1", "support_type=normal(auto)", "support_style=snug", "support_top_z_distance=0.2"],
   if (has_cable && cable == "dock" && on_floor)                                                  // takes the push and pull of plugging in
-      ["holder", "modify", [cable_x - hole[0]/2 - 4, cable_y - hole[1]/2 - 4, 0], [hole[0] + 8, hole[1] + 8, ft], "wall_loops=6"],
+      ["holder", "modify", [cable_x - hole[0]/2 - 4, cable_y - hole[1]/2 - 4, 0], [hole[0] + 8, hole[1] + 8, ft], "sparse_infill_density=100%"],
   if (h_ref > 3*size[1]) ["holder", "brim_type=outer_only", "brim_width=5"],                     // a high back on a slim foot
   each attach_print(has_att ? attach_type : "none", attach_joint, a_opts, COL_GREY_DARK)         // hidden behind the holder: its filament, its plate
 ];

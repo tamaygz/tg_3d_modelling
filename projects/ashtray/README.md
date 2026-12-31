@@ -137,7 +137,7 @@ Starting values (calculated, nothing printed yet). **Export .3MF** sets them for
 - **Material:** PETG for every part, all in one colour, so there are no filament changes. ASA for a tray in full sun (pick the
   filament in Bambu Studio). No PLA.
 - **Walls:** 4 on every part, which fills the 2 to 3 mm walls of tube, funnel and container and backs the threads; 15% infill
-  and 6 top layers in the tray; 6 bottom layers in the container; 8 walls in the pad of the mounting plates.
+  and 6 top layers in the tray; 6 bottom layers in the container; solid infill in the pad of the mounting plates.
 - **Supports:** none in the usual versions, and never in the thread. The export adds them in three places only: at the lower end
   of the plate sockets (with `attach_type`), under the upper edge of the fixed funnel (with `tray_lip = "one_piece"`) and inside
   a funnel flatter than 45 degrees. Some attachment plates bring their own.

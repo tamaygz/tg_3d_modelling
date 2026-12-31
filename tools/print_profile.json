@@ -25,5 +25,7 @@
   "support_interface_spacing", "support_expansion", "bridge_no_support", "max_bridge_length"],
  "part_keys": ["wall_loops", "sparse_infill_density", "sparse_infill_pattern", "infill_direction", "top_shell_layers",
   "top_shell_thickness", "bottom_shell_layers", "bottom_shell_thickness", "top_surface_pattern", "bottom_surface_pattern",
-  "ironing_type", "outer_wall_speed", "inner_wall_speed", "sparse_infill_speed", "internal_solid_infill_speed", "top_surface_speed", "bridge_speed"]
+  "ironing_type", "outer_wall_speed", "inner_wall_speed", "sparse_infill_speed", "internal_solid_infill_speed", "top_surface_speed", "bridge_speed"],
+ "box_keys": ["sparse_infill_density", "sparse_infill_pattern", "infill_direction", "top_shell_layers", "top_shell_thickness",
+  "bottom_shell_layers", "bottom_shell_thickness", "top_surface_pattern", "bottom_surface_pattern", "ironing_type"]
 }

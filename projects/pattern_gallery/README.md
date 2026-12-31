@@ -112,6 +112,10 @@ Every part the configurators offer (`part` dropdown, **Show parts** checkboxes);
 
 ## Notes
 
+- **Printing** (calculated starting values, set in the 3MF export): PETG, everything in one colour, 3 walls, 15% infill
+  (ribs up to about 2.5 mm are solid), flat with the pattern up, box upright, 0.2 mm layers; weaves and finely stepped
+  reliefs 0.12 mm. No supports, except under raised box walls with `box_relief` above 1 mm. The 16 tiles take 2 plates,
+  about 4.2 h and 94 g; the box with its lid one plate, 1.5 h and 30 g.
 - **Printability:** every module checks the pattern against `min_strut` (0.8 mm) and `min_opening` (1 mm) and stops with
   a message that says what to change. Nothing is adjusted silently. Set the limits for your nozzle.
 - **Loose pieces:** Truchet arcs and plain ripples do not form one network, so they cannot be cut through or stand

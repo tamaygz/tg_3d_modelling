@@ -611,10 +611,10 @@ print_settings = [
   // clear: solid, lines all one way (fewer air gaps that scatter), slow; 2 loops fill the clip legs. One filament, one plate
   ["sparkle_a sparkle_b", str("color=", COL_CLEAR), "wall_loops=2", "sparse_infill_density=100%", "sparse_infill_pattern=alignedrectilinear", "outer_wall_speed=50", "inner_wall_speed=50", "sparse_infill_speed=50", "internal_solid_infill_speed=50", "top_surface_speed=50"],
   ["grommet", "filament=TPU", "wall_loops=4"],                                                   // 5 % strain when the cable goes in: too much for PETG
-  ["enclosure", "modify", [-tw[0]/2, -tw[1]/2, ef], [tw[0], tw[1] + (on_wall ? max(0, z_back - tw[1]/2) : 0), z_t - ef], "wall_loops=6"],    // the stem's tower: solid
-  for (x=box_scr) ["enclosure", "modify", [x - W_HEAD/2 - 5, z_back - ew - 3, box_scr_z - W_HEAD/2 - 5], [W_HEAD + 10, ew + 3, W_HEAD + 10], "wall_loops=6"],     // wall screws
-  ["joint", "modify", [-stem_box[0], zb, stem_box[1]], [2*stem_box[0], zf - zb, R_s - r_ch], "wall_loops=6", "sparse_infill_density=60%"],       // the stem's socket holds the whole burst
-  for (p=joint_scr) ["joint", "modify", [p[0] - W_HEAD, half, z_joint + p[1] - W_HEAD], [2*W_HEAD, zf - half, 2*W_HEAD], "wall_loops=8"],        // wall screws
+  ["enclosure", "modify", [-tw[0]/2, -tw[1]/2, ef], [tw[0], tw[1] + (on_wall ? max(0, z_back - tw[1]/2) : 0), z_t - ef], "sparse_infill_density=100%"],    // the stem's tower: solid
+  for (x=box_scr) ["enclosure", "modify", [x - W_HEAD/2 - 5, z_back - ew - 3, box_scr_z - W_HEAD/2 - 5], [W_HEAD + 10, ew + 3, W_HEAD + 10], "sparse_infill_density=100%"],     // wall screws
+  ["joint", "modify", [-stem_box[0], zb, stem_box[1]], [2*stem_box[0], zf - zb, R_s - r_ch], "sparse_infill_density=100%"],       // the stem's socket holds the whole burst
+  for (p=joint_scr) ["joint", "modify", [p[0] - W_HEAD, half, z_joint + p[1] - W_HEAD], [2*W_HEAD, zf - half, 2*W_HEAD], "sparse_infill_density=100%"],        // wall screws
   if (wide) [str("joint connector fit_test", end_cap_style == "point" ? " end_cap" : ""), "enable_support=1", "support_type=normal(auto)", "support_top_z_distance=0.2"],    // pulls out of the open sockets
   if (wide && tie_on) ["joint", "block", [-9, on_wall ? half - tie_h - 1 : -half, z_joint + tie_y - 9], [18, tie_h + 1, 18]],                   // ... but not under the zip-tie anchor
   if (bS[0] > 20) ["enclosure", "enable_support=1", "support_type=normal(manual)", "support_top_z_distance=0.2"],                               // same for the wire openings under a wide stem

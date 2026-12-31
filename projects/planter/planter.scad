@@ -354,6 +354,7 @@ function k_at(z) = shell_taper_k(sc, ht, z);
 function u_dir(a) = shell_dist_at_dir(pts, a);                  // distance along the foot to direction a
 function r_dir(a, z=0) = norm(shell_pt_at(pts, u_dir(a)))*k_at(z);   // outer radius in direction a at height z
 function dir_v(a) = [cos(a), sin(a)];
+r_big = max([for (p=pts) norm(p)])*max(1, sc) + 10;             // a circle round the whole pot (without tank and saucer)
 Rm = sum([for (p=pts) norm(p)])/len(pts);                         // mean foot radius
 
 // ---------- heights ----------
@@ -556,18 +557,19 @@ zones = concat([[0, 6]], has_tower ? [[u_dir(tank_dir), 2*tk_ro + 6]] : [],   //
                has_att ? [[u_dir(att_dir), mount[9] + 8]] : []);   // no pattern under the mounting pad
 
 // tables read by the tools
+buoy_tip = has_shaft ? 0 : atan(tk_sl*sin(tank_dir));            // rod and topper lean with a tower at the front or back: turned back flat onto the bed
 parts = [
   ["pot", liner ? (stacked ? "Water tub" : "Liner") : "Pot", "PETG, 4+ perimeters", [0, 0, 0], liner ? COL_GREY : COL_TERRACOTTA],
-  ["insert", "Soil insert", "PETG / PLA", [0, 0, 120], COL_SAGE],
-  ["wick", "Wick basket", "PETG / PLA", [0, 0, 60], COL_SAGE],
-  ["float", "Float", "PETG, 0% infill", [0, 0, 170], COL_WATER, "group=buoy"],
-  ["rod", "Rod", rod == "skewer" ? "bamboo skewer (reference)" : "PETG / PLA", [0, 0, 170], COL_WHITE, "group=buoy", "print=x90"],
-  ["topper", "Topper", "PLA", [0, 0, 175], COL_PETAL, "group=buoy", "print=x270", "plate=topper"],
-  ["face", "Topper face", "PLA black", [0, -6, 175], COL_INK, "group=buoy", "print=x270", "plate=topper", str("pieces=", face_pieces())],
+  ["insert", "Soil insert", stacked ? "PETG, 4+ perimeters" : "PETG", [0, 0, 120], COL_SAGE],
+  ["wick", "Wick basket", "PETG", [0, 0, 60], COL_SAGE],
+  ["float", "Float", "PETG, air-tight", [0, 0, 170], COL_WATER, "group=buoy"],
+  ["rod", "Rod", rod == "skewer" ? "bamboo skewer (reference)" : "PETG", [0, 0, 170], COL_WHITE, "group=buoy", str("print=x", 90 + buoy_tip)],
+  ["topper", "Topper", "PETG, 15% infill", [0, 0, 175], COL_PETAL, "group=buoy", str("print=x", 270 + buoy_tip), "plate=topper"],
+  ["face", "Topper face", "PETG black", [0, -6, 175], COL_INK, "group=buoy", str("print=x", 270 + buoy_tip), "plate=topper", str("pieces=", face_pieces())],
   ["cap", "Tank cap", "PETG", [0, 0, 40], COL_WATER, "print=x180"],
   ["saucer", "Saucer", "PETG", [0, 0, -40], COL_TERRACOTTA],
-  ["collar", "Rim collar", "PETG / PLA", [0, 0, 220], COL_GREY_DARK, "print=x180"],
-  ["riser", "Riser ring", "PETG / PLA", [0, 0, -60], COL_GREY],
+  ["collar", "Rim collar", "PETG", [0, 0, 220], COL_GREY_DARK, "print=x180"],
+  ["riser", "Riser ring", "PETG", [0, 0, -60], COL_GREY],
   ["hw_can", "Your container (back half shown)", "reference", [0, 0, 0], COL_SILVER],
   each container_round_rows(attach_type, mount, attach_joint, opts=a_opts)
 ];
@@ -596,6 +598,29 @@ report = [["lean of the wall (deg)", lean], ["water (ml)", water_ml], ["tank (ml
           ["max mark on the rod (mm from its foot)", want_float && want_mark ? mark_h : 0], ["collar centring ring", col_ring ? 1 : 0],
           ["mounting plates fitted", has_att ? len(mount[2]) : 0], ["mounting as asked", att_note == "" ? 1 : 0],
           ["mounting pad depth at its edge", has_att ? mount[8] : 0]];
+band_open = band_mode_used == "through_cut" ? max(pattern_features(band_spec)[1], (is_list(band_spec[1]) ? band_spec[1][0] : band_spec[1]) - pattern_features(band_spec)[0]) : 0;   // widest flat top of a cut-out
+base_col = liner ? COL_GREY : COL_TERRACOTTA;
+print_settings = [
+  // everything that holds water is solid: no hollow path through floor, tank web or mounting pad where a leak could spread;
+  // random seam: aligned, the ends of all 6 loops lie in one strip 2.5 mm wide from top to bottom, a path through the wall
+  [stacked ? "pot insert saucer" : "pot saucer", "seam_position=random", "wall_loops=5", "sparse_infill_density=100%"],
+  if (h_ref > 6*R0*min(1, aspect) || ((s_shape == "polygon" && sides <= 4 || s_shape == "rounded_square") && 2*R0 > 150))
+      ["pot insert", "brim_type=outer_only", "brim_width=5"],                                    // tall on a small foot, or long with corners that lift
+  if (band_open > 25) ["pot", "enable_support=1", "support_type=normal(manual)", "support_style=snug", "support_top_z_distance=0.2"],
+  if (band_open > 25) ["pot", "enforce", [-r_big, -r_big, band_z], [2*r_big, 2*r_big, rng[1] - band_z]],   // very large pattern cells: bridges too long for PETG
+  each container_round_print("pot", mount),                                                      // sockets: 6 walls, support under their ceilings only
+  // the guide ring's hub hangs in the middle of the shaft: a column from the bed, pulled out through the open bottom
+  if (has_shaft && want_float || stacked) ["insert", "enable_support=1", "support_type=normal(manual)", "support_style=snug", "support_top_z_distance=0.2", "support_on_build_plate_only=1"],
+  if (has_shaft && want_float) ["insert", "enforce", concat(g_xy - [sh_ri, sh_ri], [z_ti - 2.4]), [2*sh_ri, 2*sh_ri, 0.8]],
+  if (stacked) ["insert", "enforce", [-r_big, -r_big, z_t - 0.4], [2*r_big, 2*r_big, 0.8]],      // the step on the tub's rim starts in the air, and it is the joint
+  if (sc > 1 && lean > 50 && !has_att) ["pot insert", "enable_support=1", "support_type=tree(auto)", "support_top_z_distance=0.2", "support_on_build_plate_only=1"],   // a very flat flare
+  ["float", "seam_position=random", "brim_type=outer_only", "brim_width=3"],                                             // stands on a 1.2 mm ring; its walls are all perimeters: tight and light
+  ["rod", "wall_loops=4", "brim_type=outer_only", "brim_width=5"],                               // a round bar touches the bed along a line
+  ["float rod", str("color=", COL_SAGE)],                                                        // hidden in the insert's shaft: its filament, its plate
+  ["topper", "wall_loops=2", "sparse_infill_density=15%"],                                       // the float has to lift it
+  ["cap", "wall_loops=5", "sparse_infill_density=100%", str("color=", liner && collar ? COL_GREY_DARK : base_col)],   // air-tight, and the thread takes the torque
+  each attach_print(has_att ? attach_type : "none", attach_joint, a_opts, base_col)              // hidden behind the pot
+];
 
 // ---------- openings: never across the seam ----------
 // the overflow must not open into the tower or tank (into a sealed tank it would also break its seal): opposite side

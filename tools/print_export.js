@@ -31,7 +31,7 @@ const PrintExport = (() => {
       if (Array.isArray(r[2])) boxes.push({ kind: r[1], lo: r[2], size: r[3], set: kv }); else Object.assign(set, kv);
     }
     if (boxes.some(b => b.kind === "enforce") && !("enable_support" in set))   // only where the boxes ask for it
-      Object.assign(set, { enable_support: "1", support_type: "tree(manual)" });
+      Object.assign(set, { enable_support: "1", support_type: set.support_type || "normal(manual)" });
     if (!profile.filaments[set.filament]) set.filament = "PETG";
     return { set, boxes };
   }
@@ -249,7 +249,7 @@ const PrintExport = (() => {
         cfg.push(`    <part id="${id}" subtype="${subtype}">\n${meta({ name: label, matrix: "1 0 0 0 0 1 0 0 0 0 1 0 0 0 0 1", ...extra }, "      ")}    </part>\n`);
       };
       for (const b of u.bodies) add(b.part.label, b.tri, "normal_part", { extruder: b.fil, ...only(b.set, P.part_keys) });
-      for (const b of u.bodies) for (const q of b.boxes) if (KIND[q.kind]) add(`${b.part.label} ${q.kind}`, q.tri, KIND[q.kind], only(q.set, P.part_keys));
+      for (const b of u.bodies) for (const q of b.boxes) if (KIND[q.kind]) add(`${b.part.label} ${q.kind}`, q.tri, KIND[q.kind], only(q.set, P.box_keys));
       model.push(`<object id="${++id}" p:UUID="${uid()}" type="model" name="${esc(u.name)}"><components>${comps.join("")}</components></object>\n`);
       const objectSet = Object.assign({}, ...u.bodies.map(b => only(b.set, P.object_keys)).reverse());
       config.push(`  <object id="${id}">\n${meta({ name: u.name, extruder: u.bodies[0].fil, ...objectSet }, "    ")}${cfg.join("")}  </object>\n`);

@@ -594,19 +594,16 @@ report = [["perimeter", perimeter], ["wall cell used", is_list(wall_spec[1]) ? w
           ["stacking", st_on ? stack : "none"], ["stack pitch", round(stack_pitch(st, h_ref)*100)/100], ["stacking as asked", stack_note == "" ? 1 : 0], ["width at the collar", bw_top], ["fits the bed", bed_note == "" ? 1 : 0]];
 
 // ---------- how to print it: docs/printing.md (calculated starting values) ----------
-bridge_max = 25;                                      // open_top() is an upper bound (real tops: about 0.85 of it), so bridges stay near 20 mm
-// widest flat top of a wall's openings: at most a cell less its rib (the stated opening is an inner width; sandy's pits exceed a cell)
-function open_top(sp) = let(f = pattern_features(sp)) max(f[1], (is_list(sp[1]) ? sp[1][0] : sp[1]) - f[0]);
-wide_open = len([for (r=split ? ["front", "back", "left"] : ["left"]) let(sp = side_spec(side_name(r)), m = safe_mode(side_mode(r), sp))
-    if ((m == "through_cut" || m == "open_lattice") && open_top(sp) > bridge_max) 1]) > 0;
+airy = len([for (r=split ? ["front", "back", "left"] : ["left"]) let(sp = side_spec(side_name(r)))
+    if (pattern_airy(sp, safe_mode(side_mode(r), sp))) 1]) > 0;      // wide window tops (large cells), or ribs whose lowest points start in mid-air
 print_settings = [
   // upright, no supports: feet, collars, ledges and pads are 45 degrees, the patterns' own bridges are short;
   // the default 3 loops make walls up to 2.6 mm solid
-  // but: the mounting sockets' ceilings, or every overhang where very large pattern cells leave wide flat window tops.
+  // but: the mounting sockets' ceilings, or every overhang where a pattern cannot print in the air (airy).
   // Snug columns stand in the opening itself, where tree branches would reach out to the next part on the plate
-  if (has_att) each container_mount_print("box", mount),                                         // solid zone: 6 walls; support pulls out of the open socket
-  if (wide_open) ["box", "enable_support=1", "support_type=normal(auto)", "support_style=snug", "support_top_z_distance=0.2"],
-  if (wide_open && st_on && stack == "pegs") for (p=stack_peg_pts(st, pts))
+  if (has_att) each container_mount_print("box", mount),                                         // solid zone; support pulls out of the open socket
+  if (airy) ["box", "enable_support=1", "support_type=normal(auto)", "support_style=snug", "support_top_z_distance=0.2"],
+  if (airy && st_on && stack == "pegs") for (p=stack_peg_pts(st, pts))
       ["box", "block", [p[0] - peg_d/2 - 1, p[1] - peg_d/2 - 1, 0], [peg_d + 2, peg_d + 2, stack_post_h(st, floor_t)]],   // peg sockets: short bridges, keep them clean
   if (max(bw_top, bd_top) <= bed_size - 20 && (h_ref > 3*min(bw, bd) || (boxy && corners == "square" && max(bw, bd) > 150)))
       ["box", "brim_type=outer_only", "brim_width=5"],                                           // slim and tall, or long with sharp corners that lift

@@ -290,7 +290,7 @@ report = concat([["plate", str(W, " x ", D, " mm")], ["cradle drop", str(round(D
 // one print colour for all moving parts: the preview colours only tell them apart, and the parts then share a plate
 print_settings = [
   ["plate", "wall_loops=4", "sparse_infill_density=15%"],         // 4 walls fill the 3 mm floor, arm and hook; the thick sides stay light
-  for (sg=[-1, 1]) ["plate", "modify", [sg < 0 ? -x_out : x_cheek, py - acc_d, P2z - acc_d], [ct, 2*acc_d, s + 2*acc_d], "wall_loops=6", "sparse_infill_density=100%"],   // cheeks: the pivots carry the bottle
+  for (sg=[-1, 1]) ["plate", "modify", [sg < 0 ? -x_out : x_cheek, py - acc_d, P2z - acc_d], [ct, 2*acc_d, s + 2*acc_d], "sparse_infill_density=100%"],   // cheeks: the pivots carry the bottle
   if (!base_down) ["plate", "brim_type=outer_only", "brim_width=5"],                                         // W tall on a slim edge
   if (!base_down) ["plate", "enforce", [-x_cheek - 2, -D - 1, pt], [4, D + ta + 2, Hb + 2 - pt]],            // the upper side hangs over the pocket; bores and slots stay free
   if (bolts && !base_down) for (sg=[-1, 1]) ["plate", "enforce", [sg*sc_x + brb - 2, -tl - 1, bz - brb - 1], [4, tl + 1, 2*brb + 2]],   // tunnel blocks stand out of the arm

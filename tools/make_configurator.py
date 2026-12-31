@@ -205,7 +205,7 @@ def check_print(scad: Path):
             bad.append(f"{r[0]}: a box is [\"modify\" | \"block\" | \"enforce\", [x, y, z], [w, d, h]], not {r[1:4]}")
         for x in r[4:] if area else r[1:]:
             k, eq, v = x.partition("=") if isinstance(x, str) else ("", "", "")
-            if not eq or k not in (P["part_keys"] if area else known):
+            if not eq or k not in (P["box_keys"] if area else known):
                 bad.append(f"{r[0]}: unknown setting {x!r} (tools/print_profile.json lists them)")
             elif k == "filament" and v not in P["filaments"]:
                 bad.append(f"{r[0]}: unknown filament {v!r}")

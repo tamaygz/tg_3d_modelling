@@ -100,7 +100,7 @@ checks = a_type == "none" ? [] : [["attach", "plaque", "clear"]];
 // how to print it, for the configurators' 3MF export: ["part ids", "key=value", ...]; every key: docs/printing.md
 print_settings = [
   ["plaque", "sparse_infill_density=15%"],                     // decorative
-  each attach_socket_print("plaque", a_type, a_size, a_x, a_y, thickness),   // the sockets carry the weight: denser, their ceilings supported
+  each attach_socket_print("plaque", a_type, a_size, a_x, a_y, thickness),   // the sockets carry the weight: solid, their ceilings supported
   each attach_print(a_type, attach_joint, a_opts)
 ];
 report = [["width", width], ["height", height], ["text size", text_size]];

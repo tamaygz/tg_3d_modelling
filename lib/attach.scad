@@ -233,14 +233,14 @@ function attach_print(type, joint="none", opts=undef, colour="#4d6170") = let(
         concat(["attach_joint"], base, bed),                                                  // the socket's ceiling: 40 mm and more, 4 mm above the bed
         concat(["attach_ring"], base)] : [],
     (type != "none" && joint == "angle") || all ? [concat(["attach_angle"], base, bed)] : []);  // the wedge's rim round the snap core, 4 mm above the bed
-// Print settings of the host's sockets (host part `id`, back face z = 0): a denser box round each one, which carries the
+// Print settings of the host's sockets (host part `id`, back face z = 0): a solid box round each one, which carries the
 // weight in its snap grooves, and support under the ceilings only: 30-60 mm bridges, too long for PETG, that lift out of
 // the open socket. down = false: the host prints with its sockets open upwards (no support). host_t = its thickness.
 //   print_settings = [ ["plaque", ...], each attach_socket_print("plaque", a_type, a_size, a_x, a_y, thickness), ... ];
 function attach_socket_print(id, type, size, xs, y, host_t=undef, down=true) = type == "none" || is_undef(xs) ? [] : let(
     d = attach_dims(size), t = is_undef(host_t) ? attach_host_t() : host_t) concat(
     down ? [[id, "enable_support=1", "support_type=normal(manual)", "support_top_z_distance=0.2", "support_on_build_plate_only=1"]] : [],
-    [for (x=xs) [id, "modify", [x - d[0]/2 - 5, y - d[1]/2 - ATTACH_NOTCH - 5, 0], [d[0] + 10, d[1] + ATTACH_NOTCH + 10, t], "wall_loops=6", "sparse_infill_density=40%"]],
+    [for (x=xs) [id, "modify", [x - d[0]/2 - 5, y - d[1]/2 - ATTACH_NOTCH - 5, 0], [d[0] + 10, d[1] + ATTACH_NOTCH + 10, t], "sparse_infill_density=100%"]],
     down ? [for (x=xs) [id, "enforce", [x - d[0]/2 + 2, y - d[1]/2 + 2, attach_depth() - 0.2], [d[0] - 4, d[1] - 4, 0.6]]] : []);
 // Draws all of it, seated on a host whose back face is z = 0 (sockets at xs, y). `part` = the project's part
 // variable ("all" or one id): only that part is drawn, so a project needs just this one line.

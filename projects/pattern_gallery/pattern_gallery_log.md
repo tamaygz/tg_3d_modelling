@@ -37,6 +37,9 @@
   convex, fluted = concave with a floor, ribbed = flat); tied like waves when cut through; touching ribs stay
   touching when fitted round a wall.
 
+## 2026-12-31 – print settings
+- `print_settings` table for the 3MF export: PETG instead of PLA, one colour, 15% infill, 0.12 mm layers for weaves and fine relief steps, supports only under raised box walls deeper than 1 mm (calculated, not printed).
+
 ## Prints and feedback
 - (none yet)
 

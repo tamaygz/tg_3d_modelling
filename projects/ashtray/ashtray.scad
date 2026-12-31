@@ -520,7 +520,7 @@ print_settings = [
   if (fn_low || fn_ledge || has_att) [str(fn_low && fmode == "insert" ? "funnel " : "", fn_ledge || has_att || fmode == "fixed" ? mt : ""), "enable_support=1", "support_type=tree(manual)", "support_top_z_distance=0.2"],   // only in the boxes below; nowhere in the thread
   if (fn_low) [fmode == "insert" ? "funnel" : mt, "enforce", [-r_fm, -r_fm, z_th], [2*r_fm, 2*r_fm, z_ft - z_th]],   // inside of a flat funnel
   if (fn_ledge) ["tray", "enforce", [-r_b - ft_h, -r_b - ft_h, z_ft - 0.5], [2*(r_b + ft_h), 2*(r_b + ft_h), 0.6]],   // that edge starts in the air
-  if (has_att) concat([mt, "modify"], pad_box(r_b, mount_m[4], mount_m[9], mount_m[10][0], mount_m[10][1] - mount_m[10][0]), ["wall_loops=8"]),   // solid: the plates carry everything here
+  if (has_att) concat([mt, "modify"], pad_box(r_b, mount_m[4], mount_m[9], mount_m[10][0], mount_m[10][1] - mount_m[10][0]), ["sparse_infill_density=100%"]),   // solid: the plates carry everything here
   if (has_att) concat([mt, "enforce"], let(d = attach_dims(mount_m[1]), xs = mount_m[2])       // lower end of the sockets: a 30 to 60 mm ledge
       pad_box(mount_m[4] - attach_depth(), mount_m[4], max(xs) - min(xs) + d[0] - 2, mount_m[5] - d[1]/2 - 0.3, 0.6)),
   each attach_print(has_att ? attach_type : "none", attach_joint, a_opts, colour=COL_GREY_DARK)

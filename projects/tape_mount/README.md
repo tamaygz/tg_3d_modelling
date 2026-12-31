@@ -60,9 +60,13 @@ Notes
 - The plate grows to hold the sockets: an S socket needs about 52 mm, so on small rolls (office, washi tape) the
   plate shows around the roll (report line "plate hidden behind the roll"). A flange or `attach_type = flat`
   (glue or tape) keeps it small.
-- Print the mount on its back (plate on the bed); the hook grows straight up, the 45° flare and lip print without
-  supports, the sockets are short bridges. PETG or PLA. A full 50 m duct tape roll weighs under 1 kg: the hook's
-  section stays far below the layer strength.
+- Printing (calculated starting values, set by themselves in the configurator's 3MF export): PETG for all parts, the
+  mount on its back (plate on the bed), the hook grows straight up. The 45° flare, lip and stop rib need no supports;
+  only the sockets' ceilings (and some attachment types, such as the clamp) get
+  some, which pull out of the open side. 6 walls, because the hooks and the flange
+  bend across their layers (small hooks and the flange become nearly solid). Mount and attachment plates share one filament and one print plate.
+- Strength: a full 50 m duct tape roll weighs under 1 kg, far below the layer strength of its hook. A hook for a 25 mm
+  core is only 5 mm deep: for an inner roll held at the front, pull the tape gently or raise `hook_depth`.
 
 ## Parts
 

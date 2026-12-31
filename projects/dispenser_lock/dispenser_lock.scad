@@ -288,7 +288,7 @@ bar_z0 = cam ? bz0 : min(z_k, z_ht - 3) - 1;                        // the box r
 print_settings = [
   ["*", str("color=", COL_FIXTURE)],                                // the preview colours only tell the parts apart: one filament, one plate
   ["ring", str("wall_loops=", ceil(ring_wall/2/0.42))],             // walls fill the clip: every line runs along its bending (same rule as dispenser_gauge's test clips, so they predict its grip)
-  ["ring", "modify", [x_in, bar_y0, bar_z0], [bx1 - x_in, y_bb - bar_y0, hr - bar_z0], "wall_loops=8"],   // bar and rib hang from the clip: the paddle's push bends them across the layers
+  ["ring", "modify", [x_in, bar_y0, bar_z0], [bx1 - x_in, y_bb - bar_y0, hr - bar_z0], "sparse_infill_density=100%"],   // bar and rib hang from the clip: the paddle's push bends them across the layers
   if (!cam) ["ring", "enable_support=1", "support_type=tree(auto)", "support_on_build_plate_only=1", "support_top_z_distance=0.2"],   // for the housing's flat top, 15 mm above the plate
   if (!cam) ["ring", "block", [hx0 - 5, y_hf - 5, hz0 - 5], [hx1 - hx0 + 10, y_hb1 - y_hf + 10, z_ht - 1 - hz0 + 5]],   // nothing past that face: branches lean into the channels, gate slot and pin holes
   if (cam && clicks) ["ring", "enable_support=1", "support_type=normal(manual)", "support_style=snug", "support_top_z_distance=0.2"],

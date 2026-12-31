@@ -160,6 +160,10 @@ function pattern_recess_levels(p) = let(s = _ps(p)) s[0] == "sandy" ? pattern_le
 function pattern_engrave_cut(p) = (is_string(p) ? p : p[0]) == "sandy" ? "cells" : "lines";
 
 // ---------- printability ----------
+// does a wall cut out in this pattern need support when it prints upright? Openings with flat tops wider than about
+// 20 mm (at most a cell less its rib, about 0.85 of it real), or ribs whose lowest points start in mid-air
+function pattern_airy(p, mode) = (mode == "through_cut" || mode == "open_lattice") && (let(s = _ps(p), f = pattern_features(s))
+    max(f[1], pat_xy(_pc(s))[0] - f[0]) > 25 || s[0] == "flowing_waves" || s[0] == "concentric_ripples");
 // [smallest rib width, smallest opening] of a spec
 function pattern_features(p) = let(s = _ps(p), n = s[0], c = pat_xy(_pc(s)), st = pat_xy(s[2]))
     n == "hex_honeycomb" ? [st[0], c[0] - st[0]] :

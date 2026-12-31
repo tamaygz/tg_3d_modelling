@@ -71,9 +71,9 @@ Every part the configurators offer (`part` dropdown, **Show parts** checkboxes);
   Raise `rise_back` to make room. A desk holder with a floor opening needs the cable to leave through the
   slot at the back.
 - **Printing** (calculated starting values, set in the exported 3MF): PETG, upright as modelled, 0.2 mm layers, 3 walls
-  (walls up to about 2.6 mm come out solid), 20% gyroid, no supports. With mounting sockets the solid zone gets 6 walls and
+  (walls up to about 2.6 mm come out solid), 20% gyroid, no supports. With mounting sockets the solid zone gets solid infill and
   support only under the socket ceiling; pull it out through the open socket before you snap the plate in. A dock
-  opening in the floor gets 6 walls around it. A pattern with openings wider than 25 mm (large `wall_cell`) gets
+  opening in the floor is solid around it. `flowing_waves`, `concentric_ripples` and patterns with openings wider than 25 mm (large `wall_cell`) get
   supports in the openings, a very high `rise_back` a brim. The holder and its attachment parts share one filament and, as far as they fit, one plate.
 - **Patterns** scale with the holder (`wall_cell = 0`); patterns that cannot be cut through are raised instead (see the report).
 - The white block in the viewer is the case, for checking the fit; it is not printed.

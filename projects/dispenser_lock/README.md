@@ -87,7 +87,7 @@ Then push the clip onto the dispenser's band from the front: its open side goes 
 (default set: about 1.5 h and 40 g sliced). The print files hold the default (wedge) set; for the cam export the ring, cam, shaft and
 knob from the configurator with `mechanism = "cam"` (its ring has the bar with the click tongue).
 
-- Ring with bar and housing: upside down, so the clip bends along its layers. Walls fill the clip (5 for a 4 mm ring), 8 walls in the bar
+- Ring with bar and housing: upside down, so the clip bends along its layers. Walls fill the clip (5 for a 4 mm ring), solid infill in the bar
   where it hangs from the clip. Wedge and push: tree supports from the plate, only under the housing's flat top; the wedge cavity,
   channels, gate slot and pin holes stay free. Cam: only two layers of support in the slot beside the click tongue; push them out with a
   thin blade before you bend the tongue.

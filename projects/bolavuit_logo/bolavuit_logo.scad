@@ -148,7 +148,7 @@ report = [ ["artwork width", logo_width], ["artboard", PXW*k], ["thinnest line (
 // how to print it, for the configurators' 3MF export: ["part ids", "key=value", ...]; every key: docs/printing.md
 print_settings = [
   ["base", "sparse_infill_density=15%"],                          // decorative: the skins of a 2.4 mm plate do the work
-  each attach_socket_print("base", a_type, a_size, a_x, a_y, bt, down=!face_down),   // denser round the sockets, support under their ceilings
+  each attach_socket_print("base", a_type, a_size, a_x, a_y, bt, down=!face_down),   // solid round the sockets, support under their ceilings
   each attach_print(a_type, attach_joint, a_opts, colour=COL_BLACK)      // hidden behind the logo: the base's black, no third filament
 ];
 if (STROKE*k < 0.8) echo(str("WARNING: at ", logo_width, " mm the banner outlines are ", STROKE*k, " mm wide; use at least ", ceil(0.8/STROKE*bv_art_w()), " mm for a 0.4 mm nozzle"));
