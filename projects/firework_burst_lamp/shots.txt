@@ -13,3 +13,4 @@ firework_kit.png | view = "kit" | 30,0
 firework_joint.png | part = "joint" | 60,20,render
 firework_box.png | part = "enclosure" | 45,-25
 firework_sparkle.png | part = "sparkle_a" | 70,25
+firework_lid.png | part = "enclosure_lid" | 130,25,render

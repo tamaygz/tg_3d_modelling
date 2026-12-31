@@ -1,5 +1,11 @@
 # Firework burst lamp: design log
 
+## v1.2 (2026-12-31)
+- Request: clip-on lid as the default for the electronics box (`lid_fixing`; `screw` = the four corner screws as before).
+- New `lib/snap.scad`: tab under the lid, 45 degree hook, groove in the wall. Checked by lifting the lid in the model: free
+  up to 0.2 mm, then the hooks catch. Clips avoid tower, wall screws, cable holes and weight chamber.
+- The box's mesh had open edges on a wall: the tower's back lay exactly in the box's back face. It now ends 0.05 mm inside.
+
 ## v1.1 (2026-12-31)
 - Request: wall mounting as the default (screw holes in the tubes and in the radial joint, stem at the wall, box below
   it), the self-supporting stand as an option. New setting `mounting`; `stand` gives the parts of v1.

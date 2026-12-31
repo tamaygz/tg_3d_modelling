@@ -7,6 +7,7 @@
 include <../../lib/core.scad>
 use <../../lib/tube.scad>
 use <../../lib/spark.scad>
+use <../../lib/snap.scad>
 use <../../lib/led.scad>
 use <../../lib/cable.scad>
 use <../../lib/pins.scad>
@@ -141,6 +142,8 @@ enclosure_height = 45; // [25:1:150]
 enclosure_wall = 2.4; // [1.6:0.2:6]
 // corner radius outside (mm)
 enclosure_corner_r = 14; // [2:1:60]
+// how the box's lid is held: clip = four tabs under the lid click into the box, screw = four screws in the corners
+lid_fixing = "clip"; // [clip, screw]
 // how deep the stem sits in the box's tower (mm)
 base_insertion_depth = 45; // [20:1:120]
 // wall of the tower round the stem (mm)
@@ -493,6 +496,20 @@ scr_n = spc_n + len(stem_scr) + len(joint_scr) + len(box_scr);
 WALL_GRIP = 25;                                             // depth of the screws in the wall
 wall_scr_len = 5*ceil((z_wall + max(-bT[1]/2, -bS[1]/2, -half, ew + 3 - z_back) + WALL_GRIP - 0.01)/5);     // to buy: next 5 mm
 
+// ---------- clips of the box's lid: two in the front wall, two in the back wall, as far out as there is room ----------
+SNP = [12, 10, 1.4, 0.6, 0.3];                               // lib/snap.scad: width, length, thickness, grip, gap
+snp_hi = EL/2 - max(0.5, er - ew) - SNP[0]/2 - 1.5;         // on the straight part of the wall
+snp_div = bay_on ? [[x_div + ew/2, ew/2]] : [];             // what is in the way: [middle, half width]
+snp_back = concat(snp_div, on_wall ? concat([[0, tw[0]/2 + rib]], [for (x=box_scr) [x, W_HEAD/2 + 5]]) : [for (e=entry_x) [e, cable_entry_d/2 + 3]]);
+function snp_find(sd, avoid) = let(v = [for (x=[snp_hi:-1:SNP[0]/2 + 4]) if (len([for (o=avoid) if (abs(sd*x - o[0]) < o[1] + SNP[0]/2 + 1.5) 1]) == 0) sd*x]) len(v) > 0 ? [v[0]] : [];
+snp_f = concat(snp_find(-1, snp_div), snp_find(1, snp_div)); snp_b = concat(snp_find(-1, snp_back), snp_find(1, snp_back));
+clip_on = lid_fixing == "clip" && len(snp_f) + len(snp_b) == 4 && ew - snap_groove_d(SNP) > 0.79;
+clip_note = lid_fixing == "clip" && !clip_on ? "lid_fixing changed to screw: no room for four clips in the box's walls (longer box, smaller corner radius or fewer cable holes)" : "";
+module at_snaps() {
+    for (x=snp_b) translate([x, by + EW/2, box_top]) children();
+    for (x=snp_f) translate([x, by - EW/2, box_top]) mirror([0, 1, 0]) children();
+}
+
 // ---------- screws that hold the tubes ----------
 arm_scr_x = insertion_depth*0.62;                           // from the socket's stop
 stem_scr_x = [0.35*stem_insertion_depth, 0.8*stem_insertion_depth];
@@ -580,7 +597,7 @@ report = [["arms", n_arms], ["arms asked for", n_in], ["smallest angle between a
   ["box outside length", L_o], ["box outside width", W_o], ["stem socket depth in the box", z_t - z_p],
   ["LEDs", led_n], ["wires that fit", wires], ["strip fits", strip_ok ? 1 : 0], ["stem rod", rod],
   ["head weight kg", m_head], ["lamp weight kg", m_all], ["ballast kg", m_ballast], if (!on_wall) ["tips over at degrees", tip_angle], if (!on_wall) ["stem buckling safety", stem_safety], if (!on_wall) ["droop at the arm tips", droop],
-  ["wall screws", scr_n], ["tube middle to the wall", on_wall ? z_wall : 0],
+  ["lid clips", clip_on ? 4 : 0], ["lid clip strain %", 100*snap_strain(SNP)], ["wall screws", scr_n], ["tube middle to the wall", on_wall ? z_wall : 0],
   ["sparkles fitted", len(sparks)], ["sparkles asked for", len(sp_want)], ["sparkle clip strain %", 100*tube_clip_strain(E_t, CLIP_WALL)], ["wall plates", a_type == "none" ? 0 : len(a_x)]];
 
 // settings cheatsheet (tools/make_cheatsheet.py)
@@ -692,7 +709,7 @@ module enclosure() {
             }
             intersection() {                                                         // posts, ribs, divider: inside the walls
                 union() {
-                    for (p=post_xy) translate([p[0], p[1], 1]) cylinder(r=post_r, h=box_top - 1);
+                    if (!clip_on) for (p=post_xy) translate([p[0], p[1], 1]) cylinder(r=post_r, h=box_top - 1);
                     tower_ribs();
                     if (bay_on) translate([x_div, by - EW/2 - 1, 1]) cube([ew, EW + 2, box_top - 5]);
                 }
@@ -712,7 +729,10 @@ module enclosure() {
         translate([-bS[0]/2, -bS[1]/2, ef]) cube([bS[0], bS[1], cz + 0.5]);
         translate([-tw[0], -bS[1]/2, ef]) cube([2*tw[0], bS[1], cz - 1]);
         translate([-bS[0]/2, -tw[1], ef]) cube([bS[0], on_wall ? tw[1] + bS[1]/2 : 2*tw[1], cz - 1]);
-        for (p=post_xy) translate([p[0], p[1], box_top - 12]) cylinder(d=pin_hole_d(mounting_hole_diameter, "tap"), h=13, $fn=24);
+        if (clip_on) {
+            at_snaps() snap_groove(SNP);
+            translate([-7, by - W_o/2 - 1, box_top - 1.6]) cube([14, 1 + ew*0.6, 3]);      // notch to lever the lid open
+        } else for (p=post_xy) translate([p[0], p[1], box_top - 12]) cylinder(d=pin_hole_d(mounting_hole_diameter, "tap"), h=13, $fn=24);
         if (bd_ok) for (sx=[-1, 1], sy=[-1, 1]) translate([bd_mid[0] + sx*bd[0]/2, bd_mid[1] + sy*bd[1]/2, 1.2]) cylinder(d=pin_hole_d(3, "tap"), h=ef + board_standoff, $fn=24);
         for (e=entry_x) entry_at(e) translate([0, -1, z_c]) rotate([-90, 0, 0]) cylinder(d=cable_entry_d, h=ew + 2);
         for (x=box_scr) translate([x, z_back, box_scr_z]) rotate([90, 0, 0]) csk_hole(ew + 3, wall_screw_d + 0.5, W_HEAD, min(ew + 2, (W_HEAD - wall_screw_d - 0.5)/2));
@@ -729,8 +749,8 @@ module enclosure() {
 }
 module tower_2d() {
     intersection() {
-        union() { offset(r=2, $fn=32) square(tw - [4, 4], center=true); if (on_wall) translate([-tw[0]/2, 0]) square([tw[0], z_back]); }
-        if (on_wall) translate([-tw[0], -tw[1]]) square([2*tw[0], tw[1] + z_back]); else square(3*tw, center=true);
+        union() { offset(r=2, $fn=32) square(tw - [4, 4], center=true); if (on_wall) translate([-tw[0]/2, 0]) square([tw[0], z_back - 0.05]); }     // a hair inside the back face: faces exactly in line leave open edges
+        if (on_wall) translate([-tw[0], -tw[1]]) square([2*tw[0], tw[1] + z_back - 0.05]); else square(3*tw, center=true);
     }
 }
 module stem_frame() { rotate([0, -90, 0]) rotate([90, 0, 0]) children(); }           // tube frame standing up: +X up, front -Y, back +Y
@@ -741,7 +761,7 @@ module vents() {
         for (sx=on_wall ? [-1, 1] : [-1], i=[0:1:ny - 1]) let(y = (i - (ny - 1)/2)*sp)
             if (!on_wall || sx > 0 || len([for (e=entry_x) if (abs(e - y) < cable_entry_d/2 + 5) 1]) == 0) translate([sx*(L_o/2 - ew/2) - ew/2 - 1, by + y - sw/2, z0]) cube([ew + 2, sw, h]);
         xa = -EL/2 + post_in + post_r + 4; xb = -tw[0]/2 - rib; nx = floor((xb - xa)/sp);
-        if (!on_wall) for (i=[0:1:nx - 1]) let(x = xa + (i + 0.5)*sp) if (len([for (e=entry_x) if (abs(e - x) < cable_entry_d/2 + 5) 1]) == 0)
+        if (!on_wall) for (i=[0:1:nx - 1]) let(x = xa + (i + 0.5)*sp) if (len([for (e=entry_x) if (abs(e - x) < cable_entry_d/2 + 5) 1]) == 0 && (!clip_on || min([for (b=snp_b) abs(b - x)]) > SNP[0]/2 + 3))
             translate([x - sw/2, W_o/2 - ew - 1, z0]) cube([sw, ew + 2, h]);
     }
 }
@@ -752,11 +772,13 @@ module enclosure_lid() {
             chamfer_extrude(lid_t, 0, 1) box_2d();
             difference() {                                                           // lip inside the walls
                 translate([0, 0, -3]) linear_extrude(3.01) difference() { offset(delta=-0.3) box_in_2d(); offset(delta=-1.9) box_in_2d(); }
-                for (p=post_xy) translate([p[0], p[1], -4]) cylinder(r=post_r + 0.4, h=4);
+                if (clip_on) translate([0, 0, -box_top]) at_snaps() translate([-SNP[0]/2 - 1, -5, -4]) cube([SNP[0] + 2, 5, 4]);
+                else for (p=post_xy) translate([p[0], p[1], -4]) cylinder(r=post_r + 0.4, h=4);
             }
+            if (clip_on) translate([0, 0, -box_top]) at_snaps() snap_tab(SNP);
         }
         translate([0, 0, -5]) linear_extrude(lid_t + 10) { offset(delta=0.4) tower_2d(); if (on_wall) translate([-tw[0]/2 - 0.4, 0]) square([tw[0] + 0.8, z_back + 1]); }     // on a wall: a slot, so the lid lifts off with the stem in place
-        for (p=post_xy) translate([p[0], p[1], 0]) csk_hole(lid_t, mounting_hole_diameter + 0.4, 2*mounting_hole_diameter + 0.6, mounting_hole_diameter/2 + 0.1);
+        if (!clip_on) for (p=post_xy) translate([p[0], p[1], 0]) csk_hole(lid_t, mounting_hole_diameter + 0.4, 2*mounting_hole_diameter + 0.6, mounting_hole_diameter/2 + 0.1);
         if (channel) port_cut(lid_port_y, lid_t);
     }
 }
@@ -981,7 +1003,7 @@ else if (view == "cables") cables_view();
 else kit_view();
 
 attach_note(a_fit[2]);
-for (n=[arm_note, jd_note, strip_note, rod_note, wire_note, splice_note, channel_note, bay_note, bd_note, entry_note, spark_note, tip_note, stem_note, plate_note, scr_note, j_note, box_note]) if (n != "") echo(str("WARNING: ", n));
+for (n=[arm_note, jd_note, strip_note, rod_note, wire_note, splice_note, channel_note, bay_note, bd_note, entry_note, spark_note, tip_note, stem_note, plate_note, scr_note, j_note, box_note, clip_note]) if (n != "") echo(str("WARNING: ", n));
 for (i=[0:n_arms - 1]) echo(str("CUT LIST: arm ", i + 1, " at ", round(arms[i][0]*10)/10, " degrees: tube ", arms[i][1], " mm"));
 if (on_wall) for (i=[0:n_arms - 1]) if (len(arm_scr(arms[i])) > 0) echo(str("DRILL LIST: arm ", i + 1, ": ", [for (x=arm_scr(arms[i])) round(x)], " mm from the joint's end"));
 stem_pl = (stem_len - (stem_pieces - 1)*SLEEVE_STOP)/stem_pieces;
