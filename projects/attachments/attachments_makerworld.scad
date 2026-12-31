@@ -632,7 +632,6 @@ function attach_fit_msg(size, height, thickness=undef) =
     !is_undef(thickness) && thickness < attach_host_t()
         ? str("attachment sockets need a host at least ", attach_host_t(), " mm thick; this one is ", thickness, " mm. Make it thicker or set attach_type to none.")
         : str("attach_size ", size, " needs ", attach_socket_len(size), " mm of height; this host has ", height, " mm. Choose a smaller size.");
-// row for the project's `parts` table
 // cutter: all sockets of a host (subtract from the host; back face z=0)
 module attach_sockets(type, size, xs, y) { if (type != "none") for (x=xs) translate([x, y, 0]) attach_socket(size); }
 // all plates of a host, seated. y_bottom / y_top = the host's lowest / highest edge (for stand and roof plates)

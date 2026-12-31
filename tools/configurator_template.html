@@ -425,6 +425,7 @@ async function exportAll(button, make) {
     const src = `include <${MODEL.main.split("/").pop()}>\n__PRINT_ECHO__\n`;
     const stl = Object.fromEntries(shown.map(p => [p.id, state[p.id].stl]));
     const r = await runJob({ files: FILES.concat(Object.entries(UPLOADS), [[probe, enc.encode(src)]]), main: probe, part: "__none__", defs: lastDefs });
+    if (my !== gen) throw new Error("the parts are being generated again, export when they are ready");
     const { parts, settings } = PrintExport.readEcho(r.log.join("\n"));
     const list = parts.filter(p => stl[p.id]).map(p => ({ ...p, stl: stl[p.id] }));
     const failed = MODEL.parts.filter(p => state[p.id]?.failed).map(p => p.label);
@@ -456,7 +457,7 @@ $("dlscad").onclick = () => {
 let gen = 0;
 async function generate() {
   const my = ++gen;
-  if (worker && pending.size) { worker.terminate(); worker = null; pending.clear() }
+  if (worker && pending.size) { worker.terminate(); worker = null; const open = [...pending.values()]; pending.clear(); for (const cb of open) cb({ log: [] }) }   // an export waiting for its answer must end too
   $("gen").disabled = true; setExports(false);
   const defs = lastDefs = MODEL.params.map(p => `${p.name}=${rawValue(p)}`);
   if (ANIM) {

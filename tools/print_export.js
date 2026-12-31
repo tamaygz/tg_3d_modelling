@@ -108,16 +108,18 @@ const PrintExport = (() => {
     }
     return { v, f };
   }
-  // the separate pieces of one part, or null when it is one piece or they lie over or inside one another (the inner
-  // skin of a hollow is a "piece" too)
+  // the separate pieces of one part, or null when it is one piece or they touch or lie inside one another (the inner
+  // skin of a hollow is a "piece" too); stacked = turned for printing, some hang in the air above others
   function pieces(tri) {
     const { v, f } = weld(tri), up = v.map((_, i) => i), find = x => { while (up[x] !== x) x = up[x] = up[up[x]]; return x };
     for (const [a, b, c] of f) { up[find(b)] = find(a); up[find(c)] = find(a) }
     const parts = new Map();
     for (const t of f) { const r = find(t[0]); if (!parts.has(r)) parts.set(r, []); for (const i of t) parts.get(r).push(...v[i]) }
     const list = [...parts.values()].map(p => ({ p, b: bounds(p) }));
-    if (list.length < 2 || list.some((c, i) => list.some((d, j) => j > i && c.b[0] < d.b[3] && d.b[0] < c.b[3] && c.b[1] < d.b[4] && d.b[1] < c.b[4]))) return null;
-    return list.map(({ p, b }) => Float64Array.from(p, (x, i) => i % 3 === 2 ? x - b[2] : x));      // each down on the bed
+    const over = ({ b: c }, { b: d }) => c[0] < d[3] && d[0] < c[3] && c[1] < d[4] && d[1] < c[4], touch = ({ b: c }, { b: d }) => c[2] < d[5] + 0.05 && d[2] < c[5] + 0.05;
+    const pairs = (test) => list.some((c, i) => list.some((d, j) => j > i && test(c, d)));
+    if (list.length < 2 || pairs((c, d) => over(c, d) && touch(c, d))) return null;
+    return Object.assign(list.map(({ p, b }) => Float64Array.from(p, (x, i) => i % 3 === 2 ? x - b[2] : x)), { stacked: pairs(over) });      // each down on the bed
   }
 
   // ---------- parts -> things to print: a part, or the parts of one `plate=` tag printed together in place ----------
@@ -137,10 +139,10 @@ const PrintExport = (() => {
       bodies = bodies.map(x => ({ ...x, tri: move(x.tri, R), boxes: x.boxes.map(q => ({ ...q, tri: move(box(q.lo, q.size), R) })) }));
       const whole = unit(bodies);
       if (ps.length > 1) return [whole];
-      // loose pieces modelled as one part: laid out one by one when asked for (split=1) or when they do not fit as they
-      // stand; otherwise (the letters of a title) they keep their places, each down on the bed
+      // loose pieces modelled as one part: laid out one by one when asked for (split=1), when they do not fit as they
+      // stand or when turning the part stacked them; otherwise (the letters of a title) they keep their places, each down on the bed
       const list = pieces(whole.bodies[0].tri);
-      if (list && !bodies[0].boxes.length && (bodies[0].set.split === "1" || whole.w > profile.bed[0] || whole.d > profile.bed[1]))
+      if (list && !bodies[0].boxes.length && (list.stacked || bodies[0].set.split === "1" || whole.w > profile.bed[0] || whole.d > profile.bed[1]))
         return list.map((tri, i) => unit([{ ...bodies[0], tri }], { name: `${ps[0].label} ${i + 1}`, piece: i + 1 }));
       return list ? [unit([{ ...whole.bodies[0], tri: concat(list) }])] : [whole];
     });

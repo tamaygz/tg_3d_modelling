@@ -93,11 +93,12 @@ These are starting values: prints of the models themselves have the last word (n
 ## Checking
 
 ```bash
-python3 tools/check_3mf.py <project>|all [name=value ...] [--slice]
+python3 tools/check_3mf.py <project>|all [name=value ...] [--slice] [--test]
 ```
 
 writes the 3MF and the zip a page would export into `build/3mf/`, and prints every part's size, overhang (area steeper than
 45 degrees in print orientation; sockets and holes always leave some), settings and the plates. A part with a large
-overhang and no support settings needs a look. `--slice` slices every plate with Bambu Studio's command line and
+overhang and no support settings needs a look. A loose piece that would hang in the air above the plate is an error;
+`--test` looks for those in every variant of `tests.txt` (run it after changing a `print=` tag or the export code). `--slice` slices every plate with Bambu Studio's command line and
 prints time, filament, filament changes and warnings (needs Bambu Studio installed: `BAMBU_STUDIO` = the program,
 `BAMBU_PROFILES` = its `resources/profiles/BBL` folder, if they are not found).

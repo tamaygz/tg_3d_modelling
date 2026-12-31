@@ -15,7 +15,7 @@ What is prepared for each project (a folder under projects/ with <name>/<name>.s
   * export file names like <name>-<part>.stl;
   * buttons for all parts as a zip of STLs and as a Bambu Studio project (web_export.js, print_export.js).
 Also writes `projects.json` (name, title, page, source links) for the release notes.
-Needs `openscad` on the PATH to read generated parts tables (falls back to a plain-text parse).
+Needs OpenSCAD to read the parts and print_settings tables.
 """
 import argparse, json, re, shutil, sys
 from pathlib import Path

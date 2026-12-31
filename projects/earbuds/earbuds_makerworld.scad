@@ -2223,7 +2223,6 @@ function attach_fit_msg(size, height, thickness=undef) =
     !is_undef(thickness) && thickness < attach_host_t()
         ? str("attachment sockets need a host at least ", attach_host_t(), " mm thick; this one is ", thickness, " mm. Make it thicker or set attach_type to none.")
         : str("attach_size ", size, " needs ", attach_socket_len(size), " mm of height; this host has ", height, " mm. Choose a smaller size.");
-// row for the project's `parts` table
 // cutter: all sockets of a host (subtract from the host; back face z=0)
 module attach_sockets(type, size, xs, y) { if (type != "none") for (x=xs) translate([x, y, 0]) attach_socket(size); }
 // all plates of a host, seated. y_bottom / y_top = the host's lowest / highest edge (for stand and roof plates)
@@ -3663,7 +3662,6 @@ module container_attach(part, m, opts, z_bottom=0, z_top=100, joint="none") {
             attach_all(part, m[0], m[1], m[2], 0, opts, z_bottom - container_mount_z(m), z_top - container_mount_z(m), joint);
     }
 }
-// rows for the project's `parts` table:  parts = [ ..., each container_attach_rows(attach_type, m, attach_joint) ];
 // Print settings of the mount in container part `id`, printed upright, for the `print_settings` table (docs/printing.md):
 // solid infill in the mounting zone, support only under the socket ceilings (see attach_socket_print).
 //   print_settings = [ ["box", ...], each container_mount_print("box", mount), ... ];
@@ -3675,6 +3673,7 @@ function container_mount_print(id, m) = is_undef(m) ? [] : let(
     [for (x=m[2]) back
         ? [id, "enforce", [m[3][0] + x - d[0]/2, m[3][1] + m[8] - attach_depth(), container_mount_z(m) + d[1]/2 - 1], [d[0], attach_depth(), 1.5]]
         : [id, "enforce", [m[3][0] + x - d[0]/2 + 1, yb - d[1]/2 + 1, attach_depth() - 1], [d[0] - 2, d[1] - 2, 1.5]]]);
+// rows for the project's `parts` table:  parts = [ ..., each container_attach_rows(attach_type, m, attach_joint) ];
 function container_attach_rows(type, m, joint="none", pull=[0, 40, 0], opts=undef) =
     attach_rows(is_undef(m) ? "none" : type, container_mount_count(m), joint, is_undef(m) || m[16] == "back" ? pull : [0, 0, -40],
                 frame=is_undef(m) || m[16] == "back" ? "back" : "flat", opts=opts);
