@@ -620,7 +620,9 @@ These are typical values; strips vary by maker, so check the datasheet. The seat
 - **Corners:** inward (inside edge, opening faces the corner), outward (wraps over an outside edge), flat (turns
   in the mounting plane: cut the strip and bridge it with an L-connector or wires there). Corners have 12 mm straight
   ends so keys fit. Matching corner diffusers come from the same sweep.
-- **Diffusers:** print them in clear or natural PETG; the legs bend 0.25 mm as they click into the wall grooves.
+- **Diffusers:** print them in clear or natural PETG; the bumps on the legs stand up to 0.25 mm over the wall's edge as
+  they click into the grooves; on shallow tracks for thin strips less (0.21 mm at 10 mm, 0.17 mm at 5 and 8 mm strips), so that neither the
+  leg nor the track's wall bends more than 2% (`led_snap_strain(spec)`, `led_snap_bump(spec)`).
 - **Embedding:** `led_recess()` cuts a slot so a track sits flush in a host, e.g. lighting behind a scoreboard's numbers.
 
 ## Cables

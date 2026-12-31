@@ -87,7 +87,9 @@ checks = concat(
   corner_type != "none" ? [["key","track",">=",0], ["key","corner",">=",0]] : [],
   corner_type != "none" && diffuser != "none" ? [["corner_diff","corner",">=",0]] : []
 );
-report = [ ["track width", W], ["track height", H], ["strip", strip[0]], ["seat", SP[0]] ];
+report = [ ["track width", W], ["track height", H], ["strip", strip[0]], ["seat", SP[0]],
+           ["diffuser snap: bump over the wall (mm)", led_snap_bump(SP) - 0.15], ["diffuser snap: strain %", led_snap_strain(SP)*100] ];
+assert(led_snap_strain(SP) <= 0.02, "the diffuser's snap would bend more than 2%");
 // how to print it, for the configurators' 3MF export: docs/printing.md
 bent = corner_type == "inward" || corner_type == "outward";
 print_settings = [

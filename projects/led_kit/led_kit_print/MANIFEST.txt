@@ -1,6 +1,6 @@
 model led_kit.scad
-rev f2e4f58
-made 2026-12-31 08:20
+rev faba17d
+made 2026-12-31 10:36
 Cable_clip.stl
 Cable_duct.stl
 Corner.stl
