@@ -314,7 +314,7 @@ report = [
 gold = str("color=", COL_GOLD);
 print_settings = [
   ["board_*", "sparse_infill_density=15%"],                                  // thick and lightly loaded: the skins do the work
-  if (do_split) for (y=strip_y) ["board_*", "modify", [x_split - dowel_l/2 - 3, y - dowel_d/2 - 3, 0], [dowel_l + 6, dowel_d + 6, dz + dowel_d/2 + 2], "sparse_infill_density=100%"],   // the dowel joint carries the bending between the halves
+  if (do_split) for (y=strip_y) ["board_*", "modify", [x_split - dowel_l/2 - 3, y - dowel_d/2 - 3, 0], [dowel_l + 6, dowel_d + 6, dz + dowel_d/2 + 2], "sparse_infill_density=100%", "sparse_infill_pattern=zig-zag"],   // the dowel joint carries the bending between the halves
   each attach_socket_print("board_l", a_type, a_size, [for (x=a_x) if (!do_split || x < x_split) x], a_y, board_t),   // the sockets carry the weight
   if (do_split) each attach_socket_print("board_r", a_type, a_size, [for (x=a_x) if (x > x_split) x], a_y, board_t),
   ["title plate_* text_*", "brim_type=no_brim"],                             // thin and flat; a brim would spoil the letters and the fit in the pockets

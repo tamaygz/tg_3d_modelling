@@ -70,7 +70,8 @@ Look at each part in its print orientation and answer, in this order:
 3. **Strength.** Walls before infill: 4 to 6 walls with 15 to 25% infill for parts that carry a load, more infill only for
    compression. Put `modify` boxes (100% infill) round screw holes, hook roots, pivots and
    latches of large parts instead of making the whole part heavy. A box never changes the walls: Bambu Studio only runs the
-   walls through a box with the same wall settings, otherwise it cuts them at the box's edge. Decorative parts: 2 to 3 walls, 10 to 15%.
+   walls through a box with the same wall settings, otherwise it cuts them at the box's edge.
+   (100% infill switches from gyroid to straight lines by itself: faster.) Decorative parts: 2 to 3 walls, 10 to 15%.
 4. **Bed.** Brim (`brim_type=outer_only`, `brim_width=5`) for tall slim parts, small footprints and long parts with
    sharp corners. Flat, wide parts need none.
 5. **Material.** PETG. TPU only for parts that must be soft (gaskets, grips, feet): it gets its own plate and does not go

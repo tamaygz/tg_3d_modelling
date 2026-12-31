@@ -32,6 +32,8 @@ const PrintExport = (() => {
     }
     if (boxes.some(b => b.kind === "enforce") && !("enable_support" in set))   // only where the boxes ask for it
       Object.assign(set, { enable_support: "1", support_type: set.support_type || "normal(manual)" });
+    for (const s of [set, ...boxes.map(b => b.set)])      // the default gyroid is slow and pointless in a solid part
+      if (s.sparse_infill_density === "100%" && !s.sparse_infill_pattern) s.sparse_infill_pattern = "zig-zag";
     if (!profile.filaments[set.filament]) set.filament = "PETG";
     return { set, boxes };
   }
@@ -155,7 +157,10 @@ const PrintExport = (() => {
   function newPlate(P, key, tower, m = P.margin) {
     const S = P.spacing, plate = { key, items: [], free: [[m, m, P.bed[0] - m + S, P.bed[1] - m + S]], tower: null };   // every item carries its gap
     for (const [a, b, c, d] of P.exclude) plate.free = cut(plate.free, [a, b, c + S, d + S]);
-    if (tower) { const y = P.bed[1] - m - P.prime_tower; plate.tower = [m + 3, y + 3]; plate.free = cut(plate.free, [m, y, m + P.prime_tower + S, P.bed[1] + S]) }
+    if (tower) {                         // with ribs and brim, measured in sliced plates: 63 mm with 8 or 9 filaments, 71 mm with 15
+      const n = key.split(",").length, size = P.prime_tower + (n > 9 ? 26 : n > 3 ? 18 : 0), y = P.bed[1] - m - size;
+      plate.tower = [m + 3, y + 5.5]; plate.free = cut(plate.free, [m, y, m + size + S, P.bed[1] + S]);
+    }
     return plate;
   }
   function place(plate, u, P) {
@@ -184,8 +189,9 @@ const PrintExport = (() => {
       if (u.h > P.height) notes.add(`${u.name} is ${u.h.toFixed(0)} mm tall: more than the printer's ${P.height} mm`);
       const colors = [...new Set(u.bodies.map(b => b.fil))].sort((a, b) => a - b), key = u.group + "|" + colors;   // one set of filaments per plate: no swaps for its neighbours
       if (plates.some(p => p.key === key && place(p, u, P))) continue;
-      let p = newPlate(P, key, colors.length > 1);
-      if (!place(p, u, P)) {
+      let p = newPlate(P, key, colors.length > 1), ok = place(p, u, P);
+      if (!ok && colors.length > 1) { p = newPlate(P, key, true, 1); ok = place(p, u, P) }   // closer to the edge before giving up the tower
+      if (!ok) {
         p = newPlate(P, key, false, 1);  // a large part may come closer to the edge
         if (!place(p, u, P)) {           // still too large: alone, in the middle
           p.free = []; p.items.push({ u, angle: 0, box: [0, 0, 0, 0], x: P.bed[0] / 2, y: P.bed[1] / 2 });

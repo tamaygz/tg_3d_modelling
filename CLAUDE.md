@@ -176,7 +176,7 @@ Read `docs/README.md` (index: quickstart, building and tools, project layout, ad
   earbuds), a custom size, and a grip cut-out at the front.
 
 ## Design conventions that worked
-- Sliders on rails: T-rail + C-slider gripping under the flange, 0.25 mm clearance per side, printed top-down.
+- Sliders on rails: T-rail + C-slider gripping under the flange, 0.25 mm clearance per side, printed as they sit on the rail (channel ceiling = a 10 mm bridge; not printed yet).
 - Stopper pegs through a clearance hole in the rail, pressed into the board (H7/p6).
 - Attachment plates: push-in snap arms at both ends, solid corners carry the load, pry notch below.
 - Multi-colour reliefs: one part per colour, all tagged with the same `plate=` so they export as one 3MF.

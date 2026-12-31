@@ -71,8 +71,8 @@ The board's back has sockets for the shared attachment plates (see [`lib/README.
 | `attach_count` | 2 | 1–4 plates, spread over the back and kept clear of the split dowels. Skådis keeps them on the 40 mm grid |
 
 Push a plate straight into its socket until it clicks; lever it out with a flat screwdriver in the notch
-below it. For wall and keyhole plates, screw the plates to the wall first, then press the board onto them. The socket ceilings print as 40–65 mm bridges,
-so check your slicer's bridging settings.
+below it. For wall and keyhole plates, screw the plates to the wall first, then press the board onto them. The socket ceilings
+are 40–65 mm bridges; the 3MF export puts supports under them, inside the open sockets only.
 
 ## Parts
 
@@ -106,6 +106,21 @@ Every part the configurators offer (`part` dropdown, **Show parts** checkboxes);
 Quantities: `board_l`, `board_r`, `title` (raised headline), `plate_u`/`text_u`, `plate_s`/`text_s` (number plate + black inlay, 2-colour 3MF),
 `rail_u`, `rail_s` (one of each per player), `slider` (2 per player: one for points, one for steps),
 `stop_end` (2 per player), `stop_div` (1 per player), `dowel`, `attach` (one per socket).
+
+## Printing
+Starting values, calculated and sliced but not printed yet. **Export .3MF** in the configurator sets all of this
+(see [`docs/printing.md`](../../docs/printing.md)).
+
+- **Material:** PETG in four colours: brown (board, and the hidden dowels and attachment plates), gold (rails, sliders,
+  headline, number plates), silver (stoppers), black (numbers).
+- **Plates:** 4 for the default, one per colour set: brown, gold, gold + black (3 filament changes), silver.
+- **Orientation:** board face up, rails top face down, sliders lips down, number plates numbers up, dowels lying,
+  stoppers head down (ball and dome heads: head up).
+- **Supports:** only in the board's mounting sockets, under the slider pointers and under ball / dome stopper heads.
+  None inside the slider's channel: its ceiling is a 10.5 mm bridge. Clear any strings there before the first slide.
+- **Strength:** board 3 walls, 15% infill, solid round the sockets and the dowel joint; rails and sliders 4 walls, stoppers and dowels 5.
+- **Brim:** 3 mm on the stoppers; none on rails and number plates, whose edges have to fit.
+- Print one rail and a slider first to check the 0.25 mm clearance.
 
 ## Assembly
 1. Glue the board halves together with the dowels. Attach the headline letters and press or glue the number plates into their pockets.

@@ -223,8 +223,8 @@ parts = concat([
    each attach_rows(A_TYPE, len(A_X), attach_joint, [0,0,-45], opts=A_OPTS)]
 );
 report = [ ["guide width", show_plate ? PW : TW], ["guide height", show_plate ? PH : TH], ["ball diameter", bd], ["total height", zr] ];
-// Filaments: 8 (two AMS units) instead of one per part. Balls, rails and cushions share their layers, so every filament saved
-// there also saves changes and prime tower depth (with all 16 the tower grows into the guide and nothing slices).
+// Filaments: 8 (two AMS units) instead of the preview's 16 colours. Balls, rails, cushions and rims share their layers, so
+// merging them saves filament changes too (default, sliced: 119 instead of 157).
 // Numbers in the balls' colours: the green 3 and the brown 4 would vanish, so cloth and plate keep their own filament (10).
 own = points_color == "ball colour";
 print_settings = [

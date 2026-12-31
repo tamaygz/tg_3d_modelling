@@ -25,9 +25,8 @@ blue on the centre spot, pink midway between centre spot and top cushion, black 
 Notes
 - Default size is 242 × 174 × 11.4 mm, which fits a 250 mm bed. Without the plate the table alone is 222 × 123 mm;
   the legend and title need the plate.
-- Colours: plate, rails, cloth, cushions, pockets, rims, markings, 8 ball colours, numbers, title (up to 17 bodies).
-  Without a multi-colour printer, print the parts separately (each is in `snooker_guide_parts/`) and glue them in,
-  or print in one colour and paint.
+- Colours: plate, rails, cloth, cushions, pockets, rims, markings, 8 ball colours, numbers, title (up to 17 bodies);
+  the 3MF export prints them with 8 filaments, see [Printing](#printing).
 - The pink's number moves above the ball when it would otherwise land on the reds.
 
 ## Parts
@@ -62,6 +61,26 @@ Every part the configurators offer (`part` dropdown, **Show parts** checkboxes);
 | Ball joint lock ring | `attach_ring` | PETG |
 | Angle adapter | `attach_angle` | PETG |
 <!-- /parts -->
+
+## Printing
+
+The configurators' **Export .3MF** holds these settings; they are calculated starting values, nothing is printed yet
+(background: [`docs/printing.md`](../../docs/printing.md)).
+
+- **Material:** PETG, 3 walls, 15% infill in the plate and rails, solid round the sockets. Printed flat, back down.
+- **8 filaments, two AMS units:** brown (plate, rails, brown ball, attachment parts), green (cloth, cushions, green ball), black
+  (pockets, black ball), yellow (rims, title, yellow ball), white (lines, numbers, cue ball), red, blue, pink. The preview shows more shades. The green ball
+  on the cloth and the brown one in the legend stand out by their relief and number only. `points_color = "ball colour"`
+  needs 10 filaments: there the cloth and the plate keep their own shade, or the green 3 and brown 4 would vanish.
+- **One AMS (4 slots):** untick the yellow, blue, pink and black balls under **Show parts** and export. In Bambu Studio set the
+  pockets to brown, the rims and title to white, and delete the unused filaments: brown, green, white and red stay, about 50 changes.
+  Then export the four other balls **one colour at a time** (each a two-piece print with one filament) and glue them on: one on
+  its spot, one in the legend. Ticked together they would keep their different heights and hang in the air.
+- **Filament changes:** about 120 by default. The plate up to 6 mm is one filament; the layers of the legend balls and of the table balls
+  hold up to 8 each. `ball_h = 0.8` or `show_legend = false` brings it down to about 75. Keep heights multiples of the 0.2 mm layer.
+- **Supports:** only under the ceilings of the attachment sockets; pull them out of the back before the plates snap in.
+- **Plates:** the guide (about 8 h and 220 g sliced, default size) and the attachment plates (0.4 h, 12 g). The guide nearly fills the
+  P1S bed beside the prime tower.
 
 Files: `snooker_guide.scad`, `snooker_guide_print/` (guide.3mf + attachment plate), `snooker_guide_parts/`,
 `snooker_guide_configurator.html`, `snooker_guide_<rev>.zip` (bundle with lib).
