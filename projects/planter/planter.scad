@@ -608,14 +608,15 @@ print_settings = [
       ["pot insert", "brim_type=outer_only", "brim_width=5"],                                    // tall on a small foot, or long with corners that lift
   if (band_open > 25) ["pot", "enable_support=1", "support_type=normal(manual)", "support_style=snug", "support_top_z_distance=0.2"],
   if (band_open > 25) ["pot", "enforce", [-r_big, -r_big, band_z], [2*r_big, 2*r_big, rng[1] - band_z]],   // very large pattern cells: bridges too long for PETG
-  each container_round_print("pot", mount),                                                      // sockets: 6 walls, support under their ceilings only
+  each container_round_print("pot", mount),                                                      // sockets: solid, support under their ceilings only
   // the guide ring's hub hangs in the middle of the shaft: a column from the bed, pulled out through the open bottom
   if (has_shaft && want_float || stacked) ["insert", "enable_support=1", "support_type=normal(manual)", "support_style=snug", "support_top_z_distance=0.2", "support_on_build_plate_only=1"],
   if (has_shaft && want_float) ["insert", "enforce", concat(g_xy - [sh_ri, sh_ri], [z_ti - 2.4]), [2*sh_ri, 2*sh_ri, 0.8]],
   if (stacked) ["insert", "enforce", [-r_big, -r_big, z_t - 0.4], [2*r_big, 2*r_big, 0.8]],      // the step on the tub's rim starts in the air, and it is the joint
   if (sc > 1 && lean > 50 && !has_att) ["pot insert", "enable_support=1", "support_type=tree(auto)", "support_top_z_distance=0.2", "support_on_build_plate_only=1"],   // a very flat flare
-  ["float", "seam_position=random", "brim_type=outer_only", "brim_width=3"],                                             // stands on a 1.2 mm ring; its walls are all perimeters: tight and light
+  ["float", "seam_position=random", "brim_type=outer_only", "brim_width=3"],                     // stands on a 1.2 mm ring; its walls are all perimeters: tight and light
   ["rod", "wall_loops=4", "brim_type=outer_only", "brim_width=5"],                               // a round bar touches the bed along a line
+  if (rod == "skewer") ["rod", "skip=1"],                                                         // the bamboo one is not printed
   ["float rod", str("color=", COL_SAGE)],                                                        // hidden in the insert's shaft: its filament, its plate
   ["topper", "wall_loops=2", "sparse_infill_density=15%"],                                       // the float has to lift it
   ["cap", "wall_loops=5", "sparse_infill_density=100%", str("color=", liner && collar ? COL_GREY_DARK : base_col)],   // air-tight, and the thread takes the torque

@@ -128,3 +128,10 @@
 - Fill shaft on narrow pots (issue 10): `fill_d` is reduced to the widest guide whose shaft fits at the pot floor
   and at the insert's floor and top (`shaft_fits()`), with a WARNING and the report lines "fill shaft diameter" /
   "fill shaft as asked". Example: square pot, `aspect = 0.6`, `fill_dir = 45`: 30 → 24 mm. Test variant added.
+
+## Print settings (2026-12-31)
+- `print_settings` table for the 3MF export: water-tight parts solid with 5 walls and a random seam (in the sliced G-code
+  the ends of all 6 loops lay within 2.5 mm of each other with "aligned" and "back"), supports only under the guide ring, the
+  stacked insert's step and the sockets (`container_round_print()`, new in `lib/container.scad`). All parts PETG; rod and topper
+  are turned back flat when a tower at the front or back leans them. Calculated and sliced, not printed. Found: the rod's
+  socket breaks through into the float's bell (glue the rod), and a float cannot get into a finished fill tower.
