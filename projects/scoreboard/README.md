@@ -81,21 +81,21 @@ Every part the configurators offer (`part` dropdown, **Show parts** checkboxes);
 <!-- parts: written by tools/make_configurator.py -->
 | Part | id | Material |
 |---|---|---|
-| Board left | `board_l` | PLA wood / brown |
-| Board right | `board_r` | PLA wood / brown |
-| Headline | `title` | PLA silk gold |
-| Number plate main | `plate_u` | PLA silk gold |
-| Numbers main | `text_u` | PLA black |
-| Number plate steps | `plate_s` | PLA silk gold |
-| Numbers steps | `text_s` | PLA black |
-| Rail main range | `rail_u` | PLA silk gold |
-| Rail steps | `rail_s` | PLA silk gold |
-| Marker slider | `slider` | PLA silk gold |
-| End stopper | `stop_end` | PLA silver |
-| Column divider | `stop_div` | PLA silver |
-| Alignment dowel | `dowel` | PLA |
-| Attachment plate | `attach` | PLA |
-| Slide track / fin | `attach_track` | PLA / PETG |
+| Board left | `board_l` | PETG brown |
+| Board right | `board_r` | PETG brown |
+| Headline | `title` | PETG gold |
+| Number plate main | `plate_u` | PETG gold |
+| Numbers main | `text_u` | PETG black |
+| Number plate steps | `plate_s` | PETG gold |
+| Numbers steps | `text_s` | PETG black |
+| Rail main range | `rail_u` | PETG gold |
+| Rail steps | `rail_s` | PETG gold |
+| Marker slider | `slider` | PETG gold |
+| End stopper | `stop_end` | PETG silver |
+| Column divider | `stop_div` | PETG silver |
+| Alignment dowel | `dowel` | PETG |
+| Attachment plate | `attach` | PETG |
+| Slide track / fin | `attach_track` | PETG |
 | Clamp screw | `attach_screw` | PETG |
 | Ball plate | `attach_ball` | PETG |
 | Ball joint adapter | `attach_joint` | PETG |

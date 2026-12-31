@@ -208,13 +208,27 @@ for (n=notes) echo(str("WARNING: ", n));
 
 // tables read by the tools: parts (id, label, note, pull-apart, colour, tags), checks, report
 parts = [
-  ["hanger", "Hanger", "PETG or ASA, printed on its back (layers across the load); 4.5-5 mm countersunk wood screws", [0,0,0], COL_FIXTURE, "print=x-90", "mat=PETG"],
+  ["hanger", "Hanger", "PETG (ASA for a heat gun), printed on its back (load runs along the layers); 4.5-5 mm countersunk wood screws", [0,0,0], COL_FIXTURE, "print=x-90", "mat=PETG"],
   ["coil_clip", "Coil clip", "PETG; snaps round a loose cord coil", [0,0,0], COL_GREY, "mat=PETG"]
 ];
 checks = [];
 report = concat([["shape", shape], ["inside width", W], ["clear height", H], ["depth", D], ["slot", sl], ["lip width", lip],
   ["screws", 2*n_fit], ["cord hooks", len(cord_sides)], ["overall width", round(foot[0])], ["overall height", Ht]],
   [for (n=notes) ["note", n]]);
+print_settings = [
+  // calculated: walls, lips and arms bend along the layers; 5 walls nearly fill the 6 mm sections, so the infill matters little
+  ["hanger", "wall_loops=5", "sparse_infill_density=25%"],
+  // the countersunk heads wedge the layers apart: solid ears round every screw, out to the hanger's wall
+  // (infill only: another wall count in a box would cut the ear's wall lines at the box)
+  for (xx=[hole_l, hole_r]) let(e=screw_head_d/2 + 3 + eg) for (y=hole_ys)
+    ["hanger", "modify", [xx - e, y - m_end, Ht - t - eg], [2*e, 2*m_end, t + eg], "sparse_infill_density=100%"],
+  // the comb's teeth stand up from the back, so their load pulls on the layers: solid roots
+  if (shape == "rack") ["hanger", "modify", [-W/2, D/2 - (back_stop ? t : 0) - 8 - sl, 0], [W, (back_stop ? t : 0) + 8 + sl, t], "sparse_infill_density=100%"],
+  // tall, thin strips on the bed: no back wall, a cord arm sticking out, or a deep hanger
+  if (!back_stop || len(cord_sides) > 0 || D > 120) ["hanger", "brim_type=outer_only", "brim_width=5"],
+  // 4 walls fill the 3 mm band, every line runs round the ring and flexes along the layers; the hanger's colour saves a plate
+  ["coil_clip", "wall_loops=4", str("color=", COL_FIXTURE)]
+];
 
 // ---------- 2D: the profile across the hanger (X, Z) ----------
 module gusset_2d(p, sx, sz, g) { polygon([p, p + [sx*g, 0], p + [0, sz*g]]); }   // 45° triangle in a corner

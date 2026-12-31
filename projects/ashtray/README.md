@@ -20,10 +20,10 @@ Every part the configurators offer (`part` dropdown, **Show parts** checkboxes);
 | Ashtray top | `tray` | PETG / ASA |
 | Mounting lip + connector | `mount` | PETG / ASA |
 | Funnel insert | `funnel` | PETG / ASA |
-| Lid | `lid` | PETG / PLA |
+| Lid | `lid` | PETG |
 | Screw container | `container` | PETG |
-| Attachment plate | `attach` | PLA |
-| Slide track / fin | `attach_track` | PLA / PETG |
+| Attachment plate | `attach` | PETG |
+| Slide track / fin | `attach_track` | PETG |
 | Clamp screw | `attach_screw` | PETG |
 | Ball plate | `attach_ball` | PETG |
 | Ball joint adapter | `attach_joint` | PETG |

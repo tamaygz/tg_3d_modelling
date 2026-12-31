@@ -242,12 +242,12 @@ Every part the configurators offer (`part` dropdown, **Show parts** checkboxes);
 | Cable channel clip | `cable_guide` | PETG, standing on its end |
 | LED strip clip | `strip_clip` | translucent PETG |
 | Diffuser cover | `diffuser_cover` | translucent PETG, front face down |
-| Power cable grommet | `grommet` | TPU / PETG |
+| Power cable grommet | `grommet` | TPU (soft: it opens at its slit to let the cable in) |
 | Wall spacer | `wall_spacer` | PETG |
 | Wall spacer for a stem of another size | `wall_spacer_stem` | PETG |
 | Tube fit test | `fit_test` | PETG: print this first |
-| Attachment plate | `attach` | PLA |
-| Slide track / fin | `attach_track` | PLA / PETG |
+| Attachment plate | `attach` | PETG |
+| Slide track / fin | `attach_track` | PETG |
 | Clamp screw | `attach_screw` | PETG |
 | Ball plate | `attach_ball` | PETG |
 | Ball joint adapter | `attach_joint` | PETG |

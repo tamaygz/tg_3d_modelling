@@ -115,9 +115,9 @@ Every part the configurators offer (`part` dropdown, **Show parts** checkboxes);
 <!-- parts: written by tools/make_configurator.py -->
 | Part | id | Material |
 |---|---|---|
-| Test coupon | `coupon` | PLA |
-| Attachment plate | `plate` | PLA |
-| Slide track / fin | `attach_track` | PLA / PETG |
+| Test coupon | `coupon` | PETG |
+| Attachment plate | `plate` | PETG |
+| Slide track / fin | `attach_track` | PETG |
 | Clamp screw | `attach_screw` | PETG |
 | Ball plate | `attach_ball` | PETG |
 | Ball joint adapter | `attach_joint` | PETG |

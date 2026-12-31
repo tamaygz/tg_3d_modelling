@@ -87,18 +87,18 @@ Every part the configurators offer (`part` dropdown, **Show parts** checkboxes);
 | Part | id | Material |
 |---|---|---|
 | Pot | `pot` | PETG, 4+ perimeters |
-| Soil insert | `insert` | PETG / PLA |
-| Wick basket | `wick` | PETG / PLA |
-| Float | `float` | PETG, 0% infill |
-| Rod | `rod` | PETG / PLA |
-| Topper | `topper` | PLA |
-| Topper face | `face` | PLA black |
+| Soil insert | `insert` | PETG |
+| Wick basket | `wick` | PETG |
+| Float | `float` | PETG, air-tight |
+| Rod | `rod` | PETG |
+| Topper | `topper` | PETG, 15% infill |
+| Topper face | `face` | PETG black |
 | Tank cap | `cap` | PETG |
 | Saucer | `saucer` | PETG |
-| Rim collar | `collar` | PETG / PLA |
-| Riser ring | `riser` | PETG / PLA |
-| Attachment plate | `attach` | PLA |
-| Slide track / fin | `attach_track` | PLA / PETG |
+| Rim collar | `collar` | PETG |
+| Riser ring | `riser` | PETG |
+| Attachment plate | `attach` | PETG |
+| Slide track / fin | `attach_track` | PETG |
 | Clamp screw | `attach_screw` | PETG |
 | Ball plate | `attach_ball` | PETG |
 | Ball joint adapter | `attach_joint` | PETG |

@@ -1860,7 +1860,6 @@ function attach_fit_msg(size, height, thickness=undef) =
         ? str("attachment sockets need a host at least ", attach_host_t(), " mm thick; this one is ", thickness, " mm. Make it thicker or set attach_type to none.")
         : str("attach_size ", size, " needs ", attach_socket_len(size), " mm of height; this host has ", height, " mm. Choose a smaller size.");
 // row for the project's `parts` table
-function attach_print_tag(type) = (type == "skadis" || type == "hook" || type == "roof") ? "print=auto" : "print=x180";
 // cutter: all sockets of a host (subtract from the host; back face z=0)
 module attach_sockets(type, size, xs, y) { if (type != "none") for (x=xs) translate([x, y, 0]) attach_socket(size); }
 // all plates of a host, seated. y_bottom / y_top = the host's lowest / highest edge (for stand and roof plates)
@@ -1881,25 +1880,59 @@ module attach_plates(type, size, xs, y, opts=undef, y_bottom=undef, y_top=undef)
 // Rows of parts that only exist with some settings (track, fin, ball joint) are left out when they are not used;
 // the build tools set $all_parts = true to get every row, so the configurators can offer and draw them.
 // frame = "flat" for a host modelled lying on its back (plaques; also a socket under a floor), "back" for a host
-// modelled upright with the sockets in a vertical back wall (containers): it only sets the print orientation.
+// modelled upright with the sockets in a vertical back wall (containers; `pull` points away from that wall): it only
+// sets the print orientation.
+// Orientation: a tag first turns the part back into the host frame (and undoes the angle joint's tilt), then:
+//   x180 = wall side up, for every plate that can: the snap arms lie flat on the bed and bend along their layers;
+//   y90  = on its side, for shapes drawn along x (clamp, pipe claw, roof bracket, fin): the load stays in the layers.
 function attach_rows(type, count, joint="none", pull=[0, 0, -50], colour="#4d6170", frame="flat", opts=undef) = let(
     o = is_undef(opts) ? attach_opts() : opts,
-    up = frame == "back" ? "print=x90" : "print=x180",                  // wall side up
-    down = frame == "back" ? "print=x270" : "print=x0",                 // wall side on the bed
-    plate_tag = (type == "skadis" || type == "hook" || type == "roof" || type == "clamp" || type == "pipe") ? "print=auto" : up,
+    turn = 90 - atan2(pull[1], pull[0]),                                // a back wall that does not face +y: `pull` points away from it
+    host = str("print=", frame != "back" ? "" : str(abs(turn) < 0.01 ? "" : str("z", turn, ","), "x-90,")),       // back into the host frame
+    seat = joint == "angle" && type != "none" ? str(host, o[21] == "turn" ? "y" : "x", -angle_used(o[20]), ",") : host,   // what sits on an angle adapter is drawn tilted
+    plate_tag = str(seat, type == "pipe" && o[19] == "vertical" ? "x90" : type == "clamp" || type == "pipe" || type == "roof" ? "y90" : "x180"),
     n_track = type == "fin" || (type == "slide" && o[9] == "horizontal" && joint != "angle") ? 1 : count,
     all = !is_undef($all_parts) && $all_parts)          // the tools ask for every part a model can have
     concat(
-        [["attach", "Attachment plate", "PLA", pull, colour, str("pieces=", count), plate_tag]],
-        type == "slide" || (all && type != "fin") ? [["attach_track", type == "slide" ? "Slide track" : "Slide track / fin", "PLA / PETG", pull*1.5, "#6f8494", str("pieces=", n_track), down]] : [],
-        type == "fin" ? [["attach_track", "Fin with slide track", "PETG", pull*1.5, "#6f8494", "pieces=1", "print=auto"]] : [],
-        type == "clamp" || all ? [["attach_screw", "Clamp screw", "PETG", pull*1.2, "#2f3a44", str("pieces=", count), "print=auto"]] : [],
+        [["attach", "Attachment plate", "PETG", pull, colour, str("pieces=", count), plate_tag]],
+        type == "slide" || (all && type != "fin") ? [["attach_track", type == "slide" ? "Slide track" : "Slide track / fin", "PETG", pull*1.5, "#6f8494", str("pieces=", n_track), str(seat, "x0")]] : [],
+        type == "fin" ? [["attach_track", "Fin with slide track", "PETG", pull*1.5, "#6f8494", "pieces=1", str(seat, "y90")]] : [],
+        type == "clamp" || all ? [["attach_screw", "Clamp screw", "PETG", pull*1.2, "#2f3a44", str("pieces=", count), str(seat, "x90")]] : [],
         (type != "none" && joint == "ball") || all ? [
-            ["attach_ball", "Ball plate", "PETG", pull*0.3, "#8fa3b0", str("pieces=", count), up],
-            ["attach_joint", "Ball joint adapter", "PETG", pull*0.6, "#5b7282", str("pieces=", count), down],
-            ["attach_ring", "Ball joint lock ring", "PETG", pull*0.45, "#c9a13b", str("pieces=", count), "print=auto"]] : [],
+            ["attach_ball", "Ball plate", "PETG", pull*0.3, "#8fa3b0", str("pieces=", count), str(host, "x180")],
+            ["attach_joint", "Ball joint adapter", "PETG", pull*0.6, "#5b7282", str("pieces=", count), str(host, "x0")],
+            ["attach_ring", "Ball joint lock ring", "PETG", pull*0.45, "#c9a13b", str("pieces=", count), str(host, "x0")]] : [],
         (type != "none" && joint == "angle") || all ? [
-            ["attach_angle", "Angle adapter", "PETG", pull*0.5, "#a9b6bf", str("pieces=", count), "print=auto"]] : []);
+            ["attach_angle", "Angle adapter", "PETG", pull*0.5, "#a9b6bf", str("pieces=", count), str(host, "x180")]] : []);
+// Print settings of these parts for the `print_settings` table (docs/printing.md): print_settings = [ ...,
+// each attach_print(a_type, attach_joint, a_opts) ];  `colour`: one filament colour for all of them, so the plates,
+// tracks and joints (hidden behind the host) share one print plate.
+function attach_print(type, joint="none", opts=undef, colour="#4d6170") = let(
+    o = is_undef(opts) ? attach_opts() : opts,
+    all = !is_undef($all_parts) && $all_parts,
+    base = [str("color=", colour), "wall_loops=5", "sparse_infill_density=40%"],              // small loaded parts: nearly solid
+    under = ["enable_support=1", "support_type=normal(auto)", "support_top_z_distance=0.2"],   // straight up, low and flat; trees spread into the neighbours on the plate
+    bed = concat(under, ["support_on_build_plate_only=1"]))
+    concat(
+    [concat(["attach"], base,
+        type == "skadis" || type == "hook" || (type == "pipe" && o[19] == "vertical") ? under :         // latch and lip: stands on the plate itself
+        type == "clamp" || type == "roof" || type == "pipe" || type == "stand" ? bed : [])],            // upper snap arms, screw boss, bracket; never in the thread or a screw hole
+    type == "slide" || type == "fin" || all ? [concat(["attach_track"], base, ["brim_type=outer_only", "brim_width=5"])] : [],     // long and narrow, or a tall blade
+    type == "clamp" || all ? [concat(["attach_screw"], base, ["wall_loops=6"])] : [],         // upright: the thread needs no support
+    (type != "none" && joint == "ball") || all ? [
+        concat(["attach_ball"], base, ["sparse_infill_density=100%"]),                        // the neck carries everything across its layers
+        concat(["attach_joint"], base, bed),                                                  // the socket's ceiling: 40 mm and more, 4 mm above the bed
+        concat(["attach_ring"], base)] : [],
+    (type != "none" && joint == "angle") || all ? [concat(["attach_angle"], base, bed)] : []);  // the wedge's rim round the snap core, 4 mm above the bed
+// Print settings of the host's sockets (host part `id`, back face z = 0): a solid box round each one, which carries the
+// weight in its snap grooves, and support under the ceilings only: 30-60 mm bridges, too long for PETG, that lift out of
+// the open socket. down = false: the host prints with its sockets open upwards (no support). host_t = its thickness.
+//   print_settings = [ ["plaque", ...], each attach_socket_print("plaque", a_type, a_size, a_x, a_y, thickness), ... ];
+function attach_socket_print(id, type, size, xs, y, host_t=undef, down=true) = type == "none" || is_undef(xs) ? [] : let(
+    d = attach_dims(size), t = is_undef(host_t) ? attach_host_t() : host_t) concat(
+    down ? [[id, "enable_support=1", "support_type=normal(manual)", "support_top_z_distance=0.2", "support_on_build_plate_only=1"]] : [],
+    [for (x=xs) [id, "modify", [x - d[0]/2 - 5, y - d[1]/2 - ATTACH_NOTCH - 5, 0], [d[0] + 10, d[1] + ATTACH_NOTCH + 10, t], "sparse_infill_density=100%"]],
+    down ? [for (x=xs) [id, "enforce", [x - d[0]/2 + 2, y - d[1]/2 + 2, attach_depth() - 0.2], [d[0] - 4, d[1] - 4, 0.6]]] : []);
 // Draws all of it, seated on a host whose back face is z = 0 (sockets at xs, y). `part` = the project's part
 // variable ("all" or one id): only that part is drawn, so a project needs just this one line.
 module attach_all(part, type, size, xs, y, opts=undef, y_bottom=undef, y_top=undef, joint="none", skip_plates=false) {
@@ -2792,7 +2825,7 @@ parts = [
   ["cable_guide", "Cable channel clip", "PETG, standing on its end", [0, 0, 0], COL_BRASS, channel ? "print=x0" : "print=y90", str("qty=", max(1, guide_n))],
   ["strip_clip", "LED strip clip", "translucent PETG", [0, 0, 0], COL_CLEAR, "print=y90"],
   ["diffuser_cover", "Diffuser cover", "translucent PETG, front face down", [0, 0, 0], COL_CLEAR, df_n > 0 ? "print=x90" : "print=x180", str("qty=", max(1, df_n))],
-  ["grommet", "Power cable grommet", "TPU / PETG", [0, 40, -60], COL_INK, entry_n > 0 ? (on_wall ? "print=y270" : "print=x270") : "print=x0", str("qty=", max(1, entry_n))],
+  ["grommet", "Power cable grommet", "TPU (soft: it opens at its slit to let the cable in)", [0, 40, -60], COL_INK, entry_n > 0 ? (on_wall ? "print=y270" : "print=x270") : "print=x0", str("qty=", max(1, entry_n))],
   if (on_wall || all) ["wall_spacer", "Wall spacer", "PETG", [0, 60, 60], COL_BRASS, on_wall ? "print=x270" : "print=x0", str("qty=", max(1, spc_n + (spc_same ? len(stem_scr) : 0)))],
   if (on_wall && !spc_same || all) ["wall_spacer_stem", "Wall spacer for a stem of another size", "PETG", [0, 60, 60], COL_BRASS, on_wall && !spc_same ? "print=x270" : "print=x0", str("qty=", max(1, len(stem_scr)))],
   ["fit_test", "Tube fit test", "PETG: print this first", [0, 0, 0], COL_SAGE, "print=x0"],
@@ -2827,6 +2860,34 @@ report = [["arms", n_arms], ["arms asked for", n_in], ["smallest angle between a
   ["head weight kg", m_head], ["lamp weight kg", m_all], ["ballast kg", m_ballast], if (!on_wall) ["tips over at degrees", tip_angle], if (!on_wall) ["stem buckling safety", stem_safety], if (!on_wall) ["droop at the arm tips", droop],
   ["lid clips", clip_on ? 4 : 0], ["lid clip strain %", 100*snap_strain(SNP)], ["wall screws", scr_n], ["tube middle to the wall", on_wall ? z_wall : 0],
   ["sparkles fitted", len(sparks)], ["sparkles asked for", len(sp_want)], ["sparkle clip strain %", 100*tube_clip_strain(E_t, CLIP_WALL)], ["wall plates", a_type == "none" ? 0 : len(a_x)]];
+
+// print settings (docs/printing.md); boxes in the lamp's frame. Calculated starting values, nothing printed yet
+wide = max(pT[0], pS[0]) > 20.5;                            // sockets lie flat: their ceilings bridge up to 20 mm on their own
+stem_box = [pS[0]/2 + jw, z_joint - R_s];
+print_settings = [
+  ["fit_test", "group=Fit test"],                                                                // print first, in the joint's filament
+  ["fit_test joint connector", str("color=", COL_GREY_DARK), "wall_loops=4"],                    // 3 mm walls become solid, the clamp screws cut into lines
+  ["cable_guide wall_spacer wall_spacer_stem wall_spacer_joint", str("color=", COL_GREY_DARK), "wall_loops=4"],    // hidden behind the tubes: the joint's filament and plate
+  if (skirting_t > 20) ["wall_spacer wall_spacer_stem wall_spacer_joint", "brim_type=outer_only", "brim_width=5"],     // tall pins on a 9 mm foot
+  // clear: solid, lines all one way (fewer air gaps that scatter), slow; 2 loops fill the clip legs. One filament, one plate
+  ["sparkle_a sparkle_b", str("color=", COL_CLEAR), "wall_loops=2", "sparse_infill_density=100%", "sparse_infill_pattern=alignedrectilinear", "outer_wall_speed=50", "inner_wall_speed=50", "sparse_infill_speed=50", "internal_solid_infill_speed=50", "top_surface_speed=50"],
+  ["grommet", "filament=TPU", "wall_loops=4"],                                                   // 5 % strain when the cable goes in: too much for PETG
+  ["enclosure", "modify", [-tw[0]/2, -tw[1]/2, ef], [tw[0], tw[1] + (on_wall ? max(0, z_back - tw[1]/2) : 0), z_t - ef], "sparse_infill_density=100%"],    // the stem's tower: solid
+  for (x=box_scr) ["enclosure", "modify", [x - W_HEAD/2 - 5, z_back - ew - 3, box_scr_z - W_HEAD/2 - 5], [W_HEAD + 10, ew + 3, W_HEAD + 10], "sparse_infill_density=100%"],     // wall screws
+  ["joint", "modify", [-stem_box[0], zb, stem_box[1]], [2*stem_box[0], zf - zb, R_s - r_ch], "sparse_infill_density=100%"],       // the stem's socket holds the whole burst
+  for (p=joint_scr) ["joint", "modify", [p[0] - W_HEAD, half, z_joint + p[1] - W_HEAD], [2*W_HEAD, zf - half, 2*W_HEAD], "sparse_infill_density=100%"],        // wall screws
+  if (wide) [str("joint connector fit_test", end_cap_style == "point" ? " end_cap" : ""), "enable_support=1", "support_type=normal(auto)", "support_top_z_distance=0.2"],    // pulls out of the open sockets
+  if (wide && tie_on) ["joint", "block", [-9, on_wall ? half - tie_h - 1 : -half, z_joint + tie_y - 9], [18, tie_h + 1, 18]],                   // ... but not under the zip-tie anchor
+  if (bS[0] > 20) ["enclosure", "enable_support=1", "support_type=normal(manual)", "support_top_z_distance=0.2"],                               // same for the wire openings under a wide stem
+  if (bS[0] > 20) ["enclosure", "enforce", [-tw[0]/2, -tw[1]/2, ef + cz - 1.3], [tw[0], tw[1], 0.6]],
+  // a plate on the joint's cover: solid round the sockets, support under their 30 to 60 mm ceilings only
+  if (a_type != "none") ["joint_cover", "wall_loops=6", "sparse_infill_density=40%", "enable_support=1", "support_type=normal(manual)", "support_top_z_distance=0.2", "support_on_build_plate_only=1"],
+  if (a_type != "none") for (x=a_x) let(d = attach_dims(a_size)) ["joint_cover", "enforce", [x - d[0]/2 + 2, cov_t - zb - attach_depth() - 0.4, z_joint + a_y - d[1]/2 + 2], [d[0] - 4, 0.6, d[1] - 4]],
+  each attach_print(a_type, attach_joint, a_opts, colour=COL_GREY_DARK),
+  // parts these settings do not need
+  for (p=[[inside, "strip_clip"], [!channel, "cable_guide"], [connector_n < 1, "connector"], [df_n < 1, "diffuser_cover"], [entry_n < 1, "grommet"],
+          [all_caps < 1, "end_cap"], [sp_n[0] < 1, "sparkle_a"], [sp_n[1] < 1, "sparkle_b"]]) if (p[0]) [p[1], "skip=1"]
+];
 
 // settings cheatsheet (tools/make_cheatsheet.py)
 cheatsheet_views = [["front", "From the front", "front", ""], ["cut", "Joint", "front", "part = 'joint'"], ["box", "Electronics box from above, lid off", "top", "part = 'enclosure'"]];

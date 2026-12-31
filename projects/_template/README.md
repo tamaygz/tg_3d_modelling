@@ -20,6 +20,17 @@ Notes
 Every part the configurators offer (`part` dropdown, **Show parts** checkboxes); build.py keeps this table up to date.
 
 <!-- parts: written by tools/make_configurator.py -->
+| Part | id | Material |
+|---|---|---|
+| Plaque | `plaque` | PETG |
+| Title | `title` | PETG |
+| Attachment plate | `attach` | PETG |
+| Slide track / fin | `attach_track` | PETG |
+| Clamp screw | `attach_screw` | PETG |
+| Ball plate | `attach_ball` | PETG |
+| Ball joint adapter | `attach_joint` | PETG |
+| Ball joint lock ring | `attach_ring` | PETG |
+| Angle adapter | `attach_angle` | PETG |
 <!-- /parts -->
 
 Files: `<name>.scad` (model), `<name>_print/` (print files), `<name>_configurator.html`, `tests.txt` (checked

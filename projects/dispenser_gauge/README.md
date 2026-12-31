@@ -21,8 +21,8 @@ Print this before the [dispenser lock](../dispenser_lock): it measures what the 
 <!-- parts: written by tools/make_configurator.py -->
 | Part | id | Material |
 |---|---|---|
-| Depth gauge | `depth` | PETG or PLA, printed flat on its bottom |
-| Beam gauge | `beam` | PETG or PLA, printed flat |
+| Depth gauge | `depth` | PETG, printed flat on its bottom |
+| Beam gauge | `beam` | PETG, printed flat |
 | Test clip 1 (-1.2) | `clip1` | PETG, printed flat; snap it onto the band from the front |
 | Test clip 2 (-0.6) | `clip2` | PETG, printed flat; snap it onto the band from the front |
 | Test clip 3 (0) | `clip3` | PETG, printed flat; snap it onto the band from the front |

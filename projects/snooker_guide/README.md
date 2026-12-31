@@ -36,25 +36,25 @@ Every part the configurators offer (`part` dropdown, **Show parts** checkboxes);
 <!-- parts: written by tools/make_configurator.py -->
 | Part | id | Material |
 |---|---|---|
-| Surround plate | `plate` | PLA |
-| Table rails | `wood` | PLA |
-| Cloth | `cloth` | PLA |
-| Cushions | `cushions` | PLA |
-| Pockets | `pockets` | PLA |
-| Pocket rims | `rims` | PLA |
-| Baulk line and D | `markings` | PLA |
-| red balls | `ball_red` | PLA |
-| yellow ball | `ball_yellow` | PLA |
-| green ball | `ball_green` | PLA |
-| brown ball | `ball_brown` | PLA |
-| blue ball | `ball_blue` | PLA |
-| pink ball | `ball_pink` | PLA |
-| black ball | `ball_black` | PLA |
-| white ball | `ball_white` | PLA |
-| Point numbers | `labels` | PLA |
-| Title | `title` | PLA |
-| Attachment plate | `attach` | PLA |
-| Slide track / fin | `attach_track` | PLA / PETG |
+| Surround plate | `plate` | PETG |
+| Table rails | `wood` | PETG |
+| Cloth | `cloth` | PETG |
+| Cushions | `cushions` | PETG |
+| Pockets | `pockets` | PETG |
+| Pocket rims | `rims` | PETG |
+| Baulk line and D | `markings` | PETG |
+| red balls | `ball_red` | PETG |
+| yellow ball | `ball_yellow` | PETG |
+| green ball | `ball_green` | PETG |
+| brown ball | `ball_brown` | PETG |
+| blue ball | `ball_blue` | PETG |
+| pink ball | `ball_pink` | PETG |
+| black ball | `ball_black` | PETG |
+| white ball | `ball_white` | PETG |
+| Point numbers | `labels` | PETG |
+| Title | `title` | PETG |
+| Attachment plate | `attach` | PETG |
+| Slide track / fin | `attach_track` | PETG |
 | Clamp screw | `attach_screw` | PETG |
 | Ball plate | `attach_ball` | PETG |
 | Ball joint adapter | `attach_joint` | PETG |

@@ -43,18 +43,18 @@ Every part the configurators offer (`part` dropdown, **Show parts** checkboxes);
 <!-- parts: written by tools/make_configurator.py -->
 | Part | id | Material |
 |---|---|---|
-| Track | `track` | PLA / PETG |
+| Track | `track` | PETG |
 | Diffuser | `diffuser` | clear PETG |
-| End cap | `end_cap` | PLA |
-| Joiner key | `key` | PLA |
-| Corner | `corner` | PLA / PETG |
+| End cap | `end_cap` | PETG |
+| Joiner key | `key` | PETG |
+| Corner | `corner` | PETG |
 | Corner diffuser | `corner_diff` | clear PETG |
-| Cable clip | `clip` | PLA |
-| Flat cable clip | `flat_clip` | PLA |
-| Zip-tie mount | `tie_mount` | PLA |
-| Cable duct | `duct` | PLA |
-| Duct lid | `duct_lid` | PLA |
-| Grommet | `grommet` | TPU / PLA |
+| Cable clip | `clip` | PETG |
+| Flat cable clip | `flat_clip` | PETG |
+| Zip-tie mount | `tie_mount` | PETG |
+| Cable duct | `duct` | PETG |
+| Duct lid | `duct_lid` | PETG |
+| Grommet | `grommet` | TPU |
 <!-- /parts -->
 
 Files: `led_kit.scad`, `led_kit_print/` (oriented for printing), `led_kit_configurator.html`, `led_kit_<rev>.zip` (bundle with lib).
