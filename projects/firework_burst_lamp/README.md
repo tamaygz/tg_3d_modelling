@@ -24,20 +24,25 @@ Contents: [Wall or stand](#wall-or-stand) · [Example designs](#example-designs)
 | Box | stands on the floor, its back flat on the wall with two screw holes; power cable and vents at the sides; the lid lifts off | weight chamber; power cable and vents at the back; the lid slides up the stem |
 | Tubes | screwed on through holes you drill | no holes |
 
-On the wall, the render log has a `DRILL LIST` with the place of every hole in every tube. Each hole goes through both
+On the wall, the render log has a `DRILL LIST` with the place of every hole in every tube (a stem in several
+pieces: one line per piece). Each hole goes through both
 sides: `wall_screw_d` + 0.5 mm in the back, and `wall_screw_head_d` + 1 mm in the front so the screw head and the
 screwdriver pass. The holes in the stem sit a little off the middle, beside the wires. `tube_screw_spacing` sets the longest
 distance between them. A printed **wall spacer** sits on each screw between tube and wall and leaves room for the clips
 and caps. Use screws and plugs that suit your wall.
 
+**Skirting board:** the box stands on the floor, so its back meets the board, not the wall. Set `skirting_t` to the board's
+thickness: the whole lamp then stands off the wall by that much, on longer spacers (also behind the joint). The two
+screws of the box go into the board, or into the wall above it if the board is lower than about 40 mm.
+
 ## Example designs
 
-| `burst_preset` | Arms | Lengths (mm) | Stem | Height x width | Joint | LEDs at 60/m | Wall screws | As a stand: tips over at |
+| `burst_preset` | Arms | Lengths (mm) | Stem | Height x width | Joint | LEDs at 60/m (wall / stand) | Wall screws | As a stand: tips over at |
 |---|---|---|---|---|---|---|---|---|
-| `custom` (defaults) | 7, even | 220 to 340 | 800 | 1166 x 656 | Ø 108 | 166 | 15 | 15° |
-| `compact` | 5, even | 200 | 600 | 874 x 455 | Ø 107 | 96 | 10 | 23° |
-| `large` | 9, even, symmetrical | 270 to 460 | 1000 | 1554 x 915 | Ø 127 | 245 | 21 | 11° |
-| `organic` | 11, hand-set 2° to 172° | 190 to 460 | 800 | 1387 x 799 | Ø 165 | 258 | 23 | 11° |
+| `custom` (defaults) | 7, even | 220 to 340 | 800 | 1166 x 656 | Ø 108 | 151 / 166 | 15 | 15° |
+| `compact` | 5, even | 200 | 600 | 874 x 455 | Ø 107 | 83 / 96 | 10 | 23° |
+| `large` | 9, even, symmetrical | 270 to 460 | 1000 | 1554 x 915 | Ø 127 | 227 / 245 | 21 | 11° |
+| `organic` | 11, hand-set 2° to 172° | 190 to 460 | 800 | 1387 x 799 | Ø 165 | 236 / 258 | 23 | 11° |
 
 Tilt angles, weights and stiffness are calculated, not measured, and assume the weight chamber is filled with steel. The wall
 screws are those of the tubes, the joint (2) and the box (2).
@@ -70,9 +75,9 @@ Lengths in mm. The configurator shows a description above every setting.
 | Design | `burst_preset` (custom, compact, large, organic), `mounting` (wall, stand), `view` (assembly, exploded, connectors, cables, kit) |
 | Burst | `radial_arm_count`, `radial_burst_angle` (180), `radial_arm_spacing` (1 = even), `radial_arm_lengths`, `radial_arm_angles`, `vertical_stem_length`, `stem_pieces` (joined by straight connectors) |
 | Tubes | `tube_width`, `tube_height` (12 x 12, independent), `tube_wall_thickness`, `tube_clearance` (play per side, 0.2), `tube_material` (for the estimates), `stem_tube_width` / `stem_tube_height` (0 = like the arms), `stem_rod_d`, `stem_rod_material` |
-| Wall screws | `tube_screw_spacing`, `wall_screw_d`, `wall_screw_head_d` (`mounting = wall`) |
+| Wall screws | `tube_screw_spacing`, `wall_screw_d`, `wall_screw_head_d`, `skirting_t` (`mounting = wall`) |
 | Joint | `joint_diameter` (0 = as compact as possible), `joint_wall_thickness`, `insertion_depth` (arms), `stem_insertion_depth`, `joint_style` (solid, star), `joint_space` (radius of the wiring space), `joint_tie`, `bed_size` |
-| Screws | `tube_retention` (clamp screw, through screw, none), `screw_d`, `screw_head_d`, `mounting_hole_diameter` (cover screws) |
+| Screws | `tube_retention` (clamp screw; through screw: M3 x 6, a longer one can reach the wires; none), `screw_d`, `screw_head_d`, `mounting_hole_diameter` (cover screws) |
 | LEDs and cables | `strip_type` (or `strip_custom_w`, `strip_custom_t`), `strip_side` (inside, outside), `leds_per_m`, `cable_route` (inside, channel), `main_wires`, `wire_d`, `arm_cable_d`, `splice_length` / `splice_width` / `splice_height` (connector block), `cable_guide_width` / `cable_guide_depth` / `cable_guide_pitch` |
 | Electronics box | `enclosure_length` / `enclosure_width` / `enclosure_height` (inside), `enclosure_wall`, `enclosure_corner_r`, `base_insertion_depth`, `tower_wall`, `board_hole_dx` / `board_hole_dy` / `board_standoff`, `cable_entry_count`, `cable_entry_d`, `power_cable_d`, `vent_slots`, `ballast` (none, sand, steel), `foot_d` |
 | Sparkles | `sparkle_layout`, `stem_sparkle_layout`, first kind: `sparkle_style`, `sparkle_d`, `sparkle_points`, `sparkle_rise`; second kind: `sparkle_b_style`, `sparkle_b_d`, `sparkle_b_points`, `sparkle_b_rise`; both: `sparkle_waist`, `sparkle_t`, `sparkle_clip_len` |
@@ -124,8 +129,9 @@ The connectors and the controller are not fixed; the space for them is a setting
 
 ## Assembly
 
-You need the tubes, the LED strip, M3 x 10 countersunk screws (one per arm, plus those for the stem, box and
-covers), four stick-on feet and the electronics. For the wall: countersunk screws that fit `wall_screw_d` with plugs, one
+You need the tubes, the LED strip, M3 x 10 countersunk screws for the lid and the joint's cover, M3 x 6 or M3 x 4 grub
+screws for the tubes (one per arm; joint and box hold the stem with two each, on a wall one in the box; straight
+connectors need none on a wall), four stick-on feet and the electronics. For the wall: countersunk screws that fit `wall_screw_d` with plugs, one
 printed spacer per tube hole. For the stand: the stem rod and about 1.4 kg of steel shot, nuts or washers in a bag.
 
 **Both**
@@ -143,9 +149,10 @@ printed spacer per tube hole. For the stand: the stem rod and about 1.4 kg of st
 6. Screw the box to the wall. Push the stem into its tower and the joint onto the stem, then screw the joint to the
    wall through the two holes in its wiring space.
 7. Push in the arms and screw every tube to the wall, a spacer behind each screw. Tighten gently: the head presses on the
-   thin back wall of the tube. Then tighten the clamp screws of joint and box.
+   thin back wall of the tube.
 8. Push the wires up the stem on the side away from the screw heads, then slide the strips into the tubes from
-   the arms' open ends; the stem's strip goes in through the joint. Tie the wires to the anchor and connect them at the block.
+   the arms' open ends; the stem's strip goes in through the joint. The strips end before the sockets of joint and box:
+   the clamp screws reach in there from the front. Now tighten those screws gently. Tie the wires to the anchor and connect them at the block.
 9. Test the light, then screw on the joint's cover and the lid. Add caps and sparkles.
 
 **As a stand**
@@ -209,7 +216,7 @@ Every part the configurators offer (`part` dropdown, **Show parts** checkboxes);
 | Part | id | Material |
 |---|---|---|
 | Electronics box | `enclosure` | PETG |
-| Box lid (slides up the stem) | `enclosure_lid` | PETG |
+| Box lid | `enclosure_lid` | PETG |
 | Radial joint | `joint` | PETG, closed face down; solid walls (4 perimeters) |
 | Joint cover | `joint_cover` | PETG |
 | Sparkle, first kind | `sparkle_a` | clear or translucent PETG, 100 % infill, front face down |
@@ -230,6 +237,7 @@ Every part the configurators offer (`part` dropdown, **Show parts** checkboxes);
 | Ball joint adapter | `attach_joint` | PETG |
 | Ball joint lock ring | `attach_ring` | PETG |
 | Angle adapter | `attach_angle` | PETG |
+| Wall spacer behind the joint (skirting board) | `wall_spacer_joint` | PETG |
 <!-- /parts -->
 
 Files: `firework_burst_lamp.scad` (model), `configs/` (designs), `firework_burst_lamp_print/` (print files),

@@ -1,8 +1,8 @@
 model firework_burst_lamp.scad
-rev cd27318
-made 2026-12-31 05:50
+rev 26a8890
+made 2026-12-31 06:00
 Arm_end_cap.stl  x7
-Box_lid_slides_up_the_stem.stl
+Box_lid.stl
 Cable_channel_clip.stl
 Diffuser_cover.stl
 Electronics_box.stl

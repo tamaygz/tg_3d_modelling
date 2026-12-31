@@ -92,6 +92,11 @@ enclosure_length = 120; enclosure_width = 90; enclosure_height = 30; board_hole_
 enclosure_length = 240; enclosure_width = 240; enclosure_height = 80; cable_entry_count = 3; cable_entry_d = 16
 enclosure_length = 80; enclosure_width = 70; enclosure_height = 25; vertical_stem_length = 1500
 cable_entry_count = 0; enclosure_corner_r = 40
+joint_space = 12; radial_arm_count = 2
+joint_space = 20; splice_length = 26; splice_width = 26; radial_arm_count = 3
+tube_retention = "through screw"; stem_pieces = 2
+skirting_t = 18
+skirting_t = 12; stem_tube_width = 20; stem_tube_height = 20; stem_pieces = 2
 # settings meant for the stand, or that do not fit: left out with a WARNING
 cable_route = "channel"; attach_type = "wall"
 wall_screw_head_d = 12

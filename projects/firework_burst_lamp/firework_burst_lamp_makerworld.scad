@@ -61,6 +61,8 @@ tube_screw_spacing = 300; // [80:10:1000]
 wall_screw_d = 3.5; // [2:0.5:6]
 // mounting = wall: head diameter of these screws (mm); the head lies inside the tube
 wall_screw_head_d = 7; // [4:0.5:12]
+// mounting = wall: thickness of a skirting board the box stands in front of (mm; 0 = none); the whole lamp then stands off the wall by this much, on longer spacers
+skirting_t = 0; // [0:1:40]
 
 /* [Joint] */
 // diameter of the radial joint over the socket ends (mm; 0 = as compact as the arms allow; raised if too small)
@@ -2560,7 +2562,8 @@ e_mid = e_front - E_t[1]/2;
 // and caps to pass between tube and wall.
 back_need = max(tube_clip_back(E_t, CLIP_WALL) - e_mid, tube_clip_back(E_strip, CLIP_WALL) - strip[1]/2, diffuser ? tube_clip_back(E_df, df_wall) - df_gap/2 : 0, T[1]/2 + T[3] + CAP_WALL) + 0.3;
 zb = -half - jw; zf = on_wall ? max(half + jw, back_need, half + (wall_screw_head_d - wall_screw_d)/2 + 1.2) : half + jw;
-z_wall = zf;                                                // mounting = wall: distance from the tubes' middle to the wall
+z_back = zf;                                                // mounting = wall: from the tubes' middle to the back of joint and box
+z_wall = z_back + (on_wall ? max(0, skirting_t) : 0);       // ... and to the wall, behind the skirting board
 z_front = on_wall ? half + jw + cov_t : zf;                 // front of the joint in the lamp
 W_G = 0.2;                                                  // air round the wires and the rod
 rod_ok = !on_wall && stem_rod_d > 0 && stem_rod_d + W_G*2 + (channel ? 0 : wire_d + W_G) <= bS[0] + 0.01 && stem_rod_d + 2*W_G + st_in <= bS[1] + 0.01;
@@ -2596,7 +2599,7 @@ ef = 3; ew = enclosure_wall; EL = enclosure_length; EW = enclosure_width; EH = e
 lid_t = 3; box_top = ef + EH; lid_top = box_top + lid_t;
 L_o = EL + 2*ew; W_o = EW + 2*ew;
 er = min(enclosure_corner_r, L_o/2 - 1, W_o/2 - 1);
-by = on_wall ? z_wall - W_o/2 : 0;                          // middle of the box, front to back: on a wall its back touches the wall
+by = on_wall ? z_back - W_o/2 : 0;                          // middle of the box, front to back: on a wall its back touches the wall or the skirting board
 cz = max(14, 2*wire_d + 8);                                 // height of the cable space under the stem
 z_p = ef + cz + STOP;                                       // the stem stands here
 z_t = max(z_p + base_insertion_depth, lid_top + 12);        // top of the tower: a collar above the lid
@@ -2680,11 +2683,15 @@ function keep_off(x, n=0) = let(c = [for (k=stem_keep) if (abs(k[0] - x) < k[1])
 stem_scr = !stem_scr_ok ? [] : let(lo = z_t - z_p, hi = stem_len - stem_insertion_depth, n = ceil((hi - lo)/tube_screw_spacing)) [for (i=[1:1:n - 1]) let(x = keep_off(lo + (hi - lo)*i/n)) if (x >= lo + 12) x];
 // joint: through its back, two free places in the wiring space
 jr = r_ch - W_HEAD/2 - 1.5;
-function j_free(p) = max(abs(p[0]) - splice[0]/2, abs(p[1] - splice_y) - splice[1]/2) > W_HEAD/2 + 0.3 && (!tie_on || max(abs(p[0]) - 8, abs(p[1] - tie_y) - 8) > W_HEAD/2 + 0.3);
+function j_free(p) = (!splice_ok || max(abs(p[0]) - splice[0]/2, abs(p[1] - splice_y) - splice[1]/2) > W_HEAD/2 + 0.3) && (!tie_on || max(abs(p[0]) - 8, abs(p[1] - tie_y) - 8) > W_HEAD/2 + 0.3);
 j_all = [for (a=[0, 180, 20, 160, 45, 135, 90, -30, 210]) let(p = polar(jr, a)) if (j_free(p)) p];
-joint_scr = on_wall ? [for (i=[0:1:min(1, len(j_all) - 1)]) j_all[i]] : [];
+// the first two that do not touch each other
+j_two = len(j_all) == 0 ? [] : concat([j_all[0]], [for (p=j_all) if (norm(p - j_all[0]) > W_HEAD + 1) p]);
+joint_scr = on_wall ? [for (i=[0:1:min(1, len(j_two) - 1)]) j_two[i]] : [];
+j_note = on_wall && len(joint_scr) < 2 ? str("only ", len(joint_scr), " of 2 wall screw holes fit in the joint: raise joint_space, or a smaller connector block or wall_screw_head_d") : "";
 // box: two holes in its back wall, just under the lid so a screwdriver reaches them over the front wall
 box_scr = on_wall ? let(x = EL/2 - 2*post_in - post_r - W_HEAD/2 - 5) (x > tw[0]/2 + W_HEAD/2 + 5 ? [-x, x] : []) : [];
+box_note = on_wall && len(box_scr) == 0 ? "no wall screw holes in the box: too narrow, raise enclosure_length" : "";
 box_scr_z = box_top - W_HEAD/2 - 8.5;
 spc_n = sum(concat([0], [for (a=arms) len(arm_scr(a))]));
 spc_same = abs(S[1] - T[1]) < 0.01;                         // the stem's spacers are as thick as the arms'
@@ -2712,7 +2719,7 @@ L_free = stem_len - (z_t - z_p) + R_s;
 stem_safety = tube_pole_load(stem_ei, L_free)/((m_head + m_stem/3)*G);
 stem_note = !on_wall && stem_safety < 4 && a_type == "none" ? str("the stem is too soft: it carries only ", round(stem_safety*10)/10, " x the weight on it before it buckles (aim for 4 or more), and it will sway. Use a stem rod, a bigger or aluminium stem tube, or a shorter stem") : "";
 droop = max([for (a=arms) let(L = a[1] - insertion_depth, q = (tube_kg_m(T, tube_material) + m_strip)*G/1000, P = 0.01*G) (q*pow(L, 4)/8 + P*pow(L, 3)/3)*abs(cos(a[0]))/tube_ei(T, tube_material)]);
-led_n = floor((stem_len + sum([for (a=arms) a[1]]))/1000*leds_per_m);
+led_n = floor((stem_len + sum([for (a=arms) a[1]]) - (on_wall ? n_arms*insertion_depth + z_t - z_p + stem_insertion_depth : 0))/1000*leds_per_m);
 
 // ---------- tables ----------
 all_caps = end_cap_style == "none" ? 0 : n_arms;
@@ -2721,11 +2728,11 @@ guide_n = channel ? max(1, floor((stem_len - (z_t - z_p) - stem_insertion_depth 
 df_arms = [for (a=arms) if (diffuser && df_piece(a[1]) >= 20) a];
 df_n = len(df_arms);
 a0 = arms[0][0];
-spc_more = on_wall ? max(0, spc_n - 1) + max(0, len(stem_scr) - (spc_same && spc_n > 0 ? 0 : 1)) : 0;
+spc_more = on_wall ? (skirting_t > 0 ? max(0, len(joint_scr) - 1) : 0) + max(0, spc_n - 1) + max(0, len(stem_scr) - (spc_same && spc_n > 0 ? 0 : 1)) : 0;
 more_n = spc_more + max(0, all_caps - 1) + max(0, connector_n - 1) + max(0, guide_n - 1) + max(0, df_n - 1);    // copies drawn beside the first one
 parts = [
   ["enclosure", "Electronics box", "PETG", [0, 0, -60], COL_GREY_DARK, "print=x0"],
-  ["enclosure_lid", "Box lid (slides up the stem)", "PETG", [0, 0, 40], COL_GREY, "print=x180"],
+  ["enclosure_lid", "Box lid", "PETG", [0, 0, 40], COL_GREY, "print=x180"],
   ["joint", "Radial joint", "PETG, closed face down; solid walls (4 perimeters)", [0, -40, 60], COL_GREY_DARK, on_wall ? "print=x270" : "print=x90"],
   ["joint_cover", "Joint cover", "PETG", [0, on_wall ? -70 : 70, 60], COL_GREY, on_wall ? "print=x90" : "print=x270"],
   ["sparkle_a", "Sparkle, first kind", "clear or translucent PETG, 100 % infill, front face down", [0, -90, 60], COL_PETAL, "print=x90", str("qty=", max(1, sp_n[0]))],
@@ -2742,6 +2749,8 @@ parts = [
   each a_type == "none" && !all ? [] : attach_rows(a_type, len(a_x), attach_joint, pull=[0, 90, 60], frame="back", opts=a_opts),
   ["hw_tubes", "Tubes, cut to length (see the CUT LIST in the render log)", "bought", [0, 0, 60], COL_WHITE, str("pieces=", n_arms + stem_pieces)],
   ["hw_strip", "LED strips", "bought", [0, -60, 60], COL_PETAL, str("pieces=", n_arms + 1)],
+  if (on_wall && skirting_t > 0 || all) ["wall_spacer_joint", "Wall spacer behind the joint (skirting board)", "PETG", [0, 60, 60], COL_BRASS, on_wall && skirting_t > 0 && len(joint_scr) > 0 ? "print=x270" : "print=x0", str("qty=", max(1, len(joint_scr)))],
+  if (on_wall && tube_retention != "none" || all) ["hw_clamps", "Tube screws M3 x 6 (drawn: their tips)", "bought", [0, 0, 0], COL_SILVER, str("pieces=", on_wall ? n_arms + 3 : 0)],
   if (on_wall || all) ["hw_screws", str("Wall screws ", wall_screw_d, " mm, countersunk"), "bought", [0, 0, 0], COL_SILVER, str("pieces=", scr_n)],
   if (rod > 0 || all) ["hw_rod", str("Stem rod ", rod, " x ", round(rod_len), " mm, ", stem_rod_material), "bought", [0, 0, 20], COL_SILVER],
   ["hw_cable", "Wires and connector block (route)", "bought", [0, 0, 60], "#d0452b"],
@@ -2757,6 +2766,7 @@ checks = concat(
   sp_n[0] > 0 ? [["sparkle_a", "hw_tubes", ">=", 0], ["sparkle_a", "joint", ">=", 0.5]] : [],
   sp_n[1] > 0 ? [["sparkle_b", "hw_tubes", ">=", 0], ["sparkle_b", "joint", ">=", 0.5]] : [],
   all_caps > 0 ? [["end_cap", "hw_tubes", ">=", 0]] : [],
+  on_wall && tube_retention != "none" ? [["hw_clamps", "hw_strip", ">=", 0]] : [],
   scr_n > 0 ? [for (p=["hw_cable", "hw_strip", "hw_tubes", "joint", "enclosure", "joint_cover"]) ["hw_screws", p, ">=", 0]] : [],
   a_type == "none" ? [] : [["attach", "joint_cover", "clear"]]);
 report = [["arms", n_arms], ["arms asked for", n_in], ["smallest angle between arms", n_arms > 1 ? min([for (i=[1:1:n_arms - 1]) arms[i][0] - arms[i - 1][0]]) : 0],
@@ -2887,7 +2897,7 @@ module enclosure() {
             translate([0, 0, z_t - 1.01]) hull() { linear_extrude(0.01) tower_2d(); translate([0, 0, 1]) linear_extrude(0.01) offset(delta=-1) tower_2d(); }
             if (bd_ok) for (sx=[-1, 1], sy=[-1, 1]) translate([bd_mid[0] + sx*bd[0]/2, bd_mid[1] + sy*bd[1]/2, 1]) cylinder(d=8, h=ef - 1 + board_standoff);
             for (e=entry_x) entry_at(e) translate([0, -14, ef - 0.01]) rotate(90) tie_mount(3.6);
-            for (x=box_scr) translate([x, z_wall - ew + 0.01, box_scr_z]) rotate([90, 0, 0]) cylinder(r1=W_HEAD/2 + 5, r2=W_HEAD/2 + 2, h=3);
+            for (x=box_scr) translate([x, z_back - ew + 0.01, box_scr_z]) rotate([90, 0, 0]) cylinder(r1=W_HEAD/2 + 5, r2=W_HEAD/2 + 2, h=3);
         }
         // stem: socket, wire space under it, windows to all four sides
         translate([0, 0, z_p]) stem_frame() {
@@ -2900,7 +2910,7 @@ module enclosure() {
         for (p=post_xy) translate([p[0], p[1], box_top - 12]) cylinder(d=pin_hole_d(mounting_hole_diameter, "tap"), h=13, $fn=24);
         if (bd_ok) for (sx=[-1, 1], sy=[-1, 1]) translate([bd_mid[0] + sx*bd[0]/2, bd_mid[1] + sy*bd[1]/2, 1.2]) cylinder(d=pin_hole_d(3, "tap"), h=ef + board_standoff, $fn=24);
         for (e=entry_x) entry_at(e) translate([0, -1, z_c]) rotate([-90, 0, 0]) cylinder(d=cable_entry_d, h=ew + 2);
-        for (x=box_scr) translate([x, z_wall, box_scr_z]) rotate([90, 0, 0]) csk_hole(ew + 3, wall_screw_d + 0.5, W_HEAD, min(ew + 2, (W_HEAD - wall_screw_d - 0.5)/2));
+        for (x=box_scr) translate([x, z_back, box_scr_z]) rotate([90, 0, 0]) csk_hole(ew + 3, wall_screw_d + 0.5, W_HEAD, min(ew + 2, (W_HEAD - wall_screw_d - 0.5)/2));
         if (vent_slots) vents();
         if (foot_d > 0) for (sx=[-1, 1], sy=[-1, 1]) translate([sx*foot_x, by + sy*foot_y, -1]) cylinder(d=foot_d + 0.6, h=2);
     }
@@ -2914,8 +2924,8 @@ module enclosure() {
 }
 module tower_2d() {
     intersection() {
-        union() { offset(r=2, $fn=32) square(tw - [4, 4], center=true); if (on_wall) translate([-tw[0]/2, 0]) square([tw[0], z_wall]); }
-        if (on_wall) translate([-tw[0], -tw[1]]) square([2*tw[0], tw[1] + z_wall]); else square(3*tw, center=true);
+        union() { offset(r=2, $fn=32) square(tw - [4, 4], center=true); if (on_wall) translate([-tw[0]/2, 0]) square([tw[0], z_back]); }
+        if (on_wall) translate([-tw[0], -tw[1]]) square([2*tw[0], tw[1] + z_back]); else square(3*tw, center=true);
     }
 }
 module stem_frame() { rotate([0, -90, 0]) rotate([90, 0, 0]) children(); }           // tube frame standing up: +X up, front -Y, back +Y
@@ -2940,7 +2950,7 @@ module enclosure_lid() {
                 for (p=post_xy) translate([p[0], p[1], -4]) cylinder(r=post_r + 0.4, h=4);
             }
         }
-        translate([0, 0, -5]) linear_extrude(lid_t + 10) { offset(delta=0.4) tower_2d(); if (on_wall) translate([-tw[0]/2 - 0.4, 0]) square([tw[0] + 0.8, z_wall + 1]); }     // on a wall: a slot, so the lid lifts off with the stem in place
+        translate([0, 0, -5]) linear_extrude(lid_t + 10) { offset(delta=0.4) tower_2d(); if (on_wall) translate([-tw[0]/2 - 0.4, 0]) square([tw[0] + 0.8, z_back + 1]); }     // on a wall: a slot, so the lid lifts off with the stem in place
         for (p=post_xy) translate([p[0], p[1], 0]) csk_hole(lid_t, mounting_hole_diameter + 0.4, 2*mounting_hole_diameter + 0.6, mounting_hole_diameter/2 + 0.1);
         if (channel) port_cut(lid_port_y, lid_t);
     }
@@ -2957,7 +2967,7 @@ module diffuser_piece(len) { translate([0, 0, df_gap/2]) tube_along(len) tube_cl
 function df_piece(L) = min(diffuser_len, L - insertion_depth - cap_in - 2);
 module cap_at(a) { arm_at(a[0]) translate([a[1], 0, 0]) tube_cap(T, CAP_DEPTH, CAP_WALL, end_cap_style == "none" ? "flat" : end_cap_style); }
 module sleeve_at(k) { translate([0, 0, z_p + k*(stem_len + SLEEVE_STOP)/stem_pieces - SLEEVE_STOP/2]) stem_frame() sleeve(); }
-module sleeve() { mirror([0, 0, on_wall ? 1 : 0]) tube_sleeve(S, stem_insertion_depth, jw, SLEEVE_STOP, tube_retention, screw_d, screw_head_d + 0.4); }
+module sleeve() { tube_sleeve(S, stem_insertion_depth, jw, SLEEVE_STOP, on_wall ? "none" : tube_retention, screw_d, screw_head_d + 0.4); }
 module guide() { tube_cable_clip([S[0], S[1]], guide_ch, 12, CLIP_WALL); }
 module guide_at(k) { translate([0, 0, z_t + 30 + k*cable_guide_pitch]) stem_frame() guide(); }
 // a row of sockets with the play in steps of 0.1 mm, marked with 1 to 4 dots
@@ -2975,8 +2985,9 @@ module fit_test() {
 // parts the chosen lamp does not use stand in a row in front of the box (never drawn with the lamp)
 module spare(i) { translate([-150 + i*60, by - W_o/2 - 90, 15]) children(); }
 // spacer between a tube of spec TT and the wall (tube frame, its hole in the middle)
-module wall_spacer(TT) {
-    h = z_wall - TT[1]/2 - 0.1;
+module wall_spacer(TT) { spacer(z_wall - TT[1]/2 - 0.1); }
+module joint_spacer(p) { translate([p[0], p[1], 0]) spacer(skirting_t - 0.1); }
+module spacer(h) {
     translate([0, 0, -z_wall]) difference() { cylinder(d=spc_d, h=h); translate([0, 0, -1]) cylinder(d=wall_screw_d + 0.5, h=h + 2, $fn=24); }
 }
 // countersunk screw: head's top at z = 0, tip at -len
@@ -2992,7 +3003,7 @@ module wall_screws() {
     burst() { arm_holes() translate([0, 0, -bT[1]/2 + seat]) wall_screw(z_wall - bT[1]/2 + 25);
         for (p=joint_scr) translate([p[0], p[1], -half - 0.1]) wall_screw(z_wall - half + 25); }
     stem_holes() translate([0, 0, -bS[1]/2 + seat]) wall_screw(z_wall - bS[1]/2 + 25);
-    for (x=box_scr) translate([x, z_wall - ew - 3 + 0.1, box_scr_z]) rotate([90, 0, 0]) wall_screw(ew + 28);
+    for (x=box_scr) translate([x, z_back - ew - 3 + 0.1, box_scr_z]) rotate([90, 0, 0]) wall_screw(ew + 28 + z_wall - z_back);
 }
 
 // ---------- bought parts ----------
@@ -3008,9 +3019,17 @@ strip_w = inside ? min(strip[0], bT[0] - 0.2, bS[0] - 0.2) : strip[0];
 module strips() {
     zi = inside ? bT[1]/2 - strip[1] - 0.05 : T[1]/2 + 0.05;
     zs = inside ? bS[1]/2 - strip[1] - 0.05 : S[1]/2 + 0.05;
-    burst() for (a=arms) arm_at(a[0]) translate([inside ? 4 : insertion_depth + 2, -strip_w/2, zi]) cube([a[1] - (inside ? 5 : insertion_depth + 3 + cap_in), strip_w, strip[1]]);
+    // on a wall the clamp screws come from the front, where the strip lies: it starts after the socket (which hides it anyway)
+    in_socket = inside && !on_wall;
+    burst() for (a=arms) arm_at(a[0]) translate([in_socket ? 4 : insertion_depth + 2, -strip_w/2, zi]) cube([a[1] - (in_socket ? 5 : insertion_depth + 3 + (inside ? 0 : cap_in)), strip_w, strip[1]]);
     x0 = z_t - z_p + (inside ? 0 : 2);
-    translate([0, 0, z_p]) stem_frame() translate([x0, -strip_w/2, zs]) cube([stem_len - x0 - (inside ? 4 : stem_insertion_depth + 2), strip_w, strip[1]]);
+    translate([0, 0, z_p]) stem_frame() translate([x0, -strip_w/2, zs]) cube([stem_len - x0 - (in_socket ? 4 : stem_insertion_depth + 2), strip_w, strip[1]]);
+}
+// tips of the tube screws (M3 x 6), had they gone through the tube's wall: none may reach the strip or a wire
+module clamp_screws() {
+    module cs(TT, x) { translate([x, 0, -TT[1]/2 + TT[2] + 0.03]) cylinder(d=screw_d, h=2, $fn=24); }
+    burst() mirror([0, 0, 1]) { for (a=arms) arm_at(a[0]) cs(T, insertion_depth*0.62); stem_at() for (x=[0.35, 0.8]) cs(S, stem_insertion_depth*x); }
+    translate([0, 0, z_p]) stem_frame() mirror([0, 0, 1]) cs(S, z_t - z_p - 6);
 }
 tie_z = -half + tie_h + wire_d/2 + 0.6;                      // on a wall the wires pass in front of the anchor
 hub_in = [0, splice_y - (splice_ok ? splice[1]/2 : 0) + 1, on_wall && tie_on ? max(splice_z, tie_z) : splice_z];                // the wires meet here (burst frame)
@@ -3049,6 +3068,7 @@ module stem_holes_one(i) { translate([0, 0, z_p]) stem_frame() translate([stem_s
 function stem_scr_first() = spc_same && len(stem_scr) > 0;
 module more() {
     if (on_wall) {
+        if (skirting_t > 0) burst(burst_lift) for (i=[1:1:len(joint_scr) - 1]) joint_spacer(joint_scr[i]);
         burst(burst_lift) for (i=[0:1:len(scr_arms) - 1]) let(v = arm_scr(scr_arms[i])) for (k=[i == 0 ? 1 : 0:1:len(v) - 1]) arm_at(scr_arms[i][0]) translate([v[k], 0, 0]) wall_spacer(T);
         for (i=[spc_same && spc_n > 0 ? 0 : 1:1:len(stem_scr) - 1]) stem_holes_one(i) wall_spacer(S);
     }
@@ -3081,7 +3101,9 @@ module lamp() {
     pick("fit_test") if (lone) translate([0, by - W_o/2 - 40, 0]) fit_test();
     pick("wall_spacer") if (spc_n > 0) ex([0, 60, burst_lift]) burst() arm_first() wall_spacer(T); else if (stem_scr_first()) stem_holes_one(0) wall_spacer(S); else if (lone) spare(0) translate([0, 0, z_wall]) wall_spacer(T);
     pick("wall_spacer_stem") if (on_wall && !spc_same && len(stem_scr) > 0) ex([0, 60, 0]) stem_holes_one(0) wall_spacer(S); else if (lone) spare(1) translate([0, 0, z_wall]) wall_spacer(S);
+    pick("wall_spacer_joint") if (on_wall && skirting_t > 0 && len(joint_scr) > 0) ex([0, 60, burst_lift]) burst() joint_spacer(joint_scr[0]); else if (lone) spare(2) translate([0, 0, z_wall]) spacer(max(3, skirting_t));
     if (!x_on) pick("hw_screws") wall_screws();
+    if (!x_on) pick("hw_clamps") if (on_wall) clamp_screws();
     pick("hw_tubes") tubes();
     pick("hw_strip") ex([0, -30, burst_lift]) strips();
     pick("hw_rod") stem_rod();
@@ -3105,7 +3127,7 @@ module connectors_view() {
         color(COL_GREY_DARK) sleeve();
         for (s=[0, 1]) mirror([s, 0, 0]) translate([SLEEVE_STOP/2, 0, 0]) stub(S, stem_insertion_depth + 12);
     }
-    translate([-g*1.4, y, 0]) rotate([-90, 0, 0]) for (s=[0, 1]) mirror([s, 0, 0]) translate([SLEEVE_STOP/2, 0, 0]) screws(S, stem_insertion_depth*0.6, jw + 6);   // uncut, so they stand out
+    if (!on_wall) translate([-g*1.4, y, 0]) rotate([-90, 0, 0]) for (s=[0, 1]) mirror([s, 0, 0]) translate([SLEEVE_STOP/2, 0, 0]) screws(S, stem_insertion_depth*0.6, jw + 6);   // uncut, so they stand out
     translate([g*0.2, y, 0]) { cut_front() translate([-30, 0, 0]) stub(T, 30); cut_front() color(COL_CLEAR) tube_cap(T, CAP_DEPTH, CAP_WALL, "point"); }
     translate([g*1.1, y, 0]) { translate([-25, 0, 0]) stub(T, 50); color(COL_PETAL) sparkle(0); }
     if (on_wall) translate([g*2, y, 0]) rotate([-90, 0, 0]) {                             // a tube on the wall, cut through its screw
@@ -3154,9 +3176,11 @@ else if (view == "cables") cables_view();
 else kit_view();
 
 attach_note(a_fit[2]);
-for (n=[arm_note, jd_note, strip_note, rod_note, wire_note, splice_note, channel_note, bay_note, bd_note, entry_note, spark_note, tip_note, stem_note, plate_note, scr_note]) if (n != "") echo(str("WARNING: ", n));
+for (n=[arm_note, jd_note, strip_note, rod_note, wire_note, splice_note, channel_note, bay_note, bd_note, entry_note, spark_note, tip_note, stem_note, plate_note, scr_note, j_note, box_note]) if (n != "") echo(str("WARNING: ", n));
 for (i=[0:n_arms - 1]) echo(str("CUT LIST: arm ", i + 1, " at ", round(arms[i][0]*10)/10, " degrees: tube ", arms[i][1], " mm"));
 if (on_wall) for (i=[0:n_arms - 1]) if (len(arm_scr(arms[i])) > 0) echo(str("DRILL LIST: arm ", i + 1, ": ", [for (x=arm_scr(arms[i])) round(x)], " mm from the joint's end"));
-if (len(stem_scr) > 0) echo(str("DRILL LIST: stem: ", [for (x=stem_scr) round(x)], " mm from the box's end, ", round(hole_y*10)/10, " mm beside the middle, away from the wires"));
+stem_pl = (stem_len - (stem_pieces - 1)*SLEEVE_STOP)/stem_pieces;
+for (k=[0:1:stem_pieces - 1]) let(v = [for (x=stem_scr) let(l = x - k*(stem_pl + SLEEVE_STOP)) if (l > 0 && l < stem_pl) round(l)])
+    if (len(v) > 0) echo(str("DRILL LIST: stem", stem_pieces > 1 ? str(" piece ", k + 1, " from below") : "", ": ", v, " mm from its lower end, ", round(hole_y*10)/10, " mm beside the middle, away from the wires"));
 echo(str("CUT LIST: stem: ", stem_pieces, " x tube ", round((stem_len - (stem_pieces - 1)*SLEEVE_STOP)/stem_pieces*10)/10, " mm", rod > 0 ? str(", rod ", rod, " x ", round(rod_len), " mm") : ""));
 
