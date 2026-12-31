@@ -12,6 +12,11 @@
 ## v1.1 (2026-11-15) – housekeeping
 - Screw holes use the shared `csk_hole()`; geometry unchanged. 6 variants in tests.txt, all passing.
 
+## 2026-12-31 – print settings
+- `print_settings` table for the 3MF export; PETG throughout, grommet TPU. Orientation: key x180, clip on its side, dome
+  diffuser on its legs (`auto` stood it on end, 200 mm tall), corners as modelled, bent corner diffusers on their edge.
+  Sliced in Bambu Studio, geometry unchanged, not printed.
+
 ## Prints and feedback
 - (none yet)
 

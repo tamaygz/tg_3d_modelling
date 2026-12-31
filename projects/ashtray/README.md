@@ -37,7 +37,7 @@ How they print:
 |---|---|---|
 | Ashtray top (`tray`) | flat on its underside, no support | bowl, rests, opening; lies on the lip, centred by 3 pins |
 | Mounting lip + connector (`mount`) | upside down (lip on the bed), no support | lip, tube through the table, internal thread; the fixed funnel is part of it |
-| One-piece top (`tray` with `tray_lip = "one_piece"`) | upside down (rim on the bed), no support | tray, tube and connector in one part, no lip, no pins; see [One piece](#one-piece) |
+| One-piece top (`tray` with `tray_lip = "one_piece"`) | upside down (rim on the bed); support only under the fixed funnel's upper edge, none with the insert | tray, tube and connector in one part, no lip, no pins; see [One piece](#one-piece) |
 | Funnel insert (`funnel`) | upside down, no support | only with `funnel = "insert"`: lifts out for cleaning; its 45 degree flange sits in a countersink at the top of the tube |
 | Lid (`lid`) | upside down, no support | optional: disc on the rim with a pull tab at the front |
 | Screw container (`container`) | upright, no support | only with `reservoir = "printed"` |
@@ -88,7 +88,7 @@ Jars differ: **measure yours** with a caliper and use `jar_preset = "custom"`.
 `tray_lip = "one_piece"` makes the tray, the tube and the connector one part: no lip, no centring pins, nothing to
 line up. The tray then lies on the table itself, so its outline, edges and pattern are the whole visible top
 (`lip_w` sets how far an automatic tray reaches past the hole). It prints upside down with the rim on the bed,
-which keeps it free of support; for that:
+which keeps it nearly free of support (only the fixed funnel's upper edge needs some); for that:
 
 - the bowl never lies flatter than a 45 degree cone from the opening's edge, and the automatic opening is as wide as
   the tube (the report says how deep the bowl became), and the rim's inner wall leans at most 40 degrees;
@@ -132,11 +132,39 @@ thread or a container too short for its neck stop with a message.
 
 ## Printing and safety
 
-- PETG or ASA for the tray, the funnel and the mount (PLA softens in the sun and near embers).
-- Every part prints without support in the orientation of the print files (`ashtray_print/`). Internal threads
-  print best with the axis vertical, as here.
-- **Do not rely on the plastic near embers.** The jar or the can is the reservoir; stub cigarettes out before you
-  drop them. The model makes no claim that it extinguishes anything, and ordinary filament can melt or burn.
+Starting values (calculated, nothing printed yet). **Export .3MF** sets them for a Bambu Lab P1S, 0.4 mm nozzle:
+
+- **Material:** PETG for every part, all in one colour, so there are no filament changes. ASA for a tray in full sun (pick the
+  filament in Bambu Studio). No PLA.
+- **Walls:** 4 on every part, which fills the 2 to 3 mm walls of tube, funnel and container and backs the threads; 15% infill
+  and 6 top layers in the tray; 6 bottom layers in the container; 8 walls in the pad of the mounting plates.
+- **Supports:** none in the usual versions, and never in the thread. The export adds them in three places only: at the lower end
+  of the plate sockets (with `attach_type`), under the upper edge of the fixed funnel (with `tray_lip = "one_piece"`) and inside
+  a funnel flatter than 45 degrees. Some attachment plates bring their own.
+- **Plates (default):** 1 = mount (2.4 h, 83 g), 2 = tray (1.4 h, 46 g), as sliced. Print the mount first and screw it onto your
+  jar; internal threads print best with the axis vertical, as here. Do not scale parts to correct a thread, change `thread_clr`.
+- **Water:** the container's floor and walls are solid in the slicer, but a printed wall can still weep. Fill it with water
+  and leave it on paper overnight before you trust it. The screw joint is not a seal without a `gasket`.
+
+**Heat: no filament here withstands a burning cigarette.**
+
+| | Temperature |
+|---|---|
+| PETG goes soft | about 70 to 80 °C |
+| ASA goes soft | about 95 to 105 °C |
+| Glowing tip of a cigarette | several hundred °C, about 900 °C while drawing |
+
+(Typical values for the materials, not measured on these parts.)
+
+- **A glowing end that touches the tray, a rest, the funnel or the snuffer melts it, and the plastic can catch fire.** More walls or
+  ASA do not change that. The rests are for a cigarette whose tip stays over the bowl:
+  take it away before it burns down to the rest, and never leave one burning alone.
+- Stub cigarettes out on metal, glass or stone, not on the tray. The snuffer is plastic too: use it only with a metal cap over
+  the cone, or for ends that are already out.
+- Use the glass jar with 1 to 2 cm of water or sand in it. Use the printed container only with the metal can inside:
+  without it (`liner = false`, or a can that does not fit) it is for cold ends only.
+- Dark plastic in full sun on a hot day can come close to PETG's limit; the lip and thread then creep under the weight of the jar.
+- The model makes no claim that it extinguishes anything.
 - Keep the jar or the metal can separate from the printed parts where ash collects: the funnel reaches into the jar
   so hot ends fall past the printed connector.
 

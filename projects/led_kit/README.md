@@ -10,7 +10,7 @@ Open `led_kit_configurator.html`, pick your strip, track, corner and cable sizes
 | Part | Notes |
 |---|---|
 | Track | channel for the strip; glue it (tape) or screw it (M3 countersunk, every 100 mm); optional side wire exit |
-| Diffuser | snaps into the track's wall grooves; flat or dome; print in clear or natural PETG |
+| Diffuser | snaps into the track's wall grooves; flat or dome |
 | Joiner key | slides into the T-slot under two pieces to line them up |
 | End cap | closes a track end, with a hole for the strip's wires |
 | Corner + corner diffuser | inward (inside edge), outward (outside edge), flat (turn in the mounting plane) |
@@ -19,6 +19,22 @@ Open `led_kit_configurator.html`, pick your strip, track, corner and cable sizes
 
 Strip sizes are typical values; measure your strip, or set `strip_type = custom` and `custom_strip = [w, t]`.
 For a flat corner, cut the strip at a cut mark and bridge the corner with a solderless L-connector or two short wires.
+
+## Printing
+
+Calculated starting values, nothing printed yet. **Export .3MF** in the configurator sets all of this
+([how](../../docs/printing.md)).
+
+- **Material:** PETG; the strip warms the track, so no PLA. Diffusers in natural (milky) or clear PETG: they are 1 mm
+  thick, natural spreads the light better. Grommet in TPU: its slit has to open for the cable.
+- **Plates (default):** track, corner, end cap and key; diffusers; cable parts; grommet (TPU).
+- **Walls:** 3 walls make the thin walls solid; 4 for the cable clips, 5 for a screwed track.
+- **Orientation:** track on its back, flat diffuser face down, dome on its legs, bent corner diffusers on their edge,
+  cable clips on their side (the arms bend along the layers).
+- **Supports:** outward corner (under the back of one end, the glue face; the T-slot stays free), corner diffusers
+  (hidden legs only; none for a flat corner with a flat diffuser) and dome diffusers (under the ledges beside the legs). Everything else prints without.
+- Print one joiner key per joint and an end cap per open end (copy them in Bambu Studio). Try the snap fit with
+  `track_len = 40` first. Pieces up to about 240 mm lie straight on the bed; join longer runs with keys.
 
 ## Parts
 

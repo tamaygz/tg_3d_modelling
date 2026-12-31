@@ -226,7 +226,9 @@ const PrintExport = (() => {
 
   // -> { files: [[path, text]], plates: [{ name, parts }], notes: [text] }
   function project({ name, title, parts, settings, profile: P }) {
-    const notes = new Set(), list = units(parts, settings, P), fils = [];
+    const notes = new Set(), every = units(parts, settings, P), needed = every.filter(u => u.bodies[0].set.skip !== "1");
+    const list = needed.length ? needed : every, fils = [];      // a skipped part the user asks for by itself is exported
+    if (list !== every && list.length < every.length) notes.add(`Left out, not needed with these settings: ${every.filter(u => !list.includes(u)).map(u => u.name).join(", ")}`);
     for (const u of list) for (const b of u.bodies) {
       const color = (b.set.color || b.part.color).toUpperCase(), type = b.set.filament;
       let i = fils.findIndex(f => f.color === color && f.type === type);

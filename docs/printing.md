@@ -47,7 +47,8 @@ print_settings = [
   `object_keys` (whole object: supports, brim, layer height, seam) and `part_keys` (walls, infill, shells, ironing:
   also allowed in a `modify` box). A wrong part id, key or box stops the configurator build with a message.
 - **Export keys:** `filament=PETG|TPU|PLA|ASA`, `color=#rrggbb` (print colour when the preview colour is only there
-  to tell parts apart), `group=<plate name>`, `split=1` (lay the loose pieces of one part out one by one).
+  to tell parts apart), `group=<plate name>`, `split=1` (lay the loose pieces of one part out one by one),
+  `skip=1` (leave the part out of the 3MF, for a part the current settings do not need; the zip still has it).
 - **Boxes** are in the model's coordinates (as in the assembly, before the part is turned) and follow the settings:
   write them with the model's own variables, not with numbers. `modify` = forced structure (more walls or infill),
   `block` = support blocker, `enforce` = support enforcer. An `enforce` box alone switches on supports in enforced

@@ -58,3 +58,6 @@
   standard socket and grows as long as the pad needs (`tt`), so the ashtray hangs on a wall, railing, desk edge or
   pegboard without a table hole. The table reference and its checks are left out then. No roof / stand / fin.
 - Checked: 6 new test variants (wall, clamp + printed container, pipe M, skadis with angle joint, two hooks, one-piece top with a wall plate).
+
+## Print settings (2026-12-31)
+- `print_settings` table for the 3MF export (sliced, not printed): PETG in one colour, 4 walls, mount on its own plate first; supports only at the sockets' lower ends, the one-piece fixed funnel's upper edge (a 2.4 mm ledge that starts in the air) and in funnels under 45 degrees. README names the heat limits.

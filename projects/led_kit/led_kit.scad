@@ -63,20 +63,22 @@ SP = led_spec(strip, track_style);
 H = led_H(SP); W = led_W(SP);
 ext = 12;                                     // straight ends on the corner piece
 cy = -45;                                     // cable parts row
+slot_w = 3.2;                                 // mouth of the track's T-slot (KEY_W1 in lib/led.scad)
+face_print = diffuser == "dome" ? "" : "print=x180";   // flat cover: face on the bed; dome: legs on the bed
 
 parts = [
-  ["track",       "Track",            "PLA / PETG",        [0,0,-20], COL_GREY_DARK],
-  ["diffuser",    "Diffuser",         "clear PETG",        [0,0,25],  COL_CLEAR, diffuser == "dome" ? "print=auto" : "print=x180"],
-  ["end_cap",     "End cap",          "PLA",               [-15,0,0], COL_GREY_DARK, "print=auto"],
-  ["key",         "Joiner key",       "PLA",               [0,0,-35], COL_BRASS],
-  ["corner",      "Corner",           "PLA / PETG",        [25,0,0],  COL_GREY_DARK, "print=auto"],
-  ["corner_diff", "Corner diffuser",  "clear PETG",        [25,0,25], COL_CLEAR, "print=auto"],
-  ["clip",        "Cable clip",       "PLA",               [0,-10,0], COL_GREY],
-  ["flat_clip",   "Flat cable clip",  "PLA",               [0,-10,0], COL_GREY, "print=auto"],
-  ["tie_mount",   "Zip-tie mount",    "PLA",               [0,-10,0], COL_GREY],
-  ["duct",        "Cable duct",       "PLA",               [0,-10,0], COL_GREY],
-  ["duct_lid",    "Duct lid",         "PLA",               [0,-10,20],COL_SILVER, "print=x180"],
-  ["grommet",     "Grommet",          "TPU / PLA",         [0,-10,0], COL_GREY],
+  ["track",       "Track",            "PETG",              [0,0,-20], COL_GREY_DARK],
+  ["diffuser",    "Diffuser",         "clear PETG",        [0,0,25],  COL_CLEAR, face_print],
+  ["end_cap",     "End cap",          "PETG",              [-15,0,0], COL_GREY_DARK, "print=auto"],
+  ["key",         "Joiner key",       "PETG",              [0,0,-35], COL_BRASS, "print=x180"],
+  ["corner",      "Corner",           "PETG",              [25,0,0],  COL_GREY_DARK],
+  ["corner_diff", "Corner diffuser",  "clear PETG",        [25,0,25], COL_CLEAR, corner_type == "flat" ? face_print : "print=x90"],
+  ["clip",        "Cable clip",       "PETG",              [0,-10,0], COL_GREY, "print=y90"],
+  ["flat_clip",   "Flat cable clip",  "PETG",              [0,-10,0], COL_GREY, "print=auto"],
+  ["tie_mount",   "Zip-tie mount",    "PETG",              [0,-10,0], COL_GREY],
+  ["duct",        "Cable duct",       "PETG",              [0,-10,0], COL_GREY],
+  ["duct_lid",    "Duct lid",         "PETG",              [0,-10,20],COL_SILVER, "print=x180"],
+  ["grommet",     "Grommet",          "TPU",               [0,-10,0], COL_GREY],
   ["hw_strip",    "LED strip (reference)", "bought",       [0,0,10],  COL_PETAL]
 ];
 checks = concat(
@@ -86,6 +88,26 @@ checks = concat(
   corner_type != "none" && diffuser != "none" ? [["corner_diff","corner",">=",0]] : []
 );
 report = [ ["track width", W], ["track height", H], ["strip", strip[0]], ["seat", SP[0]] ];
+// how to print it, for the configurators' 3MF export: docs/printing.md
+bent = corner_type == "inward" || corner_type == "outward";
+print_settings = [
+  ["key", str("color=", COL_GREY_DARK)],                        // hidden under the track: same filament and plate
+  ["duct_lid", str("color=", COL_GREY)],                        // one filament with the duct
+  ["clip flat_clip", "wall_loops=4"],                           // the arms that bend and their roots: solid
+  ["grommet", "filament=TPU"],                                  // its slit must open for the cable
+  if (mount == "screw") ["track", "wall_loops=5"],              // solid floor under the screw heads, beside the T-slot
+  // dome: stands on its thin legs; supports under the 1.8 mm ledges outside them (normal: tree leaves narrow ledges out)
+  if (diffuser == "dome") [corner_type == "flat" ? "diffuser corner_diff" : "diffuser", "enable_support=1", "support_type=normal(auto)",
+    "support_top_z_distance=0.2", "support_on_build_plate_only=1"],
+  if (diffuser == "dome") ["diffuser", "block", [0, -SP[0]/2, 0], [track_len, SP[0], H + W]],     // the arch closes without
+  // outward corner: stands on one end, the other end's back (glue face) needs supports; none in the T-slot
+  if (corner_type == "outward") ["corner", "enable_support=1", "support_type=tree(auto)", "support_top_z_distance=0.2",
+    "support_on_build_plate_only=1", "brim_type=outer_only", "brim_width=3"],
+  if (corner_type == "outward") ["corner", "block", [track_len, -slot_w/2, -corner_r], [ext + corner_r, slot_w, corner_r + H]],
+  // bent corner diffuser on its edge: the visible face is a vertical wall, supports only at the hidden legs
+  if (diffuser != "none" && bent) ["corner_diff", "enable_support=1",
+    "support_type=tree(auto)", "support_top_z_distance=0.2", "brim_type=outer_only", "brim_width=3"]
+];
 
 module duct_at() { translate([110, cy, 0]) children(); }
 

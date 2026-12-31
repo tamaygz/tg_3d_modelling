@@ -44,6 +44,8 @@
   over the whole wall / floor and the zone cut out of it, so the bands' frame no longer follows the zone's edge.
 - Web configurator: "Show parts" checkboxes (with part = all) to show and export any set of parts.
 
+- 2026-12-31: print settings for the 3MF export (`print_settings`): PETG, upright, no supports except under the socket ceilings, 6 walls round the sockets and a floor dock (calculated, not printed).
+
 ## Prints and feedback
 - (none yet)
 

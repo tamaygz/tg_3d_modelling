@@ -261,7 +261,7 @@ parts = concat([
   ["hw_pivot", "Pivot pin", "1.75 mm filament, through the housing's side and the arm", [15, 0, 0], COL_SILVER],
   ["hw_tip", "Track pin", "1.75 mm filament, pressed into the arm's tip, runs in the track", [0, 0, -15], COL_SILVER]] : [],
   wedge || all_ ? [
-  ["wedge", "Wedge", "PETG; slides up in the housing, the handle presses into its front", [0, -15, -15], COL_GOLD, "print=y90", "mat=PETG"],
+  ["wedge", "Wedge", "PETG; slides up in the housing, the handle presses into its front", [0, -15, -15], COL_GOLD, "print=y270", "mat=PETG"],
   ["pusher", "Pusher", "PETG; slides in from the back of the housing, dome onto the paddle", [0, 15, 0], COL_SILVER, "print=x0", "mat=PETG"],
   ["handle", "Handle", "PETG; through the gate slot, pressed into the wedge", [0, -30, 0], COL_GOLD, "print=x0", "mat=PETG"]] : [],
   cam || all_ ? [
@@ -291,12 +291,12 @@ print_settings = [
   ["ring", "modify", [x_in, bar_y0, bar_z0], [bx1 - x_in, y_bb - bar_y0, hr - bar_z0], "wall_loops=8"],   // bar and rib hang from the clip: the paddle's push bends them across the layers
   if (!cam) ["ring", "enable_support=1", "support_type=tree(auto)", "support_on_build_plate_only=1", "support_top_z_distance=0.2"],   // for the housing's flat top, 15 mm above the plate
   if (!cam) ["ring", "block", [hx0 - 5, y_hf - 5, hz0 - 5], [hx1 - hx0 + 10, y_hb1 - y_hf + 10, z_ht - 1 - hz0 + 5]],   // nothing past that face: branches lean into the channels, gate slot and pin holes
-  if (cam && clicks) ["ring", "enable_support=1", "support_type=normal(manual)", "support_expansion=-0.6", "support_top_z_distance=0.2"],
+  if (cam && clicks) ["ring", "enable_support=1", "support_type=normal(manual)", "support_style=snug", "support_top_z_distance=0.2"],
   if (cam && clicks) ["ring", "enforce", [a_x + 2 - tl, y_bf + 0.4, a_z - r_d + tw/2 - 0.4], [tl, tt - 0.4, slot_w + 0.4]],   // the click tongue starts in the air, held at one end only: support in the slot beside it
   if (wedge) each [
     ["wedge", "wall_loops=5"],                                      // solid round the handle's socket
     ["pusher handle", "wall_loops=8"],                              // walls fill them
-    ["handle", "enable_support=1", "support_type=tree(auto)", "support_top_z_distance=0.2", "brim_type=outer_only", "brim_width=3"]   // lies down: standing, the hand's push would split its layers
+    ["handle", "enable_support=1", "support_type=tree(auto)", "support_top_z_distance=0.2"]   // lies down: standing, the hand's push would split its layers
   ],
   if (push) each [
     ["plunger", "wall_loops=5", "layer_height=0.12", "brim_type=outer_only", "brim_width=5"],   // stands tall and slim on its button: no support in the track or on the sliding faces; fine layers for the track's slopes

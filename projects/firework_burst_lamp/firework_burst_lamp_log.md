@@ -1,5 +1,8 @@
 # Firework burst lamp: design log
 
+## Print settings (2026-12-31)
+- 2026-12-31: `print_settings` table for the 3MF export: clear PETG sparkles on one plate, grommet in TPU, denser tower, stem socket and wall screw places, supports only for tubes over 20 mm and plate sockets. Sliced for the default and four variants, not printed.
+
 ## v1.2 (2026-12-31)
 - Request: clip-on lid as the default for the electronics box (`lid_fixing`; `screw` = the four corner screws as before).
 - New `lib/snap.scad`: tab under the lid, 45 degree hook, groove in the wall. Checked by lifting the lid in the model: free

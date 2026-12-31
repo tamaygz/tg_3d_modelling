@@ -609,7 +609,7 @@ print_settings = [
   ["cable_guide wall_spacer wall_spacer_stem wall_spacer_joint", str("color=", COL_GREY_DARK), "wall_loops=4"],    // hidden behind the tubes: the joint's filament and plate
   if (skirting_t > 20) ["wall_spacer wall_spacer_stem wall_spacer_joint", "brim_type=outer_only", "brim_width=5"],     // tall pins on a 9 mm foot
   // clear: solid, lines all one way (fewer air gaps that scatter), slow; 2 loops fill the clip legs. One filament, one plate
-  ["sparkle_a sparkle_b", str("color=", COL_CLEAR), "wall_loops=2", "sparse_infill_density=100%", "sparse_infill_pattern=alignedrectilinear", "outer_wall_speed=50", "inner_wall_speed=50"],
+  ["sparkle_a sparkle_b", str("color=", COL_CLEAR), "wall_loops=2", "sparse_infill_density=100%", "sparse_infill_pattern=alignedrectilinear", "outer_wall_speed=50", "inner_wall_speed=50", "sparse_infill_speed=50", "internal_solid_infill_speed=50", "top_surface_speed=50"],
   ["grommet", "filament=TPU", "wall_loops=4"],                                                   // 5 % strain when the cable goes in: too much for PETG
   ["enclosure", "modify", [-tw[0]/2, -tw[1]/2, ef], [tw[0], tw[1] + (on_wall ? max(0, z_back - tw[1]/2) : 0), z_t - ef], "wall_loops=6"],    // the stem's tower: solid
   for (x=box_scr) ["enclosure", "modify", [x - W_HEAD/2 - 5, z_back - ew - 3, box_scr_z - W_HEAD/2 - 5], [W_HEAD + 10, ew + 3, W_HEAD + 10], "wall_loops=6"],     // wall screws
@@ -623,9 +623,9 @@ print_settings = [
   if (a_type != "none") ["joint_cover", "wall_loops=6", "sparse_infill_density=40%", "enable_support=1", "support_type=normal(manual)", "support_top_z_distance=0.2", "support_on_build_plate_only=1"],
   if (a_type != "none") for (x=a_x) let(d = attach_dims(a_size)) ["joint_cover", "enforce", [x - d[0]/2 + 2, cov_t - zb - attach_depth() - 0.4, z_joint + a_y - d[1]/2 + 2], [d[0] - 4, 0.6, d[1] - 4]],
   each attach_print(a_type, attach_joint, a_opts, colour=COL_GREY_DARK),
-  // parts these settings do not need: on their own plates, to skip
+  // parts these settings do not need
   for (p=[[inside, "strip_clip"], [!channel, "cable_guide"], [connector_n < 1, "connector"], [df_n < 1, "diffuser_cover"], [entry_n < 1, "grommet"],
-          [all_caps < 1, "end_cap"], [sp_n[0] < 1, "sparkle_a"], [sp_n[1] < 1, "sparkle_b"]]) if (p[0]) [p[1], "group=Not needed for this lamp"]
+          [all_caps < 1, "end_cap"], [sp_n[0] < 1, "sparkle_a"], [sp_n[1] < 1, "sparkle_b"]]) if (p[0]) [p[1], "skip=1"]
 ];
 
 // settings cheatsheet (tools/make_cheatsheet.py)

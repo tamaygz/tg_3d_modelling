@@ -81,5 +81,8 @@
   wedge (0.26 mm³ at the groove tops), so there is no clash check for them.
 - Measuring kit for paddle, clip grip and beam: `projects/dispenser_gauge`.
 
+- 2026-12-31: `print_settings` for the Bambu 3MF export (calculated, not printed): all PETG in one colour on one plate; the handle now
+  prints lying (standing, a 50 N push 14 mm out would load its layers with about 30 MPa); clip walls follow the same rule as the test clips.
+
 ## Open questions
 - Real paddle depth, travel and side-wall position: measure and update the defaults.
