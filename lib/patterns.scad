@@ -339,7 +339,9 @@ module _pattern_3d(s, size, h, profile="flat", steps=3) {
 module _pat_outline(size) { intersection() { square(size, center=true); children(); } }
 // remove slivers narrower than e from a 2D shape (openings cut off by the edge of the surface); cut back to the shape
 // itself: growing back with sharp corners overshoots at acute ones and would eat the ribs between two openings
-module _pat_open(e) { if (e > 0) intersection() { offset(delta=e/2) offset(delta=-e/2) children(); children(); } else children(); }
+module _pat_open(e) { if (e > 0) intersection() { _pat_trim(e) children(); children(); } else children(); }
+// the same without the cut back, for reliefs on a solid wall: it takes the child only once (half the memory)
+module _pat_trim(e) { if (e > 0) offset(delta=e/2) offset(delta=-e/2) children(); else children(); }
 
 // 2D shape to cut out of a surface so the pattern stays: the openings between the pattern ("cells") or the
 // pattern itself ("lines"), kept `inset` away from the edge of the outline. Openings narrower than the spec's
