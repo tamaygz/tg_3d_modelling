@@ -88,6 +88,11 @@
   the curved coupon is the wall patch inside the pad's footprint, printed face down. Too small a radius: the
   smallest that works is used, with a WARNING.
 
+## 2026-12-31 – print settings
+- `print_settings` table; PETG throughout; `attach_print()` in the library sets walls, infill and supports for all plate types. Print tags are now
+  fixed instead of `auto`: wall side up, clamp / pipe / roof / fin on their side, clamp screw upright, angle adapter core
+  down, and the tilt of an angle joint is undone. Sliced with Bambu Studio, nothing printed.
+
 ## Prints and feedback
 - (none yet)
 

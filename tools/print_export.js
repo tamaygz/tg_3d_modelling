@@ -83,12 +83,14 @@ const PrintExport = (() => {
     }
     return sum;
   }
-  function orient(tri, tag) {            // the `print=` tag; "auto" = least overhang, then lowest (as the print files)
+  function orient(tri, tag, colors) {    // the `print=` tag; "auto" = least overhang, then lowest (as the print files);
+                                         // several colours: lowest first, every layer with both costs filament changes
     if (tag !== "auto") return tag || "";
     let best = null;
     for (const o of ["", "x90", "x180", "x270", "y90", "y270"]) {
       const t = move(tri, rotation(o)), a = overhang(t), b = bounds(t), h = b[5] - b[2];
-      if (!best || a < best.a || (a === best.a && h < best.h)) best = { o, a, h };
+      const k = colors > 1 ? [h, a] : [a, h];
+      if (!best || k[0] < best.k[0] - 1e-3 || (Math.abs(k[0] - best.k[0]) <= 1e-3 && k[1] < best.k[1])) best = { o, k };
     }
     return best.o;
   }
@@ -123,12 +125,12 @@ const PrintExport = (() => {
     for (const p of parts) { const k = p.tags.plate ? "plate " + p.tags.plate : p.id; if (!groups.has(k)) groups.set(k, []); groups.get(k).push(p) }
     return [...groups.values()].flatMap(ps => {
       let bodies = ps.map(p => ({ part: p, tri: parseStl(p.stl), ...settingsFor(p.id, rows, profile) }));
-      const tag = ps.map(p => p.tags.print).filter(Boolean).sort()[0], R = rotation(orient(concat(bodies.map(b => b.tri)), tag));
+      const tag = ps.map(p => p.tags.print).filter(Boolean).sort()[0], R = rotation(orient(concat(bodies.map(b => b.tri)), tag, new Set(ps.map(p => p.color)).size));
       const seat = (list) => {           // centred on the origin, standing on z = 0; the boxes move along
         const b = bounds(concat(list.map(x => x.tri))), t = [-(b[0] + b[3]) / 2, -(b[1] + b[4]) / 2, -b[2]], I = rotation("");
         return { w: b[3] - b[0], d: b[4] - b[1], h: b[5] - b[2], bodies: list.map(x => ({ ...x, tri: move(x.tri, I, t), boxes: x.boxes.map(q => ({ ...q, tri: move(q.tri, I, t) })) })) };
       };
-      const unit = (list, more) => ({ ...seat(list), brim: Math.max(...list.map(x => x.set.brim_type && x.set.brim_type !== "no_brim" ? +(x.set.brim_width || 5) : 0)),
+      const unit = (list, more) => ({ ...seat(list), brim: Math.max(...list.map(x => Math.max(x.set.brim_type && x.set.brim_type !== "no_brim" ? +(x.set.brim_width || 5) : 0, x.set.enable_support === "1" ? 3 : 0))),   // room round the part: brim, or supports reaching out
         qty: Math.max(1, parseInt(ps[0].tags.qty) || 1), group: list[0].set.group || "", name: ps.length > 1 ? `${ps[0].label} (${ps.length} bodies)` : ps[0].label, ...more });
       bodies = bodies.map(x => ({ ...x, tri: move(x.tri, R), boxes: x.boxes.map(q => ({ ...q, tri: move(box(q.lo, q.size), R) })) }));
       const whole = unit(bodies);

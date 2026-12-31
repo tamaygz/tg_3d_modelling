@@ -99,19 +99,21 @@ hung under a desk on two rails. The host stands 12.5 mm off the wall instead of 
   at each snap point it passes over, like a plate. `runner_clicks` adds the snap points for "pushed in" and "pulled
   out"; the travel moves a little (reported) when the tongue or those springs would sit on a joint.
 - **Pieces:** with `runner_len = 0` the runner is split like the rail (same number of pieces, each the runner's length
-  divided by it) and joined with puzzle tabs in the side walls of its channel, standing on the print bed so they need
-  no support; its own rail meets the next piece square. Where the rail has a `tab` / `socket` end, the runner's end on
+  divided by it) and joined with puzzle tabs in the side walls of its channel; its own rail meets the next piece square. Where the rail has a `tab` / `socket` end, the runner's end on
   that side gets the same (that replaces a closed runner end). The end stop's groove runs through all pieces, the
   release hole is in the back piece.
 - **Stoppers** are left out: the runner covers the rail.
-- **Print:** the rail back down (the tooth stands on its top face; spacers then need supports), the runner as drawn,
-  channel side down (the channel is a 16.5 mm bridge).
+- **Print:** the rail back down (the tooth stands on its top face; spacers then need supports). The end stop's tongue
+  floats over a 1.2 mm gap: the export puts two small support pads under it. Pick them out through the slots round the
+  tongue with a needle or a thin blade and check that the tongue goes down about 1 mm before you mount the rail.
+  The runner is printed channel up, on its own rail's sliding face: the channel and the end stop's groove stay free of
+  supports, which only stand under the shoulders beside the rail and peel off sideways.
 - The report lists the runner's length and travel, how far it overhangs when pushed in, its overlap with the rail
   when pulled out, where it clicks in, and the host's stand-off.
 
 ## Mounting
 
-1. Print the rail pieces top down (the sliding face on the bed: smooth, no supports) and the stoppers wall side down. PETG for a loaded rail, PLA is fine for light hosts.
+1. Print the rail pieces top down (the sliding face on the bed: smooth) and the stoppers wall side down, all in PETG (see "How they print").
 2. Slide the test plate on and check it runs freely; change `fit` if it doesn't.
 3. Screw the rail to the wall (pieces, or rails with `tab` / `socket` ends: press the tab into the next one's socket from the front).
 4. **Open end:** push the host's slide plates on from it. **Both ends closed:** slide the bare plate onto the rail first, screw the rail through the holes beside it, then press the host onto the plate (it snaps into the host's socket).
@@ -165,9 +167,17 @@ How they print:
 
 | Part | Print | Notes |
 |---|---|---|
-| `rail1`, `rail2` … | top down | one per piece |
+| `rail1`, `rail2` … | top down | one per piece; a small support under a joint tab (0.8 mm high) |
 | `stopper` | wall side down | one per stopper (none with a runner) |
-| `runner` or `runner1`, `runner2` … | channel side down | with `runner = "yes"`, one per runner piece; the rail pieces are then printed back down |
+| `runner` or `runner1`, `runner2` … | channel side up | with `runner = "yes"`, one per runner piece, supports under its shoulders; the rail pieces are then printed back down |
 | `plate` | wall side up | slide plate for a fit test |
+
+The 3MF export sets this up (calculated starting values, nothing printed yet; [how it works](../../docs/printing.md)):
+
+- **Material:** PETG for every part, in one colour, so there are no filament changes.
+- **Strength:** 5 walls, 40% infill: solid round the screw holes, and the walls run along the snap springs and the end stop's tongue.
+- **Bed:** no brim; it would leave burrs on the sliding edges and in the spring slots.
+- **Plates:** a "Fit test" plate with the first rail piece, the stoppers and the test plate when the rail has more than one
+  piece or a runner. Print it first, adjust `fit` if needed, then print the rest.
 
 Build and test: `python3 tools/build.py attachment_slide_rail --test` (variants in `tests.txt`).

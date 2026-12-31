@@ -92,8 +92,8 @@ a_opts = attach_opts(screw_d, head_d, magnet, hook_gap, stand_angle, stand_depth
                      slide_axis, track_len, fin_len, fin_w, fin_t, ball_d, clamp_gap, clamp_reach, clamp_screw, pipe_d, pipe_axis, angle=attach_angle, angle_axis=attach_angle_axis);
 rows = attach_rows(attach_type, 1, attach_joint, [0,0,-25], COL_FIXTURE, opts=a_opts);
 parts = [
-  ["coupon", "Test coupon",  "PLA", [0,0,25],  COL_WOOD, "print=x180"],
-  ["plate",  "Attachment plate", "PLA", [0,0,-25], COL_FIXTURE, rows[0][6]],
+  ["coupon", "Test coupon",  "PETG", [0,0,25],  COL_WOOD, curved ? "print=x0" : "print=x180"],
+  ["plate",  "Attachment plate", "PETG", [0,0,-25], COL_FIXTURE, rows[0][6]],
   each [for (i=[1:1:len(rows)-1]) rows[i]]
 ];
 checks = concat([["plate", "coupon", "clear"]],
@@ -109,6 +109,11 @@ report = [ ["plate w", D[0]], ["plate l", D[1]], ["socket length", attach_socket
            ["angle joint: wedge thin end", angle_span(attach_size, attach_angle, attach_angle_axis)[0]],
            ["angle joint: wedge thick end", angle_span(attach_size, attach_angle, attach_angle_axis)[1]],
            ["curved coupon: radius used", c_r], ["curved coupon: pad depth at its edge", c_reach] ];
+print_settings = [
+  ["coupon", "group=Fit test", "wall_loops=4"],                              // print it first; walls like a host's mounting zone
+  if (curved) ["coupon", "enable_support=1", "support_type=normal(auto)", "support_top_z_distance=0.2", "support_on_build_plate_only=1"],   // printed face down: the socket's ceiling
+  for (r=attach_print(attach_type, attach_joint, a_opts, COL_FIXTURE)) concat([r[0] == "attach" ? "plate" : r[0]], [for (i=[1:len(r)-1]) r[i]])   // here the plate is called `plate`
+];
 attach_note(c_note);
 
 zj = attach_joint == "ball" ? ball_joint_back(attach_size, ball_d) : 0;      // with a joint the plate sits on the adapter

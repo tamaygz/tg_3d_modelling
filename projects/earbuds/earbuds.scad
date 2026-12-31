@@ -236,7 +236,7 @@ mount_note = container_mount_note(mount, attach_type, attach_size, attach_count,
 
 // tables read by the tools
 parts = [
-  ["holder", "Earbuds holder", "PLA / PETG", [0,0,0], COL_GREY_DARK],
+  ["holder", "Earbuds holder", "PETG", [0,0,0], COL_GREY_DARK],
   each container_attach_rows(attach_type, mount, attach_joint, opts=a_opts),
   ["hw_case", "Charging case (reference)", "your earbuds", [0,0,40], COL_WHITE]
 ];
@@ -245,6 +245,32 @@ report = [["case width", cs[0]], ["case thickness", cs[1]], ["case height", cs[2
           ["rim height", height], ["grip cut-out depth", dip], ["case stands out above the rim", item[2] + ft - height],
           ["wall pattern cut as asked", wmode == wall_mode ? 1 : 0],
           ["mounting plates fitted", container_mount_count(mount)], ["mounting as asked", mount_note == "" ? 1 : 0]];
+
+// ---------- how to print it: docs/printing.md (calculated starting values) ----------
+// the sockets' ceilings [corner, size]: 30 mm bridges and more with the snap lip on them, too long for PETG
+mount_w = has_att ? attach_dims(mount[1])[0] : 0; mount_l = has_att ? attach_dims(mount[1])[1] : 0;
+socket_tops = !has_att ? [] : [for (x=mount[2]) mount[16] == "back"
+    ? [[mount[3][0] + x - mount_w/2, mount[3][1] + mount[8] - attach_depth(), container_mount_z(mount) + mount_l/2 - 1], [mount_w, attach_depth(), 1.5]]
+    : [[mount[3][0] + x - mount_w/2 + 1, attach_y(mount[3][1]) - mount_l/2 + 1, attach_depth() - 1], [mount_w - 2, mount_l - 2, 1.5]]];
+// the solid mounting zone [corner, size], through the wall and its pad or through the floor
+mount_box = !has_att ? [] : let(x0 = mount[3][0] + mount[11] - mount[5]/2) mount[16] == "back"
+    ? [[x0, mount[3][1] - 2*wall_t, mount[4]], [mount[5], 2*wall_t + mount[8] + 1, mount[6]]]
+    : [[x0, attach_y(mount[3][1]) - mount[6]/2, 0], [mount[5], mount[6], ft]];
+// widest flat top of a wall opening: at most a cell less its rib
+open_top = let(f = pattern_features(wall_spec)) max(f[1], (is_list(wall_spec[1]) ? wall_spec[1][0] : wall_spec[1]) - f[0]);
+wide_open = (wmode == "through_cut" || wmode == "open_lattice") && open_top > 25;      // only with a large wall_cell
+print_settings = [
+  // upright, no supports: the pattern's bridges and the cable openings are short; the default 3 loops make walls up to
+  // 2.6 mm solid. But the sockets' ceilings (the boxes below), or every overhang where a large wall_cell leaves wide window
+  // tops. Snug columns stay inside the opening, where they pull out again
+  if (has_att || wide_open) ["holder", "enable_support=1", str("support_type=normal(", wide_open ? "auto" : "manual", ")"), "support_style=snug", "support_top_z_distance=0.2"],
+  for (b=socket_tops) ["holder", "enforce", b[0], b[1]],                                         // comes out through the open socket
+  if (has_att) ["holder", "modify", mount_box[0], mount_box[1], "wall_loops=6"],                 // the sockets carry the whole load
+  if (has_cable && cable == "dock" && on_floor)                                                  // takes the push and pull of plugging in
+      ["holder", "modify", [cable_x - hole[0]/2 - 4, cable_y - hole[1]/2 - 4, 0], [hole[0] + 8, hole[1] + 8, ft], "wall_loops=6"],
+  if (h_ref > 3*size[1]) ["holder", "brim_type=outer_only", "brim_width=5"],                     // a high back on a slim foot
+  each attach_print(has_att ? attach_type : "none", attach_joint, a_opts, COL_GREY_DARK)         // hidden behind the holder: its filament, its plate
+];
 
 // ---------- 2D shapes ----------
 module slot_2d(w, h) { hull() for (s=[-1, 1]) translate([s*max(0, w - h)/2, 0]) circle(d=min(w, h), $fn=32); }

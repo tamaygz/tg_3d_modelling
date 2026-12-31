@@ -29,5 +29,11 @@ Print this before the [dispenser lock](../dispenser_lock): it measures what the 
 | Test clip 4 | `clip4` | PETG, printed flat; snap it onto the band from the front |
 <!-- /parts -->
 
-Print in PETG (the test clips must flex like the real one) or PLA for the two gauges. Everything prints flat
-without supports.
+**Print notes** (calculated starting values, set in the 3MF export): everything in PETG, flat as drawn, no supports, one
+light colour so the engraved numbers read well. Two plates: the gauges and the test clips.
+
+- Depth staircase: 0.1 mm layers when a step is not a multiple of 0.2 mm (the default 0.5 mm steps), otherwise those steps come out 0.1 mm wrong.
+  Its bottom is the reference: it must come off the bed flat and clean.
+- Test clips: walls only (5 for a 4 mm ring), so the lines run round the ring, along the bending. Print them with the same filament
+  and walls as the lock's clip, or they do not show how the real one snaps on.
+- Beam gauge: 3 walls, 20% infill.

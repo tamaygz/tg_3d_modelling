@@ -98,8 +98,8 @@ for (n=notes) echo(str("WARNING: ", n));
 
 all_ = !is_undef($all_parts) && $all_parts;
 parts = concat([
-  ["depth", "Depth gauge", "PETG or PLA, printed flat on its bottom", [0, 0, 0], COL_GOLD],
-  ["beam", "Beam gauge", "PETG or PLA, printed flat", [0, 0, 0], COL_SILVER]],
+  ["depth", "Depth gauge", "PETG, printed flat on its bottom", [0, 0, 0], COL_GOLD],
+  ["beam", "Beam gauge", "PETG, printed flat", [0, 0, 0], COL_SILVER]],
   [for (i=[0:1:(all_ ? 4 : n_clip) - 1]) [str("clip", i + 1), str("Test clip ", i + 1, i < n_clip ? str(" (", clears[i], ")") : ""),
     "PETG, printed flat; snap it onto the band from the front", [0, 0, 0], COL_FIXTURE]]);
 checks = [];
@@ -107,6 +107,14 @@ report = concat([["depth steps", str(d_n, " (", depth_min, " to ", d_vals[d_n - 
   ["beam slot reads (mm)", str(b_lo, " to ", beam_max)], ["test clips", n_clip], ["clip height", c_h]],
   [for (c=clears) [str("clip ", c, ": snap strain (%)"), round(c_strain(c)*1000)/10]],
   [for (n=notes) ["note", n]]);
+print_settings = [
+  ["*", str("color=", COL_SILVER)],                                // the preview colours only tell the tools apart: one filament, light so the engraved numbers read well
+  ["depth", "group=Gauges"], ["beam", "group=Gauges"],             // clips on their own plate: print them again alone when the lock's wall or opening changes
+  if (len([for (v=d_vals) if (abs(v/0.2 - round(v/0.2)) > 0.01) 1]) > 0)
+    ["depth", "layer_height=0.1"],                                 // steps off the 0.2 mm layer grid (1.5, 2.5 ...) would print 0.1 mm wrong
+  if (all_ || n_clip > 0)
+    ["clip*", "group=Test clips", str("wall_loops=", ceil(ring_wall/2/0.42))]          // walls fill the ring: every line runs round it, along the bending, none is cut short by infill
+];
 
 // ---------- 2D ----------
 module depth_side_2d() {                                           // side view (X along, Z up): the steps

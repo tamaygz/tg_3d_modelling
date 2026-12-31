@@ -256,18 +256,18 @@ parts = concat([
   jaws || all_ ? [
   ["jaws", "Anti-twist jaws", "PETG, 2 pieces; push them up into the grooves in the clip's ends, either side of the beam, until they wedge", [0, 20, -10], COL_GOLD, "pieces=2", "mat=PETG"]] : [],
   push || all_ ? [
-  ["plunger", "Plunger", "PETG; slides in the housing, heart track on its right side, button in front", [0, -20, 0], COL_GOLD, "print=auto", "mat=PETG"],
-  ["follower", "Follower arm", "PETG; goes up into the housing from below, swings freely on its pivot", [0, 0, -15], COL_SILVER, "print=auto", "mat=PETG"],
+  ["plunger", "Plunger", "PETG; slides in the housing, heart track on its right side, button in front", [0, -20, 0], COL_GOLD, "print=x90", "mat=PETG"],
+  ["follower", "Follower arm", "PETG; goes up into the housing from below, swings freely on its pivot", [0, 0, -15], COL_SILVER, "print=y90", "mat=PETG"],
   ["hw_pivot", "Pivot pin", "1.75 mm filament, through the housing's side and the arm", [15, 0, 0], COL_SILVER],
   ["hw_tip", "Track pin", "1.75 mm filament, pressed into the arm's tip, runs in the track", [0, 0, -15], COL_SILVER]] : [],
   wedge || all_ ? [
-  ["wedge", "Wedge", "PETG; slides up in the housing, the handle presses into its front", [0, -15, -15], COL_GOLD, "print=auto", "mat=PETG"],
-  ["pusher", "Pusher", "PETG; slides in from the back of the housing, dome onto the paddle", [0, 15, 0], COL_SILVER, "print=auto", "mat=PETG"],
-  ["handle", "Handle", "PETG; through the gate slot, pressed into the wedge", [0, -30, 0], COL_GOLD, "print=auto", "mat=PETG"]] : [],
+  ["wedge", "Wedge", "PETG; slides up in the housing, the handle presses into its front", [0, -15, -15], COL_GOLD, "print=y90", "mat=PETG"],
+  ["pusher", "Pusher", "PETG; slides in from the back of the housing, dome onto the paddle", [0, 15, 0], COL_SILVER, "print=x0", "mat=PETG"],
+  ["handle", "Handle", "PETG; through the gate slot, pressed into the wedge", [0, -30, 0], COL_GOLD, "print=x0", "mat=PETG"]] : [],
   cam || all_ ? [
-  ["cam", "Cam", "PETG; presser slides onto the paddle", [0, 25, 0], COL_GOLD, "print=auto", "mat=PETG"],
+  ["cam", "Cam", "PETG; presser slides onto the paddle", [0, 25, 0], COL_GOLD, "print=x90", "mat=PETG"],
   ["shaft", "Shaft", "PETG; printed lying on its flat", [0, 10, 0], COL_SILVER, "print=auto", "mat=PETG"],
-  ["knob", "Knob", "PETG; pinned to the shaft with 1.75 mm filament", [0, -25, 0], COL_GOLD, "print=auto", "mat=PETG"],
+  ["knob", "Knob", "PETG; pinned to the shaft with 1.75 mm filament", [0, -25, 0], COL_GOLD, "print=x270", "mat=PETG"],
   ["hw_pin", "Filament pin", "1.75 mm filament, cut to length", [0, -25, 0], COL_SILVER]] : []);
 checks = cam ? [["cam", "ring", "clear"], ["knob", "ring", "clear"], ["shaft", "ring", "clear"]]
        : push ? [["plunger", "ring", "clear"], ["follower", "ring", "clear"], ["plunger", "follower", "clear"], ["plunger", "hw_tip", "clear"]]
@@ -283,6 +283,32 @@ report = concat([["mechanism", mechanism], ["presses the paddle in", press]],
   [["bar right edge (x)", bx1], ["bar depth (back face, from the centre; offset)", str(round(y_bb*10)/10, "; ", round((y_bb - y_bb_auto)*10)/10)]], cam ? [] : [["housing x (left / right)", str(round(hx0*10)/10, " / ", round(hx1*10)/10)]],
   [["bar flex at 10 N (mm, rough)", round(flex*100)/100], ["clip opening", round(op*10)/10], ["clip height", hr], ["grip bead (height, depth, width)", bd > 0 ? str(bz, " / ", bd, " / ", bead_w) : "none"], ["clip snap strain (%)", round(clip_strain*1000)/10], ["anti-twist jaws", jaws ? str("2, ", round(clip_jaw_w(r_in, op_a, beam_w)*10)/10, " mm wide beside a ", beam_w, " mm beam") : "none"]],
   [for (n=notes) ["note", n]]);
+bar_y0 = y_bf - (rib ? rib_d : 0);                                  // front of the bar and its rib
+bar_z0 = cam ? bz0 : min(z_k, z_ht - 3) - 1;                        // the box round the neck starts here (cam: the whole bar)
+print_settings = [
+  ["*", str("color=", COL_FIXTURE)],                                // the preview colours only tell the parts apart: one filament, one plate
+  ["ring", str("wall_loops=", ceil(ring_wall/2/0.42))],             // walls fill the clip: every line runs along its bending (same rule as dispenser_gauge's test clips, so they predict its grip)
+  ["ring", "modify", [x_in, bar_y0, bar_z0], [bx1 - x_in, y_bb - bar_y0, hr - bar_z0], "wall_loops=8"],   // bar and rib hang from the clip: the paddle's push bends them across the layers
+  if (!cam) ["ring", "enable_support=1", "support_type=tree(auto)", "support_on_build_plate_only=1", "support_top_z_distance=0.2"],   // for the housing's flat top, 15 mm above the plate
+  if (!cam) ["ring", "block", [hx0 - 5, y_hf - 5, hz0 - 5], [hx1 - hx0 + 10, y_hb1 - y_hf + 10, z_ht - 1 - hz0 + 5]],   // nothing past that face: branches lean into the channels, gate slot and pin holes
+  if (cam && clicks) ["ring", "enable_support=1", "support_type=normal(manual)", "support_expansion=-0.6", "support_top_z_distance=0.2"],
+  if (cam && clicks) ["ring", "enforce", [a_x + 2 - tl, y_bf + 0.4, a_z - r_d + tw/2 - 0.4], [tl, tt - 0.4, slot_w + 0.4]],   // the click tongue starts in the air, held at one end only: support in the slot beside it
+  if (wedge) each [
+    ["wedge", "wall_loops=5"],                                      // solid round the handle's socket
+    ["pusher handle", "wall_loops=8"],                              // walls fill them
+    ["handle", "enable_support=1", "support_type=tree(auto)", "support_top_z_distance=0.2", "brim_type=outer_only", "brim_width=3"]   // lies down: standing, the hand's push would split its layers
+  ],
+  if (push) each [
+    ["plunger", "wall_loops=5", "layer_height=0.12", "brim_type=outer_only", "brim_width=5"],   // stands tall and slim on its button: no support in the track or on the sliding faces; fine layers for the track's slopes
+    ["follower", "wall_loops=8"]                                    // thin arm: solid
+  ],
+  if (cam) each [
+    ["cam", "wall_loops=5", "layer_height=0.12"],                   // solid round the D-hole; fine layers for the presser's ball
+    ["knob", "wall_loops=5"],
+    ["shaft", "wall_loops=8"]                                       // solid: it carries the turning force
+  ],
+  if (jaws) ["jaws", "wall_loops=8", "brim_type=outer_only", "brim_width=3"]                  // solid; tall on a small foot
+];
 // settings cheatsheet (tools/make_cheatsheet.py): views, then one arrow (or pointer) per setting in the view's plane
 cheatsheet_views = [["front", "From the front (wedge, the default)", "front", ""], ["side", "From the right", "side", ""],
   ["top", "From above", "top", ""], ["cam", "mechanism = cam (turn = 0: open)", "front", "mechanism = 'cam'; turn = 0"],

@@ -12,6 +12,11 @@ Read `docs/README.md` (index: quickstart, building and tools, project layout, ad
   each test variant keeps its parts cache (`projects/_test_<name>/`). `--engine cgal` = the installed OpenSCAD 2021,
   for a check of what desktop 2021 users get. Changes to the build must keep working on Linux, macOS, Windows
   (`setup_env.ps1` + `tools/openscad-windows.patch`), the GitHub workflow and Claude Code on the web.
+- **Print settings:** every project has a `print_settings` table after `report` (part ids + Bambu Studio keys, reinforced
+  boxes, support blockers / enforcers; `each attach_print(...)` for the attachment parts). The configurators' "Export .3MF"
+  (Bambu P1S, PETG by default, plates grouped by filament) reads it. For a new or changed part follow `docs/printing.md`:
+  orientation, supports, strength, brim, material, colour grouping; then `python3 tools/check_3mf.py <project>` (`--slice` with Bambu Studio).
+  A new project without this review is not finished.
 - **Commit what build.py writes** (print files, viewer, configurator) except what `.gitignore` excludes
   (`*_parts/`, bundle zips: the user stopped tracking those). **Commit and push after each finished step**, not only at the end.
 - **Library first.** Projects lay out library parts; they don't copy code. New reusable things go into `lib/`
@@ -20,7 +25,7 @@ Read `docs/README.md` (index: quickstart, building and tools, project layout, ad
 - **Project pattern** (see `projects/_template/`): `include <../../lib/core.scad>`, `part`, Customizer sections
   (`/* [Section] */`, `// description` above EACH `name = value;` (never one line for a pair: the configurator then
   shows nothing for the second, and the user could not tell a wave's amplitude from its count), trailing `// [a, b, c]` or `// [min:step:max]`),
-  `/* [Hidden] */`, derived values, `parts` / `checks` / `report` tables, then 2D shapes, solids, assembly through
+  `/* [Hidden] */`, derived values, `parts` / `checks` / `report` / `print_settings` tables, then 2D shapes, solids, assembly through
   `pick()`. Colours from the `COL_*` palette. Offer style choices as string options, plus a `style_preset`
   where there are many (scoreboard's PRESETS). Automatic sizes (a setting of 0) come from `pattern_sized()`.
 - **Mounting:** hanging or standing projects use the attachment host helpers (`attach_fit` + `attach_note`:

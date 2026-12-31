@@ -92,14 +92,15 @@ a_opts = attach_opts(screw_d=screw_d, head_d=screw_head_d, magnet=magnet, hook_g
 
 // tables read by the tools: parts (id, label, note, pull-apart, colour, tags), checks, report
 parts = [
-  ["plaque", "Plaque", "PLA", [0,0,-10], COL_WOOD],
-  ["title",  "Title",  "PLA", [0,0,10],  COL_TAN, str("pieces=", len([for (c=title) if (c != " ") c])), "plate=plaque", "mat=PLA tan"],
+  ["plaque", "Plaque", "PETG", [0,0,-10], COL_WOOD, "plate=plaque"],
+  ["title",  "Title",  "PETG", [0,0,10],  COL_TAN, str("pieces=", len([for (c=title) if (c != " ") c])), "plate=plaque", "mat=PETG tan"],
   each attach_rows(a_type, len(a_x), attach_joint, opts=a_opts)
 ];
 checks = a_type == "none" ? [] : [["attach", "plaque", "clear"]];
 // how to print it, for the configurators' 3MF export: ["part ids", "key=value", ...]; every key: docs/printing.md
 print_settings = [
-  ["plaque", "wall_loops=4"],                                  // the sockets in its back carry the weight
+  ["plaque", "sparse_infill_density=15%"],                     // decorative
+  each attach_socket_print("plaque", a_type, a_size, a_x, a_y, thickness),   // the sockets carry the weight: denser, their ceilings supported
   each attach_print(a_type, attach_joint, a_opts)
 ];
 report = [["width", width], ["height", height], ["text size", text_size]];

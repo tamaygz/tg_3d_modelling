@@ -107,13 +107,13 @@ def slice_project(f: Path):
                 warn = sorted(set(re.findall(r'<warning msg="([^"]*)"', p)))
                 ok &= bool(g)
                 sup = "; support" if "; FEATURE: Support" in g else ""
-                print(f"   sliced plate {k}: {int(val.get('prediction', 0))/3600:.1f} h, {sum(used):.0f} g, {max(0, len(re.findall(r'^M620 S', g, re.M)) - 2)} filament changes{sup}"
+                print(f"   sliced plate {k}: {int(val.get('prediction', 0))/3600:.1f} h, {sum(used):.0f} g, {max(0, len(re.findall(r'^M620 S', g, re.M)) - 1)} filament changes{sup}"
                       + (f", warnings: {', '.join(warn)}" if warn else ""))
     return ok
 
 
 def main():
-    args = [a for a in sys.argv[1:] if not a.startswith("--")]
+    args = [a for a in sys.argv[1:] if not a.startswith("-")]
     defs, names = [a for a in args if "=" in a], [a for a in args if "=" not in a]
     if not names:
         sys.exit(__doc__)

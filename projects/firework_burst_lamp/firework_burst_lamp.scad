@@ -564,7 +564,7 @@ parts = [
   ["cable_guide", "Cable channel clip", "PETG, standing on its end", [0, 0, 0], COL_BRASS, channel ? "print=x0" : "print=y90", str("qty=", max(1, guide_n))],
   ["strip_clip", "LED strip clip", "translucent PETG", [0, 0, 0], COL_CLEAR, "print=y90"],
   ["diffuser_cover", "Diffuser cover", "translucent PETG, front face down", [0, 0, 0], COL_CLEAR, df_n > 0 ? "print=x90" : "print=x180", str("qty=", max(1, df_n))],
-  ["grommet", "Power cable grommet", "TPU / PETG", [0, 40, -60], COL_INK, entry_n > 0 ? (on_wall ? "print=y270" : "print=x270") : "print=x0", str("qty=", max(1, entry_n))],
+  ["grommet", "Power cable grommet", "TPU (soft: it opens at its slit to let the cable in)", [0, 40, -60], COL_INK, entry_n > 0 ? (on_wall ? "print=y270" : "print=x270") : "print=x0", str("qty=", max(1, entry_n))],
   if (on_wall || all) ["wall_spacer", "Wall spacer", "PETG", [0, 60, 60], COL_BRASS, on_wall ? "print=x270" : "print=x0", str("qty=", max(1, spc_n + (spc_same ? len(stem_scr) : 0)))],
   if (on_wall && !spc_same || all) ["wall_spacer_stem", "Wall spacer for a stem of another size", "PETG", [0, 60, 60], COL_BRASS, on_wall && !spc_same ? "print=x270" : "print=x0", str("qty=", max(1, len(stem_scr)))],
   ["fit_test", "Tube fit test", "PETG: print this first", [0, 0, 0], COL_SAGE, "print=x0"],
@@ -599,6 +599,34 @@ report = [["arms", n_arms], ["arms asked for", n_in], ["smallest angle between a
   ["head weight kg", m_head], ["lamp weight kg", m_all], ["ballast kg", m_ballast], if (!on_wall) ["tips over at degrees", tip_angle], if (!on_wall) ["stem buckling safety", stem_safety], if (!on_wall) ["droop at the arm tips", droop],
   ["lid clips", clip_on ? 4 : 0], ["lid clip strain %", 100*snap_strain(SNP)], ["wall screws", scr_n], ["tube middle to the wall", on_wall ? z_wall : 0],
   ["sparkles fitted", len(sparks)], ["sparkles asked for", len(sp_want)], ["sparkle clip strain %", 100*tube_clip_strain(E_t, CLIP_WALL)], ["wall plates", a_type == "none" ? 0 : len(a_x)]];
+
+// print settings (docs/printing.md); boxes in the lamp's frame. Calculated starting values, nothing printed yet
+wide = max(pT[0], pS[0]) > 20.5;                            // sockets lie flat: their ceilings bridge up to 20 mm on their own
+stem_box = [pS[0]/2 + jw, z_joint - R_s];
+print_settings = [
+  ["fit_test", "group=Fit test"],                                                                // print first, in the joint's filament
+  ["fit_test joint connector", str("color=", COL_GREY_DARK), "wall_loops=4"],                    // 3 mm walls become solid, the clamp screws cut into lines
+  ["cable_guide wall_spacer wall_spacer_stem wall_spacer_joint", str("color=", COL_GREY_DARK), "wall_loops=4"],    // hidden behind the tubes: the joint's filament and plate
+  if (skirting_t > 20) ["wall_spacer wall_spacer_stem wall_spacer_joint", "brim_type=outer_only", "brim_width=5"],     // tall pins on a 9 mm foot
+  // clear: solid, lines all one way (fewer air gaps that scatter), slow; 2 loops fill the clip legs. One filament, one plate
+  ["sparkle_a sparkle_b", str("color=", COL_CLEAR), "wall_loops=2", "sparse_infill_density=100%", "sparse_infill_pattern=alignedrectilinear", "outer_wall_speed=50", "inner_wall_speed=50"],
+  ["grommet", "filament=TPU", "wall_loops=4"],                                                   // 5 % strain when the cable goes in: too much for PETG
+  ["enclosure", "modify", [-tw[0]/2, -tw[1]/2, ef], [tw[0], tw[1] + (on_wall ? max(0, z_back - tw[1]/2) : 0), z_t - ef], "wall_loops=6"],    // the stem's tower: solid
+  for (x=box_scr) ["enclosure", "modify", [x - W_HEAD/2 - 5, z_back - ew - 3, box_scr_z - W_HEAD/2 - 5], [W_HEAD + 10, ew + 3, W_HEAD + 10], "wall_loops=6"],     // wall screws
+  ["joint", "modify", [-stem_box[0], zb, stem_box[1]], [2*stem_box[0], zf - zb, R_s - r_ch], "wall_loops=6", "sparse_infill_density=60%"],       // the stem's socket holds the whole burst
+  for (p=joint_scr) ["joint", "modify", [p[0] - W_HEAD, half, z_joint + p[1] - W_HEAD], [2*W_HEAD, zf - half, 2*W_HEAD], "wall_loops=8"],        // wall screws
+  if (wide) [str("joint connector fit_test", end_cap_style == "point" ? " end_cap" : ""), "enable_support=1", "support_type=normal(auto)", "support_top_z_distance=0.2"],    // pulls out of the open sockets
+  if (wide && tie_on) ["joint", "block", [-9, on_wall ? half - tie_h - 1 : -half, z_joint + tie_y - 9], [18, tie_h + 1, 18]],                   // ... but not under the zip-tie anchor
+  if (bS[0] > 20) ["enclosure", "enable_support=1", "support_type=normal(manual)", "support_top_z_distance=0.2"],                               // same for the wire openings under a wide stem
+  if (bS[0] > 20) ["enclosure", "enforce", [-tw[0]/2, -tw[1]/2, ef + cz - 1.3], [tw[0], tw[1], 0.6]],
+  // a plate on the joint's cover: solid round the sockets, support under their 30 to 60 mm ceilings only
+  if (a_type != "none") ["joint_cover", "wall_loops=6", "sparse_infill_density=40%", "enable_support=1", "support_type=normal(manual)", "support_top_z_distance=0.2", "support_on_build_plate_only=1"],
+  if (a_type != "none") for (x=a_x) let(d = attach_dims(a_size)) ["joint_cover", "enforce", [x - d[0]/2 + 2, cov_t - zb - attach_depth() - 0.4, z_joint + a_y - d[1]/2 + 2], [d[0] - 4, 0.6, d[1] - 4]],
+  each attach_print(a_type, attach_joint, a_opts, colour=COL_GREY_DARK),
+  // parts these settings do not need: on their own plates, to skip
+  for (p=[[inside, "strip_clip"], [!channel, "cable_guide"], [connector_n < 1, "connector"], [df_n < 1, "diffuser_cover"], [entry_n < 1, "grommet"],
+          [all_caps < 1, "end_cap"], [sp_n[0] < 1, "sparkle_a"], [sp_n[1] < 1, "sparkle_b"]]) if (p[0]) [p[1], "group=Not needed for this lamp"]
+];
 
 // settings cheatsheet (tools/make_cheatsheet.py)
 cheatsheet_views = [["front", "From the front", "front", ""], ["cut", "Joint", "front", "part = 'joint'"], ["box", "Electronics box from above, lid off", "top", "part = 'enclosure'"]];

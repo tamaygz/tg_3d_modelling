@@ -129,12 +129,18 @@ When they appear and how they print:
 
 | Part | When | Print |
 |---|---|---|
-| Test coupon (`coupon`) | always | upside down, socket up (curved: face down) |
-| Attachment plate (`plate`) | always | flat, as exported |
-| Track (`attach_track`) | slide, fin | flat |
-| Clamp screw (`attach_screw`) | clamp | standing, knob down, PETG |
-| Ball plate, ball joint adapter, lock ring | ball joint | as exported |
-| Angle adapter (`attach_angle`) | angle joint | least overhang, chosen automatically |
+| Test coupon (`coupon`) | always | upside down, socket up; curved: face down, support in the socket |
+| Attachment plate (`plate`) | always | wall side up, so the snap arms lie flat; clamp, pipe claw and roof bracket on their side (claw for a vertical pipe: standing), so the load stays in the layers |
+| Track (`attach_track`) | slide, fin | track flat; fin on its side edge |
+| Clamp screw (`attach_screw`) | clamp | standing, knob down |
+| Ball plate, ball joint adapter, lock ring | ball joint | ball up; cup up, support in the socket below; flat |
+| Angle adapter (`attach_angle`) | angle joint | snap core down, tilted socket up |
+
+**Print notes** (calculated starting values, not printed yet; the 3MF export sets all of this): PETG, 5 walls and 40%
+infill (coupon 4 walls and 20%, clamp screw 6 walls, ball plate solid). Supports (normal, 0.2 mm gap) only for: Skådis,
+hook, clamp, roof, pipe, stand fins that lean far out, ball joint adapter, angle adapter and the curved coupon. Plates
+printed on their side or standing have support beside the snap arms: free the arms with a thin blade before the first use. Track and
+fin get a 5 mm brim. Plate 1 is the coupon (fit test), plate 2 everything else in one colour.
 
 The render log reports the plate size, the socket length, the ball joint's cup strain, tilt and stand-off, the slide's
 stand-off, the pipe claw's strain and opening, the angle joint's angle and wedge ends, and the curved coupon's radius and pad depth. The checks confirm that

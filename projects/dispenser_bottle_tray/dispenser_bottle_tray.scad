@@ -266,10 +266,14 @@ notes = concat(
   W > bed + 0.01 ? [str("the plate prints on its side ", W, " mm tall: more than a ", bed, " mm printer")] : []);
 for (n=notes) echo(str("WARNING: ", n));
 
+// the snap arm bends when it clips on: base on its side, layers along the arm. Bolts bend nothing: smooth front face down,
+// threads upright, no supports. Only when that face is flat: an emblem stands out of it, and so do the pivot bosses when py lies far forward
+base_down = bolts && !has_em && py + r + 1.5 <= ta + 0.01;
+base_print = base_down ? "print=x-90" : "print=y90";
 // tables read by the tools: parts (id, label, note, pull-apart, colour, tags), checks, report
 parts = concat([
-  ["plate", "Base", "PETG, printed on its side (the snap arm bends along the layers); the cradle folds into its pocket", [0,0,0], COL_FIXTURE, "print=y90", "mat=PETG", "plate=base"],
-  if (has_em || all) ["emblem", "Emblem", "PETG; raised on the base's front face (2nd colour, or the same as the base)", [0,12,0], COL_INK, "print=y90", "mat=PETG", "plate=base", str("pieces=", max(1, em_pieces))],
+  ["plate", "Base", str("PETG, printed ", base_down ? "on its front face" : "on its side (the snap arm bends along the layers)", "; the cradle folds into its pocket"), [0,0,0], COL_FIXTURE, base_print, "mat=PETG", "plate=base"],
+  if (has_em || all) ["emblem", "Emblem", "PETG; raised on the base's front face (2nd colour, or the same as the base)", [0,12,0], COL_INK, base_print, "mat=PETG", "plate=base", str("pieces=", max(1, em_pieces))],
   ["cradle", "Cradle frame", "PETG; side walls on the link pins, cross bar = the tray's stop", [0,40,0], COL_BRASS, "mat=PETG", orb],
   ["tray", "Tray", str("PETG, printed flat; the bottle stands on it; ", pegs ? "2 countersunk printed pegs" : str("2 M", pin_d, " x ", SCREWS[4][0], " countersunk screws"), " as hinge pins"), [0,60,10], COL_GOLD, str("print=x", -round(tt*10)/10), "mat=PETG", tray_mo[0], tray_mo[1]],
   for (k=LINKS) [k[0], k[4], pegs ? "PETG; the pegs press into both holes" : str("PETG; the M", pin_d, " screws tap into both holes"), [k[1]*12, 20, 0], COL_SILVER, "print=y90", "mat=PETG", plink_turn_tag([py, k[3]], sw)]],
@@ -283,6 +287,20 @@ report = concat([["plate", str(W, " x ", D, " mm")], ["cradle drop", str(round(D
   ["link length", round(L*10)/10], ["deploy angle", str(round(a*10)/10, "°")], ["bottle lean", str(round(phi*10)/10, "°")], ["bottle top", str(round(top_z), " mm (spout ", spout_h, ")")],
   ["tray tilt", str(round(th*10)/10, "° open, flat folded")], ["base height", str(Hb, " mm (cradle folded inside)")], bolts ? ["bolt head reach", str(tl + 6, " to ", min(step_d - 0.5, 2*tl), " mm into the step (screwed in / out)")] : ["hook depth", round(hook_d*10)/10], ["snap strain %", round(strain*100)/100], ["thumb screws", screw_ok ? 2 : 0], ["emblem", has_em_stl || has_em_svg ? str(emblem, ", ", round(em_h), " mm high") : has_em_text ? str(round(em_pt), " pt, ", round(em_pw), " x ", round(em_ph), " mm") : "none"], ["pivot screws", screws]],
   [for (n=notes) ["note", n]]);
+// one print colour for all moving parts: the preview colours only tell them apart, and the parts then share a plate
+print_settings = [
+  ["plate", "wall_loops=4", "sparse_infill_density=15%"],         // 4 walls fill the 3 mm floor, arm and hook; the thick sides stay light
+  for (sg=[-1, 1]) ["plate", "modify", [sg < 0 ? -x_out : x_cheek, py - acc_d, P2z - acc_d], [ct, 2*acc_d, s + 2*acc_d], "wall_loops=6", "sparse_infill_density=100%"],   // cheeks: the pivots carry the bottle
+  if (!base_down) ["plate", "brim_type=outer_only", "brim_width=5"],                                         // W tall on a slim edge
+  if (!base_down) ["plate", "enforce", [-x_cheek - 2, -D - 1, pt], [4, D + ta + 2, Hb + 2 - pt]],            // the upper side hangs over the pocket; bores and slots stay free
+  if (bolts && !base_down) for (sg=[-1, 1]) ["plate", "enforce", [sg*sc_x + brb - 2, -tl - 1, bz - brb - 1], [4, tl + 1, 2*brb + 2]],   // tunnel blocks stand out of the arm
+  if (has_em || all) ["emblem", str("color=", COL_FIXTURE), "wall_loops=2"],                              // base colour: a 2nd one changes filament in every layer the emblem spans
+  ["cradle", str("color=", COL_GOLD), "wall_loops=6"],            // 5 mm side walls and stop bar: solid
+  ["tray", str("color=", COL_GOLD), "wall_loops=5", "top_shell_layers=8", "bottom_shell_layers=8"],   // 3 mm floor hangs from its front edge: solid; 5 walls round the hinge threads
+  ["link_*", str("color=", COL_GOLD), "wall_loops=6"],            // solid round the tapped pivot holes
+  if (pegs || all) ["pegs", str("color=", COL_GOLD), "wall_loops=6", "brim_type=outer_only", "brim_width=3"],          // slim and upright, sheared across the layers: solid
+  if (screw_ok || all) ["screws", str("color=", COL_GOLD), "wall_loops=6", "sparse_infill_density=40%"]                    // thread cores solid, upright
+];
 
 // ---------- 2D profiles (Y, Z) ----------
 module plate_2d() {

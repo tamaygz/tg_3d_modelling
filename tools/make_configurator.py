@@ -169,12 +169,12 @@ def eval_parts(scad: Path):
     return parts
 
 
-def eval_print(scad: Path, args=()):
+def eval_print(scad: Path, args=(), all_parts=False):
     """OpenSCAD's echo of the evaluated `parts` and `print_settings` tables (args: -D settings of the model)"""
     import subprocess, tempfile
     with tempfile.TemporaryDirectory() as tmp:           # own folder: several checks of one project can run at once
         probe, echo = Path(tmp) / "probe.scad", Path(tmp) / "probe.echo"
-        probe.write_text(f"include <{scad.resolve().as_posix()}>\n{PRINT_ECHO}\n")
+        probe.write_text(("$all_parts = true;\n" if all_parts else "") + f"include <{scad.resolve().as_posix()}>\n{PRINT_ECHO}\n")
         r = subprocess.run(setup_openscad.cmd(render=False) + ["-o", str(echo), *args, "-D", 'part="__none__"', str(probe)],
                            capture_output=True, text=True, timeout=300)
         out = r.stderr + (echo.read_text() if echo.exists() else "")
@@ -191,7 +191,7 @@ def read_print(echo):
 def check_print(scad: Path):
     """problems in the model's `print_settings` table: a typo there would silently print with the defaults"""
     P = json.loads(PRINT_PROFILE)
-    parts, rows = read_print(eval_print(scad, ["-D", "$all_parts=true"]))
+    parts, rows = read_print(eval_print(scad, all_parts=True))
     ids, known, bad = [r[0] for r in parts if r], P["export_keys"] + P["object_keys"] + P["part_keys"], []
     vec = lambda v: isinstance(v, list) and len(v) == 3 and all(isinstance(x, (int, float)) for x in v)
     for r in rows:
@@ -327,6 +327,8 @@ def build(scad):
     bad = check_print(scad)
     if bad:
         raise SystemExit(f"{scad.name}: print_settings: " + "; ".join(bad))
+    if not re.search(r"^print_settings\s*=", scad.read_text(), re.M):
+        print(f"WARNING: {scad.name} has no print_settings table: its 3MF uses the defaults (docs/printing.md)")
     out = scad.with_name(scad.stem + "_configurator.html")
     out.write_text(html)
     readme_parts(scad, model["parts"])

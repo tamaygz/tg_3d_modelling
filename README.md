@@ -2,7 +2,8 @@
 
 Parametric 3D models (OpenSCAD) for 3D printing, built from one shared library of reusable parts. Every model has
 all its settings at the top and comes with a configurator that runs in the browser: change the settings, look at
-the result in 3D, download the STL. Nothing to install.
+the result in 3D, download one STL, all of them as a zip, or a Bambu Studio 3MF with the parts arranged on plates.
+Nothing to install.
 
 **Online configurators: [tamaygz.github.io/tg_3d_modelling](https://tamaygz.github.io/tg_3d_modelling/)** 
 

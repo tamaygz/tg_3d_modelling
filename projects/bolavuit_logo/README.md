@@ -51,6 +51,22 @@ Every part the configurators offer (`part` dropdown, **Show parts** checkboxes);
 | Angle adapter | `attach_angle` | PETG |
 <!-- /parts -->
 
+## Printing
+
+The configurators' **Export .3MF** holds these settings; they are calculated starting values, nothing is printed yet
+(background: [`docs/printing.md`](../../docs/printing.md)).
+
+- **Material:** PETG black (base and attachment parts) and PETG white (artwork), 3 walls, 15% infill in the base.
+- **Plates:** base and artwork are one two-colour print, sliced at about 1.0 h and 30 g for the 120 mm default.
+  Attachment parts are black too and get a plate of their own.
+- **Filament changes:** `raised` prints back down and needs one, at the first artwork layer, also possible by hand
+  without an AMS. `inlay` prints face down, so the face takes the bed's texture and the sockets are open upwards; both
+  colours share its layers: 5 changes at 0.8 mm depth. Keep `base_t` and `art_h` multiples of the 0.2 mm layer.
+- **Supports:** none without an attachment, and none for `inlay`. A `raised` logo with sockets gets support under each socket's
+  ceiling (a bridge of 30 mm or more); pull it out of the back before the plate snaps in.
+- **Strength:** 6 walls and 40% infill in a box round each socket.
+- **Size:** above about 200 mm `logo_width` there is no room for the prime tower and it is switched off; above about 230 mm the silhouette no longer fits the P1S plate.
+
 Files: `bolavuit_logo.scad`, `reference/` (original SVG and PNG), `bolavuit_logo_print/` (base + artwork 3MF),
 `bolavuit_logo_configurator.html`, `bolavuit_logo_<rev>.zip` (bundle with lib).
 

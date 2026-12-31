@@ -729,6 +729,17 @@ module container_attach(part, m, opts, z_bottom=0, z_top=100, joint="none") {
     }
 }
 // rows for the project's `parts` table:  parts = [ ..., each container_attach_rows(attach_type, m, attach_joint) ];
+// Print settings of the mount in container part `id`, printed upright, for the `print_settings` table (docs/printing.md):
+// 6 walls in the solid zone, support only under the socket ceilings (see attach_socket_print).
+//   print_settings = [ ["box", ...], each container_mount_print("box", mount), ... ];
+function container_mount_print(id, m) = is_undef(m) ? [] : let(
+    d = attach_dims(m[1]), x0 = m[3][0] + m[11] - m[5]/2, back = m[16] == "back", yb = attach_y(m[3][1])) concat(
+    [[id, "enable_support=1", "support_type=normal(manual)", "support_style=snug", "support_top_z_distance=0.2"],
+     back ? [id, "modify", [x0, m[3][1] - 2*m[9], m[4]], [m[5], 2*m[9] + m[8] + 1, m[6]], "wall_loops=6"]
+          : [id, "modify", [x0, yb - m[6]/2, 0], [m[5], m[6], attach_host_t()], "wall_loops=6"]],
+    [for (x=m[2]) back
+        ? [id, "enforce", [m[3][0] + x - d[0]/2, m[3][1] + m[8] - attach_depth(), container_mount_z(m) + d[1]/2 - 1], [d[0], attach_depth(), 1.5]]
+        : [id, "enforce", [m[3][0] + x - d[0]/2 + 1, yb - d[1]/2 + 1, attach_depth() - 1], [d[0] - 2, d[1] - 2, 1.5]]]);
 function container_attach_rows(type, m, joint="none", pull=[0, 40, 0], opts=undef) =
     attach_rows(is_undef(m) ? "none" : type, container_mount_count(m), joint, is_undef(m) || m[16] == "back" ? pull : [0, 0, -40],
                 frame=is_undef(m) || m[16] == "back" ? "back" : "flat", opts=opts);

@@ -38,6 +38,7 @@ print_settings = [
   ["tray", "block", [-20, -20, 2], [40, 40, 30]],                            // no supports in this box
   ["gasket", "filament=TPU"],
   ["fit_test", "group=Fit test"],                                            // on its own plate, listed first
+  each attach_socket_print("tray", a_type, a_size, a_x, a_y, thickness),     // its mounting sockets (containers: container_mount_print("box", mount))
   each attach_print(a_type, attach_joint, a_opts)                            // the attachment plates' own rows
 ];
 ```
