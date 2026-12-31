@@ -1208,7 +1208,9 @@ module _pattern_3d(s, size, h, profile="flat", steps=3) {
 module _pat_outline(size) { intersection() { square(size, center=true); children(); } }
 // remove slivers narrower than e from a 2D shape (openings cut off by the edge of the surface); cut back to the shape
 // itself: growing back with sharp corners overshoots at acute ones and would eat the ribs between two openings
-module _pat_open(e) { if (e > 0) intersection() { offset(delta=e/2) offset(delta=-e/2) children(); children(); } else children(); }
+module _pat_open(e) { if (e > 0) intersection() { _pat_trim(e) children(); children(); } else children(); }
+// the same without the cut back, for reliefs on a solid wall: it takes the child only once (half the memory)
+module _pat_trim(e) { if (e > 0) offset(delta=e/2) offset(delta=-e/2) children(); else children(); }
 
 // 2D shape to cut out of a surface so the pattern stays: the openings between the pattern ("cells") or the
 // pattern itself ("lines"), kept `inset` away from the edge of the outline. Openings narrower than the spec's
@@ -3192,10 +3194,10 @@ module _container_recess_cut(p, sz, t, depth, up) {
 module _container_relief_cut(p, sz, t, h, flat=false, frame=0) {
     sp = _ps(p); K = flat ? 1 : pattern_levels(sp); w = _pat_win(sz); $sd_cache = flat ? undef : _pat_level_cache(sp, sz);
     for (k=[1:K]) let(zk = k == 1 ? 0 : h*_pat_level_top(sp, k - 1, K))
-        translate([0, 0, t + (k == 1 ? -0.2 : zk + 0.01)]) linear_extrude(h - zk + 1.2) _container_taper_cut(h - zk) shell_window_2d() _pat_open(max(0.3, sp[10]))
+        translate([0, 0, t + (k == 1 ? -0.2 : zk + 0.01)]) linear_extrude(h - zk + 1.2) _container_taper_cut(h - zk) shell_window_2d() _pat_trim(max(0.3, sp[10]))
             difference() {
                 offset(delta=0.5) children();
-                _pat_open(0.4) union() {                           // the ribs (without stubs too thin to print), and the frame
+                _pat_trim(0.4) union() {                           // the ribs (without stubs too thin to print), and the frame
                     intersection() {
                         children();
                         if (K == 1) _pat_place(sp) _pat_gen_2d(sp, _pat_cover(sp, w[1]), _pat_gcenter(sp, w[0]));

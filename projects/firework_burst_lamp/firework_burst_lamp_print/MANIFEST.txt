@@ -1,6 +1,6 @@
 model firework_burst_lamp.scad
-rev f8058c8
-made 2026-12-31 08:20
+rev b67f17b
+made 2026-12-31 11:26
 Arm_end_cap.stl  x7
 Box_lid.stl
 Cable_channel_clip.stl

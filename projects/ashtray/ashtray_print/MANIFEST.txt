@@ -1,5 +1,5 @@
 model ashtray.scad
 rev e18c036
-made 2026-12-31 11:08
+made 2026-12-31 11:20
 Ashtray_top.stl
 Mounting_lip_connector.stl

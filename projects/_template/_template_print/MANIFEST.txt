@@ -1,5 +1,5 @@
 model _template.scad
-rev 0f2dc39
-made 2026-12-31 08:20
+rev 431ee30
+made 2026-12-31 11:33
 Attachment_plate.stl
 plaque.3mf
