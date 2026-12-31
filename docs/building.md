@@ -44,6 +44,7 @@ A full `all` run takes a long time (up to about two hours): rebuild only the pro
 when it is installed, and falls back to the installed OpenSCAD 2021 (CGAL, many times slower) otherwise. The outputs
 and all test variants run side by side (`--jobs N`, default: the number of CPUs), and each test variant keeps its
 rendered parts between runs (`projects/_test_<name>/`, git-ignored), so a re-run only renders what changed.
+A line ending in "the render died" means OpenSCAD was stopped, usually for lack of memory: run again with `--jobs 1`.
 `--engine cgal` builds with the installed OpenSCAD 2021: worth a run before a release, as that is what desktop
 users of 2021 get. The other tools that render (`make_screenshots.py` with `render`, `make_showcase_3mf.py`,
 `flatten_scad.py --verify`) use the snapshot too when it is installed.

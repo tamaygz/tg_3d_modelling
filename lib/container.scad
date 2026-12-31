@@ -54,14 +54,20 @@ module _container_rrect(size, r=0) {
 // along the pattern's ribs and never ends next to an opening. The openings (pattern cells of child 0, the outline
 // the pattern fills, with the panel's border) are grown from the zone in steps smaller than a rib, so the growth
 // fills each opening it reaches but never jumps a rib into the next one. Only for patterns with openings.
-module _container_snap_2d(p, mode, size, border) {
+// The growth repeats the openings once per step, which costs gigabytes of memory: they are taken as drawn
+// (min_opening 0; slivers are solid in the panel anyway), and wall facets out of the zones' reach skip it
+// (zones = rows [centre x, any, width, ...] in the strip frame; undef = always grow).
+module _container_snap_2d(p, mode, size, border, zones) {
+    children(1);
     if (mode == "through_cut" || mode == "open_lattice") {
         f = pattern_features(p);
         step = max(0.25, 0.4*f[0]);                     // well under a rib, round: never reaches past one
         k = min(60, ceil((f[1] + 2*f[0])/step) + 1);
-        union() { children(1); _container_grow_2d(k, step) { pattern_cutout_2d(p, size, inset=border) children(0); children(1); } }
+        raw = is_string(p) ? pattern_spec(p, min_opening=0) : [for (i=[0:len(p)-1]) i == 10 ? 0 : p[i]];
+        near = is_undef(zones) || is_undef($pat_window) ||
+            len([for (z=zones) if (abs(z[0] - $pat_window[0][0]) < (z[2] + $pat_window[1][0])/2 + 2*step) 1]) > 0;
+        if (near) _container_grow_2d(k, step) { pattern_cutout_2d(raw, size, inset=border) children(0); children(1); }
     }
-    else children(1);
 }
 module _container_grow_2d(k, step) {
     intersection() {
@@ -82,7 +88,7 @@ module _container_wall(pts, e0, e1, t, h, hf, p, mode, border, depth, lining_t, 
     has_s = len(mzones) > 0;
     pp = is_undef(anchor) ? p : pattern_shift(p, [container_u(pts, anchor) + dx, 0]);
     // the solid areas that snap (mounting zone, snap = true plain areas), grown to the pattern openings they touch
-    module mount_area() { _container_snap_2d(pp, mode, [L + 1, h], border) { polygon(strip); _container_plain_2d(mzones, h); } }
+    module mount_area() { _container_snap_2d(pp, mode, [L + 1, h], border, mzones) { polygon(strip); _container_plain_2d(mzones, h); } }
     module plain_area() { _container_plain_2d(zones, h); if (has_s) offset(delta=0.15) mount_area(); }   // overlaps the ribs a hair (facets are pulled in by SHELL_SHRINK)
     // with openings in the wall, the pattern is laid over the whole wall (its bands follow the wall's edges only)
     // and the snapped zone is cut out of it in 2D: cutting the zone out of the pattern's outline instead would put
