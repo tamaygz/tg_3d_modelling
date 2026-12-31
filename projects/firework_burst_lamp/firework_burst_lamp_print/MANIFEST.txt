@@ -1,0 +1,16 @@
+model firework_burst_lamp.scad
+rev 03452e5
+made 2026-12-31 05:35
+Arm_end_cap.stl  x7
+Box_lid_slides_up_the_stem.stl
+Cable_channel_clip.stl
+Diffuser_cover.stl
+Electronics_box.stl
+Joint_cover.stl
+LED_strip_clip.stl
+Power_cable_grommet.stl
+Radial_joint.stl
+Sparkle_first_kind.stl  x7
+Sparkle_second_kind.stl  x5
+Straight_tube_connector.stl
+Tube_fit_test.stl

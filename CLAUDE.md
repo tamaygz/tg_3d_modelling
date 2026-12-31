@@ -51,7 +51,7 @@ Read `docs/README.md` (index: quickstart, building and tools, project layout, ad
   projects in its MAKERWORLD set; flattening refuses name clashes that `use` would have hidden.
 - **Stacking:** `lib/stack.scad` (`stack_box()` on a finished box: foot, collar, pegs; flat rims only). Check a style with
   an intersection of two copies at `stack_pitch()`: touching, no volume; 45° faces in 0.2 mm slices, seat one step deeper.
-- **Lighting and wiring:** `lib/led.scad` and `lib/cable.scad`, not one-off parts.
+- **Lighting and wiring:** `lib/led.scad` and `lib/cable.scad`, not one-off parts. Rectangular tubes (sockets, clips, stiffness): `lib/tube.scad`; clear light-spreading shapes: `lib/spark.scad`.
 - **Mechanisms:** pins and pivots from `lib/pins.scad` (filament pins with named fits, printed p6/H7 pegs, self-tapping
   screws), snap-on C-clips round round bodies from `lib/clip.scad` (bead, opening, strain, anti-twist jaws), latches from
   `lib/latch.scad` (push-push heart track: run `tools/check_latch.py` after changing it; gate slot; wedge maths),
@@ -198,6 +198,7 @@ compartment follow-ups #25. Run the web workflow after model changes.
 | `projects/dispenser_gauge` | v1, not printed yet | measuring kit for the dispenser projects: depth staircase (paddle stand-out / travel), test clips at several `ring_clear` values (optional bead), tapered beam-width gauge |
 | `projects/dispenser_bottle_tray` | v1.9, not printed yet | folding bottle tray for a fridge water dispenser: base slab on the drip tray with a snap hook under the lip (optional printed thumb screws into the step, or bolts through the arm for short lips), parallelogram cradle that hangs level below the lip (stop = lower links on the plate edge) and folds into a pocket in the base, flush (no hinges stick out); level frame + tray hinged at its front tilts by gravity onto a stop bar; bottle lean and drop solved from the spout position; optional front emblem (text + icon, custom STL or SVG); fridge sizes are assumptions |
 | `projects/scoreboard` | v3.2, not printed yet | sliding-pin scoreboard; styles, presets, attachment plates |
+| `projects/firework_burst_lamp` | v1, not printed yet | generator for LED floor lamps from rectangular tubes: `PRESETS` + `configs/` (small files that include the model), radial joint sized from the narrowest gap, wires checked against the parts (`hw_cable`), weighted WLED box, stem rod (PVC alone nearly buckles), sparkles placed by `sparkle_layout`; tilt / buckling / droop in the report |
 | `projects/led_kit` | v1, not printed yet | LED tracks, diffusers, corners, cable parts |
 | `projects/snooker_guide` | v1, not printed yet | multi-colour relief plaque of the snooker setup with points |
 | `projects/bolavuit_logo` | v2.1, not printed yet | logo plaque: exact (from SVG) or rebuilt from lib/emblem (0.90 overlap); attachment sockets behind the ball |

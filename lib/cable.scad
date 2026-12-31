@@ -92,3 +92,9 @@ module cable_notch(w=6, d=4, reach=8) {
 }
 // round hole for a grommet or a cable straight through the host
 module cable_hole(d=10, depth=50) { translate([0,0,-1]) cylinder(d=d, h=depth + 2, $fn=48); }
+
+// ---------- drawings ----------
+// a cable of diameter d along the 3D points `pts` (to show or check a route, not a part)
+module cable_path(pts, d=3, fn=12) {
+    for (i=[0:1:len(pts) - 2]) hull() for (p=[pts[i], pts[i+1]]) translate(p) sphere(d=d, $fn=fn);
+}

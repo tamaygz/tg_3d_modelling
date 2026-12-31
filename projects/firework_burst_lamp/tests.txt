@@ -1,0 +1,68 @@
+# parameter variants checked by: python3 tools/build.py firework_burst_lamp --test
+# one variant per line: name = value; name = value
+burst_preset = "compact"
+burst_preset = "large"
+burst_preset = "organic"
+
+# --- arms: count, angles, spacing, lengths ---
+radial_arm_count = 1
+radial_arm_count = 2; radial_burst_angle = 90
+radial_arm_count = 13; radial_arm_lengths = "300, 200"
+radial_arm_count = 8; radial_burst_angle = 240; joint_style = "star"
+radial_arm_count = 9; radial_arm_spacing = 1.4
+radial_arm_count = 9; radial_arm_spacing = 0.8; joint_style = "star"
+radial_arm_angles = "10, 40, 55, 100, 170"; radial_arm_lengths = [150, 400, 250]
+radial_arm_angles = "150, 20, 95"; radial_arm_lengths = "200, 300, 400"
+
+# --- tubes: width and height on their own, a different stem ---
+tube_width = 16
+tube_height = 18
+tube_width = 10; tube_height = 15; tube_wall_thickness = 1.5; strip_type = "5mm"
+tube_width = 20; tube_height = 20; tube_wall_thickness = 1.5; strip_type = "10mm IP65"; joint_style = "star"
+stem_tube_width = 20; stem_tube_height = 20; stem_rod_d = 8
+tube_width = 25; tube_height = 15; stem_tube_width = 15; stem_tube_height = 15; tube_material = "aluminium"; strip_type = "10mm"; strip_side = "outside"
+stem_pieces = 3; vertical_stem_length = 1200
+
+# --- joint and screws ---
+joint_diameter = 180; insertion_depth = 35; joint_wall_thickness = 4
+tube_retention = "through screw"; screw_d = 3.5; screw_head_d = 7
+tube_retention = "none"; joint_tie = false; joint_space = 40; mounting_hole_diameter = 4
+insertion_depth = 15; stem_insertion_depth = 20; tube_clearance = 0.4
+
+# --- cables ---
+cable_route = "channel"
+cable_route = "channel"; main_wires = 5; cable_guide_width = 14; cable_guide_depth = 6; radial_arm_count = 5; stem_tube_width = 16; stem_tube_height = 16
+stem_rod_d = 0; main_wires = 6; tube_material = "aluminium"
+strip_side = "outside"; strip_type = "10mm"
+strip_side = "outside"; strip_type = "10mm"; diffuser = true; end_cap_style = "point"
+diffuser = true; end_cap_style = "none"; diffuser_gap = 0
+
+# --- electronics box ---
+enclosure_length = 120; enclosure_width = 90; enclosure_height = 30; board_hole_dx = 0; vent_slots = false; foot_d = 0
+enclosure_length = 240; enclosure_width = 240; enclosure_height = 80; cable_entry_count = 3; cable_entry_d = 16; ballast = "sand"; board_hole_dx = 60; board_hole_dy = 100
+ballast = "none"; cable_entry_count = 0; enclosure_corner_r = 40
+
+# --- sparkles ---
+sparkle_style = "glint"; sparkle_points = 4; sparkle_rise = 12; sparkle_b_style = "petal"; sparkle_b_rise = 0; stem_sparkle_layout = "30, 60b, 90"
+sparkle_style = "crackle"; sparkle_points = 9; sparkle_d = 80; sparkle_t = 8; sparkle_rise = 25; sparkle_waist = 0.2; radial_arm_count = 4
+sparkle_layout = ""; end_cap_style = "point"
+
+# --- wall support ---
+attach_type = "wall"; attach_size = "M"
+attach_type = "hook"; attach_joint = "angle"; joint_space = 45
+attach_type = "magnet"; attach_joint = "ball"; joint_space = 60; attach_count = 2
+
+# --- settings that do not fit are reduced or left out (WARNING, no error) ---
+radial_arm_count = 25
+radial_arm_angles = "0, 5, 10, 90, 91, 260"
+joint_diameter = 60; joint_space = 15; splice_length = 40
+joint_diameter = 300
+strip_type = "12mm"; stem_rod_d = 12; main_wires = 8
+tube_width = 7; tube_height = 7; strip_type = "5mm"
+cable_route = "channel"; attach_type = "wall"; attach_size = "L"; attach_count = 3
+enclosure_length = 80; enclosure_width = 70; enclosure_height = 25; vertical_stem_length = 1500; stem_rod_d = 0
+sparkle_layout = "0, 5, 10, 50, 55b, 97"; sparkle_d = 100; radial_arm_count = 11
+radial_arm_lengths = "10"; vertical_stem_length = 100
+
+# --- the other previews ---
+view = "exploded"
