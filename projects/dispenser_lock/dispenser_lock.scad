@@ -188,18 +188,19 @@ y_kb = y_bf - ax;                                                   // knob back
 y_kf = y_kb - kn_t;                                                 // knob disc front face
 sh_len = c_t + ax + bar_t + ax + kn_t + kn_hub[1] - 1;   // flange at the cam's back face to 1 mm inside the knob's boss
 pin_y = y_kf - kn_hub[1]/2;                                         // knob pin across the boss
-// ---- click tongue in the bar (below the axle; bump on its front, dimples in the knob's back) ----
+// ---- click tongue: the bar's bottom edge below the axle, cut free by a slot above it and thinned from the back; held at
+// both ends, so it prints as a bridge over the slot (one end free it started in the air). Bump in its middle, dimples in the knob's back ----
 r_d = hub_r + 1;                                                    // bump radius from the axle
-tl = 12; tw = 3; tt = 1.6; slot_w = 0.8;                            // tongue length, width, thickness, slot
-bump_h = 0.7; bump_d = 2.6;
-bump_x = tl - 2;                                                    // bump (at the axle's x) to the tongue's root
-strain = 1.5*tt*bump_h/(bump_x*bump_x);                             // root strain, knob pressed against the bar (<= 2 %)
+tl = 22; tw = 3; tt = 1.2; slot_w = 1.2;                            // tongue length, width, thickness, slot
+bump_h = 0.5; bump_d = 2.6;
+strain = 12*tt*bump_h/(tl*tl) + 2.4*pow(bump_h/tl, 2);              // bending at the ends and the middle + stretch, knob pressed against the bar (<= 2 %)
 // ---- bar outline (front view, X / Z) ----
-bz0 = cam ? a_z - r_d - tw/2 - slot_w - 2.5 : z_ht - 3;               // bar's bottom (wedge: into the housing's top)
+bz0 = cam ? a_z - r_d - tw/2 : z_ht - 3;               // bar's bottom (wedge: into the housing's top)
 y_near = y_bf <= 0 && y_bb >= 0 ? 0 : min(abs(y_bf), abs(y_bb));   // the bar's depth closest to the dispenser's axis
 x_in = sqrt(max(0, pow(r_in + 0.3, 2) - y_near*y_near));           // above z = 0 the bar keeps right of this (out of the dispenser)
-bx0 = cam ? min(a_x - hub_r - 2, a_x - tl - 2) : max(hx0, x_in + bz0 + 0.5);   // bar's left edge (cam: the tongue's root)
-bx1 = cam ? max(a_x + hub_r + 2, r_out + 3) : r_out + 3;                              // bar's right edge (reaches past the ring)
+b_hw = clicks ? tl/2 + 2.5 : hub_r + 2;                             // cam: half the bar's width round the axle (2.5 mm hold the tongue at each end)
+bx0 = cam ? a_x - max(b_hw, hub_r + 2) : max(hx0, x_in + bz0 + 0.5);   // bar's left edge
+bx1 = cam ? max(a_x + max(b_hw, hub_r + 2), r_out + 3) : r_out + 3;                              // bar's right edge (reaches past the ring)
 // rib in front of the bar where it meets the clip: the paddle pushes the cam forward at the axle, which bends the bar
 // in its thin direction. It ends 45° above the knob's sweep.
 z_k = cam ? a_z + knob_d/2 + 1 : z_ht - 7;                           // lowest z of the rib (just above the knob / onto the housing)
@@ -291,8 +292,6 @@ print_settings = [
   ["ring", "modify", [x_in, bar_y0, bar_z0], [bx1 - x_in, y_bb - bar_y0, hr - bar_z0], "sparse_infill_density=100%"],   // bar and rib hang from the clip: the paddle's push bends them across the layers
   if (!cam) ["ring", "enable_support=1", "support_type=tree(auto)", "support_on_build_plate_only=1", "support_top_z_distance=0.2"],   // for the housing's flat top, 15 mm above the plate
   if (!cam) ["ring", "block", [hx0 - 5, y_hf - 5, hz0 - 5], [hx1 - hx0 + 10, y_hb1 - y_hf + 10, z_ht - 1 - hz0 + 5]],   // nothing past that face: branches lean into the channels, gate slot and pin holes
-  if (cam && clicks) ["ring", "enable_support=1", "support_type=normal(manual)", "support_style=snug", "support_top_z_distance=0.2"],
-  if (cam && clicks) ["ring", "enforce", [a_x + 2 - tl, y_bf + 0.4, a_z - r_d + tw/2 - 0.4], [tl, tt - 0.4, slot_w + 0.4]],   // the click tongue starts in the air, held at one end only: support in the slot beside it
   if (wedge) each [
     ["wedge", "wall_loops=5"],                                      // solid round the handle's socket
     ["pusher handle", "wall_loops=8"],                              // walls fill them
@@ -339,7 +338,7 @@ cheatsheet = [
   ["cam", "lock_drop", [a_x - knob_d/2 - 4, 0], [a_x - knob_d/2 - 4, a_z]],
   ["cam", "cam_w", [a_x + L, a_z - cam_w/2], [a_x + L, a_z + cam_w/2], [30, 0]],
   ["cam", "knob_d", [a_x - knob_d/2, a_z - knob_d/2 - 3], [a_x + knob_d/2, a_z - knob_d/2 - 3], [0, -16]],
-  ["cam", "clicks (tongue in the bar)", [a_x - tl/2, a_z - r_d], [a_x - tl/2, a_z - r_d], [-150, -30]],
+  ["cam", "clicks (tongue in the bar)", [a_x - tl/3, a_z - r_d], [a_x - tl/3, a_z - r_d], [-150, -30]],
   ["push", "button: push to lock, push to open", [y_q0 - 2, p_z], [y_q0 - 2, p_z], [-60, 40]],
   ["push", "press + 0.5 (at least 5.2) to lock", [y_qe, p_z - 9], [y_qe + q_lock, p_z - 9], [0, -16]]];
 
@@ -363,13 +362,6 @@ module bar_2d() {                                                   // front vie
     if (cam) translate([a_x, a_z]) circle(d=sh_d + 0.5);
   }
 }
-module tongue_slot_2d() {                                           // U-slot round the tongue (root on the left)
-  zc = a_z - r_d; x1 = a_x + 2;
-  difference() {
-    translate([x1 - tl, zc - tw/2 - slot_w]) square([tl + slot_w, tw + 2*slot_w]);
-    translate([x1 - tl - 0.01, zc - tw/2]) square([tl + 0.01, tw]);
-  }
-}
 module rib() {                                                     // 45° bottom, chamfered front edges
   rc = ch + 0.4;                                                    // not in line with the ring's chamfer
   hull() {
@@ -383,9 +375,9 @@ module bar() {
     union() { sslab(y_bb, bar_t) bar_2d(); if (rib) rib(); }
     cylinder(r=r_in + 0.3, h=hr + 1, $fn=180);   // above z = 0 only the column up the ring's outside
     if (cam && clicks) {
-      front_at(y_bb + 0.01) linear_extrude(bar_t + 0.02) tongue_slot_2d();
+      front_at(y_bb + 0.01) linear_extrude(bar_t + 0.02) translate([a_x - tl/2, bz0 + tw]) square([tl, slot_w]);
       // thin the tongue from the back: it bends backwards while the bump rides on the knob
-      front_at(y_bb + 0.01) linear_extrude(bar_t - tt + 0.01) translate([a_x + 2 - tl, a_z - r_d - tw/2 - 0.01]) square([tl + 0.01, tw + 0.02]);
+      front_at(y_bb + 0.01) linear_extrude(bar_t - tt + 0.01) translate([a_x - tl/2, bz0 - 1]) square([tl, tw + 1.01]);
     }
   }
   if (cam && clicks) translate([a_x, y_bf + 0.05, a_z - r_d]) rotate([90, 0, 0])   // click bump on the tongue's front
