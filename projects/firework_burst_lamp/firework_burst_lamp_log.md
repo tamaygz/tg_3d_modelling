@@ -9,8 +9,10 @@
 - Stem holes stand off the middle, away from the wires. First draft had them mirrored onto the wires: the `hw_screws` ~
   `hw_cable` check found it. That check now runs for every variant.
 - Review fixes: on a wall the clamp screws come from the front, onto the strip. The strip now ends before the sockets
-  (`hw_clamps` ~ `hw_strip` checks it) and straight connectors have no screws there (every piece is screwed to the wall).
+  (`hw_clamps` ~ `hw_strip` checks it) and straight connectors have no screws there (the stem is screwed to the wall).
   Missing holes in joint or box give a WARNING, the stem's drill list is per piece, `skirting_t` for a skirting board.
+- Second review: screw lengths follow the wall thicknesses (`SCREW LIST`; M3 x 6 countersunk barely reached the stem in
+  the box, so clamping uses grub screws), tube screw positions are defined once, an assert compares drill list and holes.
 - No rod, ballast, tilt or buckling checks on a wall; the rod would block the screws.
 
 ## v1 (2026-12-31)

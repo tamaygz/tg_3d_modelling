@@ -77,7 +77,7 @@ Lengths in mm. The configurator shows a description above every setting.
 | Tubes | `tube_width`, `tube_height` (12 x 12, independent), `tube_wall_thickness`, `tube_clearance` (play per side, 0.2), `tube_material` (for the estimates), `stem_tube_width` / `stem_tube_height` (0 = like the arms), `stem_rod_d`, `stem_rod_material` |
 | Wall screws | `tube_screw_spacing`, `wall_screw_d`, `wall_screw_head_d`, `skirting_t` (`mounting = wall`) |
 | Joint | `joint_diameter` (0 = as compact as possible), `joint_wall_thickness`, `insertion_depth` (arms), `stem_insertion_depth`, `joint_style` (solid, star), `joint_space` (radius of the wiring space), `joint_tie`, `bed_size` |
-| Screws | `tube_retention` (clamp screw; through screw: M3 x 6, a longer one can reach the wires; none), `screw_d`, `screw_head_d`, `mounting_hole_diameter` (cover screws) |
+| Screws | `tube_retention` (clamp screw, through screw, none; the `SCREW LIST` has the lengths, longer ones can reach the wires), `screw_d`, `screw_head_d`, `mounting_hole_diameter` (cover screws) |
 | LEDs and cables | `strip_type` (or `strip_custom_w`, `strip_custom_t`), `strip_side` (inside, outside), `leds_per_m`, `cable_route` (inside, channel), `main_wires`, `wire_d`, `arm_cable_d`, `splice_length` / `splice_width` / `splice_height` (connector block), `cable_guide_width` / `cable_guide_depth` / `cable_guide_pitch` |
 | Electronics box | `enclosure_length` / `enclosure_width` / `enclosure_height` (inside), `enclosure_wall`, `enclosure_corner_r`, `base_insertion_depth`, `tower_wall`, `board_hole_dx` / `board_hole_dy` / `board_standoff`, `cable_entry_count`, `cable_entry_d`, `power_cable_d`, `vent_slots`, `ballast` (none, sand, steel), `foot_d` |
 | Sparkles | `sparkle_layout`, `stem_sparkle_layout`, first kind: `sparkle_style`, `sparkle_d`, `sparkle_points`, `sparkle_rise`; second kind: `sparkle_b_style`, `sparkle_b_d`, `sparkle_b_points`, `sparkle_b_rise`; both: `sparkle_waist`, `sparkle_t`, `sparkle_clip_len` |
@@ -129,10 +129,11 @@ The connectors and the controller are not fixed; the space for them is a setting
 
 ## Assembly
 
-You need the tubes, the LED strip, M3 x 10 countersunk screws for the lid and the joint's cover, M3 x 6 or M3 x 4 grub
-screws for the tubes (one per arm; joint and box hold the stem with two each, on a wall one in the box; straight
-connectors need none on a wall), four stick-on feet and the electronics. For the wall: countersunk screws that fit `wall_screw_d` with plugs, one
-printed spacer per tube hole. For the stand: the stem rod and about 1.4 kg of steel shot, nuts or washers in a bag.
+You need the tubes, the LED strip, M3 x 10 countersunk screws for the lid and the joint's cover, screws for the tubes
+(the render log's `SCREW LIST` has number and length: M3 x 5 and M3 x 6 grub screws for the default lamp), four
+stick-on feet and the electronics. For the wall: countersunk screws with plugs (`SCREW LIST` again: 3.5 x 35 mm by
+default, longer with a skirting board; 25 mm of it in the wall is an assumption), one printed spacer per tube hole. For
+the stand: the stem rod and about 1.4 kg of steel shot, nuts or washers in a bag.
 
 **Both**
 
