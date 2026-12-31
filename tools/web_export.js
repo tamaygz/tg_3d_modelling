@@ -65,7 +65,7 @@ document.addEventListener("DOMContentLoaded", () => {
   zipButton.onclick = () => run(zipButton, async (parts, settings) => {
     const files = PrintExport.stls(parts, settings, PRINT_PROFILE);
     await save(files, name + "_stl.zip");
-    return `${files.length} STLs, turned for printing.`;
+    return `${files.length} STL${files.length === 1 ? "" : "s"}, turned for printing.`;
   });
   mfButton.onclick = () => run(mfButton, async (parts, settings) => {
     const r = PrintExport.project({ name, title: name.replace(/_/g, " "), parts, settings, profile: PRINT_PROFILE });

@@ -819,7 +819,7 @@ function setExports(on) { $("dlall").disabled = $("dl3mf").disabled = !on }
 $("dlall").onclick = (e) => exportAll(e.target, async (parts, settings) => {
   const files = PrintExport.stls(parts, settings, PRINT_PROFILE);
   download(await PrintExport.zip(files), MODEL.name + "_stl.zip", "application/zip");
-  return `${files.length} STLs, turned for printing.`;
+  return `${files.length} STL${files.length === 1 ? "" : "s"}, turned for printing.`;
 });
 $("dl3mf").onclick = (e) => exportAll(e.target, async (parts, settings) => {
   const r = PrintExport.project({ name: MODEL.name, title: MODEL.title, parts, settings, profile: PRINT_PROFILE });
