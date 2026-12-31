@@ -235,6 +235,7 @@ pin_d = 3; pin_h = 2; pin_clr = 0.2;                  // lid pins on the posts
 function tile_pos(i) = [(i%4 - 1.5)*tp, (1.5 - floor(i/4))*tp];  // 4 columns, 4 rows
 
 feat = pattern_features(user_spec(mode));
+ribs_check = view == "sample" && mode == "through_cut";   // a cut must never eat into a rib (openings merge, the frame above them hangs free)
 parts = concat(
   [for (i=[0:len(NAMES)-1]) [str("g_", NAMES[i]), LABELS[i], "PETG", [0,0,0], i < 5 ? COL_GREY : i < 7 ? COL_TAN : i == 7 ? COL_FIXTURE : i == 8 ? COL_TAN : i < 13 ? COL_BRASS : COL_GREY_DARK]],
   [["sample", "Sample", "PETG", [0,0,0], COL_GOLD],
@@ -245,8 +246,9 @@ parts = concat(
    ["m_recessed", "Recessed", "PETG", [0,0,0], COL_FIXTURE],
    ["m_overlay", "Overlay", "PETG", [0,0,0], COL_GREY_DARK],
    ["box", "Box", "PETG", [0,0,0], COL_GREY],
-   ["lid", "Lid", "PETG", [0,0,25], COL_BRASS]]);
-checks = view == "box" ? [["lid", "box", ">=", 0]] : [];
+   ["lid", "Lid", "PETG", [0,0,25], COL_BRASS]],
+  ribs_check ? [["hw_ribs", "Ribs between the openings (check only, not a part)", "-", [0,0,0], COL_CLEAR, "flex=sample"], ["hw_openings", "Openings (check only, not a part)", "-", [0,0,0], COL_CLEAR]] : []);
+checks = view == "box" ? [["lid", "box", ">=", 0]] : ribs_check ? [["hw_ribs", "hw_openings", ">=", 0]] : [];
 report = [["pattern rib width", feat[0]], ["smallest opening", feat[1]], ["pattern is one network", pattern_is_connected(user_spec(mode)) ? 1 : 0]];
 
 // relief drawn in steps finer than the 0.2 mm layers can follow (weaves: strands that climb slowly over each other)
@@ -325,6 +327,8 @@ module box_lid() {
 if (view == "gallery") for (i=[0:len(NAMES)-1]) pick(str("g_", NAMES[i])) translate(tile_pos(i)) gallery_tile(i);
 
 if (view == "sample") pick("sample") sample_panel(mode);
+if (part == "hw_ribs") linear_extrude(thickness) pattern_2d(pattern_tied(user_spec(mode)), sample_size()) sample_2d();
+if (part == "hw_openings") linear_extrude(thickness) pattern_cutout_2d(user_spec(mode), sample_size(), inset=border + pad) sample_2d();
 
 if (view == "modes") {
     can_open = pattern_is_connected(user_spec("open_lattice"));

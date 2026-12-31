@@ -227,7 +227,8 @@ translate([0, 0, 40]) pattern_panel("through_cut", roof, [70, 50], t=2, border=3
   `min_strut` and `min_opening`. Dimensions are never changed for you. `pattern_features(p)` gives
   [rib width, smallest opening].
 - Lattices are cut from one plate, so they are always one network and join the frame of any outline. Openings cut
-  off by the edge that would be narrower than `min_opening` stay closed instead of leaving slivers.
+  off by the edge that would be narrower than `min_opening` stay closed instead of leaving slivers. No opening
+  ever reaches past its cell into a rib.
 - Keep a `border` (frame) on open lattices and through-cuts. With `border=0` the rib ends at the edge are free and a
   small fragment can come loose: use it only where the host itself closes the edge.
 <img src="examples/images/pattern_ties.png" width="520" alt="Ties in line patterns">

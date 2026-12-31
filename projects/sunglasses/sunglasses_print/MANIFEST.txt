@@ -1,4 +1,4 @@
 model sunglasses.scad
-rev b3a28ab
-made 2026-12-31 08:21
+rev 40a85df
+made 2026-12-31 10:32
 Sunglasses_holder.stl
