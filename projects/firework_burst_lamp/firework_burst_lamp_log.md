@@ -1,5 +1,15 @@
 # Firework burst lamp: design log
 
+## v1.1 (2026-12-31)
+- Request: wall mounting as the default (screw holes in the tubes and in the radial joint, stem at the wall, box below
+  it), the self-supporting stand as an option. New setting `mounting`; `stand` gives the parts of v1.
+- On the wall the joint is mirrored: its closed face lies on the wall, cover and clamp screws look to the front. The
+  wall plane is as far back as clips and caps need (9.2 mm from the middle of a 12 mm tube), so tubes get spacers.
+- Joint: two countersunk holes through its back in the wiring space, placed clear of the connector block and the anchor.
+- Stem holes stand off the middle, away from the wires. First draft had them mirrored onto the wires: the `hw_screws` ~
+  `hw_cable` check found it. That check now runs for every variant.
+- No rod, ballast, tilt or buckling checks on a wall; the rod would block the screws.
+
 ## v1 (2026-12-31)
 - Request: a parametric generator for LED firework lamps from 12 x 12 mm cable tubes: floor box for WLED, one stem, a
   radial joint with a planar burst, plus clip-on translucent sparkles that spread the light of the LEDs below them.

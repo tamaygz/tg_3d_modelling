@@ -3,6 +3,7 @@
 include <../firework_burst_lamp.scad>
 
 burst_preset = "custom";
+mounting = "wall";                                      // wall = screwed to a wall, stand = stands by itself
 view = "assembly";                                      // assembly, exploded, connectors, cables, kit
 
 // arms, from the right (0 degrees) over the top (90) to the left (180)

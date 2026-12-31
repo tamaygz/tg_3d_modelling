@@ -1,29 +1,46 @@
 # Firework burst lamp
 
-<table><tr><td align="center"><img src="images/firework_burst_lamp.png" width="250" alt="the default lamp: 7 arms"><br><sub>the default lamp: 7 arms</sub></td><td align="center"><img src="images/firework_exploded.png" width="250" alt="exploded view"><br><sub>exploded view</sub></td></tr><tr><td align="center"><img src="images/firework_compact.png" width="250" alt="compact: 5 short, even arms"><br><sub>compact: 5 short, even arms</sub></td><td align="center"><img src="images/firework_large.png" width="250" alt="large: 9 arms, mixed lengths"><br><sub>large: 9 arms, mixed lengths</sub></td></tr><tr><td align="center"><img src="images/firework_organic.png" width="250" alt="organic: 11 irregular arms"><br><sub>organic: 11 irregular arms</sub></td><td align="center"><img src="images/firework_sparkle.png" width="250" alt="a sparkle: the pit in its front, the clip behind"><br><sub>a sparkle: the pit in its front, the clip behind</sub></td></tr><tr><td align="center"><img src="images/firework_connectors.png" width="250" alt="connectors, cut open: tube, stop, clamp screw"><br><sub>connectors, cut open: tube, stop, clamp screw</sub></td><td align="center"><img src="images/firework_cables.png" width="250" alt="cable route from the box to the arms"><br><sub>cable route from the box to the arms</sub></td></tr><tr><td align="center"><img src="images/firework_joint.png" width="250" alt="radial joint from behind, cover off"><br><sub>radial joint from behind, cover off</sub></td><td align="center"><img src="images/firework_box.png" width="250" alt="electronics box: posts, tower, weight chamber"><br><sub>electronics box: posts, tower, weight chamber</sub></td></tr></table>
+<table><tr><td align="center"><img src="images/firework_burst_lamp.png" width="250" alt="the default lamp on a wall: 7 arms"><br><sub>the default: on a wall, 7 arms</sub></td><td align="center"><img src="images/firework_stand.png" width="250" alt="mounting = stand: free-standing"><br><sub><code>mounting = stand</code>: free-standing, the stem in the middle of the box</sub></td></tr><tr><td align="center"><img src="images/firework_wall_side.png" width="250" alt="on the wall from the side: screws, spacers, box flush with the wall"><br><sub>from the side: spacers, wall screws, box flush with the wall</sub></td><td align="center"><img src="images/firework_exploded.png" width="250" alt="exploded view"><br><sub>exploded view</sub></td></tr><tr><td align="center"><img src="images/firework_compact.png" width="250" alt="compact: 5 short, even arms"><br><sub>compact: 5 short, even arms</sub></td><td align="center"><img src="images/firework_large.png" width="250" alt="large: 9 arms, mixed lengths"><br><sub>large: 9 arms, mixed lengths</sub></td></tr><tr><td align="center"><img src="images/firework_organic.png" width="250" alt="organic: 11 irregular arms"><br><sub>organic: 11 irregular arms</sub></td><td align="center"><img src="images/firework_sparkle.png" width="250" alt="a sparkle: the pit in its front, the clip behind"><br><sub>a sparkle: the pit in its front, the clip behind</sub></td></tr><tr><td align="center"><img src="images/firework_connectors.png" width="250" alt="connectors, cut open: tube, stop, clamp screw"><br><sub>connectors, cut open: tube, stop, clamp screw</sub></td><td align="center"><img src="images/firework_cables.png" width="250" alt="cable route from the box to the arms"><br><sub>cable route from the box to the arms</sub></td></tr><tr><td align="center"><img src="images/firework_joint.png" width="250" alt="radial joint from the front, cover off: two wall screw holes"><br><sub>radial joint from the front, cover off: two wall screw holes</sub></td><td align="center"><img src="images/firework_box.png" width="250" alt="electronics box for the wall: stem and two screw holes at the back"><br><sub>electronics box for the wall: stem and two screw holes at the back</sub></td></tr></table>
 
 **[Open the online configurator](https://tamaygz.github.io/tg_3d_modelling/firework_burst_lamp)** · or open `firework_burst_lamp_configurator.html` from this folder · [model](firework_burst_lamp.scad) · [print files](firework_burst_lamp_print) · [design log](firework_burst_lamp_log.md)
 
-A floor lamp that looks like an exploding firework: a lit stem rises from an electronics box to a radial joint, and
+A lamp that looks like an exploding firework: a lit stem rises from an electronics box to a radial joint, and
 lit arms fan out from it in one plane. The tubes are bought rectangular cable tubes with LED strips; everything that
 joins them is printed. The model is a generator: arm count, angles, lengths and tube sizes are settings, and the
-joint, sockets, cable space and box follow. Clear sparkles clip onto the tubes wherever you like and spread the light
+joint, sockets, cable space and box follow. It hangs on a wall with the box on the floor below it, or stands by itself (`mounting`). Clear sparkles clip onto the tubes wherever you like and spread the light
 of the LEDs below them.
 
-Contents: [Example designs](#example-designs) · [Make your own](#make-your-own-firework) · [Settings](#settings) ·
+Contents: [Wall or stand](#wall-or-stand) · [Example designs](#example-designs) · [Make your own](#make-your-own-firework) · [Settings](#settings) ·
 [Tube fit](#fitting-your-tubes) · [Sparkles](#sparkles) · [Wiring](#wiring) · [Assembly](#assembly) ·
 [Export](#exporting-single-stl-files) · [Architecture](#architecture) · [Limits](#assumptions-and-limits)
 
+## Wall or stand
+
+| | `mounting = "wall"` (default) | `mounting = "stand"` |
+|---|---|---|
+| Held by | screws through the tubes, the joint and the box | its own weight: about 1.4 kg of steel in the box |
+| Stem | at the back edge of the box, against the wall | in the middle of the box, with a steel rod inside |
+| Joint | two countersunk holes through its back; cover and clamp screws at the front, so the wiring can be reached while it hangs | cover and clamp screws at the back |
+| Box | stands on the floor, its back flat on the wall with two screw holes; power cable and vents at the sides; the lid lifts off | weight chamber; power cable and vents at the back; the lid slides up the stem |
+| Tubes | screwed on through holes you drill | no holes |
+
+On the wall, the render log has a `DRILL LIST` with the place of every hole in every tube. Each hole goes through both
+sides: `wall_screw_d` + 0.5 mm in the back, and `wall_screw_head_d` + 1 mm in the front so the screw head and the
+screwdriver pass. The holes in the stem sit a little off the middle, beside the wires. `tube_screw_spacing` sets the longest
+distance between them. A printed **wall spacer** sits on each screw between tube and wall and leaves room for the clips
+and caps. Use screws and plugs that suit your wall.
+
 ## Example designs
 
-| `burst_preset` | Arms | Lengths (mm) | Stem | Height x width | Joint | LEDs at 60/m | Tips over at |
-|---|---|---|---|---|---|---|---|
-| `custom` (defaults) | 7, even | 220 to 340 | 800 | 1166 x 656 | Ø 108 | 166 | 15° |
-| `compact` | 5, even | 200 | 600 | 874 x 455 | Ø 107 | 96 | 23° |
-| `large` | 9, even, symmetrical | 270 to 460 | 1000 | 1554 x 915 | Ø 127 | 245 | 11° |
-| `organic` | 11, hand-set 2° to 172° | 190 to 460 | 800 | 1387 x 799 | Ø 165 | 258 | 11° |
+| `burst_preset` | Arms | Lengths (mm) | Stem | Height x width | Joint | LEDs at 60/m | Wall screws | As a stand: tips over at |
+|---|---|---|---|---|---|---|---|---|
+| `custom` (defaults) | 7, even | 220 to 340 | 800 | 1166 x 656 | Ø 108 | 166 | 15 | 15° |
+| `compact` | 5, even | 200 | 600 | 874 x 455 | Ø 107 | 96 | 10 | 23° |
+| `large` | 9, even, symmetrical | 270 to 460 | 1000 | 1554 x 915 | Ø 127 | 245 | 21 | 11° |
+| `organic` | 11, hand-set 2° to 172° | 190 to 460 | 800 | 1387 x 799 | Ø 165 | 258 | 23 | 11° |
 
-Tilt angles, weights and stiffness are calculated, not measured, and assume the weight chamber is filled with steel.
+Tilt angles, weights and stiffness are calculated, not measured, and assume the weight chamber is filled with steel. The wall
+screws are those of the tubes, the joint (2) and the box (2).
 
 ## Make your own firework
 
@@ -50,16 +67,17 @@ Lengths in mm. The configurator shows a description above every setting.
 
 | Group | Settings |
 |---|---|
-| Design | `burst_preset` (custom, compact, large, organic), `view` (assembly, exploded, connectors, cables, kit) |
+| Design | `burst_preset` (custom, compact, large, organic), `mounting` (wall, stand), `view` (assembly, exploded, connectors, cables, kit) |
 | Burst | `radial_arm_count`, `radial_burst_angle` (180), `radial_arm_spacing` (1 = even), `radial_arm_lengths`, `radial_arm_angles`, `vertical_stem_length`, `stem_pieces` (joined by straight connectors) |
 | Tubes | `tube_width`, `tube_height` (12 x 12, independent), `tube_wall_thickness`, `tube_clearance` (play per side, 0.2), `tube_material` (for the estimates), `stem_tube_width` / `stem_tube_height` (0 = like the arms), `stem_rod_d`, `stem_rod_material` |
+| Wall screws | `tube_screw_spacing`, `wall_screw_d`, `wall_screw_head_d` (`mounting = wall`) |
 | Joint | `joint_diameter` (0 = as compact as possible), `joint_wall_thickness`, `insertion_depth` (arms), `stem_insertion_depth`, `joint_style` (solid, star), `joint_space` (radius of the wiring space), `joint_tie`, `bed_size` |
 | Screws | `tube_retention` (clamp screw, through screw, none), `screw_d`, `screw_head_d`, `mounting_hole_diameter` (cover screws) |
 | LEDs and cables | `strip_type` (or `strip_custom_w`, `strip_custom_t`), `strip_side` (inside, outside), `leds_per_m`, `cable_route` (inside, channel), `main_wires`, `wire_d`, `arm_cable_d`, `splice_length` / `splice_width` / `splice_height` (connector block), `cable_guide_width` / `cable_guide_depth` / `cable_guide_pitch` |
 | Electronics box | `enclosure_length` / `enclosure_width` / `enclosure_height` (inside), `enclosure_wall`, `enclosure_corner_r`, `base_insertion_depth`, `tower_wall`, `board_hole_dx` / `board_hole_dy` / `board_standoff`, `cable_entry_count`, `cable_entry_d`, `power_cable_d`, `vent_slots`, `ballast` (none, sand, steel), `foot_d` |
 | Sparkles | `sparkle_layout`, `stem_sparkle_layout`, first kind: `sparkle_style`, `sparkle_d`, `sparkle_points`, `sparkle_rise`; second kind: `sparkle_b_style`, `sparkle_b_d`, `sparkle_b_points`, `sparkle_b_rise`; both: `sparkle_waist`, `sparkle_t`, `sparkle_clip_len` |
 | Caps and covers | `end_cap_style` (none, flat, point), `diffuser`, `diffuser_gap`, `diffuser_len` |
-| Wall support | `attach_type` and the usual [attachment plate](../../lib/README.md#attachment-plates) settings: a plate on the back of the joint for a lamp that leans on a wall. `none` = free-standing |
+| Wall support | `mounting = stand` only: `attach_type` and the usual [attachment plate](../../lib/README.md#attachment-plates) settings: a plate on the back of the joint for a lamp that leans on a wall. `none` = no plate |
 
 ## Fitting your tubes
 
@@ -93,8 +111,8 @@ expect a glowing star with brighter tips, not a crisp lens.
 The connectors and the controller are not fixed; the space for them is a setting. One way that works with WLED:
 
 - **Route:** wires leave the box through the tower, run up the stem behind the strip (`cable_route = inside`) or in
-  clips behind it (`channel`), pass a zip-tie anchor in the joint and meet the connector block. From there one bundle
-  goes into each arm. All of it is reached by taking off the joint's cover (up to 4 screws at the back).
+  clips behind it (`channel`, stand only), pass a zip-tie anchor in the joint and meet the connector block. From there one bundle
+  goes into each arm. All of it is reached by taking off the joint's cover (up to 4 screws, at the front on a wall, at the back on a stand).
 - **Data:** join the arms in series (data comes back out of each arm on a thin wire), or feed arms in parallel so that
   they show the same thing. An ESP32 can also drive several outputs; [WLED names 4 as the sweet
   spot](https://kno.wled.ge/features/multi-strip/). Each output needs its own wire up the stem (`main_wires`).
@@ -106,15 +124,34 @@ The connectors and the controller are not fixed; the space for them is a setting
 
 ## Assembly
 
-You need the tubes, the LED strip, the stem rod, M3 x 10 countersunk screws (one per arm, two for the stem in the
-joint, plus the box and the covers), four stick-on feet, about 1.4 kg of steel shot, nuts or washers in a bag, and
-electronics.
+You need the tubes, the LED strip, M3 x 10 countersunk screws (one per arm, plus those for the stem, box and
+covers), four stick-on feet and the electronics. For the wall: countersunk screws that fit `wall_screw_d` with plugs, one
+printed spacer per tube hole. For the stand: the stem rod and about 1.4 kg of steel shot, nuts or washers in a bag.
+
+**Both**
 
 1. Print the fit test, set `tube_clearance`, then print the parts. The joint needs solid walls (4 perimeters or more).
-2. Cut the tubes to the `CUT LIST` and deburr them. Cut the rod.
-3. Stick the strips into (or onto) the tubes and solder their wires; leave about 100 mm at the joint's end.
-4. Box: stick on the feet, screw the controller to its posts, lead the power cable through the grommet and tie it to
-   the anchor inside. Put the bagged weight in its chamber.
+2. Cut the tubes to the `CUT LIST` and deburr them.
+3. Box: stick on the feet, screw the controller to its posts, lead the power cable through the grommet and tie it to
+   the anchor inside.
+
+**On a wall**
+
+4. Drill the tubes to the `DRILL LIST` and deburr the holes, so they do not cut the strip or the wires.
+5. Put the tubes into the joint and the box without wires, stand it all against the wall and mark the holes of joint,
+   box and tubes. Check for pipes and cables in the wall, then drill and set the plugs.
+6. Screw the box to the wall. Push the stem into its tower and the joint onto the stem, then screw the joint to the
+   wall through the two holes in its wiring space.
+7. Push in the arms and screw every tube to the wall, a spacer behind each screw. Tighten gently: the head presses on the
+   thin back wall of the tube. Then tighten the clamp screws of joint and box.
+8. Push the wires up the stem on the side away from the screw heads, then slide the strips into the tubes from
+   the arms' open ends; the stem's strip goes in through the joint. Tie the wires to the anchor and connect them at the block.
+9. Test the light, then screw on the joint's cover and the lid. Add caps and sparkles.
+
+**As a stand**
+
+4. Stick the strips into (or onto) the tubes and solder their wires; leave about 100 mm at the joint's end. Cut the rod.
+   Put the bagged weight in its chamber.
 5. Lead the main wires through the stem, push the stem into the tower down to the stop and tighten its screws. Lower
    the rod in from the top, beside the wires. Slide the lid down the stem and screw it on.
 6. Push the joint onto the stem, tighten its screws, tie the wires to the anchor.
@@ -155,7 +192,9 @@ reported, they do not stop the render.
 - **Not printed yet.** Fits, clip force and the sparkles' brightness need a test print.
 - With the strip inside, the tube must let light through (clear or opal acrylic or polycarbonate). Ordinary white PVC
   trunking hides most of it: use it open or with `strip_side = outside`, plus `diffuser = true` if you like.
-- A 12 x 12 x 1 mm PVC stem is too soft by itself: on the `large` lamp it carries only about 1.1 times the weight on it
+- On a wall: the screws' hold depends on your wall and plugs; it was not calculated. A 7 mm screw head needs a tube at
+  least 7.4 mm wide inside (the stem more, beside its wires); if it does not fit, the holes are left out with a WARNING.
+- As a stand: a 12 x 12 x 1 mm PVC stem is too soft by itself: on the `large` lamp it carries only about 1.1 times the weight on it
   before it buckles. The 6 mm steel rod inside raises that to 6. Keep the rod, or use an aluminium or bigger stem.
 - The tilt angles assume steel ballast. On soft carpet, or with children or pets around, use a wider box or a wall
   plate (`attach_type`).
@@ -171,7 +210,7 @@ Every part the configurators offer (`part` dropdown, **Show parts** checkboxes);
 |---|---|---|
 | Electronics box | `enclosure` | PETG |
 | Box lid (slides up the stem) | `enclosure_lid` | PETG |
-| Radial joint | `joint` | PETG, front face down; solid walls (4 perimeters) |
+| Radial joint | `joint` | PETG, closed face down; solid walls (4 perimeters) |
 | Joint cover | `joint_cover` | PETG |
 | Sparkle, first kind | `sparkle_a` | clear or translucent PETG, 100 % infill, front face down |
 | Sparkle, second kind | `sparkle_b` | clear or translucent PETG, 100 % infill, front face down |
@@ -181,6 +220,8 @@ Every part the configurators offer (`part` dropdown, **Show parts** checkboxes);
 | LED strip clip | `strip_clip` | translucent PETG |
 | Diffuser cover | `diffuser_cover` | translucent PETG, front face down |
 | Power cable grommet | `grommet` | TPU / PETG |
+| Wall spacer | `wall_spacer` | PETG |
+| Wall spacer for a stem of another size | `wall_spacer_stem` | PETG |
 | Tube fit test | `fit_test` | PETG: print this first |
 | Attachment plate | `attach` | PLA |
 | Slide track / fin | `attach_track` | PLA / PETG |
