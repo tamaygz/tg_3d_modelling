@@ -1,0 +1,29 @@
+{
+ "printer": "Bambu Lab P1S 0.4 nozzle",
+ "printer_model": "Bambu Lab P1S",
+ "process": "0.20mm Standard @BBL X1C",
+ "bed_type": "Textured PEI Plate",
+ "bed": [256, 256],
+ "height": 250,
+ "exclude": [[0, 0, 18, 28]],
+ "margin": 5,
+ "spacing": 5,
+ "prime_tower": 45,
+ "purge_min": 107,
+ "filaments": {
+  "PETG": {"preset": "Generic PETG", "id": "GFG99"},
+  "TPU": {"preset": "Generic TPU", "id": "GFU99"},
+  "PLA": {"preset": "Generic PLA", "id": "GFL99"},
+  "ASA": {"preset": "Generic ASA", "id": "GFB98"}
+ },
+ "defaults": {"wall_loops": "3", "sparse_infill_density": "20%", "sparse_infill_pattern": "gyroid"},
+ "export_keys": ["filament", "color", "group", "split"],
+ "object_keys": ["layer_height", "seam_position", "elefant_foot_compensation", "xy_hole_compensation", "xy_contour_compensation",
+  "brim_type", "brim_width", "brim_object_gap", "enable_support", "support_type", "support_style", "support_threshold_angle",
+  "support_on_build_plate_only", "support_critical_regions_only", "support_remove_small_overhang", "support_top_z_distance",
+  "support_bottom_z_distance", "support_object_xy_distance", "support_interface_top_layers", "support_interface_bottom_layers",
+  "support_interface_spacing", "support_expansion", "bridge_no_support", "max_bridge_length"],
+ "part_keys": ["wall_loops", "sparse_infill_density", "sparse_infill_pattern", "infill_direction", "top_shell_layers",
+  "top_shell_thickness", "bottom_shell_layers", "bottom_shell_thickness", "top_surface_pattern", "bottom_surface_pattern",
+  "ironing_type", "outer_wall_speed", "inner_wall_speed", "bridge_speed"]
+}
