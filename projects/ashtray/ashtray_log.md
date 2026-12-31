@@ -61,3 +61,9 @@
 
 ## Print settings (2026-12-31)
 - `print_settings` table for the 3MF export (sliced, not printed): PETG in one colour, 4 walls, mount on its own plate first; supports only at the sockets' lower ends, the one-piece fixed funnel's upper edge (a 2.4 mm ledge that starts in the air) and in funnels under 45 degrees. README names the heat limits.
+
+## v1.4 (2026-12-31) – one piece: no ledge at the fixed funnel
+- The one-piece top took the insert's seat height for the fixed funnel too, so its upper end stood 2.5 mm above the opening's edge as a
+  free ring in the bowl (2.4 mm wide, 664 mm²) that started in the air in print. It starts at the opening's edge now; the support
+  enforcer is gone. Check part `hw_bowl`: nothing may stand in the bowl's hollow of a one-piece top.
+- A one-piece top with a small `open_d` (e.g. 50) has a flat ring in its bowl, 2 mm over the bed and up to 15 mm wide: gets support in the export.

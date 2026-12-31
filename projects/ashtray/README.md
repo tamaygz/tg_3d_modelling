@@ -37,7 +37,7 @@ How they print:
 |---|---|---|
 | Ashtray top (`tray`) | flat on its underside, no support | bowl, rests, opening; lies on the lip, centred by 3 pins |
 | Mounting lip + connector (`mount`) | upside down (lip on the bed), no support | lip, tube through the table, internal thread; the fixed funnel is part of it |
-| One-piece top (`tray` with `tray_lip = "one_piece"`) | upside down (rim on the bed); support only under the fixed funnel's upper edge, none with the insert | tray, tube and connector in one part, no lip, no pins; see [One piece](#one-piece) |
+| One-piece top (`tray` with `tray_lip = "one_piece"`) | upside down (rim on the bed); no support, except under the flat ring of a bowl with a small opening (`open_d`) | tray, tube and connector in one part, no lip, no pins; see [One piece](#one-piece) |
 | Funnel insert (`funnel`) | upside down, no support | only with `funnel = "insert"`: lifts out for cleaning; its 45 degree flange sits in a countersink at the top of the tube |
 | Lid (`lid`) | upside down, no support | optional: disc on the rim with a pull tab at the front |
 | Screw container (`container`) | upright, no support | only with `reservoir = "printed"` |
@@ -88,11 +88,11 @@ Jars differ: **measure yours** with a caliper and use `jar_preset = "custom"`.
 `tray_lip = "one_piece"` makes the tray, the tube and the connector one part: no lip, no centring pins, nothing to
 line up. The tray then lies on the table itself, so its outline, edges and pattern are the whole visible top
 (`lip_w` sets how far an automatic tray reaches past the hole). It prints upside down with the rim on the bed,
-which keeps it nearly free of support (only the fixed funnel's upper edge needs some); for that:
+which keeps it free of support; for that:
 
 - the bowl never lies flatter than a 45 degree cone from the opening's edge, and the automatic opening is as wide as
   the tube (the report says how deep the bowl became), and the rim's inner wall leans at most 40 degrees;
-- `funnel = "fixed"` stays part of it; `funnel = "insert"` drops into the tray's opening and hangs on that cone;
+- `funnel = "fixed"` stays part of it and starts at the opening's edge; `funnel = "insert"` drops into the tray's opening and hangs on that cone;
 - the snuffer is left out (its bar would bridge the opening in print), and a raised pattern on the rim's top makes
   the part stand on its ribs: recessed prints cleaner there. A chamfered top edge prints better on the bed than a round one.
 
@@ -139,7 +139,7 @@ Starting values (calculated, nothing printed yet). **Export .3MF** sets them for
 - **Walls:** 4 on every part, which fills the 2 to 3 mm walls of tube, funnel and container and backs the threads; 15% infill
   and 6 top layers in the tray; 6 bottom layers in the container; solid infill in the pad of the mounting plates.
 - **Supports:** none in the usual versions, and never in the thread. The export adds them in three places only: at the lower end
-  of the plate sockets (with `attach_type`), under the upper edge of the fixed funnel (with `tray_lip = "one_piece"`) and inside
+  of the plate sockets (with `attach_type`), under the flat ring of the bowl when a one-piece top has a small opening, and inside
   a funnel flatter than 45 degrees. Some attachment plates bring their own.
 - **Plates (default):** 1 = mount (2.4 h, 83 g), 2 = tray (1.4 h, 46 g), as sliced. Print the mount first and screw it onto your
   jar; internal threads print best with the axis vertical, as here. Do not scale parts to correct a thread, change `thread_clr`.
