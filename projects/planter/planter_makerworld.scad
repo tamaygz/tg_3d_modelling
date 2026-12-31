@@ -1319,8 +1319,11 @@ module _pattern_3d(s, size, h, profile="flat", steps=3) {
 
 // ---------- layer 2: surface application ----------
 module _pat_outline(size) { intersection() { square(size, center=true); children(); } }
-// remove slivers narrower than e from a 2D shape (openings cut off by the edge of the surface)
-module _pat_open(e) { if (e > 0) offset(delta=e/2) offset(delta=-e/2) children(); else children(); }
+// remove slivers narrower than e from a 2D shape (openings cut off by the edge of the surface); cut back to the shape
+// itself: growing back with sharp corners overshoots at acute ones and would eat the ribs between two openings
+module _pat_open(e) { if (e > 0) intersection() { _pat_trim(e) children(); children(); } else children(); }
+// the same without the cut back, for reliefs on a solid wall: it takes the child only once (half the memory)
+module _pat_trim(e) { if (e > 0) offset(delta=e/2) offset(delta=-e/2) children(); else children(); }
 
 // 2D shape to cut out of a surface so the pattern stays: the openings between the pattern ("cells") or the
 // pattern itself ("lines"), kept `inset` away from the edge of the outline. Openings narrower than the spec's
@@ -2190,6 +2193,7 @@ SNAP_ARM     = 1.2;   // arm thickness
 SNAP_GAP     = 1.0;   // slot behind each arm
 SNAP_CORNER  = 4;     // solid corners at each end of the arms (they carry the load)
 SNAP_BUMP    = 6;     // bump length along each arm, at its free tip
+SNAP_UNDER   = 0.6;   // air under the arms (three layers) where a part's body carries on below its core
 
 function attach_dims(size) = size == "S" ? [30, 30] : size == "L" ? [60, 50] : [45, 40];   // [w (x), l (y)]
 function attach_socket_len(size) = attach_dims(size)[1] + ATTACH_NOTCH;                   // socket length (y)
@@ -2228,6 +2232,13 @@ module attach_core(size="M") {
     for (s=[-1,1], sx=[-1,1]) mirror([0, s > 0 ? 0 : 1, 0]) mirror([sx > 0 ? 0 : 1, 0, 0])
         translate([SNAP_GAP/2 + 0.3, ya - 0.01, 0]) rotate([90,0,90]) linear_extrude(min(SNAP_BUMP, xa - SNAP_GAP/2 - 2))
             polygon([[0, snap_z0() - 0.35*SNAP_B], [SNAP_B, snap_z0()], [SNAP_B, snap_z1() - SNAP_B], [0, snap_z1()]]);
+}
+
+// the room under the arms (z = -h .. 0) that must stay empty, or they are fused to what is below and cannot bend:
+// cut it out of a body wider than the core's middle; also drawn as a check part (projects/attachments, hw_arms)
+module attach_arm_room(size="M", h=SNAP_UNDER, over=0) {
+    w = attach_dims(size)[0]; l = attach_dims(size)[1]; y0 = l/2 - attach_strip();
+    for (s=[-1,1]) translate([-w/2 + SNAP_CORNER, s > 0 ? y0 : -y0 - (SNAP_ARM + SNAP_GAP + over), -h]) cube([w - 2*SNAP_CORNER, SNAP_ARM + SNAP_GAP + over, h]);
 }
 
 // type: see ATTACH_TYPES.  Options:
@@ -2392,7 +2403,7 @@ function attach_print(type, joint="none", opts=undef, colour="#4d6170") = let(
         concat(["attach_ball"], base, ["sparse_infill_density=100%"]),                        // the neck carries everything across its layers
         concat(["attach_joint"], base, bed),                                                  // the socket's ceiling: 40 mm and more, 4 mm above the bed
         concat(["attach_ring"], base)] : [],
-    (type != "none" && joint == "angle") || all ? [concat(["attach_angle"], base, bed)] : []);  // the wedge's rim round the snap core, 4 mm above the bed
+    (type != "none" && joint == "angle") || all ? [concat(["attach_angle"], base, bed, ["support_object_xy_distance=0.6"])] : []);  // the wedge's rim round the snap core, 4 mm above the bed; the distance keeps supports out of the arms' 1 mm slots
 // Print settings of the host's sockets (host part `id`, back face z = 0): a solid box round each one, which carries the
 // weight in its snap grooves, and support under the ceilings only: 30-60 mm bridges, too long for PETG, that lift out of
 // the open socket. down = false: the host prints with its sockets open upwards (no support). host_t = its thickness.
@@ -2532,7 +2543,7 @@ module slide_track_plain(L) {
 // ramped bump just outside each end of the plate's carriage, so the plate clicks into place between them and a
 // soft push takes it over. Stoppers: low jaws that clip into grooves in the rail's back (see slide_stopper).
 SLIDE_JOINT  = [5, 4.5, 6.5, 0.15];   // puzzle tab: length, neck width, head width, play per side
-SLIDE_DET    = [16, 2.0, 0.6, 6];     // snap spring: length, thickness (across, horizontal), slot width, bump length
+SLIDE_DET    = [16, 2.0, 0.6, 6, 0.6];   // snap spring: length, thickness (across, horizontal), slot width, bump length, air under it on a runner
 SLIDE_STOP_T = 3;                     // stopper jaw beside the rail's top edge
 SLIDE_END    = [6, 24];               // closed end block: length, width
 function slide_dims() = [SLIDE_W, SLIDE_N, SLIDE_H, SLIDE_CLR, SLIDE_GAP];   // for projects that `use` this file
@@ -2562,9 +2573,10 @@ module _slide_tab_2d(grow=0, j=SLIDE_JOINT) {
 // closed; joints = [start, end] "none" | "tab" | "socket" (puzzle joint, at either end: a tab fits any socket); detents: plate centres of snap points (for a plate of
 // `size`; each side is drawn where its springs lie within 0..L, so pass a piece every snap point whose springs
 // reach it), depth = bump height; fit: extra play per side (+ = the rail is made smaller); stops: x of the
-// stopper grooves across the back (for slide_stopper's snap plug; keep them off screw holes and snap springs)
+// stopper grooves across the back (for slide_stopper's snap plug; keep them off screw holes and snap springs);
+// under: air under the snap springs, for a rail whose back is fused to a body (the runner) instead of lying on a wall
 module slide_rail(L, holes=[], screw_d=4.5, head_d=8.5, head="countersunk", head_h=2.6, ends=[false, false],
-                  joints=["none", "none"], detents=[], size="M", depth=0.7, spacer_h=0, spacer_d=14, fit=0, stops=[], latch=undef) {
+                  joints=["none", "none"], detents=[], size="M", depth=0.7, spacer_h=0, spacer_d=14, fit=0, stops=[], latch=undef, under=0) {
     r = 2.5; H = SLIDE_H; D = SLIDE_DET; e = slide_carriage_len(size)/2;
     sq = [for (i=[0, 1]) ends[i] || joints[i] != "none"];             // square end (closed or joined), else rounded
     difference() {
@@ -2597,6 +2609,7 @@ module slide_rail(L, holes=[], screw_d=4.5, head_d=8.5, head="countersunk", head
             xa = d + side*(e - D[2]); xb = d + side*(e + D[0]);
             _slide_along(min(xa, xb), max(xa, xb)) _slide_flank_band_2d(-D[1] - D[2], -D[1], fit=fit);
             _slide_along(min(xa, d + side*e), max(xa, d + side*e)) _slide_flank_band_2d(-D[1] - 0.01, 2, fit=fit);
+            if (under > 0) _slide_along(min(xa, xb), max(xa, xb)) _slide_flank_band_2d(-D[1] - D[2], 2, -1, under, fit);
         }
     }
 }
@@ -2658,11 +2671,11 @@ function slide_latch_offset() = SLIDE_LATCH[0];                                 
 function slide_latch_zone() = [-SLIDE_LATCH[1], SLIDE_LATCH[4] + 1.1];           // x range of the tongue, from the latch
 function slide_latch_strain(fit=0) = let(L = SLIDE_LATCH[1] + SLIDE_LATCH[4]/2, h = SLIDE_LATCH[3] - SLIDE_CLR - max(0, fit))
     1.5*SLIDE_LATCH[2]*h/(L*L);
-module _slide_latch_cut(fit=0) {         // tongue cut free: sides, free end, underneath
-    w = 2.5; s = 0.6; z0 = SLIDE_H - fit - SLIDE_LATCH[2] - 1.2;
-    translate([-SLIDE_LATCH[1], -w - s, z0]) cube([SLIDE_LATCH[1] + SLIDE_LATCH[4] + 0.5 + s, 2*(w + s), 1.2]);
-    for (y=[-1, 1]) translate([-SLIDE_LATCH[1], y > 0 ? w : -w - s, z0]) cube([SLIDE_LATCH[1] + SLIDE_LATCH[4] + 0.5 + s, s, SLIDE_H + 1]);
-    translate([SLIDE_LATCH[4] + 0.5, -w - s, z0]) cube([s, 2*(w + s), SLIDE_H + 1]);
+module _slide_latch_cut(fit=0) {         // tongue cut free: sides, free end, and open to the rail's back, so its print support comes out there
+    w = 2.5; s = 0.6; z0 = -1;
+    translate([-SLIDE_LATCH[1], -w - s, z0]) cube([SLIDE_LATCH[1] + SLIDE_LATCH[4] + 0.5 + s, 2*(w + s), SLIDE_H - fit - SLIDE_LATCH[2] - z0]);
+    for (y=[-1, 1]) translate([-SLIDE_LATCH[1], y > 0 ? w : -w - s, z0]) cube([SLIDE_LATCH[1] + SLIDE_LATCH[4] + 0.5 + s, s, SLIDE_H + 2]);
+    translate([SLIDE_LATCH[4] + 0.5, -w - s, z0]) cube([s, 2*(w + s), SLIDE_H + 2]);
 }
 module _slide_latch_tooth(fit=0) {       // vertical stop face at x = 0, ramp towards +x
     t = SLIDE_H - fit; h = SLIDE_LATCH[3]; l = SLIDE_LATCH[4];
@@ -2674,7 +2687,7 @@ module slide_runner(L, size="M", depth=0.7, ends=[true, false], detents=[], fit=
     difference() {
         union() {
             translate([0, -SLIDE_END[1]/2, 0.2]) attach_chamfer_box([L, SLIDE_END[1], SLIDE_RUN_H - 0.2], 0.8);
-            translate([0, 0, SLIDE_RUN_H]) slide_rail(L, [], ends=ends, joints=[for (j=joints) j == "none" ? "none" : "butt"], detents=detents, size=size, depth=depth, fit=fit);
+            translate([0, 0, SLIDE_RUN_H]) slide_rail(L, [], ends=ends, joints=[for (j=joints) j == "none" ? "none" : "butt"], detents=detents, size=size, depth=depth, fit=fit, under=SLIDE_DET[4]);
             for (i=[0, 1]) if (joints[i] == "tab") translate([i*L, 0, 0]) mirror([1 - i, 0, 0]) tabs();
         }
         _slide_along(-J[0] - 1, L + J[0] + 1) union() { slide_profile_2d(SLIDE_CLR); translate([-SLIDE_N/2 - SLIDE_CLR, -1]) square([SLIDE_N + 2*SLIDE_CLR, 1 + SLIDE_R]); }
@@ -2784,6 +2797,7 @@ module angle_adapter(size="M", a=30, axis="tilt") {
             }
             angle_frame(size, a, axis) attach_socket(size);
             translate([-3*f[0], -3*f[1], 0]) cube([6*f[0], 6*f[1], 50]);        // nothing into the host's side
+            translate([0, 0, 0.01]) attach_arm_room(size, SNAP_UNDER + 0.01, 0.4);   // the snap arms bend free of the wedge
         }
     }
 }
@@ -3075,14 +3089,20 @@ module _container_rrect(size, r=0) {
 // along the pattern's ribs and never ends next to an opening. The openings (pattern cells of child 0, the outline
 // the pattern fills, with the panel's border) are grown from the zone in steps smaller than a rib, so the growth
 // fills each opening it reaches but never jumps a rib into the next one. Only for patterns with openings.
-module _container_snap_2d(p, mode, size, border) {
+// The growth repeats the openings once per step, which costs gigabytes of memory: they are taken as drawn
+// (min_opening 0; slivers are solid in the panel anyway), and wall facets out of the zones' reach skip it
+// (zones = rows [centre x, any, width, ...] in the strip frame; undef = always grow).
+module _container_snap_2d(p, mode, size, border, zones) {
+    children(1);
     if (mode == "through_cut" || mode == "open_lattice") {
         f = pattern_features(p);
         step = max(0.25, 0.4*f[0]);                     // well under a rib, round: never reaches past one
         k = min(60, ceil((f[1] + 2*f[0])/step) + 1);
-        union() { children(1); _container_grow_2d(k, step) { pattern_cutout_2d(p, size, inset=border) children(0); children(1); } }
+        raw = is_string(p) ? pattern_spec(p, min_opening=0) : [for (i=[0:len(p)-1]) i == 10 ? 0 : p[i]];
+        near = is_undef(zones) || is_undef($pat_window) ||
+            len([for (z=zones) if (abs(z[0] - $pat_window[0][0]) < (z[2] + $pat_window[1][0])/2 + 2*step) 1]) > 0;
+        if (near) _container_grow_2d(k, step) { pattern_cutout_2d(raw, size, inset=border) children(0); children(1); }
     }
-    else children(1);
 }
 module _container_grow_2d(k, step) {
     intersection() {
@@ -3103,7 +3123,7 @@ module _container_wall(pts, e0, e1, t, h, hf, p, mode, border, depth, lining_t, 
     has_s = len(mzones) > 0;
     pp = is_undef(anchor) ? p : pattern_shift(p, [container_u(pts, anchor) + dx, 0]);
     // the solid areas that snap (mounting zone, snap = true plain areas), grown to the pattern openings they touch
-    module mount_area() { _container_snap_2d(pp, mode, [L + 1, h], border) { polygon(strip); _container_plain_2d(mzones, h); } }
+    module mount_area() { _container_snap_2d(pp, mode, [L + 1, h], border, mzones) { polygon(strip); _container_plain_2d(mzones, h); } }
     module plain_area() { _container_plain_2d(zones, h); if (has_s) offset(delta=0.15) mount_area(); }   // overlaps the ribs a hair (facets are pulled in by SHELL_SHRINK)
     // with openings in the wall, the pattern is laid over the whole wall (its bands follow the wall's edges only)
     // and the snapped zone is cut out of it in 2D: cutting the zone out of the pattern's outline instead would put
@@ -3287,10 +3307,10 @@ module _container_recess_cut(p, sz, t, depth, up) {
 module _container_relief_cut(p, sz, t, h, flat=false, frame=0) {
     sp = _ps(p); K = flat ? 1 : pattern_levels(sp); w = _pat_win(sz); $sd_cache = flat ? undef : _pat_level_cache(sp, sz);
     for (k=[1:K]) let(zk = k == 1 ? 0 : h*_pat_level_top(sp, k - 1, K))
-        translate([0, 0, t + (k == 1 ? -0.2 : zk + 0.01)]) linear_extrude(h - zk + 1.2) _container_taper_cut(h - zk) shell_window_2d() _pat_open(max(0.3, sp[10]))
+        translate([0, 0, t + (k == 1 ? -0.2 : zk + 0.01)]) linear_extrude(h - zk + 1.2) _container_taper_cut(h - zk) shell_window_2d() _pat_trim(max(0.3, sp[10]))
             difference() {
                 offset(delta=0.5) children();
-                _pat_open(0.4) union() {                           // the ribs (without stubs too thin to print), and the frame
+                _pat_trim(0.4) union() {                           // the ribs (without stubs too thin to print), and the frame
                     intersection() {
                         children();
                         if (K == 1) _pat_place(sp) _pat_gen_2d(sp, _pat_cover(sp, w[1]), _pat_gcenter(sp, w[0]));
@@ -4010,6 +4030,7 @@ ST = liner ? [shape, band_pattern, "solid", "straight", "none", "straight", 0, 0
 s_shape = ST[0]; s_pat = ST[1]; s_mode = ST[2]; s_line = ST[3]; s_edge = ST[4]; s_rim = ST[5]; s_lip = ST[6]; s_wave = ST[7];
 
 // ---------- outline ----------
+all = !is_undef($all_parts) && $all_parts;                       // the tools ask for every part the model can have
 t = wall_t; ft = floor_t;
 // liner mode: the liner is the inside of your container less can_clear; with a tower or tank it gets smaller and
 // moves away from it by lt_T/2, so liner and tank both fit (exact for round containers)
@@ -4154,23 +4175,27 @@ tk_neck_l = 12 + tk_neck_e;
 win_w = min(tank_d*0.6, 30);                                     // feed opening between tank and reservoir
 win_lo = ft + 0.6;
 win_hi = reservoir == "side" ? z_w : z_w + 5;
+tk_seat = 0.8;                                                   // open tower: 45 degree seat of the loose guide ring in its top
+tk_ring_h = 2;                                                   // guide ring: height
 tk_vol = reservoir == "side" ? PI*tk_ri*tk_ri*(tk_body_top - ft) : 0;
 function tk_c(z) = (tk_d0 + tk_sl*z)*dir_v(tank_dir);
 
 // ---------- float ----------
 want_float = indicator == "float";
+tower_ring_on = want_float && reservoir == "below_side";          // the open tower's guide ring is a part of its own
 fl_ro = (has_shaft ? g_id : tank_d)/2 - 1;                       // float: outer radius
 fl_w = 1.2;                                                      // float wall
 fl_h = min(max(14, water_height*0.8), 40);                       // float: cylinder height
 fl_cone = fl_ro - (rod_d/2 + 1.6);                               // 45 degree roof
-fl_boss = 9;                                                     // socket for the rod on top
 z_exit = has_shaft ? z_ti : tk_top;                              // the rod comes out here
 rod_in = 8;                                                      // rod inserted into the float and the topper
+fl_boss = rod_in + rod_d/2 + 1.6;                                // socket for the rod on top; its floor is fl_w above the bell's tip, so the bell stays closed
+fl_ri = fl_ro - fl_w;                                            // the bell: a cylinder with a 45 degree tip
 show_min = 4;                                                    // topper above the guide when the reservoir is empty
 fl_top0 = ft + fl_h + fl_cone + fl_boss;                         // float top when resting on the floor
 rod_len = z_exit + show_min - fl_top0 + 2*rod_in + (topper == "none" ? 6 : 0);
 rho = 1.27;                                                      // PETG, g/cm3
-v_air = PI*pow(fl_ro - fl_w, 2)*fl_h + PI/3*fl_cone*(pow(fl_ro - fl_w, 2) + (fl_ro - fl_w)*(rod_d/2) + pow(rod_d/2, 2));
+v_air = PI*pow(fl_ri, 2)*fl_h + PI/3*pow(fl_ri, 3);
 v_shell = PI*(pow(fl_ro, 2) - pow(fl_ro - fl_w, 2))*fl_h + PI*fl_ro*fl_ro*fl_w*1.4 + PI*pow(rod_d/2 + 1.6, 2)*fl_boss;
 v_rod = rod == "printed" ? PI*pow(rod_d/2, 2)*rod_len : 0.6*PI*pow(rod_d/2, 2)*rod_len;   // bamboo ~0.75 g/cm3
 tp_th = rod_d + 3.2;                                             // topper thickness (holds the rod's socket)
@@ -4269,15 +4294,20 @@ parts = [
   ["face", "Topper face", "PETG black", [0, -6, 175], COL_INK, "group=buoy", str("print=x", 270 + buoy_tip), "plate=topper", str("pieces=", face_pieces())],
   ["cap", "Tank cap", "PETG", [0, 0, 40], COL_WATER, "print=x180"],
   ["saucer", "Saucer", "PETG", [0, 0, -40], COL_TERRACOTTA],
+  if (tower_ring_on || all) ["tower_ring", "Tower guide ring", "PETG", [0, 0, 172], COL_WATER, "group=buoy"],
   ["collar", "Rim collar", "PETG", [0, 0, 220], COL_GREY_DARK, "print=x180"],
   ["riser", "Riser ring", "PETG", [0, 0, -60], COL_GREY],
   ["hw_can", "Your container (back half shown)", "reference", [0, 0, 0], COL_SILVER],
+  if (want_float) ["hw_bell", "Air in the float (check only, not a part)", "-", [0, 0, 0], COL_CLEAR],
+  if (tower_ring_on) ["hw_float_way", "The float's way into the tower (check only, not a part)", "-", [0, 0, 0], COL_CLEAR, "flex=float,rod,topper,face,tower_ring,hw_bell"],
   each container_round_rows(attach_type, mount, attach_joint, opts=a_opts)
 ];
 checks = concat(
   [["insert", "pot", ">=", 0], ["insert", "pot", "<=", 0.05]],                       // the insert stands on the ledge
   want_cup ? [["wick", "pot", ">=", 0], ["wick", "insert", ">=", 0]] : [],
-  want_float ? [["float", "pot", "clear"], ["rod", "insert", "clear"]] : [],
+  want_float ? [["float", "pot", "clear"], ["rod", "insert", "clear"], ["hw_bell", "rod", ">=", 1]] : [],      // a wall between the rod's socket and the air
+  tower_ring_on ? [["hw_float_way", "pot", ">=", 0.5], ["tower_ring", "pot", ">=", 0], ["tower_ring", "rod", "clear"], ["tower_ring", "float", ">=", 0]] : [],
+  tower_ring_on && liner && collar ? [["hw_float_way", "collar", ">=", 0.5], ["tower_ring", "collar", ">=", 0]] : [],
   want_float && topper != "none" ? [["topper", "insert", "clear"], ["topper", "pot", "clear"]] : [],
   reservoir == "side" ? [["cap", "pot", ">=", 0]] : [],
   saucer_u ? [["saucer", "pot", ">=", 0]] : [],
@@ -4290,7 +4320,7 @@ checks = concat(
 report = [["lean of the wall (deg)", lean], ["water (ml)", water_ml], ["tank (ml)", tk_vol/1000], ["soil (ml)", soil_ml],
           ["highest water level", z_w], ["insert floor", z_f], ["insert top", z_ti], ["band starts at", band_z],
           ["band as asked", band_note == "" ? 1 : 0], ["band pattern cut as asked", band_mode_used == s_mode || s_mode == "solid" ? 1 : 0],
-          ["float lift (g)", want_float ? lift : 0], ["rod / skewer length", want_float ? rod_len : 0],
+          ["float: air in the bell (ml)", want_float ? v_air/1000 : 0], ["float with rod and topper (g)", want_float ? mass : 0], ["float lift (g)", want_float ? lift : 0], ["rod / skewer length", want_float ? rod_len : 0],
           ["topper rises (mm)", want_float ? water_height - draft : 0], ["rim dip as asked", dip_note == "" ? 1 : 0],
           ["wick basket width", want_cup ? 2*cb_r : 0], ["wick basket as asked", cb_note == "" ? 1 : 0],
           ["liner: outer width at the foot", liner ? 2*R0 : 0], ["liner: outer width at the rim", liner ? 2*r_top_u : 0],
@@ -4318,7 +4348,7 @@ print_settings = [
   ["float", "seam_position=random", "brim_type=outer_only", "brim_width=3"],                     // stands on a 1.2 mm ring; its walls are all perimeters: tight and light
   ["rod", "wall_loops=4", "brim_type=outer_only", "brim_width=5"],                               // a round bar touches the bed along a line
   if (rod == "skewer") ["rod", "skip=1"],                                                         // the bamboo one is not printed
-  ["float rod", str("color=", COL_SAGE)],                                                        // hidden in the insert's shaft: its filament, its plate
+  [str("float rod", tower_ring_on || all ? " tower_ring" : ""), str("color=", COL_SAGE)],       // hidden in the insert's shaft or the tower: its filament, its plate
   ["topper", "wall_loops=2", "sparse_infill_density=15%"],                                       // the float has to lift it
   ["cap", "wall_loops=5", "sparse_infill_density=100%", str("color=", liner && collar ? COL_GREY_DARK : base_col)],   // air-tight, and the thread takes the torque
   each attach_print(has_att ? attach_type : "none", attach_joint, a_opts, base_col)              // hidden behind the pot
@@ -4411,7 +4441,15 @@ module tank_body() {
         }
         if (reservoir == "below_side") translate([0, 0, tk_top]) cylinder(r=tk_d0 + tk_ro + abs(tk_sl)*h_ref + 20, h=h_ref + 50);   // flush with the rim
     }
-    if (want_float && reservoir == "below_side") guide_ring(tk_c(tk_top - 2), tk_ri, tk_top - 2);
+}
+// open tower: the guide ring is a loose part, or it would close the tower before the float is in. It drops into a 45 degree
+// seat in the tower's top (g = play) and leans with the tower
+module tower_ring_shape(g=0, h=tk_ring_h) { cylinder(r1=tk_ri + g, r2=tk_ri + g + tk_seat, h=tk_seat, $fn=64); translate([0, 0, tk_seat - 0.01]) cylinder(r=tk_ri + g + tk_seat, h=h - tk_seat + 0.01, $fn=64); }
+module tower_ring() {
+    buoy_frame(tk_top - tk_ring_h) {
+        difference() { tower_ring_shape(-0.2); translate([0, 0, -1]) cylinder(r=tk_ri - 1.2, h=tk_ring_h + 2, $fn=64); }
+        guide_ring([0, 0], tk_ri - 1.2, 0);
+    }
 }
 // spokes at the top of a guide: the rod runs in the centre, water is poured between them
 module guide_ring(c, ri, z) {
@@ -4441,11 +4479,15 @@ module hanger_lug(a) {
 // the feed opening between tank and reservoir: ONE cut through pot wall, web and tank wall together (two cuts,
 // one in the unrolled wall and one in the tank, left near-coincident faces in the web). Pointed arch at 45 degrees:
 // prints without support.
-module feed_window() {
+module feed_window() {                                          // between tower and pot (and the guide ring's seat)
     a = tank_dir; w = win_w/2;
     r0 = min(r_dir(a, 0), r_dir(a, win_hi)) - tin - 2;           // from inside the pot ...
     rotate(a) translate([r0, 0, 0]) rotate([90, 0, 90])          // ... to the tank's axis
         linear_extrude(tk_d0 - r0) polygon([[-w, win_lo], [w, win_lo], [w, win_hi - w], [0, win_hi], [-w, win_hi - w]]);
+    if (tower_ring_on) {                                         // a rim bead on the pot must not reach into the float's way or the ring's seat
+        tank_shear() translate([0, 0, ft]) cylinder(r=tk_ri, h=tk_top + 2, $fn=64);
+        buoy_frame(tk_top - tk_ring_h) tower_ring_shape(h=tk_ring_h + 2);
+    }
 }
 module pot() {
     if (liner) liner_pot(); else difference() {
@@ -4611,6 +4653,7 @@ module wick_basket() {
         for (j=[-2:2]) translate([j*6 - 0.8, -cb_r*0.5, -1]) cube([1.6, cb_r, 3]);
     }
 }
+module float_bell() { cylinder(r=fl_ri, h=fl_h, $fn=48); translate([0, 0, fl_h - 0.01]) cylinder(r1=fl_ri, r2=0.01, h=fl_ri, $fn=48); }   // the air under it carries the float
 module float_body() {
     buoy_frame(float_z) difference() {
         union() {
@@ -4618,8 +4661,7 @@ module float_body() {
             translate([0, 0, fl_h - 0.01]) cylinder(r1=fl_ro, r2=rod_d/2 + 1.6, h=fl_cone, $fn=48);
             translate([0, 0, fl_h + fl_cone - 0.02]) cylinder(r=rod_d/2 + 1.6, h=fl_boss, $fn=32);
         }
-        translate([0, 0, -0.01]) cylinder(r=fl_ro - fl_w, h=fl_h, $fn=48);
-        translate([0, 0, fl_h - 0.02]) cylinder(r1=fl_ro - fl_w, r2=0.01, h=fl_ro - fl_w, $fn=48);
+        translate([0, 0, -0.01]) float_bell();
         translate([0, 0, fl_h + fl_cone + fl_boss - rod_in]) cylinder(d=rod_d + 0.25, h=rod_in + 1, $fn=24);
     }
 }
@@ -4692,6 +4734,9 @@ if (want_cup) pick("wick") wick_basket();
 if (want_float) {
     pick("float") float_body();
     pick("rod") rod_part();
+    if (tower_ring_on) pick("tower_ring") tower_ring();
+    if (part == "hw_bell") buoy_frame(float_z) translate([0, 0, 0.01]) float_bell();
+    if (part == "hw_float_way" && tower_ring_on) buoy_frame(ft + 1) cylinder(r=fl_ro, h=tk_top + 20 - ft, $fn=48);
     if (topper != "none") pick("topper") topper_solid();
     if (topper != "none" && topper_face) pick("face") face_part();
 }

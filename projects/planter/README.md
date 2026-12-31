@@ -95,6 +95,7 @@ Every part the configurators offer (`part` dropdown, **Show parts** checkboxes);
 | Topper face | `face` | PETG black |
 | Tank cap | `cap` | PETG |
 | Saucer | `saucer` | PETG |
+| Tower guide ring | `tower_ring` | PETG |
 | Rim collar | `collar` | PETG |
 | Riser ring | `riser` | PETG |
 | Attachment plate | `attach` | PETG |
@@ -122,13 +123,13 @@ and rod in one colour; the topper with its face (one filament change).
   pattern cells (over 25 mm: that can take as much filament as the pot itself, smaller cells need none). They need `support_top_z_distance` 0.2, or PETG welds to them.
 - **Wick basket, collar, riser:** 3 walls, no supports, the collar upside down.
 - **Float:** opening down on the bed, with a 3 mm brim (remove it cleanly, the gap to the guide is 1 mm); its 1.2 mm
-  walls are all perimeters. **Glue the rod in with a bead all round:** the rod's socket opens into the bell, so an unsealed
-  rod lets the air out and the float sinks. Rod lying flat with a brim (or a bamboo skewer cut to the length in the
+  walls are all perimeters. The rod's socket has a closed floor (1.2 mm over the bell's tip), so the float stays
+  air-tight without glue; a drop of glue only keeps the rod from pulling out. Rod lying flat with a brim (or a bamboo skewer cut to the length in the
   report; the export leaves the printed one out). **Topper** lying flat, 2 walls and 15 % infill to stay light, its
   face in a second colour on the same plate (`plate=topper`).
-- **Fill tower (`below_side`) with a float:** the float is wider than the feed opening and the guide ring closes the
-  tower's top, so it cannot be put in afterwards. Pause the print about 3 mm below the top of the tower and drop the
-  float in, or set `indicator = "none"`. The ring prints without support there and may sag.
+- **Fill tower (`below_side`) with a float:** the guide ring is a loose part (`tower_ring`). Drop the float with its rod into
+  the tower from above, slide the ring over the rod into its seat in the tower's top, then push on the topper. The ring lies on
+  its flat side, no supports.
 - **Tank cap (side tank):** the tank must be air-tight for the bird-bath principle: put a silicone washer or
   PTFE tape on the neck. Printed solid, closed end on the bed, no supports in the thread.
 - Assembly: put the float into its guide (the shaft in the pot), lower the insert onto its ledge so the

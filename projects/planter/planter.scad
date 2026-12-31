@@ -309,6 +309,7 @@ ST = liner ? [shape, band_pattern, "solid", "straight", "none", "straight", 0, 0
 s_shape = ST[0]; s_pat = ST[1]; s_mode = ST[2]; s_line = ST[3]; s_edge = ST[4]; s_rim = ST[5]; s_lip = ST[6]; s_wave = ST[7];
 
 // ---------- outline ----------
+all = !is_undef($all_parts) && $all_parts;                       // the tools ask for every part the model can have
 t = wall_t; ft = floor_t;
 // liner mode: the liner is the inside of your container less can_clear; with a tower or tank it gets smaller and
 // moves away from it by lt_T/2, so liner and tank both fit (exact for round containers)
@@ -453,23 +454,27 @@ tk_neck_l = 12 + tk_neck_e;
 win_w = min(tank_d*0.6, 30);                                     // feed opening between tank and reservoir
 win_lo = ft + 0.6;
 win_hi = reservoir == "side" ? z_w : z_w + 5;
+tk_seat = 0.8;                                                   // open tower: 45 degree seat of the loose guide ring in its top
+tk_ring_h = 2;                                                   // guide ring: height
 tk_vol = reservoir == "side" ? PI*tk_ri*tk_ri*(tk_body_top - ft) : 0;
 function tk_c(z) = (tk_d0 + tk_sl*z)*dir_v(tank_dir);
 
 // ---------- float ----------
 want_float = indicator == "float";
+tower_ring_on = want_float && reservoir == "below_side";          // the open tower's guide ring is a part of its own
 fl_ro = (has_shaft ? g_id : tank_d)/2 - 1;                       // float: outer radius
 fl_w = 1.2;                                                      // float wall
 fl_h = min(max(14, water_height*0.8), 40);                       // float: cylinder height
 fl_cone = fl_ro - (rod_d/2 + 1.6);                               // 45 degree roof
-fl_boss = 9;                                                     // socket for the rod on top
 z_exit = has_shaft ? z_ti : tk_top;                              // the rod comes out here
 rod_in = 8;                                                      // rod inserted into the float and the topper
+fl_boss = rod_in + rod_d/2 + 1.6;                                // socket for the rod on top; its floor is fl_w above the bell's tip, so the bell stays closed
+fl_ri = fl_ro - fl_w;                                            // the bell: a cylinder with a 45 degree tip
 show_min = 4;                                                    // topper above the guide when the reservoir is empty
 fl_top0 = ft + fl_h + fl_cone + fl_boss;                         // float top when resting on the floor
 rod_len = z_exit + show_min - fl_top0 + 2*rod_in + (topper == "none" ? 6 : 0);
 rho = 1.27;                                                      // PETG, g/cm3
-v_air = PI*pow(fl_ro - fl_w, 2)*fl_h + PI/3*fl_cone*(pow(fl_ro - fl_w, 2) + (fl_ro - fl_w)*(rod_d/2) + pow(rod_d/2, 2));
+v_air = PI*pow(fl_ri, 2)*fl_h + PI/3*pow(fl_ri, 3);
 v_shell = PI*(pow(fl_ro, 2) - pow(fl_ro - fl_w, 2))*fl_h + PI*fl_ro*fl_ro*fl_w*1.4 + PI*pow(rod_d/2 + 1.6, 2)*fl_boss;
 v_rod = rod == "printed" ? PI*pow(rod_d/2, 2)*rod_len : 0.6*PI*pow(rod_d/2, 2)*rod_len;   // bamboo ~0.75 g/cm3
 tp_th = rod_d + 3.2;                                             // topper thickness (holds the rod's socket)
@@ -568,15 +573,20 @@ parts = [
   ["face", "Topper face", "PETG black", [0, -6, 175], COL_INK, "group=buoy", str("print=x", 270 + buoy_tip), "plate=topper", str("pieces=", face_pieces())],
   ["cap", "Tank cap", "PETG", [0, 0, 40], COL_WATER, "print=x180"],
   ["saucer", "Saucer", "PETG", [0, 0, -40], COL_TERRACOTTA],
+  if (tower_ring_on || all) ["tower_ring", "Tower guide ring", "PETG", [0, 0, 172], COL_WATER, "group=buoy"],
   ["collar", "Rim collar", "PETG", [0, 0, 220], COL_GREY_DARK, "print=x180"],
   ["riser", "Riser ring", "PETG", [0, 0, -60], COL_GREY],
   ["hw_can", "Your container (back half shown)", "reference", [0, 0, 0], COL_SILVER],
+  if (want_float) ["hw_bell", "Air in the float (check only, not a part)", "-", [0, 0, 0], COL_CLEAR],
+  if (tower_ring_on) ["hw_float_way", "The float's way into the tower (check only, not a part)", "-", [0, 0, 0], COL_CLEAR, "flex=float,rod,topper,face,tower_ring,hw_bell"],
   each container_round_rows(attach_type, mount, attach_joint, opts=a_opts)
 ];
 checks = concat(
   [["insert", "pot", ">=", 0], ["insert", "pot", "<=", 0.05]],                       // the insert stands on the ledge
   want_cup ? [["wick", "pot", ">=", 0], ["wick", "insert", ">=", 0]] : [],
-  want_float ? [["float", "pot", "clear"], ["rod", "insert", "clear"]] : [],
+  want_float ? [["float", "pot", "clear"], ["rod", "insert", "clear"], ["hw_bell", "rod", ">=", 1]] : [],      // a wall between the rod's socket and the air
+  tower_ring_on ? [["hw_float_way", "pot", ">=", 0.5], ["tower_ring", "pot", ">=", 0], ["tower_ring", "rod", "clear"], ["tower_ring", "float", ">=", 0]] : [],
+  tower_ring_on && liner && collar ? [["hw_float_way", "collar", ">=", 0.5], ["tower_ring", "collar", ">=", 0]] : [],
   want_float && topper != "none" ? [["topper", "insert", "clear"], ["topper", "pot", "clear"]] : [],
   reservoir == "side" ? [["cap", "pot", ">=", 0]] : [],
   saucer_u ? [["saucer", "pot", ">=", 0]] : [],
@@ -589,7 +599,7 @@ checks = concat(
 report = [["lean of the wall (deg)", lean], ["water (ml)", water_ml], ["tank (ml)", tk_vol/1000], ["soil (ml)", soil_ml],
           ["highest water level", z_w], ["insert floor", z_f], ["insert top", z_ti], ["band starts at", band_z],
           ["band as asked", band_note == "" ? 1 : 0], ["band pattern cut as asked", band_mode_used == s_mode || s_mode == "solid" ? 1 : 0],
-          ["float lift (g)", want_float ? lift : 0], ["rod / skewer length", want_float ? rod_len : 0],
+          ["float: air in the bell (ml)", want_float ? v_air/1000 : 0], ["float with rod and topper (g)", want_float ? mass : 0], ["float lift (g)", want_float ? lift : 0], ["rod / skewer length", want_float ? rod_len : 0],
           ["topper rises (mm)", want_float ? water_height - draft : 0], ["rim dip as asked", dip_note == "" ? 1 : 0],
           ["wick basket width", want_cup ? 2*cb_r : 0], ["wick basket as asked", cb_note == "" ? 1 : 0],
           ["liner: outer width at the foot", liner ? 2*R0 : 0], ["liner: outer width at the rim", liner ? 2*r_top_u : 0],
@@ -617,7 +627,7 @@ print_settings = [
   ["float", "seam_position=random", "brim_type=outer_only", "brim_width=3"],                     // stands on a 1.2 mm ring; its walls are all perimeters: tight and light
   ["rod", "wall_loops=4", "brim_type=outer_only", "brim_width=5"],                               // a round bar touches the bed along a line
   if (rod == "skewer") ["rod", "skip=1"],                                                         // the bamboo one is not printed
-  ["float rod", str("color=", COL_SAGE)],                                                        // hidden in the insert's shaft: its filament, its plate
+  [str("float rod", tower_ring_on || all ? " tower_ring" : ""), str("color=", COL_SAGE)],       // hidden in the insert's shaft or the tower: its filament, its plate
   ["topper", "wall_loops=2", "sparse_infill_density=15%"],                                       // the float has to lift it
   ["cap", "wall_loops=5", "sparse_infill_density=100%", str("color=", liner && collar ? COL_GREY_DARK : base_col)],   // air-tight, and the thread takes the torque
   each attach_print(has_att ? attach_type : "none", attach_joint, a_opts, base_col)              // hidden behind the pot
@@ -710,7 +720,15 @@ module tank_body() {
         }
         if (reservoir == "below_side") translate([0, 0, tk_top]) cylinder(r=tk_d0 + tk_ro + abs(tk_sl)*h_ref + 20, h=h_ref + 50);   // flush with the rim
     }
-    if (want_float && reservoir == "below_side") guide_ring(tk_c(tk_top - 2), tk_ri, tk_top - 2);
+}
+// open tower: the guide ring is a loose part, or it would close the tower before the float is in. It drops into a 45 degree
+// seat in the tower's top (g = play) and leans with the tower
+module tower_ring_shape(g=0, h=tk_ring_h) { cylinder(r1=tk_ri + g, r2=tk_ri + g + tk_seat, h=tk_seat, $fn=64); translate([0, 0, tk_seat - 0.01]) cylinder(r=tk_ri + g + tk_seat, h=h - tk_seat + 0.01, $fn=64); }
+module tower_ring() {
+    buoy_frame(tk_top - tk_ring_h) {
+        difference() { tower_ring_shape(-0.2); translate([0, 0, -1]) cylinder(r=tk_ri - 1.2, h=tk_ring_h + 2, $fn=64); }
+        guide_ring([0, 0], tk_ri - 1.2, 0);
+    }
 }
 // spokes at the top of a guide: the rod runs in the centre, water is poured between them
 module guide_ring(c, ri, z) {
@@ -740,11 +758,15 @@ module hanger_lug(a) {
 // the feed opening between tank and reservoir: ONE cut through pot wall, web and tank wall together (two cuts,
 // one in the unrolled wall and one in the tank, left near-coincident faces in the web). Pointed arch at 45 degrees:
 // prints without support.
-module feed_window() {
+module feed_window() {                                          // between tower and pot (and the guide ring's seat)
     a = tank_dir; w = win_w/2;
     r0 = min(r_dir(a, 0), r_dir(a, win_hi)) - tin - 2;           // from inside the pot ...
     rotate(a) translate([r0, 0, 0]) rotate([90, 0, 90])          // ... to the tank's axis
         linear_extrude(tk_d0 - r0) polygon([[-w, win_lo], [w, win_lo], [w, win_hi - w], [0, win_hi], [-w, win_hi - w]]);
+    if (tower_ring_on) {                                         // a rim bead on the pot must not reach into the float's way or the ring's seat
+        tank_shear() translate([0, 0, ft]) cylinder(r=tk_ri, h=tk_top + 2, $fn=64);
+        buoy_frame(tk_top - tk_ring_h) tower_ring_shape(h=tk_ring_h + 2);
+    }
 }
 module pot() {
     if (liner) liner_pot(); else difference() {
@@ -910,6 +932,7 @@ module wick_basket() {
         for (j=[-2:2]) translate([j*6 - 0.8, -cb_r*0.5, -1]) cube([1.6, cb_r, 3]);
     }
 }
+module float_bell() { cylinder(r=fl_ri, h=fl_h, $fn=48); translate([0, 0, fl_h - 0.01]) cylinder(r1=fl_ri, r2=0.01, h=fl_ri, $fn=48); }   // the air under it carries the float
 module float_body() {
     buoy_frame(float_z) difference() {
         union() {
@@ -917,8 +940,7 @@ module float_body() {
             translate([0, 0, fl_h - 0.01]) cylinder(r1=fl_ro, r2=rod_d/2 + 1.6, h=fl_cone, $fn=48);
             translate([0, 0, fl_h + fl_cone - 0.02]) cylinder(r=rod_d/2 + 1.6, h=fl_boss, $fn=32);
         }
-        translate([0, 0, -0.01]) cylinder(r=fl_ro - fl_w, h=fl_h, $fn=48);
-        translate([0, 0, fl_h - 0.02]) cylinder(r1=fl_ro - fl_w, r2=0.01, h=fl_ro - fl_w, $fn=48);
+        translate([0, 0, -0.01]) float_bell();
         translate([0, 0, fl_h + fl_cone + fl_boss - rod_in]) cylinder(d=rod_d + 0.25, h=rod_in + 1, $fn=24);
     }
 }
@@ -991,6 +1013,9 @@ if (want_cup) pick("wick") wick_basket();
 if (want_float) {
     pick("float") float_body();
     pick("rod") rod_part();
+    if (tower_ring_on) pick("tower_ring") tower_ring();
+    if (part == "hw_bell") buoy_frame(float_z) translate([0, 0, 0.01]) float_bell();
+    if (part == "hw_float_way" && tower_ring_on) buoy_frame(ft + 1) cylinder(r=fl_ro, h=tk_top + 20 - ft, $fn=48);
     if (topper != "none") pick("topper") topper_solid();
     if (topper != "none" && topper_face) pick("face") face_part();
 }

@@ -135,3 +135,12 @@
   stacked insert's step and the sockets (`container_round_print()`, new in `lib/container.scad`). All parts PETG; rod and topper
   are turned back flat when a tower at the front or back leans them. Calculated and sliced, not printed. Found: the rod's
   socket breaks through into the float's bell (glue the rod), and a float cannot get into a finished fill tower.
+
+## v1.5 (2026-12-31) – float air-tight, float goes into the fill tower
+- The bell's 45 degree tip reached 1.4 mm into the rod's socket (a 2.8 mm hole with a 4 mm rod, for every reservoir type): the socket is
+  longer (`fl_boss` = `rod_in` + rod radius + 1.6) and its floor lies 1.2 mm over the tip. The rod gets shorter by the same length.
+  Default: 14.5 ml of air, float + rod + topper 7.7 g, 6.8 g spare (unchanged); `below_side`: 37.7 ml, 10.9 g, 26.7 g.
+- `below_side`: the guide ring closed the tower above the float (42 mm float, the ring's gaps are far smaller). It is a loose part now
+  (`tower_ring`), in a 0.8 mm 45 degree seat in the tower's top.
+- A rim bead on the pot reached 0.7 mm into the tower's bore (terracotta preset, tower at 135 degrees): cut back there.
+- Check parts: `hw_bell` (the air, at least 1 mm from the rod), `hw_float_way` (the float's path down the tower, at least 0.5 mm clear).

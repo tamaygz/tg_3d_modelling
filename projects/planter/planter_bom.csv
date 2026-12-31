@@ -1,4 +1,5 @@
 kind,item,note,qty,material,id
+"bought","Air in the float (check only, not a part)","-","1","","hw_bell"
 "made","Float","PETG, air-tight","1","","float"
 "made","Pot","PETG, 4+ perimeters","1","","pot"
 "made","Rod","PETG","1","","rod"
