@@ -87,18 +87,19 @@ Every part the configurators offer (`part` dropdown, **Show parts** checkboxes);
 | Part | id | Material |
 |---|---|---|
 | Pot | `pot` | PETG, 4+ perimeters |
-| Soil insert | `insert` | PETG / PLA |
-| Wick basket | `wick` | PETG / PLA |
-| Float | `float` | PETG, 0% infill |
-| Rod | `rod` | PETG / PLA |
-| Topper | `topper` | PLA |
-| Topper face | `face` | PLA black |
+| Soil insert | `insert` | PETG |
+| Wick basket | `wick` | PETG |
+| Float | `float` | PETG, air-tight |
+| Rod | `rod` | PETG |
+| Topper | `topper` | PETG, 15% infill |
+| Topper face | `face` | PETG black |
 | Tank cap | `cap` | PETG |
 | Saucer | `saucer` | PETG |
-| Rim collar | `collar` | PETG / PLA |
-| Riser ring | `riser` | PETG / PLA |
-| Attachment plate | `attach` | PLA |
-| Slide track / fin | `attach_track` | PLA / PETG |
+| Tower guide ring | `tower_ring` | PETG |
+| Rim collar | `collar` | PETG |
+| Riser ring | `riser` | PETG |
+| Attachment plate | `attach` | PETG |
+| Slide track / fin | `attach_track` | PETG |
 | Clamp screw | `attach_screw` | PETG |
 | Ball plate | `attach_ball` | PETG |
 | Ball joint adapter | `attach_joint` | PETG |
@@ -108,17 +109,30 @@ Every part the configurators offer (`part` dropdown, **Show parts** checkboxes);
 
 ## Printing
 
-- **Pot (water-tight):** PETG, at least 4 perimeters (`wall_t` 2.4 mm = 5 to 6 lines of 0.45 mm), 5 or more
-  bottom layers, normal mode, not vase mode (the layer seam leaks), PETG at the upper end of its temperature
-  range. Fill it with water once before use; if it weeps, a coat of clear sealant inside fixes it. Overhangs stay
-  under 45 degrees: the ledge for the insert is stepped, the tower window is a pointed arch.
-- **Insert, wick basket, saucer:** PETG or PLA, as they come in `planter_print/`.
-- **Float:** opening down on the bed, 1 to 2 perimeters, 0 % infill: it floats on the air it traps. Rod lying flat
-  (or a bamboo skewer cut to the length in the report). **Topper** lying flat with 15 % infill, its face in a
-  second colour on the same plate (`plate=topper`); push the rod into the float and the topper (glue if loose).
+Everything prints in PETG. **Export .3MF** in the configurator holds these settings, ready for a P1S (calculated
+starting values, not printed yet). The default is 3 plates, about 8 h and 215 g: the pot; the insert with wick basket, float
+and rod in one colour; the topper with its face (one filament change).
+
+- **Pot, saucer, liner, stacked insert (water-tight):** 5 walls and 100 % infill, so floor, tank web and mounting
+  pad have no hollow path inside, and a **random seam**: aligned, the ends of all wall loops lie in one narrow strip from
+  top to bottom, a likely leak. It leaves small marks all over the wall; `seam_position` "back" looks cleaner and is less
+  tight. Not vase mode. Fill it with water once before use; if it weeps, a coat of clear sealant inside fixes it.
+  Overhangs stay near 45 degrees, no supports: the ledge for the insert is stepped, the tower window is a pointed arch.
+- **Supports** stand only under the insert's guide ring (a column in the fill shaft: pull it out through the open
+  bottom), under the step of the stacked insert, in the sockets of the mounting pad and in very large cut-out
+  pattern cells (over 25 mm: that can take as much filament as the pot itself, smaller cells need none). They need `support_top_z_distance` 0.2, or PETG welds to them.
+- **Wick basket, collar, riser:** 3 walls, no supports, the collar upside down.
+- **Float:** opening down on the bed, with a 3 mm brim (remove it cleanly, the gap to the guide is 1 mm); its 1.2 mm
+  walls are all perimeters. The rod's socket has a closed floor (1.2 mm over the bell's tip), so the float stays
+  air-tight without glue; a drop of glue only keeps the rod from pulling out. Rod lying flat with a brim (or a bamboo skewer cut to the length in the
+  report; the export leaves the printed one out). **Topper** lying flat, 2 walls and 15 % infill to stay light, its
+  face in a second colour on the same plate (`plate=topper`).
+- **Fill tower (`below_side`) with a float:** the guide ring is a loose part (`tower_ring`). Drop the float with its rod into
+  the tower from above, slide the ring over the rod into its seat in the tower's top, then push on the topper. The ring lies on
+  its flat side, no supports.
 - **Tank cap (side tank):** the tank must be air-tight for the bird-bath principle: put a silicone washer or
-  PTFE tape on the neck.
-- Assembly: put the float into its guide (shaft in the pot, or the tower), lower the insert onto its ledge so the
+  PTFE tape on the neck. Printed solid, closed end on the bed, no supports in the thread.
+- Assembly: put the float into its guide (the shaft in the pot), lower the insert onto its ledge so the
   rod comes up through the guide ring, push on the topper; drop the wick basket into the insert's floor, fill it
   and the insert with soil.
 

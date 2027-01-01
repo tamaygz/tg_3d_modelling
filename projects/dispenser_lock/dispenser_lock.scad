@@ -188,18 +188,19 @@ y_kb = y_bf - ax;                                                   // knob back
 y_kf = y_kb - kn_t;                                                 // knob disc front face
 sh_len = c_t + ax + bar_t + ax + kn_t + kn_hub[1] - 1;   // flange at the cam's back face to 1 mm inside the knob's boss
 pin_y = y_kf - kn_hub[1]/2;                                         // knob pin across the boss
-// ---- click tongue in the bar (below the axle; bump on its front, dimples in the knob's back) ----
+// ---- click tongue: the bar's bottom edge below the axle, cut free by a slot above it and thinned from the back; held at
+// both ends, so it prints as a bridge over the slot (one end free it started in the air). Bump in its middle, dimples in the knob's back ----
 r_d = hub_r + 1;                                                    // bump radius from the axle
-tl = 12; tw = 3; tt = 1.6; slot_w = 0.8;                            // tongue length, width, thickness, slot
-bump_h = 0.7; bump_d = 2.6;
-bump_x = tl - 2;                                                    // bump (at the axle's x) to the tongue's root
-strain = 1.5*tt*bump_h/(bump_x*bump_x);                             // root strain, knob pressed against the bar (<= 2 %)
+tl = 22; tw = 3; tt = 1.2; slot_w = 1.2;                            // tongue length, width, thickness, slot
+bump_h = 0.5; bump_d = 2.6;
+strain = 12*tt*bump_h/(tl*tl) + 2.4*pow(bump_h/tl, 2);              // bending at the ends and the middle + stretch, knob pressed against the bar (<= 2 %)
 // ---- bar outline (front view, X / Z) ----
-bz0 = cam ? a_z - r_d - tw/2 - slot_w - 2.5 : z_ht - 3;               // bar's bottom (wedge: into the housing's top)
+bz0 = cam ? a_z - r_d - tw/2 : z_ht - 3;               // bar's bottom (wedge: into the housing's top)
 y_near = y_bf <= 0 && y_bb >= 0 ? 0 : min(abs(y_bf), abs(y_bb));   // the bar's depth closest to the dispenser's axis
 x_in = sqrt(max(0, pow(r_in + 0.3, 2) - y_near*y_near));           // above z = 0 the bar keeps right of this (out of the dispenser)
-bx0 = cam ? min(a_x - hub_r - 2, a_x - tl - 2) : max(hx0, x_in + bz0 + 0.5);   // bar's left edge (cam: the tongue's root)
-bx1 = cam ? max(a_x + hub_r + 2, r_out + 3) : r_out + 3;                              // bar's right edge (reaches past the ring)
+b_hw = clicks ? tl/2 + 2.5 : hub_r + 2;                             // cam: half the bar's width round the axle (2.5 mm hold the tongue at each end)
+bx0 = cam ? a_x - max(b_hw, hub_r + 2) : max(hx0, x_in + bz0 + 0.5);   // bar's left edge
+bx1 = cam ? max(a_x + max(b_hw, hub_r + 2), r_out + 3) : r_out + 3;                              // bar's right edge (reaches past the ring)
 // rib in front of the bar where it meets the clip: the paddle pushes the cam forward at the axle, which bends the bar
 // in its thin direction. It ends 45° above the knob's sweep.
 z_k = cam ? a_z + knob_d/2 + 1 : z_ht - 7;                           // lowest z of the rib (just above the knob / onto the housing)
@@ -256,18 +257,18 @@ parts = concat([
   jaws || all_ ? [
   ["jaws", "Anti-twist jaws", "PETG, 2 pieces; push them up into the grooves in the clip's ends, either side of the beam, until they wedge", [0, 20, -10], COL_GOLD, "pieces=2", "mat=PETG"]] : [],
   push || all_ ? [
-  ["plunger", "Plunger", "PETG; slides in the housing, heart track on its right side, button in front", [0, -20, 0], COL_GOLD, "print=auto", "mat=PETG"],
-  ["follower", "Follower arm", "PETG; goes up into the housing from below, swings freely on its pivot", [0, 0, -15], COL_SILVER, "print=auto", "mat=PETG"],
+  ["plunger", "Plunger", "PETG; slides in the housing, heart track on its right side, button in front", [0, -20, 0], COL_GOLD, "print=x90", "mat=PETG"],
+  ["follower", "Follower arm", "PETG; goes up into the housing from below, swings freely on its pivot", [0, 0, -15], COL_SILVER, "print=y90", "mat=PETG"],
   ["hw_pivot", "Pivot pin", "1.75 mm filament, through the housing's side and the arm", [15, 0, 0], COL_SILVER],
   ["hw_tip", "Track pin", "1.75 mm filament, pressed into the arm's tip, runs in the track", [0, 0, -15], COL_SILVER]] : [],
   wedge || all_ ? [
-  ["wedge", "Wedge", "PETG; slides up in the housing, the handle presses into its front", [0, -15, -15], COL_GOLD, "print=auto", "mat=PETG"],
-  ["pusher", "Pusher", "PETG; slides in from the back of the housing, dome onto the paddle", [0, 15, 0], COL_SILVER, "print=auto", "mat=PETG"],
-  ["handle", "Handle", "PETG; through the gate slot, pressed into the wedge", [0, -30, 0], COL_GOLD, "print=auto", "mat=PETG"]] : [],
+  ["wedge", "Wedge", "PETG; slides up in the housing, the handle presses into its front", [0, -15, -15], COL_GOLD, "print=y270", "mat=PETG"],
+  ["pusher", "Pusher", "PETG; slides in from the back of the housing, dome onto the paddle", [0, 15, 0], COL_SILVER, "print=x0", "mat=PETG"],
+  ["handle", "Handle", "PETG; through the gate slot, pressed into the wedge", [0, -30, 0], COL_GOLD, "print=x0", "mat=PETG"]] : [],
   cam || all_ ? [
-  ["cam", "Cam", "PETG; presser slides onto the paddle", [0, 25, 0], COL_GOLD, "print=auto", "mat=PETG"],
+  ["cam", "Cam", "PETG; presser slides onto the paddle", [0, 25, 0], COL_GOLD, "print=x90", "mat=PETG"],
   ["shaft", "Shaft", "PETG; printed lying on its flat", [0, 10, 0], COL_SILVER, "print=auto", "mat=PETG"],
-  ["knob", "Knob", "PETG; pinned to the shaft with 1.75 mm filament", [0, -25, 0], COL_GOLD, "print=auto", "mat=PETG"],
+  ["knob", "Knob", "PETG; pinned to the shaft with 1.75 mm filament", [0, -25, 0], COL_GOLD, "print=x270", "mat=PETG"],
   ["hw_pin", "Filament pin", "1.75 mm filament, cut to length", [0, -25, 0], COL_SILVER]] : []);
 checks = cam ? [["cam", "ring", "clear"], ["knob", "ring", "clear"], ["shaft", "ring", "clear"]]
        : push ? [["plunger", "ring", "clear"], ["follower", "ring", "clear"], ["plunger", "follower", "clear"], ["plunger", "hw_tip", "clear"]]
@@ -283,6 +284,30 @@ report = concat([["mechanism", mechanism], ["presses the paddle in", press]],
   [["bar right edge (x)", bx1], ["bar depth (back face, from the centre; offset)", str(round(y_bb*10)/10, "; ", round((y_bb - y_bb_auto)*10)/10)]], cam ? [] : [["housing x (left / right)", str(round(hx0*10)/10, " / ", round(hx1*10)/10)]],
   [["bar flex at 10 N (mm, rough)", round(flex*100)/100], ["clip opening", round(op*10)/10], ["clip height", hr], ["grip bead (height, depth, width)", bd > 0 ? str(bz, " / ", bd, " / ", bead_w) : "none"], ["clip snap strain (%)", round(clip_strain*1000)/10], ["anti-twist jaws", jaws ? str("2, ", round(clip_jaw_w(r_in, op_a, beam_w)*10)/10, " mm wide beside a ", beam_w, " mm beam") : "none"]],
   [for (n=notes) ["note", n]]);
+bar_y0 = y_bf - (rib ? rib_d : 0);                                  // front of the bar and its rib
+bar_z0 = cam ? bz0 : min(z_k, z_ht - 3) - 1;                        // the box round the neck starts here (cam: the whole bar)
+print_settings = [
+  ["*", str("color=", COL_FIXTURE)],                                // the preview colours only tell the parts apart: one filament, one plate
+  ["ring", str("wall_loops=", ceil(ring_wall/2/0.42))],             // walls fill the clip: every line runs along its bending (same rule as dispenser_gauge's test clips, so they predict its grip)
+  ["ring", "modify", [x_in, bar_y0, bar_z0], [bx1 - x_in, y_bb - bar_y0, hr - bar_z0], "sparse_infill_density=100%"],   // bar and rib hang from the clip: the paddle's push bends them across the layers
+  if (!cam) ["ring", "enable_support=1", "support_type=tree(auto)", "support_on_build_plate_only=1", "support_top_z_distance=0.2"],   // for the housing's flat top, 15 mm above the plate
+  if (!cam) ["ring", "block", [hx0 - 5, y_hf - 5, hz0 - 5], [hx1 - hx0 + 10, y_hb1 - y_hf + 10, z_ht - 1 - hz0 + 5]],   // nothing past that face: branches lean into the channels, gate slot and pin holes
+  if (wedge) each [
+    ["wedge", "wall_loops=5"],                                      // solid round the handle's socket
+    ["pusher handle", "wall_loops=8"],                              // walls fill them
+    ["handle", "enable_support=1", "support_type=tree(auto)", "support_top_z_distance=0.2"]   // lies down: standing, the hand's push would split its layers
+  ],
+  if (push) each [
+    ["plunger", "wall_loops=5", "layer_height=0.12", "brim_type=outer_only", "brim_width=5"],   // stands tall and slim on its button: no support in the track or on the sliding faces; fine layers for the track's slopes
+    ["follower", "wall_loops=8"]                                    // thin arm: solid
+  ],
+  if (cam) each [
+    ["cam", "wall_loops=5", "layer_height=0.12"],                   // solid round the D-hole; fine layers for the presser's ball
+    ["knob", "wall_loops=5"],
+    ["shaft", "wall_loops=8"]                                       // solid: it carries the turning force
+  ],
+  if (jaws) ["jaws", "wall_loops=8", "brim_type=outer_only", "brim_width=3"]                  // solid; tall on a small foot
+];
 // settings cheatsheet (tools/make_cheatsheet.py): views, then one arrow (or pointer) per setting in the view's plane
 cheatsheet_views = [["front", "From the front (wedge, the default)", "front", ""], ["side", "From the right", "side", ""],
   ["top", "From above", "top", ""], ["cam", "mechanism = cam (turn = 0: open)", "front", "mechanism = 'cam'; turn = 0"],
@@ -313,7 +338,7 @@ cheatsheet = [
   ["cam", "lock_drop", [a_x - knob_d/2 - 4, 0], [a_x - knob_d/2 - 4, a_z]],
   ["cam", "cam_w", [a_x + L, a_z - cam_w/2], [a_x + L, a_z + cam_w/2], [30, 0]],
   ["cam", "knob_d", [a_x - knob_d/2, a_z - knob_d/2 - 3], [a_x + knob_d/2, a_z - knob_d/2 - 3], [0, -16]],
-  ["cam", "clicks (tongue in the bar)", [a_x - tl/2, a_z - r_d], [a_x - tl/2, a_z - r_d], [-150, -30]],
+  ["cam", "clicks (tongue in the bar)", [a_x - tl/3, a_z - r_d], [a_x - tl/3, a_z - r_d], [-150, -30]],
   ["push", "button: push to lock, push to open", [y_q0 - 2, p_z], [y_q0 - 2, p_z], [-60, 40]],
   ["push", "press + 0.5 (at least 5.2) to lock", [y_qe, p_z - 9], [y_qe + q_lock, p_z - 9], [0, -16]]];
 
@@ -337,13 +362,6 @@ module bar_2d() {                                                   // front vie
     if (cam) translate([a_x, a_z]) circle(d=sh_d + 0.5);
   }
 }
-module tongue_slot_2d() {                                           // U-slot round the tongue (root on the left)
-  zc = a_z - r_d; x1 = a_x + 2;
-  difference() {
-    translate([x1 - tl, zc - tw/2 - slot_w]) square([tl + slot_w, tw + 2*slot_w]);
-    translate([x1 - tl - 0.01, zc - tw/2]) square([tl + 0.01, tw]);
-  }
-}
 module rib() {                                                     // 45° bottom, chamfered front edges
   rc = ch + 0.4;                                                    // not in line with the ring's chamfer
   hull() {
@@ -357,9 +375,9 @@ module bar() {
     union() { sslab(y_bb, bar_t) bar_2d(); if (rib) rib(); }
     cylinder(r=r_in + 0.3, h=hr + 1, $fn=180);   // above z = 0 only the column up the ring's outside
     if (cam && clicks) {
-      front_at(y_bb + 0.01) linear_extrude(bar_t + 0.02) tongue_slot_2d();
+      front_at(y_bb + 0.01) linear_extrude(bar_t + 0.02) translate([a_x - tl/2, bz0 + tw]) square([tl, slot_w]);
       // thin the tongue from the back: it bends backwards while the bump rides on the knob
-      front_at(y_bb + 0.01) linear_extrude(bar_t - tt + 0.01) translate([a_x + 2 - tl, a_z - r_d - tw/2 - 0.01]) square([tl + 0.01, tw + 0.02]);
+      front_at(y_bb + 0.01) linear_extrude(bar_t - tt + 0.01) translate([a_x - tl/2, bz0 - 1]) square([tl, tw + 1.01]);
     }
   }
   if (cam && clicks) translate([a_x, y_bf + 0.05, a_z - r_d]) rotate([90, 0, 0])   // click bump on the tongue's front

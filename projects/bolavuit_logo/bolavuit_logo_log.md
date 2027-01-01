@@ -42,6 +42,10 @@
   inside it, 47 mm at 120 mm width, sets the largest plate); the base is made 5.2 mm thick when a plate is fitted.
   Fit, do not fail: smaller plate or none with a WARNING; no base = no attachment.
 
+## 2026-12-31 – print settings
+- `print_settings` table and PETG; base + artwork share `plate=logo` (they went to two plates before), inlay prints face down, support under
+  the socket ceilings of a raised logo, denser boxes round the sockets. Sliced in Bambu Studio, not printed.
+
 ## Prints and feedback
 - (none yet)
 

@@ -83,35 +83,39 @@ Every part the configurators offer (`part` dropdown, **Show parts** checkboxes);
 <!-- parts: written by tools/make_configurator.py -->
 | Part | id | Material |
 |---|---|---|
-| Hex honeycomb | `g_hex_honeycomb` | PLA |
-| Square grid | `g_square_grid` | PLA |
-| Diamond lattice | `g_diamond_lattice` | PLA |
-| Triangular lattice | `g_triangular_lattice` | PLA |
-| Cube rosette | `g_cube_rosette` | PLA |
-| Basket weave | `g_basket_weave` | PLA |
-| Tri-weave | `g_tri_weave` | PLA |
-| Voronoi | `g_voronoi` | PLA |
-| Sandy | `g_sandy` | PLA |
-| Fish scales | `g_fish_scales` | PLA |
-| Truchet arcs | `g_truchet_arcs` | PLA |
-| Girih star & cross | `g_girih_star_cross` | PLA |
-| Asanoha | `g_asanoha` | PLA |
-| Flowing waves | `g_flowing_waves` | PLA |
-| Concentric ripples | `g_concentric_ripples` | PLA |
-| Fluted | `g_fluted` | PLA |
-| Sample | `sample` | PLA |
-| Pattern alone | `m_flat` | PLA |
-| Through-cut | `m_through_cut` | PLA |
-| Open lattice | `m_open_lattice` | PLA |
-| Raised | `m_raised` | PLA |
-| Recessed | `m_recessed` | PLA |
-| Overlay | `m_overlay` | PLA |
-| Box | `box` | PLA |
-| Lid | `lid` | PLA |
+| Hex honeycomb | `g_hex_honeycomb` | PETG |
+| Square grid | `g_square_grid` | PETG |
+| Diamond lattice | `g_diamond_lattice` | PETG |
+| Triangular lattice | `g_triangular_lattice` | PETG |
+| Cube rosette | `g_cube_rosette` | PETG |
+| Basket weave | `g_basket_weave` | PETG |
+| Tri-weave | `g_tri_weave` | PETG |
+| Voronoi | `g_voronoi` | PETG |
+| Sandy | `g_sandy` | PETG |
+| Fish scales | `g_fish_scales` | PETG |
+| Truchet arcs | `g_truchet_arcs` | PETG |
+| Girih star & cross | `g_girih_star_cross` | PETG |
+| Asanoha | `g_asanoha` | PETG |
+| Flowing waves | `g_flowing_waves` | PETG |
+| Concentric ripples | `g_concentric_ripples` | PETG |
+| Fluted | `g_fluted` | PETG |
+| Sample | `sample` | PETG |
+| Pattern alone | `m_flat` | PETG |
+| Through-cut | `m_through_cut` | PETG |
+| Open lattice | `m_open_lattice` | PETG |
+| Raised | `m_raised` | PETG |
+| Recessed | `m_recessed` | PETG |
+| Overlay | `m_overlay` | PETG |
+| Box | `box` | PETG |
+| Lid | `lid` | PETG |
 <!-- /parts -->
 
 ## Notes
 
+- **Printing** (calculated starting values, set in the 3MF export): PETG, everything in one colour, 3 walls, 15% infill
+  (ribs up to about 2.5 mm are solid), flat with the pattern up, box upright, 0.2 mm layers; weaves and finely stepped
+  reliefs 0.12 mm. No supports, except under raised box walls with `box_relief` above 1 mm. The 16 tiles take 2 plates,
+  about 4.2 h and 94 g; the box with its lid one plate, 1.5 h and 30 g.
 - **Printability:** every module checks the pattern against `min_strut` (0.8 mm) and `min_opening` (1 mm) and stops with
   a message that says what to change. Nothing is adjusted silently. Set the limits for your nozzle.
 - **Loose pieces:** Truchet arcs and plain ripples do not form one network, so they cannot be cut through or stand

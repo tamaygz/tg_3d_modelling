@@ -67,9 +67,15 @@ the screws to buy; a WARNING says when the bottle cannot reach the spout or the 
 
 ## Printing
 
-- PETG (water, and PLA creeps under a constant load).
-- The plate prints on its side (the print file is turned for you): the snap arm then bends along the layers, the
-  pivot holes print vertical. The links print flat, the cradle as it stands.
+- PETG for every part (water, and PLA creeps under a constant load). The configurator's 3MF export brings the settings below
+  (calculated starting values, nothing printed yet): two plates, the base on one, all moving parts in one colour on the other.
+- Base, `clip = "snap"` or `"snap + screw"`: on its side (the print file is turned for you), so the snap arm bends along the layers and the
+  pivot holes print vertical. The upper side hangs over the pocket and gets tree supports there only; 5 mm brim. 4 walls, 15% infill, solid cheeks round the pivots.
+- Base, `clip = "bolts"`: nothing bends, so it prints on its smooth front face without supports, threads upright.
+  Only when that face is flat: with an emblem, or pivot bosses standing out in front of the arm (as with the default sizes), it prints on its side like the others.
+- Links and tray flat, the cradle as it stands, pegs and thumb screws upright on their heads: no supports, 5 to 6 walls (thin parts end up solid).
+- The emblem has the base's colour in the export: a second colour changes the filament in every layer it spans (sliced: 679 changes,
+  28 instead of about 7 hours). Assign another filament in Bambu Studio if you want it anyway.
 - Screw holes are 0.2 mm under the screw size so the screws cut their own thread; widen `pin_d` if they are too tight.
 
 Files: `dispenser_bottle_tray.scad` (model), `dispenser_bottle_tray_print/` (print files), `dispenser_bottle_tray_configurator.html`,
@@ -84,5 +90,5 @@ clears it. An STL is drawn in XY, raised along +Z and scaled to the face's heigh
 studio page pick the file with its button, on the desktop give its path in `emblem_stl` (centre it on the origin).
 An SVG is centred and scaled to the face's height too (by size, not by the file's units, so desktop and browser
 OpenSCAD give the same result); its file button is on the studio page, on the desktop give the path in `emblem_svg`.
-The emblem is its own part on the base's plate, so it can print in a second colour.
+The emblem is its own part on the base's plate, so it can print in a second colour (slow: see Printing).
 

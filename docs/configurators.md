@@ -1,7 +1,8 @@
 # Configurators and releases
 
 Every project has two configurators. Both run the real OpenSCAD in the browser, with the model, every library
-file it includes and the fonts embedded: change the settings, look at the result in 3D, download the STL.
+file it includes and the fonts embedded: change the settings, look at the result in 3D, download one STL,
+all STLs as a zip, or a ready-arranged 3MF.
 
 - **Online:** [tamaygz.github.io/tg_3d_modelling](https://tamaygz.github.io/tg_3d_modelling/), one page per project.
 - **Offline:** `projects/<name>/<name>_configurator.html`, a single file that build.py rebuilds; open it in a browser.
@@ -13,8 +14,19 @@ file it includes and the fonts embedded: change the settings, look at the result
   any set of parts to show and export together. Both list every part the model can have, also the ones that
   only appear with some settings (a label plate needs a label, a ball joint needs `attach_joint = ball`): picking
   such a part shows nothing until its setting is on. Each project README lists the same parts.
+- **All STLs (.zip)** and **Export .3MF** render every part with the current settings (with Show parts ticks: the ticked
+  ones), turned for printing. The 3MF is a Bambu Studio project for a P1S in PETG: parts grouped by filament on plates,
+  with walls, infill, supports and blockers per part. It takes as long as rendering every part once.
+  See [printing.md](printing.md).
 - The web OpenSCAD clamps every number to its Customizer range (`// [min:step:max]`). If a value seems stuck, the
   range is too small: the models give sizes generous ranges and warn about the printer bed instead.
+
+## How the exports work
+
+`tools/print_export.js` does everything after rendering (orientation, plates, 3MF, zip) and is inlined in both page kinds:
+`make_configurator.py` puts it in the offline page, `make_pages.py` together with `tools/web_export.js` (buttons and
+rendering in background workers) in the online pages. The pages ask the model for its `parts` and `print_settings` tables
+with the current settings. `python3 tools/check_3mf.py <project>` runs the same code without a browser.
 
 ## Animation, wall view and uploads (offline page)
 

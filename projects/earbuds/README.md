@@ -42,9 +42,9 @@ Every part the configurators offer (`part` dropdown, **Show parts** checkboxes);
 <!-- parts: written by tools/make_configurator.py -->
 | Part | id | Material |
 |---|---|---|
-| Earbuds holder | `holder` | PLA / PETG |
-| Attachment plate | `attach` | PLA |
-| Slide track / fin | `attach_track` | PLA / PETG |
+| Earbuds holder | `holder` | PETG |
+| Attachment plate | `attach` | PETG |
+| Slide track / fin | `attach_track` | PETG |
 | Clamp screw | `attach_screw` | PETG |
 | Ball plate | `attach_ball` | PETG |
 | Ball joint adapter | `attach_joint` | PETG |
@@ -70,6 +70,11 @@ Every part the configurators offer (`part` dropdown, **Show parts** checkboxes);
   the plates you ask for do not fit, fewer or smaller ones are used, or none; the render log and the report say so.
   Raise `rise_back` to make room. A desk holder with a floor opening needs the cable to leave through the
   slot at the back.
+- **Printing** (calculated starting values, set in the exported 3MF): PETG, upright as modelled, 0.2 mm layers, 3 walls
+  (walls up to about 2.6 mm come out solid), 20% gyroid, no supports. With mounting sockets the solid zone gets solid infill and
+  support only under the socket ceiling; pull it out through the open socket before you snap the plate in. A dock
+  opening in the floor is solid around it. `flowing_waves`, `concentric_ripples` and patterns with openings wider than 25 mm (large `wall_cell`) get
+  supports in the openings, a very high `rise_back` a brim. The holder and its attachment parts share one filament and, as far as they fit, one plate.
 - **Patterns** scale with the holder (`wall_cell = 0`); patterns that cannot be cut through are raised instead (see the report).
 - The white block in the viewer is the case, for checking the fit; it is not printed.
 

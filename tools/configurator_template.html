@@ -77,6 +77,7 @@ td.num { font: 12px var(--mono); text-align: right; font-variant-numeric: tabula
 td button { padding: 3px 8px; font-size: 12px }
 pre { margin: 0; padding: 10px 12px; font: 12px/1.5 var(--mono); max-height: 260px; overflow: auto; white-space: pre-wrap; overflow-wrap: anywhere; color: var(--muted) }
 pre .e { color: var(--warn) }
+#exportnote { white-space: pre-line }
 .note { color: var(--muted); font-size: 12px; padding: 8px 12px; border-top: 1px solid var(--line) }
 @media (max-width: 900px) { .wrap { grid-template-columns: minmax(0, 1fr) } .grid2 { grid-template-columns: minmax(0, 1fr) } aside form { max-height: none } }
 @media (min-width: 901px) { aside { max-height: calc(100vh - 90px); position: sticky; top: 12px } }
@@ -110,9 +111,9 @@ pre .e { color: var(--warn) }
     </div>
     <div class="grid2">
       <section class="panel tray">
-        <h2>Parts <button id="dlall" type="button">Download all STLs</button></h2>
+        <h2>Parts <span class="exports"><button id="dlall" type="button" disabled>Download all STLs (.zip)</button> <button id="dl3mf" type="button" disabled>Export .3MF</button></span></h2>
         <div class="tbl"><table><tbody id="parts"></tbody></table></div>
-        <div class="note">STLs are exported in their assembled position. Turn them flat on the bed in your slicer, or use the repo's print files.</div>
+        <div class="note" id="exportnote" role="status">Both exports hold the ticked parts, turned for printing. The .3MF is a Bambu Studio project (P1S, PETG): parts grouped by filament on plates, with their print settings. The STL button of a single part keeps its assembled position.</div>
       </section>
       <section class="panel console">
         <h2>OpenSCAD messages</h2>
@@ -132,6 +133,8 @@ const OPENSCAD_JS = "__OPENSCAD_JS__";
 const $ = (id) => document.getElementById(id);
 const STORE = "cfg:" + MODEL.name;
 __SUMMARY_JS__
+__PRINT_JS__
+const PRINT_PROFILE = __PRINT_PROFILE__;
 
 const CFG = Object.assign({ uploads: {} }, MODEL.config || {});
 const MAIN_DIR = MODEL.main.split("/").slice(0, -1).join("/");
@@ -410,9 +413,37 @@ function download(data, name, type) {
   document.body.appendChild(a); a.click(); a.remove();
   setTimeout(() => URL.revokeObjectURL(a.href), 4000);
 }
-$("dlall").onclick = async () => {
-  for (const p of MODEL.parts) if (state[p.id]?.stl) { download(state[p.id].stl, `${MODEL.name}_${p.id}.stl`, "model/stl"); await new Promise(r => setTimeout(r, 350)) }
-};
+// zip and 3MF: the ticked parts as last generated; which parts these settings use and how to print them comes from the model
+let lastDefs = null;
+async function exportAll(button, make) {
+  const label = button.textContent, say = (t) => { $("exportnote").textContent = t };
+  const shown = MODEL.parts.filter(p => state[p.id]?.stl && $("vis_" + p.id).checked), my = gen;
+  if (!shown.length) return say("Nothing to export: no part is ticked.");
+  setExports(false); button.textContent = "Exporting…";
+  try {
+    const probe = (MAIN_DIR ? MAIN_DIR + "/" : "") + "_print_probe.scad";
+    const src = `include <${MODEL.main.split("/").pop()}>\n__PRINT_ECHO__\n`;
+    const stl = Object.fromEntries(shown.map(p => [p.id, state[p.id].stl]));
+    const r = await runJob({ files: FILES.concat(Object.entries(UPLOADS), [[probe, enc.encode(src)]]), main: probe, part: "__none__", defs: lastDefs });
+    if (my !== gen) throw new Error("the parts are being generated again, export when they are ready");
+    const { parts, settings } = PrintExport.readEcho(r.log.join("\n"));
+    const list = parts.filter(p => stl[p.id]).map(p => ({ ...p, stl: stl[p.id] }));
+    const failed = MODEL.parts.filter(p => state[p.id]?.failed).map(p => p.label);
+    say([await make(list, settings), ...(failed.length ? [`Not in the file, they failed to render: ${failed.join(", ")}.`] : [])].join("\n"));
+  } catch (e) { say("Export failed: " + (e.message || e)) }
+  button.textContent = label; if (my === gen) setExports(true);
+}
+function setExports(on) { $("dlall").disabled = $("dl3mf").disabled = !on }
+$("dlall").onclick = (e) => exportAll(e.target, async (parts, settings) => {
+  const files = PrintExport.stls(parts, settings, PRINT_PROFILE);
+  download(await PrintExport.zip(files), MODEL.name + "_stl.zip", "application/zip");
+  return `${files.length} STL${files.length === 1 ? "" : "s"}, turned for printing.`;
+});
+$("dl3mf").onclick = (e) => exportAll(e.target, async (parts, settings) => {
+  const r = PrintExport.project({ name: MODEL.name, title: MODEL.title, parts, settings, profile: PRINT_PROFILE });
+  download(await PrintExport.zip(r.files), MODEL.name + ".3mf", "model/3mf");
+  return PrintExport.summary(r);
+});
 $("dlscad").onclick = () => {
   let src = MODEL.files[MODEL.main].text;
   for (const p of MODEL.params) {
@@ -426,9 +457,9 @@ $("dlscad").onclick = () => {
 let gen = 0;
 async function generate() {
   const my = ++gen;
-  if (worker && pending.size) { worker.terminate(); worker = null; pending.clear() }
-  $("gen").disabled = true;
-  const defs = MODEL.params.map(p => `${p.name}=${rawValue(p)}`);
+  if (worker && pending.size) { worker.terminate(); worker = null; const open = [...pending.values()]; pending.clear(); for (const cb of open) cb({ log: [] }) }   // an export waiting for its answer must end too
+  $("gen").disabled = true; setExports(false);
+  const defs = lastDefs = MODEL.params.map(p => `${p.name}=${rawValue(p)}`);
   if (ANIM) {
     animP0 = Math.max(0, Math.min(1, +rawValue(MODEL.params.find(p => p.name === ANIM)) || 0)); animA = animP0; $("anim").value = animA;
     // the motion tags depend on the settings (gear size, travel, mode): read them from the model as set now
@@ -464,7 +495,7 @@ async function generate() {
     const empty = !r.stl || r.stl.length <= 84;
     if (empty) {
       const err = msgs.some(s => /ERROR/.test(s));
-      if (err) failed++;
+      if (err) { failed++; state[p.id].failed = true }
       setRow(p.id, err ? "error" : "not used", err ? "err" : "", "");
       continue;
     }
@@ -484,7 +515,7 @@ async function generate() {
   for (const s of logOut) { const sp = document.createElement("span"); if (/ERROR/.test(s)) sp.className = "e"; sp.textContent = s + "\n"; $("log").appendChild(sp) }
   $("status").textContent = failed ? `${failed} part(s) failed. See OpenSCAD messages.` : `Done in ${((performance.now() - t0) / 1000).toFixed(1)} s`;
   setTimeout(() => { if (my === gen && !failed) $("status").hidden = true }, 2500);
-  $("gen").disabled = false;
+  $("gen").disabled = false; setExports(true);
 }
 $("gen").onclick = generate;
 generate();

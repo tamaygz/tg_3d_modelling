@@ -22,6 +22,10 @@
 - Fix: one sign. New `| inside plate:` tests check that title, legend and table stay on the plate for every
   combination of title and legend; they fail on the old code and pass now.
 
+## 2026-12-31 – print settings
+- `print_settings` table and PETG: 8 filaments instead of 16 (119 filament changes instead of 157), support under the socket ceilings only, 4-slot AMS
+  route in the README. Sliced in Bambu Studio, not printed.
+
 ## Prints and feedback
 - (none yet)
 

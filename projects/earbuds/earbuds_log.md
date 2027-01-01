@@ -44,6 +44,12 @@
   over the whole wall / floor and the zone cut out of it, so the bands' frame no longer follows the zone's edge.
 - Web configurator: "Show parts" checkboxes (with part = all) to show and export any set of parts.
 
+- 2026-12-31: print settings for the 3MF export (`print_settings`): PETG, upright, no supports except under the socket ceilings, solid infill round the sockets and a floor dock (calculated, not printed).
+
+## 2026-12-31 – the rim band rests on the honeycomb
+- With the default settings the ribs under the rim band were cut away (see pattern_gallery's log), so the band hung
+  free for 46 mm. Longest free stretch now 5 mm (calculated from the slices, not printed).
+
 ## Prints and feedback
 - (none yet)
 

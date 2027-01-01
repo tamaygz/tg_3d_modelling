@@ -12,3 +12,5 @@
   (up to 4), 8 mm tall, the value engraved on a tab at the front. Snap strain reported and warned over 2 %.
 - Beam gauge: a tapered slot from `beam_max` to `beam_min` over `beam_len`, a tick every 2 mm of width, a number
   every 10. Push it onto the beam until both sides touch.
+- 2026-12-31: `print_settings` for the 3MF export: PETG, no supports, one colour, gauges and clips on a plate each; staircase in 0.1 mm
+  layers when its steps leave the 0.2 mm grid; clips all walls (`ring_wall`). Calculated and sliced, not printed.

@@ -277,20 +277,23 @@ function art_pieces(labels) = len(labels) == 0 ? 0 :   // separate solids in one
 n_txt_u = nStrip * art_pieces(ulabels);               // artwork pieces, main plates
 n_txt_s = nStrip * art_pieces(slabels);               // artwork pieces, step plates
 
+// a ball or dome head would stand on a point: those pegs print on their shafts, head up
+stop_up = s_stop == "ball" || s_stop == "dome";
+stop_print = stop_up ? "print=x0" : "print=x180";
 parts = [
-  ["board_l",   "Board left",         "PLA wood / brown", [0,0,-30], COL_WOOD],
-  ["board_r",   "Board right",        "PLA wood / brown", [30,0,-30], COL_WOOD],
-  ["title",     "Headline",           "PLA silk gold",    [0,0,20],  COL_GOLD, str("pieces=",len([for (c=title) if (c != " ") c]))],
-  ["plate_u",   "Number plate main",  "PLA silk gold",    [0,0,20],  COL_PLATE, str("pieces=",nStrip), "plate=plates_u", "mat=PLA gold"],
-  ["text_u",    "Numbers main",       "PLA black",        [0,0,26],  COL_INK, str("pieces=",n_txt_u), "plate=plates_u", "mat=PLA black"],
-  ["plate_s",   "Number plate steps", "PLA silk gold",    [0,0,20],  COL_PLATE, str("pieces=",nStrip), "plate=plates_s", "mat=PLA gold"],
-  ["text_s",    "Numbers steps",      "PLA black",        [0,0,26],  COL_INK, str("pieces=",n_txt_s), "plate=plates_s", "mat=PLA black"],
-  ["rail_u",    "Rail main range",    "PLA silk gold",    [0,0,12],  COL_BRASS, str("pieces=",players), "print=x180"],
-  ["rail_s",    "Rail steps",         "PLA silk gold",    [0,0,12],  COL_BRASS, str("pieces=",players), "print=x180"],
-  ["slider",    "Marker slider",      "PLA silk gold",    [0,0,32],  COL_GOLD, str("pieces=",(has_steps ? 2 : 1)*players), "print=x180"],
-  ["stop_end",  "End stopper",        "PLA silver",       [0,0,45],  COL_SILVER, str("pieces=",2*players), "print=x180"],
-  ["stop_div",  "Column divider",     "PLA silver",       [0,0,45],  COL_SILVER, str("pieces=",players), "print=x180"],
-  ["dowel",     "Alignment dowel",    "PLA",              [0,0,-30], COL_GREY_DARK, str("pieces=",nStrip), "print=x90"],
+  ["board_l",   "Board left",         "PETG brown",  [0,0,-30], COL_WOOD],
+  ["board_r",   "Board right",        "PETG brown",  [30,0,-30], COL_WOOD],
+  ["title",     "Headline",           "PETG gold",   [0,0,20],  COL_GOLD, str("pieces=",len([for (c=title) if (c != " ") c])), "print=x0"],
+  ["plate_u",   "Number plate main",  "PETG gold",   [0,0,20],  COL_PLATE, str("pieces=",nStrip), "plate=plates_u", "print=x0", "mat=PETG gold"],
+  ["text_u",    "Numbers main",       "PETG black",  [0,0,26],  COL_INK, str("pieces=",n_txt_u), "plate=plates_u", "print=x0", "mat=PETG black"],
+  ["plate_s",   "Number plate steps", "PETG gold",   [0,0,20],  COL_PLATE, str("pieces=",nStrip), "plate=plates_s", "print=x0", "mat=PETG gold"],
+  ["text_s",    "Numbers steps",      "PETG black",  [0,0,26],  COL_INK, str("pieces=",n_txt_s), "plate=plates_s", "print=x0", "mat=PETG black"],
+  ["rail_u",    "Rail main range",    "PETG gold",   [0,0,12],  COL_BRASS, str("pieces=",players), "print=x180"],
+  ["rail_s",    "Rail steps",         "PETG gold",   [0,0,12],  COL_BRASS, str("pieces=",players), "print=x180"],
+  ["slider",    "Marker slider",      "PETG gold",   [0,0,32],  COL_GOLD, str("pieces=",(has_steps ? 2 : 1)*players), "print=x0"],
+  ["stop_end",  "End stopper",        "PETG silver", [0,0,45],  COL_SILVER, str("pieces=",2*players), stop_print],
+  ["stop_div",  "Column divider",     "PETG silver", [0,0,45],  COL_SILVER, str("pieces=",players), stop_print],
+  ["dowel",     "Alignment dowel",    "PETG",        [0,0,-30], COL_GREY_DARK, str("pieces=",nStrip), "print=x0"],
   each attach_rows(a_type, len(a_x), attach_joint, [0,0,-55], opts=a_opts)
 ];
 // only check parts this variant has (no step rail or divider without steps, no right half when unsplit)
@@ -306,6 +309,23 @@ report = [
   ["main rail length", ru1 - ru0], ["step rail length", has_steps ? rs1 - x_div : 0],
   ["left half length", do_split ? x_split - bx0 : bx1 - bx0], ["right half length", do_split ? bx1 - x_split : 0],
   ["slider top above board", s_top]
+];
+// How each part is printed (docs/printing.md). Filaments: the board's brown (with every hidden part), one gold, silver, black.
+gold = str("color=", COL_GOLD);
+print_settings = [
+  ["board_*", "sparse_infill_density=15%"],                                  // thick and lightly loaded: the skins do the work
+  if (do_split) for (y=strip_y) ["board_*", "modify", [x_split - dowel_l/2 - 3, y - dowel_d/2 - 3, 0], [dowel_l + 6, dowel_d + 6, dz + dowel_d/2 + 2], "sparse_infill_density=100%", "sparse_infill_pattern=zig-zag"],   // the dowel joint carries the bending between the halves
+  each attach_socket_print("board_l", a_type, a_size, [for (x=a_x) if (!do_split || x < x_split) x], a_y, board_t),   // the sockets carry the weight
+  if (do_split) each attach_socket_print("board_r", a_type, a_size, [for (x=a_x) if (x > x_split) x], a_y, board_t),
+  ["title plate_* text_*", "brim_type=no_brim"],                             // thin and flat; a brim would spoil the letters and the fit in the pockets
+  ["title plate_*", gold],
+  ["rail_*", gold, "wall_loops=4", "brim_type=no_brim"],                     // solid; the flange's bed edge runs in the slider, so nothing to trim there
+  ["slider", gold, "split=1", "wall_loops=4", "enable_support=1", "support_type=normal(auto)", "support_top_z_distance=0.2",
+    "support_on_build_plate_only=1", "bridge_no_support=1"],                 // lips down: only the pointer is supported, the channel's ceiling is a short bridge
+  ["stop_*", "split=1", "wall_loops=5", "brim_type=outer_only", "brim_width=3"],   // solid shafts; tall on a small foot
+  if (stop_up) ["stop_*", "enable_support=1", "support_type=normal(auto)", "support_top_z_distance=0.2", "support_on_build_plate_only=1"],   // under the head round the shaft, hidden on the rail
+  ["dowel", str("color=", COL_WOOD), "wall_loops=5"],                        // lying down (as modelled): bending runs along the layers; hidden, so the board's filament
+  each attach_print(a_type, attach_joint, a_opts, colour=COL_WOOD)           // behind the board: its brown, no filament of their own
 ];
 
 

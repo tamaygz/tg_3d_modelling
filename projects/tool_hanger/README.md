@@ -65,7 +65,11 @@ taking the tool away with the cord tidy. Print it if you want one.
   you hang it.
 - The hanger prints on its back (the print file is turned for you): the layers then run across the load, so the
   lips cannot split off along a layer. Screw holes are teardrops so they print without support.
-- 4-5 walls / perimeters, 30 % infill or more for heavy tools. `wall` (6 mm default) can go up to 12.
+- The 3MF export sets this up (calculated starting values, not printed yet): PETG, no supports, 5 walls and 25 % infill,
+  solid ears round the screws and solid roots of the rack's teeth, a brim when thin parts stand tall on the bed. If you
+  slice the STL yourself, use 5 walls and 100 % infill round the screws. `wall` (6 mm default) can go up to 12.
+- Hanger and coil clip share one filament and, if they fit, one plate: about 3.6 h and 127 g for the default drill hanger.
+- For a heat gun choose ASA as the filament in Bambu Studio.
 
 Files: `tool_hanger.scad` (model), `tool_hanger_print/` (print files), `tool_hanger_configurator.html`,
 `tests.txt` (checked variants), `shots.txt` + `images/`, `tool_hanger_log.md`.

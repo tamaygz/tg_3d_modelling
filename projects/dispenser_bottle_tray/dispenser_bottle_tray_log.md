@@ -116,3 +116,9 @@
 - The links come from `lib/linkage.scad` (angle, far pin, length, pin spacing past the dead point, link outline,
   animation tags) and the pivots from `lib/pins.scad` (tapped screw holes, turning holes, printed pegs, countersinks).
   Parts and the studio animation tags unchanged (volumes, triangle counts and the parts table compared).
+
+## 2026-12-31: print settings
+- `print_settings` table for the 3MF export; the base prints on its front face with `clip = "bolts"` when that face is flat: no emblem, no pivot
+  bosses in front of the arm (no supports), on its
+  side otherwise (snap strain 1.8% runs along the layers; supports only under the side over the pocket). Moving parts and emblem are
+  one-colour prints. Sliced, not printed: default 9.2 h, 255 g on 2 plates.

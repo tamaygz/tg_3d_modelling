@@ -44,6 +44,7 @@ A full `all` run takes a long time (up to about two hours): rebuild only the pro
 when it is installed, and falls back to the installed OpenSCAD 2021 (CGAL, many times slower) otherwise. The outputs
 and all test variants run side by side (`--jobs N`, default: the number of CPUs), and each test variant keeps its
 rendered parts between runs (`projects/_test_<name>/`, git-ignored), so a re-run only renders what changed.
+A line ending in "the render died" means OpenSCAD was stopped, usually for lack of memory: run again with `--jobs 1`.
 `--engine cgal` builds with the installed OpenSCAD 2021: worth a run before a release, as that is what desktop
 users of 2021 get. The other tools that render (`make_screenshots.py` with `render`, `make_showcase_3mf.py`,
 `flatten_scad.py --verify`) use the snapshot too when it is installed.
@@ -59,6 +60,7 @@ users of 2021 get. The other tools that render (`make_screenshots.py` with `rend
 | `python3 tools/make_showcase_3mf.py` | `marketing/showcase.3mf`: a Bambu Studio project with five demo plates |
 | `python3 tools/flatten_scad.py projects/<name>/<name>.scad [--verify]` | one-file copy of a model with its library inlined (`<name>_makerworld.scad`, for MakerWorld's customizer); build.py does it for the projects in its `MAKERWORLD` set |
 | `python3 tools/make_configurator.py projects/<name>/<name>.scad` | only rebuilds the single-file configurator (for example after a change to `tools/configurator_template.html`) |
+| `python3 tools/check_3mf.py <project> \| all [name=value ...] [--slice] [--test]` | writes the 3MF and STL zip a configurator page exports to `build/3mf/` and lists parts, overhangs and plates; `--slice` slices them with Bambu Studio ([printing.md](printing.md)). Needs Node 18+ |
 | `python3 tools/make_pages.py` | stages every project for the online configurator site ([configurators.md](configurators.md)) |
 | `python3 tools/svg_to_scad.py art.svg out.scad --prefix XX` | converts SVG artwork into exact OpenSCAD polygons |
 | `python3 tools/artfit.py overlay exported.svg reference.png out.png` | compares a model's 2D output with reference artwork |

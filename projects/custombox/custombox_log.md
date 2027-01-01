@@ -148,3 +148,10 @@
   when the box hangs on back plates; a foot is left out (WARNING) when a mounting zone reaches the floor, and every
   style when the rim is not flat or the box is too low. `stack_show` draws boxes stacked on top in the preview.
 - 19 test variants; pictures custombox_stack*.png, lib/examples/stack_styles.png, marketing/images/12_stacking.png.
+- 2026-12-31: `print_settings` for the 3MF export (calculated, not printed): PETG, no supports except socket ceilings and
+  window tops of very large cells, solid infill in the mounting zone, brim for slim or long square boxes; the label parts have a
+  fixed `print=` turn per wall (auto stood the plate on end: 189 filament changes, 7 h; flat: 0.1 h).
+- 2026-12-31: walls with a mounting zone or snapped label build with a fraction of the memory (6.7 -> 1.8 GB and
+  28 -> 6 s for the open-front box with a size M wall plate, same shape): only the facets near the zone compute its
+  growth. The full test run used to run out of memory on some machines; the box then went missing and the log said
+  "attach clear box: part or group not found". build.py now names a render that died.

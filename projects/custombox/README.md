@@ -128,7 +128,7 @@ walls, floor and lid are all settings, and every surface takes any of the 16 pat
   or smaller ones are used, or none: the render log shows a WARNING and the report says what was fitted.
 - **Fin.** `attach_type = "fin"` puts the socket under the floor (any outline): the floor gets a solid zone, thickened
   upwards inside the box, and the slide plate under it rides on a track with a blade `fin_len` long. Slide the box
-  onto the fin, push the blade between two sofa cushions. Print the fin standing on its end.
+  onto the fin, push the blade between two sofa cushions. Print the fin lying on its long edge (as exported), so its layers run along the blade.
 - **Slide track.** `attach_type = "slide"`: screw the track to the wall and slide the box on (horizontal), or drop it
   onto short vertical tracks.
 - **Ball joint.** `attach_joint = "ball"` puts a lockable ball joint between the box and any plate type (about 37°
@@ -143,24 +143,35 @@ Every part the configurators offer (`part` dropdown, **Show parts** checkboxes);
 <!-- parts: written by tools/make_configurator.py -->
 | Part | id | Material |
 |---|---|---|
-| Box | `box` | PLA / PETG |
-| Lid | `lid` | PLA / PETG |
-| Attachment plate | `attach` | PLA |
-| Slide track / fin | `attach_track` | PLA / PETG |
+| Box | `box` | PETG |
+| Lid | `lid` | PETG |
+| Attachment plate | `attach` | PETG |
+| Slide track / fin | `attach_track` | PETG |
 | Clamp screw | `attach_screw` | PETG |
 | Ball plate | `attach_ball` | PETG |
 | Ball joint adapter | `attach_joint` | PETG |
 | Ball joint lock ring | `attach_ring` | PETG |
 | Angle adapter | `attach_angle` | PETG |
-| Label plate | `label` | PLA / PETG |
-| Label text | `label_text` | PLA / PETG, 2nd colour |
-| Label icon | `label_icon` | PLA / PETG, 2nd colour |
+| Label plate | `label` | PETG |
+| Label text | `label_text` | PETG, 2nd colour |
+| Label icon | `label_icon` | PETG, 2nd colour |
 <!-- /parts -->
 
 ## Printing
 
-- Print the box upright as modelled, the lid flat. No supports: lattice openings in the walls are bridged or
-  self-supporting (honeycomb with corners up, diamonds and triangles are the easiest; wide square cells bridge).
+The configurators' 3MF export (Bambu Studio, P1S, 0.4 mm nozzle) already holds all of this; the values are calculated,
+starting values until a print confirms them.
+
+- **Material:** PETG for every part. Box, lid and attachment parts share one filament and, where they fit, one plate;
+  the label is a small two-colour plate of its own, printed flat with the text up (one filament change).
+- Print the box upright as modelled, the lid flat. 3 walls make box walls up to about 2.6 mm solid; the mounting zone gets 6.
+- **Supports:** none for a free-standing box: feet, collars, ledges and pads are 45° faces, and the pattern openings
+  bridge up to about 20 mm. Two exceptions, set by the export: the ceilings of the mounting sockets (30–60 mm long, with
+  the snap lip on them; the support pulls out of the open socket), and the openings of cut-through walls with very
+  large cells (`wall_cell` above about 25 mm).
+- **Brim:** 5 mm on slim tall boxes and on square-cornered ones longer than 150 mm, as long as the bed has room for it.
+- A box larger than the bed is exported whole with a note: it does not come in pieces.
+- Raised wall patterns have flat undersides: keep `wall_relief` near 1 mm, or use `fluted` for deeper relief.
 - A wavy or sloped rim prints fine; the rim band keeps the top edge closed.
 - Weaves on the walls are real over-under strands. Use `corner_fill = "solid"` with them: wrapped round the
   corners they work, but take several minutes to build in desktop OpenSCAD 2021.

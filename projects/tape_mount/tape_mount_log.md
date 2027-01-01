@@ -54,3 +54,6 @@
   and stands on the plate there, so it is always built where the roll must stand forward. The rib's height cap now
   subtracts the play (it stood up to play - 1 mm past the inner roll). `inner_offset` is documented as counted from
   the main roll's back face. `stop_rib()` takes its values as parameters; `outer_d2_max` split into named steps.
+
+## Print settings (2026-12-31)
+- `print_settings` table for the 3MF export: PETG, 6 walls, supports only under the socket ceilings, brim for a long hook on a small plate; with a flange (`mount_face` top / bottom) the attachment parts are now turned flat for printing (they stood upright). Calculated, not printed.

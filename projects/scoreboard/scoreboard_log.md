@@ -46,6 +46,9 @@
   Sockets that don't fit are dropped, and boards under 120 mm are no longer split.
 - 20 variants in tests.txt, all passing.
 
+## 2026-12-31 – print settings
+- `print_settings` table for the 3MF export, PETG, 4 plates instead of 7 (one gold, hidden parts in the board's brown). Sliders print lips down (were top down: 2.5 mm lips in the air, knobs on a point), ball / dome stoppers head up, dowels as modelled (`x90` stacked them in the air with 3 or more players). Calculated and sliced, not printed.
+
 ## Prints and feedback
 - (none yet)
 

@@ -223,7 +223,7 @@ mount_note = container_mount_note(mount, attach_type, attach_size, attach_count,
 
 // tables read by the tools
 parts = [
-  ["holder", "Sunglasses holder", "PLA / PETG", [0,0,0], COL_GREY_DARK],
+  ["holder", "Sunglasses holder", "PETG", [0,0,0], COL_GREY_DARK],
   each container_attach_rows(attach_type, mount, attach_joint, opts=a_opts)
 ];
 checks = has_att ? [["attach", "holder", "clear"]] : [];
@@ -231,6 +231,19 @@ report = [["glasses width", gs[0]], ["folded depth", gs[1]], ["lens height", gs[
           ["rim height front", height], ["rim height back", h_back], ["grip cut-out depth", dip],
           ["wall pattern cut as asked", wmode == wall_mode ? 1 : 0],
           ["mounting plates fitted", container_mount_count(mount)], ["mounting as asked", mount_note == "" ? 1 : 0]];
+
+// ---------- how to print it: docs/printing.md (calculated starting values) ----------
+airy = pattern_airy(wall_spec, wmode);      // wide window tops (large wall_cell), or ribs whose lowest points start in mid-air
+print_settings = [
+  // upright, no supports: the pattern's bridges are short and the nose ridge only narrows upwards; the default 3 loops
+  // make walls up to 2.6 mm solid. But: the mounting sockets' ceilings, or every overhang where the pattern
+  // cannot print in the air (airy). Snug columns stay inside the opening, where they pull out again
+  each container_mount_print("holder", mount),                                                   // solid zone: 100% infill; support pulls out of the open socket
+  if (airy) ["holder", "enable_support=1", "support_type=normal(auto)", "support_style=snug", "support_top_z_distance=0.2"],
+  if (h_ref > 3*size[1] || (corners == "square" && size[0] > 150))
+      ["holder", "brim_type=outer_only", "brim_width=5"],                                        // a high back on a slim foot, or long with sharp corners that lift
+  each attach_print(has_att ? attach_type : "none", attach_joint, a_opts, COL_GREY_DARK)         // hidden behind the holder: its filament, its plate
+];
 
 // ---------- solids ----------
 // the nose ridge (lib/container.scad), kept inside the walls: it only grows up from the floor

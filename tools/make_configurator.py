@@ -36,6 +36,10 @@ import setup_openscad
 OPENSCAD_JS = "https://cdn.jsdelivr.net/npm/openscad-wasm-prebuilt@1.2.0/dist/openscad.js"
 THREE = "https://cdn.jsdelivr.net/npm/three@0.160.0"
 TEMPLATE = (Path(__file__).parent / "configurator_template.html").read_text()
+PRINT_JS = (Path(__file__).parent / "print_export.js").read_text()        # zip and 3MF exports
+PRINT_PROFILE = (Path(__file__).parent / "print_profile.json").read_text()  # printer, filaments, allowed settings
+# what the exports need from the model as it is set now; print_export.js reads the line back
+PRINT_ECHO = "echo(PRINT_JSON=[parts, is_undef(print_settings) ? [] : print_settings]);"
 SUMMARY_JS = (Path(__file__).parent / "section_summary.js").read_text()   # collapsed-section hints
 
 
@@ -165,6 +169,51 @@ def eval_parts(scad: Path):
     return parts
 
 
+def eval_print(scad: Path, args=(), all_parts=False):
+    """OpenSCAD's echo of the evaluated `parts` and `print_settings` tables (args: -D settings of the model)"""
+    import subprocess, tempfile
+    with tempfile.TemporaryDirectory() as tmp:           # own folder: several checks of one project can run at once
+        probe, echo = Path(tmp) / "probe.scad", Path(tmp) / "probe.echo"
+        probe.write_text(("$all_parts = true;\n" if all_parts else "") + f"include <{scad.resolve().as_posix()}>\n{PRINT_ECHO}\n")
+        r = subprocess.run(setup_openscad.cmd(render=False) + ["-o", str(echo), *args, "-D", 'part="__none__"', str(probe)],
+                           capture_output=True, text=True, timeout=300)
+        out = r.stderr + (echo.read_text() if echo.exists() else "")
+    if "PRINT_JSON = [" not in out:
+        raise SystemExit(f"{scad.name}: the parts and print_settings tables could not be read:\n{out[-800:]}")
+    return out
+
+
+def read_print(echo):
+    """(parts rows, print_settings rows) from eval_print()'s output"""
+    return json.loads(re.search(r"PRINT_JSON = (\[.*\])", echo).group(1).replace("undef", "null"))
+
+
+def check_print(scad: Path):
+    """problems in the model's `print_settings` table: a typo there would silently print with the defaults"""
+    P = json.loads(PRINT_PROFILE)
+    parts, rows = read_print(eval_print(scad, all_parts=True))
+    ids, known, bad = [r[0] for r in parts if r], P["export_keys"] + P["object_keys"] + P["part_keys"], []
+    vec = lambda v: isinstance(v, list) and len(v) == 3 and all(isinstance(x, (int, float)) for x in v)
+    for r in rows:
+        if not (isinstance(r, list) and r and isinstance(r[0], str)):
+            bad.append(f"row without part ids: {r}"); continue
+        for g in r[0].split():
+            if not any(re.fullmatch(re.escape(g).replace(r"\*", ".*"), i) for i in ids):
+                bad.append(f"no part is called {g!r}")
+        area = len(r) > 2 and isinstance(r[2], list)
+        if area and not (r[1] in ("modify", "block", "enforce") and len(r) > 3 and vec(r[2]) and vec(r[3]) and min(r[3]) > 0):
+            bad.append(f"{r[0]}: a box is [\"modify\" | \"block\" | \"enforce\", [x, y, z], [w, d, h]], not {r[1:4]}")
+        for x in r[4:] if area else r[1:]:
+            k, eq, v = x.partition("=") if isinstance(x, str) else ("", "", "")
+            if not eq or k not in (P["box_keys"] if area else known):
+                bad.append(f"{r[0]}: unknown setting {x!r} (tools/print_profile.json lists them)")
+            elif k == "filament" and v not in P["filaments"]:
+                bad.append(f"{r[0]}: unknown filament {v!r}")
+            elif k == "color" and not re.fullmatch(r"#[0-9a-fA-F]{6}", v):
+                bad.append(f"{r[0]}: color must be #rrggbb, not {v!r}")
+    return bad
+
+
 def eval_extras(scad: Path):
     """The model's optional `configurator` table (animation, wall view, STL uploads) as a dict."""
     import json as _json, subprocess
@@ -248,11 +297,15 @@ def cheat_link(scad):
     return f' <a class="sub" href="{url}" target="_blank" rel="noopener">settings cheatsheet</a>'
 
 
+def title_of(scad: Path) -> str:
+    first = scad.read_text().splitlines()[0]
+    return re.sub(r"^//\s*", "", first) if first.startswith("//") else scad.stem
+
+
 def build(scad):
     scad = Path(scad)
     text = scad.read_text()
-    first = text.splitlines()[0] if text else ""
-    title = re.sub(r"^//\s*", "", first) if first.startswith("//") else scad.stem
+    title = title_of(scad)
     root = repo_root(scad.resolve().parent)
     model = {
         "name": scad.stem,
@@ -264,12 +317,18 @@ def build(scad):
         "config": eval_extras(scad),
     }
     html = TEMPLATE.replace("__MODEL_JSON__", json.dumps(model).replace("</", "<\\/")) \
-                   .replace("__SUMMARY_JS__", SUMMARY_JS).replace("__OPENSCAD_JS__", OPENSCAD_JS).replace("__THREE__", THREE) \
+                   .replace("__SUMMARY_JS__", SUMMARY_JS) \
+                   .replace("__PRINT_JS__", PRINT_JS).replace("__PRINT_PROFILE__", PRINT_PROFILE).replace("__PRINT_ECHO__", PRINT_ECHO).replace("__OPENSCAD_JS__", OPENSCAD_JS).replace("__THREE__", THREE) \
                    .replace("__PAGE_TITLE__", scad.stem.replace("_", " ").title() + " Configurator") \
                    .replace("__CHEAT_LINK__", cheat_link(scad))
     clash = show_clashes(text, model["parts"])
     if clash:
         raise SystemExit(f"{scad.name}: rename {', '.join(clash)}: the web configurator adds a variable of that name per part")
+    bad = check_print(scad)
+    if bad:
+        raise SystemExit(f"{scad.name}: print_settings: " + "; ".join(bad))
+    if not re.search(r"^print_settings\s*=", scad.read_text(), re.M):
+        print(f"WARNING: {scad.name} has no print_settings table: its 3MF uses the defaults (docs/printing.md)")
     out = scad.with_name(scad.stem + "_configurator.html")
     out.write_text(html)
     readme_parts(scad, model["parts"])

@@ -235,19 +235,41 @@ pin_d = 3; pin_h = 2; pin_clr = 0.2;                  // lid pins on the posts
 function tile_pos(i) = [(i%4 - 1.5)*tp, (1.5 - floor(i/4))*tp];  // 4 columns, 4 rows
 
 feat = pattern_features(user_spec(mode));
+ribs_check = view == "sample" && mode == "through_cut";   // a cut must never eat into a rib (openings merge, the frame above them hangs free)
 parts = concat(
-  [for (i=[0:len(NAMES)-1]) [str("g_", NAMES[i]), LABELS[i], "PLA", [0,0,0], i < 5 ? COL_GREY : i < 7 ? COL_TAN : i == 7 ? COL_FIXTURE : i == 8 ? COL_TAN : i < 13 ? COL_BRASS : COL_GREY_DARK]],
-  [["sample", "Sample", "PLA", [0,0,0], COL_GOLD],
-   ["m_flat", "Pattern alone", "PLA", [0,0,0], COL_GREY],
-   ["m_through_cut", "Through-cut", "PLA", [0,0,0], COL_GREY],
-   ["m_open_lattice", "Open lattice", "PLA", [0,0,0], COL_TAN],
-   ["m_raised", "Raised", "PLA", [0,0,0], COL_BRASS],
-   ["m_recessed", "Recessed", "PLA", [0,0,0], COL_FIXTURE],
-   ["m_overlay", "Overlay", "PLA", [0,0,0], COL_GREY_DARK],
-   ["box", "Box", "PLA", [0,0,0], COL_GREY],
-   ["lid", "Lid", "PLA", [0,0,25], COL_BRASS]]);
-checks = view == "box" ? [["lid", "box", ">=", 0]] : [];
+  [for (i=[0:len(NAMES)-1]) [str("g_", NAMES[i]), LABELS[i], "PETG", [0,0,0], i < 5 ? COL_GREY : i < 7 ? COL_TAN : i == 7 ? COL_FIXTURE : i == 8 ? COL_TAN : i < 13 ? COL_BRASS : COL_GREY_DARK]],
+  [["sample", "Sample", "PETG", [0,0,0], COL_GOLD],
+   ["m_flat", "Pattern alone", "PETG", [0,0,0], COL_GREY],
+   ["m_through_cut", "Through-cut", "PETG", [0,0,0], COL_GREY],
+   ["m_open_lattice", "Open lattice", "PETG", [0,0,0], COL_TAN],
+   ["m_raised", "Raised", "PETG", [0,0,0], COL_BRASS],
+   ["m_recessed", "Recessed", "PETG", [0,0,0], COL_FIXTURE],
+   ["m_overlay", "Overlay", "PETG", [0,0,0], COL_GREY_DARK],
+   ["box", "Box", "PETG", [0,0,0], COL_GREY],
+   ["lid", "Lid", "PETG", [0,0,25], COL_BRASS]],
+  ribs_check ? [["hw_ribs", "Ribs between the openings (check only, not a part)", "-", [0,0,0], COL_CLEAR, "flex=sample"], ["hw_openings", "Openings (check only, not a part)", "-", [0,0,0], COL_CLEAR]] : []);
+checks = view == "box" ? [["lid", "box", ">=", 0]] : ribs_check ? [["hw_ribs", "hw_openings", ">=", 0]] : [];
 report = [["pattern rib width", feat[0]], ["smallest opening", feat[1]], ["pattern is one network", pattern_is_connected(user_spec(mode)) ? 1 : 0]];
+
+// relief drawn in steps finer than the 0.2 mm layers can follow (weaves: strands that climb slowly over each other)
+weave = pattern_is_3d(pattern);
+fine = weave || relief/max(pattern_levels(user_spec("raised")), relief_profile == "round" ? 3 : 1) < 0.35;
+stepped = ["raised", weave ? "open_lattice" : "recessed"];   // modes that show those steps
+// same fallback as box_panel(): a pattern in loose pieces is raised instead of cut through
+function box_raised(name, m) = m == "raised" || ((m == "through_cut" || m == "open_lattice") && !pattern_is_connected(box_spec(name, wall_t)));
+print_settings = [
+  ["*", str("color=", COL_GREY), "sparse_infill_density=15%"],               // colours only tell the samples apart: one filament, one set of plates; decorative; ribs up to 2.5 mm are solid with 3 walls
+  ["g_basket_weave g_tri_weave", "layer_height=0.12"],                       // strands climb 0.9 mm over a few mm: finer steps, clean gaps; no supports, they would weld into the weave
+  if (fine) [str("m_flat m_", stepped[0], " m_", stepped[1]), "layer_height=0.12"],
+  if (fine && (mode == stepped[0] || mode == stepped[1])) ["sample", "layer_height=0.12"],
+  if (max(box_w, box_d) > 150) ["box", "brim_type=outer_only", "brim_width=5"],   // long walls with sharp corners lift
+  // raised walls stand out as level ledges: up to 1 mm prints without help, deeper ones get supports, only in the relief's own depth
+  if (box_relief > 1 && (box_raised(front, front_m) || box_raised(wall_pattern, wall_mode))) each [["box", "enable_support=1", "support_type=normal(manual)", "support_style=snug", "support_top_z_distance=0.2"],
+    if (box_raised(front, front_m)) ["box", "enforce", [-box_w/2, -box_d/2 - box_relief, 0], [box_w, box_relief, box_h]],
+    if (box_raised(wall_pattern, wall_mode)) each [
+      ["box", "enforce", [-box_w/2, box_d/2, 0], [box_w, box_relief, box_h]],
+      for (x=[-box_w/2 - box_relief, box_w/2]) ["box", "enforce", [x, -box_d/2, 0], [box_relief, box_d, box_h]]]]
+];
 
 // ---------- 2D outlines ----------
 module sample_2d(w=sample_w, h=sample_h, shape=sample_shape) {
@@ -305,6 +327,8 @@ module box_lid() {
 if (view == "gallery") for (i=[0:len(NAMES)-1]) pick(str("g_", NAMES[i])) translate(tile_pos(i)) gallery_tile(i);
 
 if (view == "sample") pick("sample") sample_panel(mode);
+if (part == "hw_ribs") linear_extrude(thickness) pattern_2d(pattern_tied(user_spec(mode)), sample_size()) sample_2d();
+if (part == "hw_openings") linear_extrude(thickness) pattern_cutout_2d(user_spec(mode), sample_size(), inset=border + pad) sample_2d();
 
 if (view == "modes") {
     can_open = pattern_is_connected(user_spec("open_lattice"));

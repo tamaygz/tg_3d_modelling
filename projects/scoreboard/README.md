@@ -71,8 +71,8 @@ The board's back has sockets for the shared attachment plates (see [`lib/README.
 | `attach_count` | 2 | 1–4 plates, spread over the back and kept clear of the split dowels. Skådis keeps them on the 40 mm grid |
 
 Push a plate straight into its socket until it clicks; lever it out with a flat screwdriver in the notch
-below it. For wall and keyhole plates, screw the plates to the wall first, then press the board onto them. The socket ceilings print as 40–65 mm bridges,
-so check your slicer's bridging settings.
+below it. For wall and keyhole plates, screw the plates to the wall first, then press the board onto them. The socket ceilings
+are 40–65 mm bridges; the 3MF export puts supports under them, inside the open sockets only.
 
 ## Parts
 
@@ -81,21 +81,21 @@ Every part the configurators offer (`part` dropdown, **Show parts** checkboxes);
 <!-- parts: written by tools/make_configurator.py -->
 | Part | id | Material |
 |---|---|---|
-| Board left | `board_l` | PLA wood / brown |
-| Board right | `board_r` | PLA wood / brown |
-| Headline | `title` | PLA silk gold |
-| Number plate main | `plate_u` | PLA silk gold |
-| Numbers main | `text_u` | PLA black |
-| Number plate steps | `plate_s` | PLA silk gold |
-| Numbers steps | `text_s` | PLA black |
-| Rail main range | `rail_u` | PLA silk gold |
-| Rail steps | `rail_s` | PLA silk gold |
-| Marker slider | `slider` | PLA silk gold |
-| End stopper | `stop_end` | PLA silver |
-| Column divider | `stop_div` | PLA silver |
-| Alignment dowel | `dowel` | PLA |
-| Attachment plate | `attach` | PLA |
-| Slide track / fin | `attach_track` | PLA / PETG |
+| Board left | `board_l` | PETG brown |
+| Board right | `board_r` | PETG brown |
+| Headline | `title` | PETG gold |
+| Number plate main | `plate_u` | PETG gold |
+| Numbers main | `text_u` | PETG black |
+| Number plate steps | `plate_s` | PETG gold |
+| Numbers steps | `text_s` | PETG black |
+| Rail main range | `rail_u` | PETG gold |
+| Rail steps | `rail_s` | PETG gold |
+| Marker slider | `slider` | PETG gold |
+| End stopper | `stop_end` | PETG silver |
+| Column divider | `stop_div` | PETG silver |
+| Alignment dowel | `dowel` | PETG |
+| Attachment plate | `attach` | PETG |
+| Slide track / fin | `attach_track` | PETG |
 | Clamp screw | `attach_screw` | PETG |
 | Ball plate | `attach_ball` | PETG |
 | Ball joint adapter | `attach_joint` | PETG |
@@ -106,6 +106,21 @@ Every part the configurators offer (`part` dropdown, **Show parts** checkboxes);
 Quantities: `board_l`, `board_r`, `title` (raised headline), `plate_u`/`text_u`, `plate_s`/`text_s` (number plate + black inlay, 2-colour 3MF),
 `rail_u`, `rail_s` (one of each per player), `slider` (2 per player: one for points, one for steps),
 `stop_end` (2 per player), `stop_div` (1 per player), `dowel`, `attach` (one per socket).
+
+## Printing
+Starting values, calculated and sliced but not printed yet. **Export .3MF** in the configurator sets all of this
+(see [`docs/printing.md`](../../docs/printing.md)).
+
+- **Material:** PETG in four colours: brown (board, and the hidden dowels and attachment plates), gold (rails, sliders,
+  headline, number plates), silver (stoppers), black (numbers).
+- **Plates:** 4 for the default, one per colour set: brown, gold, gold + black (3 filament changes), silver.
+- **Orientation:** board face up, rails top face down, sliders lips down, number plates numbers up, dowels lying,
+  stoppers head down (ball and dome heads: head up).
+- **Supports:** only in the board's mounting sockets, under the slider pointers and under ball / dome stopper heads.
+  None inside the slider's channel: its ceiling is a 10.5 mm bridge. Clear any strings there before the first slide.
+- **Strength:** board 3 walls, 15% infill, solid round the sockets and the dowel joint; rails and sliders 4 walls, stoppers and dowels 5.
+- **Brim:** 3 mm on the stoppers; none on rails and number plates, whose edges have to fit.
+- Print one rail and a slider first to check the 0.25 mm clearance.
 
 ## Assembly
 1. Glue the board halves together with the dowels. Attach the headline letters and press or glue the number plates into their pockets.

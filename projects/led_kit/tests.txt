@@ -5,3 +5,6 @@ corner_type = "flat"; strip_type = "10mm IP65"; track_style = "deep"; wire_exit 
 corner_type = "inward"; diffuser = "dome"; strip_type = "8mm IP65"; mount = "screw"; cable_mount = "screw"
 corner_type = "flat"; diffuser = "none"; strip_type = "8mm"
 corner_type = "none"
+# thinnest and thickest strip: the snap's bump follows the wall height (strain at most 2%)
+strip_type = "custom"; custom_strip = [4, 0.5]
+strip_type = "custom"; custom_strip = [14, 8]; diffuser = "dome"

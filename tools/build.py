@@ -25,7 +25,8 @@ Speed (nothing is skipped; only how the same work is done):
               the skill's WebAssembly build (Manifold, no fonts: projects with text stay on the installed OpenSCAD).
               Without the snapshot, build.py uses cgal as before.
   --jobs N    how many builds run at once (default: the number of CPUs); the outputs of each project and every
-              test variant are separate jobs, and each renders its parts in parallel too.
+              test variant are separate jobs, and each renders its parts in parallel too. Heavy walls take 1-3 GB each:
+              fewer jobs when renders die for lack of memory ("the render died").
   cache       every test variant keeps its own parts folder (projects/_test_<name>/<hash>_parts/, git-ignored)
               between runs, so asm.py re-renders only the parts whose geometry changed; folders of variants that
               left tests.txt are removed. Delete them to force a full render.
@@ -153,14 +154,21 @@ def edges_on_more_than_two_faces(stl: Path):
     return int((cnt > 2).sum())
 
 
+EMPTY = re.compile(r"EMPTY or failed \((?:no geometry|Current top level object is empty)")   # a part with nothing in it
+
+
 def problems(out, allow_empty=(), parts_dir=None):
     """lines of asm.py output that mean a real problem"""
     bad = []
     lines = out.splitlines()
     for i, l in enumerate(lines):
         if BAD.search(l):
-            if "EMPTY or failed" in l and (allow_empty is True or l.split(":")[0].strip() in allow_empty):
-                continue
+            if "EMPTY or failed" in l:
+                if not EMPTY.search(l):                 # never excused: a crashed render also leaves "part or group not found"
+                    bad.append(l.strip() + " - the render died; out of memory? try --jobs 1")
+                    continue
+                if allow_empty is True or l.split(":")[0].strip() in allow_empty:
+                    continue
             m = re.match(r"(\S+): NON-MANIFOLD", l)
             if m and parts_dir is not None and edges_on_more_than_two_faces(Path(parts_dir) / f"{m.group(1)}.stl") == 0:
                 continue                                # only mesh noise thinner than THIN (see above)

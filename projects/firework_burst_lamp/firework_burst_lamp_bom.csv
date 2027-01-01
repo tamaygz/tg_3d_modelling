@@ -14,7 +14,7 @@ kind,item,note,qty,material,id
 "made","Electronics box","PETG","1","","enclosure"
 "made","Joint cover","PETG","1","","joint_cover"
 "made","LED strip clip","translucent PETG","1","","strip_clip"
-"made","Power cable grommet","TPU / PETG","1","","grommet"
+"made","Power cable grommet","TPU (soft: it opens at its slit to let the cable in)","1","","grommet"
 "made","Radial joint","PETG, closed face down; solid walls (4 perimeters)","1","","joint"
 "made","Sparkle, first kind","clear or translucent PETG, 100 % infill, front face down","7","","sparkle_a"
 "made","Sparkle, second kind","clear or translucent PETG, 100 % infill, front face down","5","","sparkle_b"

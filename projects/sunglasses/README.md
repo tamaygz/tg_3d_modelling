@@ -34,9 +34,9 @@ Every part the configurators offer (`part` dropdown, **Show parts** checkboxes);
 <!-- parts: written by tools/make_configurator.py -->
 | Part | id | Material |
 |---|---|---|
-| Sunglasses holder | `holder` | PLA / PETG |
-| Attachment plate | `attach` | PLA |
-| Slide track / fin | `attach_track` | PLA / PETG |
+| Sunglasses holder | `holder` | PETG |
+| Attachment plate | `attach` | PETG |
+| Slide track / fin | `attach_track` | PETG |
 | Clamp screw | `attach_screw` | PETG |
 | Ball plate | `attach_ball` | PETG |
 | Ball joint adapter | `attach_joint` | PETG |
@@ -60,6 +60,12 @@ Every part the configurators offer (`part` dropdown, **Show parts** checkboxes);
   adds a blade to push between cushions; the back wall must be at least 41 mm high for an S plate
   (`rise_back` raises it). If the plates you ask for do not fit, fewer or smaller ones are used, or none; the render
   log and the report say so.
+- **Printing** (calculated starting values, set in the exported 3MF): PETG, upright as modelled, 0.2 mm layers, 3 walls
+  (walls up to about 2.6 mm come out solid), 20% gyroid, no supports. With mounting sockets the solid zone gets 100% infill and
+  support only under the socket ceiling; pull it out through the open socket before you snap the plate in. The cut-through
+  `flowing_waves` and `concentric_ripples` (ribs that start in mid-air) and patterns with openings wider than 25 mm (large
+  `wall_cell`) get supports in the openings; square corners on a holder longer
+  than 150 mm, or a very high `rise_back`, a brim. The holder and its attachment parts share one filament and, as far as they fit, one plate.
 - The largest presets are close to 165 mm wide: fine for a 250 mm bed.
 
 Files: `sunglasses.scad` (model), `sunglasses_print/` (print files), `sunglasses_configurator.html`, `tests.txt`, `sunglasses_log.md`.

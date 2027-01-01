@@ -77,6 +77,7 @@ td.num { font: 12px var(--mono); text-align: right; font-variant-numeric: tabula
 td button { padding: 3px 8px; font-size: 12px }
 pre { margin: 0; padding: 10px 12px; font: 12px/1.5 var(--mono); max-height: 260px; overflow: auto; white-space: pre-wrap; overflow-wrap: anywhere; color: var(--muted) }
 pre .e { color: var(--warn) }
+#exportnote { white-space: pre-line }
 .note { color: var(--muted); font-size: 12px; padding: 8px 12px; border-top: 1px solid var(--line) }
 @media (max-width: 900px) { .wrap { grid-template-columns: minmax(0, 1fr) } .grid2 { grid-template-columns: minmax(0, 1fr) } aside form { max-height: none } }
 @media (min-width: 901px) { aside { max-height: calc(100vh - 90px); position: sticky; top: 12px } }
@@ -100,6 +101,8 @@ pre .e { color: var(--warn) }
       <div class="hud">
         <span class="chip" id="dims">—</span>
         <div class="tools">
+          <label for="anim" id="animbox" hidden><span id="animname">Motion</span> <input id="anim" type="range" min="0" max="1" step="0.01" value="0"></label>
+          <button id="play" type="button" class="chip" hidden>Play</button>
           <label for="explode">Pull apart <input id="explode" type="range" min="0" max="1" step="0.01" value="0"></label>
           <button id="fit" type="button" class="chip">Reset view</button>
         </div>
@@ -108,9 +111,9 @@ pre .e { color: var(--warn) }
     </div>
     <div class="grid2">
       <section class="panel tray">
-        <h2>Parts <button id="dlall" type="button">Download all STLs</button></h2>
+        <h2>Parts <span class="exports"><button id="dlall" type="button" disabled>Download all STLs (.zip)</button> <button id="dl3mf" type="button" disabled>Export .3MF</button></span></h2>
         <div class="tbl"><table><tbody id="parts"></tbody></table></div>
-        <div class="note">STLs are exported in their assembled position. Turn them flat on the bed in your slicer, or use the repo's print files.</div>
+        <div class="note" id="exportnote" role="status">Both exports hold the ticked parts, turned for printing. The .3MF is a Bambu Studio project (P1S, PETG): parts grouped by filament on plates, with their print settings. The STL button of a single part keeps its assembled position.</div>
       </section>
       <section class="panel console">
         <h2>OpenSCAD messages</h2>
@@ -125,7 +128,7 @@ import * as THREE from "three";
 import { OrbitControls } from "three/addons/controls/OrbitControls.js";
 import { STLLoader } from "three/addons/loaders/STLLoader.js";
 
-const MODEL = {"name": "tool_hanger", "main": "projects/tool_hanger/tool_hanger.scad", "title": "Undershelf tool hanger: a bracket screwed under a shelf that a power tool or hand tool slides into from the front.", "files": {"projects/tool_hanger/tool_hanger.scad": {"text": "// Undershelf tool hanger: a bracket screwed under a shelf that a power tool or hand tool slides into from the front.\n// Shapes: channel (two lips, the grip hangs through the slot: drills, heat guns), hook (one lip through a closed\n// handle: jigsaws, staple guns), pocket (closed floor: staplers) and rack (comb of slots: screwdrivers).\n// Mounted with countersunk wood screws from below through ears beside the walls (no snap-in plates: the\n// attachment system is not made for heavy tools). Optional cord hook on the side and a separate coil clip.\n// Frame: X across, Y front (-) to back (+), Z up; the shelf's underside is the top face of the plate.\ninclude <../../lib/core.scad>\n\npart = \"all\";                    // which part to export (\"all\" = assembly); set by the build tools\n\n/* [Tool] */\n// tool the hanger is shaped for (sets every size below that is 0; measure your tool and type your own)\npreset = \"drill\"; // [drill, drill 18V, heat gun, jigsaw, sander, staple gun, stapler, screwdriver rack]\n// inside width between the walls = the tool's head + a few mm (mm; 0 = preset). Hook: how far the lip reaches through the handle\nwidth = 0; // [0:1:400]\n// clear height from the lip to the plate = the tool's head height + room to lift it in (mm; 0 = preset)\nheight = 0; // [0:1:300]\n// depth front to back (mm; 0 = preset)\ndepth = 0; // [0:1:400]\n// channel: gap between the two lips for the grip; rack: width of each slot for the shanks (mm; 0 = preset)\nslot = 0; // [0:0.5:150]\n// raised edge on the lips' inner ends that keeps the tool on (mm; -1 = preset, 0 = none)\nlip_h = -1; // [-1:0.5:30]\n\n/* [Screwdriver rack] */\n// number of slots\nrack_count = 6; // [1:1:20]\n// distance between slots = the widest handle + a few mm (mm)\nrack_pitch = 32; // [10:1:80]\n\n/* [Strength and stops] */\n// thickness of the plate, walls and lips (mm; 6 or more for heavy tools)\nwall = 6; // [3:0.5:12]\n// wall at the back so the tool cannot slide through\nback_stop = true;\n// small ridge across the lips near the front: the tool clicks over it and cannot slide out (mm high; 0 = none)\nfront_bump = 1.5; // [0:0.5:5]\n\n/* [Mounting] */\n// screws per side (front to back; fewer are used if they do not fit)\nscrews_per_side = 2; // [1:1:4]\n// wood screw shank diameter (mm; 4.5-5 for heavy tools)\nscrew_d = 4.5; // [3:0.5:6]\n// countersunk head diameter (mm)\nscrew_head_d = 9; // [6:0.5:12]\n\n/* [Cord storage] */\n// cord hook beside the hanger: the cord hangs in loose loops next to the tool (auto = on for corded presets)\ncord_hook = \"auto\"; // [auto, none, left, right, both]\n// how far the cord hook reaches out (mm; the space for the loops)\ncord_reach = 45; // [20:1:120]\n// height of the raised tip at the end of the cord hook (mm)\ncord_tip = 14; // [5:1:40]\n// coil clip (separate part): diameter of the coiled cord bundle it holds (mm)\ncoil_d = 50; // [20:1:150]\n// coil clip: width of the band (mm)\nclip_w = 16; // [8:1:40]\n\n/* [Preview] */\n// grey stand-ins for the shelf and the tool (preview only, never exported)\nghosts = \"shelf\"; // [none, shelf, shelf and tool]\n\n/* [Hidden] */\n$fn = 48;\n// presets: name, shape, width, height, depth, slot, lip_h, cord hook. Sizes are starting points from the tools in\n// the photos (Makita-style 10.8 V drill, Steinel HL 1500 S, corded jigsaws, Rapid-style staple gun): measure yours\nPRESETS = [\n  [\"drill\",            \"channel\", 66, 72,  60, 40, 0, \"none\"],    // compact 10.8 / 12 V drill, head on the lips\n  [\"drill 18V\",        \"channel\", 82, 85,  70, 48, 0, \"none\"],    // 18 V drill / impact driver\n  [\"heat gun\",         \"channel\", 80, 80,  70, 44, 0, \"right\"],   // pistol heat gun (Steinel HL 1500 S): barrel on the lips\n  [\"jigsaw\",           \"hook\",    30, 45,  90, 0,  6, \"left\"],    // closed D-handle: the lip goes through the handle\n  [\"sander\",           \"hook\",    28, 45,  80, 0,  6, \"left\"],    // jigsaw / sander with an open loop handle\n  [\"staple gun\",       \"hook\",    24, 32,  70, 0,  5, \"none\"],    // hand staple gun, hangs by its handle\n  [\"stapler\",          \"pocket\",  48, 62,  80, 0,  0, \"none\"],    // desk stapler lying in a closed pocket\n  [\"screwdriver rack\", \"rack\",    0,  105, 45, 9,  0, \"none\"]     // handles rest on the comb, shanks through the slots\n];\nP = [for (p=PRESETS) if (p[0] == preset) p][0];\nshape = P[1];                                                       // channel, hook, pocket or rack\nt = wall;                                                           // plate, wall and lip thickness\nW0 = shape == \"rack\" ? rack_count*rack_pitch : (width > 0 ? width : P[2]);   // asked inside width\nH = height > 0 ? height : P[3];                                     // clear height lip -> plate\nD0 = depth > 0 ? depth : P[4];                                      // asked depth\nD = max(D0, screw_head_d + 6);                                      // at least one screw head + 3 mm each side\nsl0 = slot > 0 ? slot : P[5];                                       // asked slot\nlh0 = shape == \"channel\" || shape == \"hook\" ? (lip_h >= 0 ? lip_h : P[6]) : 0;   // asked raised lip edge (channel and hook)\nlh = min(lh0, max(0, H - 2));                                       // stays 2 mm below the plate\nW = max(W0, shape == \"hook\" ? 10 : 20);                             // a hanger needs some inside width\nmin_lip = 6;                                                        // narrowest lip that still carries a tool\nsl = shape == \"channel\" ? min(sl0, W - 2*min_lip) : shape == \"rack\" ? min(sl0, rack_pitch - 4) : 0;   // fitted slot\nlip = shape == \"channel\" ? (W - sl)/2 : shape == \"hook\" ? W : W/2;  // lip width (channel: each side)\ntip_w = min(4, lip/2);                                              // width of the raised lip edge\ntwo = shape != \"hook\";                                              // walls on both sides (hook: left only)\nHt = H + 2*t;                                                       // overall height of the hanger\ncg = min(t, H/4);                                                   // 45\u00b0 gusset in the inside corners\nch = 1;                                                             // rounding of the outer corners\n// mounting ears: one row of screws outside each wall (hook: right ear beyond the lip's tip)\neg = min(t, H/4);                                                   // gusset under the ears (the screwdriver passes beside it)\nhole_l = -(W/2 + t + eg + screw_head_d/2 + 1);                      // left screw row x\nhole_r = two ? -hole_l : W/2 + screw_head_d/2 + 2;                  // right screw row x\near_l = W/2 + t + eg + screw_head_d + 3;                            // plate reaches this far to the left\near_r = two ? ear_l : hole_r + screw_head_d/2 + 2;                  // and to the right\ncsk = (screw_head_d - screw_d)/2;                                   // countersink depth (90\u00b0)\nm_end = screw_head_d/2 + 4;                                         // screw centre from the front / back face\nn_fit = max(1, min(screws_per_side, floor((D - 2*m_end)/(screw_head_d + 4)) + 1));   // screws that fit per side\nhole_ys = n_fit == 1 ? [0] : [for (i=[0:1:n_fit-1]) -D/2 + m_end + i*(D - 2*m_end)/(n_fit - 1)];\n// cord hook: an arm at lip level on the chosen sides, with a raised tip\nck = cord_hook == \"auto\" ? P[7] : cord_hook;\ncord_sides = ck == \"both\" ? [-1, 1] : ck == \"left\" ? [-1] : ck == \"right\" ? [1] : [];\ncord_x0 = function(s) s < 0 ? W/2 + t : (two ? W/2 + t : W/2);    // where the arm starts on side s (distance from x = 0)\nct = min(cord_tip, H + t - 1);                                     // cord hook tip stays below the shelf\nreach = function(s, ear) max(ear, len([for (c=cord_sides) if (c == s) c]) > 0 ? cord_x0(s) + cord_reach : 0);\nx_left = reach(-1, ear_l); x_right = reach(1, ear_r);              // extent of the hanger left / right of x = 0\nbed = 250;                                                          // printer bed (and build height) the hanger should fit\nfoot = [x_left + x_right, Ht];                                      // footprint on the bed (printed on its back); D is the print height\nnotes = concat(\n  sl < sl0 - 0.01 ? [str(\"slot reduced from \", sl0, \" to \", sl, \" mm to leave lips of \", min_lip, \" mm\")] : [],\n  W > W0 + 0.01 ? [str(\"inside width raised from \", W0, \" to \", W, \" mm\")] : [],\n  n_fit < screws_per_side ? [str(n_fit, \" screws per side fit into \", D, \" mm depth (\", screws_per_side, \" asked)\")] : [],\n  t < csk + 1.5 ? [str(\"wall \", t, \" mm is thin for a \", screw_head_d, \" mm screw head: use \", csk + 1.5, \" mm or more\")] : [],\n  D > D0 + 0.01 ? [str(\"depth raised from \", D0, \" to \", D, \" mm to hold a screw\")] : [],\n  lh < lh0 - 0.01 ? [str(\"raised lip reduced from \", lh0, \" to \", lh, \" mm to fit under the plate\")] : [],\n  ct < cord_tip - 0.01 ? [str(\"cord hook tip reduced from \", cord_tip, \" to \", ct, \" mm to stay below the shelf\")] : [],\n  foot[0] > bed || foot[1] > bed ? [str(\"the hanger's footprint \", round(foot[0]), \" x \", round(foot[1]), \" mm is larger than a \", bed, \" mm bed\")] : [],\n  D > bed ? [str(\"the hanger is \", D, \" mm deep: taller than a \", bed, \" mm build height when printed on its back\")] : []);\nfor (n=notes) echo(str(\"WARNING: \", n));\n\n// tables read by the tools: parts (id, label, note, pull-apart, colour, tags), checks, report\nparts = [\n  [\"hanger\", \"Hanger\", \"PETG or ASA, printed on its back (layers across the load); 4.5-5 mm countersunk wood screws\", [0,0,0], COL_FIXTURE, \"print=x-90\", \"mat=PETG\"],\n  [\"coil_clip\", \"Coil clip\", \"PETG; snaps round a loose cord coil\", [0,0,0], COL_GREY, \"mat=PETG\"]\n];\nchecks = [];\nreport = concat([[\"shape\", shape], [\"inside width\", W], [\"clear height\", H], [\"depth\", D], [\"slot\", sl], [\"lip width\", lip],\n  [\"screws\", 2*n_fit], [\"cord hooks\", len(cord_sides)], [\"overall width\", round(foot[0])], [\"overall height\", Ht]],\n  [for (n=notes) [\"note\", n]]);\n\n// ---------- 2D: the profile across the hanger (X, Z) ----------\nmodule gusset_2d(p, sx, sz, g) { polygon([p, p + [sx*g, 0], p + [0, sz*g]]); }   // 45\u00b0 triangle in a corner\nmodule side_2d() {                                                  // left wall, lip, ear (mirrored for the right)\n  translate([-W/2 - t, 0]) square([t, Ht]);                         // wall\n  translate([-W/2 - t, 0]) square([t + lip, t]);                    // lip\n  translate([-W/2 + lip - tip_w, 0]) square([tip_w, t + lh]);       // raised lip edge\n  gusset_2d([-W/2, Ht - t], 1, -1, cg);                             // wall to plate\n  gusset_2d([-W/2, t], 1, 1, min(cg, max(0, (lip - tip_w)/2)));     // wall to lip\n  gusset_2d([-W/2 - t, Ht - t], -1, -1, eg);                        // under the ear\n}\nmodule profile_2d() {\n  offset(r=ch) offset(delta=-ch) union() {\n    translate([-ear_l, Ht - t]) square([ear_l + ear_r, t]);         // plate with the ears\n    side_2d();\n    if (two) mirror([1, 0]) side_2d();\n    for (s=cord_sides) let(x0=cord_x0(s)) mirror([s < 0 ? 1 : 0, 0]) {\n      translate([x0 - 0.01, 0]) square([cord_reach + 0.01, t]);     // cord arm\n      translate([x0 + cord_reach - t, 0]) square([t, t + ct]);   // its raised tip\n      if (two || s < 0) gusset_2d([x0, t], 1, 1, min(cg, cord_reach/4));   // (hook, right: the arm continues the lip)\n    }\n  }\n}\n// screw hole seen from below (X, Y): a teardrop pointing to the front, so it prints as a horizontal hole\nmodule teardrop_2d(d) { hull() { circle(d=d); translate([0, -d/2*sqrt(2)]) square(0.02, center=true); } }\n\n// ---------- solids ----------\nmodule back_wall() {                                                // closes the back between the walls\n  x0 = -W/2 - t; x1 = two ? W/2 + t : W/2;\n  translate([x0, D/2 - t, 0]) cube([x1 - x0, t, Ht]);\n}\nmodule bump() {                                                     // 45\u00b0 ridge across the lips near the front\n  ys = -D/2 + 4 + front_bump;\n  segs = shape == \"channel\" ? [[-W/2, -sl/2 - tip_w], [sl/2 + tip_w, W/2]] : [[-W/2, W/2 - tip_w]];\n  for (s=segs) translate([s[0], ys, t - 0.01]) rotate([90, 0, 90]) linear_extrude(s[1] - s[0])\n    polygon([[-front_bump - 0.01, 0], [0, front_bump], [front_bump + 0.01, 0]]);\n}\nmodule rack_slots() {                                               // comb: slots open to the front\n  len_s = D - (back_stop ? t : 0) - 8;\n  for (i=[0:1:rack_count-1]) translate([-W/2 + rack_pitch*(i + 0.5), 0, -1]) linear_extrude(t + lh + 2) {\n    translate([-sl/2, -D/2 - 1]) square([sl, len_s - sl/2 + 1]);\n    translate([0, -D/2 + len_s - sl/2]) circle(d=sl);\n    translate([0, -D/2]) rotate(45) square(sl/sqrt(2) + 2, center=true);   // lead-in at the front\n  }\n}\nmodule screw_holes() {\n  for (xx=[hole_l, hole_r]) for (y=hole_ys) {\n    translate([xx, y, Ht - t - 1]) linear_extrude(t + 2) teardrop_2d(screw_d);\n    translate([xx, y, Ht - t - 0.01]) cylinder(d1=screw_head_d + 0.02, d2=screw_d, h=csk + 0.01);   // countersink from below\n    // a cord arm under the ear: hole for the screwdriver and the screw head\n    translate([xx, y, -1]) linear_extrude(Ht - t + 1 - 0.5) teardrop_2d(screw_head_d + 1.5);\n  }\n}\nmodule hanger() {\n  difference() {\n    union() {\n      translate([0, D/2, 0]) rotate([90, 0, 0]) linear_extrude(D) profile_2d();\n      if (back_stop) back_wall();\n      if (front_bump > 0 && shape != \"rack\" && shape != \"pocket\") bump();\n    }\n    screw_holes();\n    if (shape == \"rack\") rack_slots();\n    if (shape != \"rack\") translate([-W/2, 0, 0]) rotate([90, 0, 90]) linear_extrude(W + 0.01)   // lead-in: 45\u00b0 on the lips' front edge\n      polygon([[-D/2 - 0.01, t - 1.5], [-D/2 - 0.01, t + lh + 1], [-D/2 + lh + 2.5, t + lh + 1]]);\n  }\n}\n// coil clip: an open ring the coiled cord is pressed into, with flared ends\nmodule coil_clip() {\n  r = coil_d/2; ct = 3;\n  linear_extrude(clip_w) difference() {\n    union() {\n      circle(r=r + ct, $fn=96);\n      for (s=[-1, 1]) rotate(-90 + s*35) translate([r + ct/2, 0]) rotate(-s*30) translate([0, -ct/2]) square([12, ct]);   // flared ends\n    }\n    circle(r=r, $fn=96);\n    rotate(-90) polygon([[0, 0], [2*r, -r*tan(35)*2], [2*r, r*tan(35)*2]]);   // opening (70\u00b0)\n  }\n}\n\n// ---------- ghosts (preview only) ----------\nmodule ghosts() {\n  %translate([-max(ear_l, 150), -D/2 - 20, Ht]) cube([2*max(ear_l, 150), D + 60, 18]);   // shelf\n  if (ghosts == \"shelf and tool\") tool_ghost();\n}\nmodule tool_ghost() {\n  if (shape == \"channel\") %union() {\n    translate([-W/2 + 3, -D/2 - 60, t + lh + 1]) cube([W - 6, D + 40, H - lh - 6]);    // tool head\n    translate([-sl/2 + 3, -D/2 + 5, -110]) cube([sl - 6, D/2, 110 + t + 1]);          // grip\n  }\n  if (shape == \"hook\") %union() {\n    translate([-W/2 + 2, -D/2 - 10, t + 1]) cube([W - tip_w - 4, D, H*0.6]);         // handle bar\n    translate([-W/2 - t - 15, -D/2 - 30, -90]) cube([W + t + 30, D + 40, 90 - 3]);    // tool body\n  }\n  if (shape == \"pocket\") %translate([-W/2 + 3, -D/2 - 40, t + 1]) cube([W - 6, D + 30, H*0.8]);\n  if (shape == \"rack\") %for (i=[0:2:rack_count-1]) translate([-W/2 + rack_pitch*(i + 0.5), 0, 0]) {\n    translate([0, 0, t]) cylinder(d=rack_pitch - 6, h=H*0.85);\n    translate([0, 0, -120]) cylinder(d=sl - 3, h=120 + t);\n  }\n}\n\n// ---------- assembly ----------\npick(\"hanger\") hanger();\npick(\"coil_clip\") translate([x_right + coil_d/2 + 20, 0, 0]) coil_clip();\nif (ghosts != \"none\" && part == \"all\" && $preview) ghosts();\n"}, "lib/core.scad": {"text": "// Core atoms shared by every project and library file.\n// Projects:  include <../../lib/core.scad>   (include, not use: pick() reads the project's `part` variable and\n//            the palette below are variables).   Library files: use <core.scad> for the modules and functions.\n\n// ---------- project plumbing ----------\n// render children only for the selected part (\"all\" = whole assembly); every part of a project goes through this\n// and shows the part in its colour from the `parts` table (previews only; exports are unaffected)\nfunction part_colour(n) = is_undef(parts) ? undef : let(r = [for (p=parts) if (p[0] == n && is_string(p[4]) && p[4][0] == \"#\") p[4]]) r[0];\n// $shown = [[id, true / false], ...] switches parts of \"all\" off (the web configurator's \"Show parts\" checkboxes,\n// added by tools/make_pages.py): a part that is switched off is neither shown nor exported with \"all\"\nfunction part_shown(n) = is_undef($shown) ? true : let(r = [for (s=$shown) if (s[0] == n) s[1]]) len(r) == 0 || r[0];\nmodule pick(n) {\n    if ((part == \"all\" && part_shown(n)) || part == n) { c = part_colour(n); if (is_undef(c)) children(); else color(c) children(); }\n}\n\n// ---------- solids and transforms ----------\n// extrude 2D children between two heights\nmodule slab(z1, z2) { translate([0, 0, z1]) linear_extrude(z2 - z1) children(); }\n// apply a 2x3 affine matrix [[a, b, tx], [c, d, ty]] to 2D children (fitted glyph / artwork placement)\nmodule affine2d(m) { multmatrix([[m[0][0], m[0][1], 0, m[0][2]], [m[1][0], m[1][1], 0, m[1][2]], [0, 0, 1, 0], [0, 0, 0, 1]]) children(); }\n// children plus their mirror image across the y axis\nmodule mirror_pair() { children(); mirror([1, 0]) children(); }\n\n// countersunk screw hole through a wall of thickness t (z=0..t), head sunk into the top face. Defaults: M3\nmodule csk_hole(t, d=3.4, head_d=6.6, depth=1.55) {\n    translate([0, 0, -1]) cylinder(d=d, h=t + 2, $fn=24);\n    translate([0, 0, t - depth]) cylinder(d1=d, d2=head_d, h=depth + 0.01, $fn=32);\n}\n\n// ---------- 2D outline atoms ----------\n// outline of children() as a band of width w, centred on the edge (or inside it with inside=true)\nmodule stroke_2d(w=1, inside=false) {\n    difference() { offset(delta=inside ? 0 : w/2) children(); offset(delta=inside ? -w : -w/2) children(); }\n}\n// band of width w set `inset` inside the edge of children() (borders, decorative grooves)\nmodule border_2d(inset=0.9, w=0.5) { difference() { offset(delta=-inset) children(); offset(delta=-inset - w) children(); } }\n\n// ---------- functions ----------\nfunction sum(v, i=0) = i >= len(v) ? 0 : v[i] + sum(v, i + 1);\nfunction polar(r, a) = [r*cos(a), r*sin(a)];\n// quadratic Bezier p0 - c - p1 as n+1 points\nfunction qbez(p0, c, p1, n=24) = [for (i=[0:n]) let(t=i/n) (1-t)*(1-t)*p0 + 2*(1-t)*t*c + t*t*p1];\n// list without its first / without its first and last element (for joining curves)\nfunction rest(l) = [for (i=[1:1:len(l)-1]) l[i]];\nfunction inner(l) = [for (i=[1:1:len(l)-2]) l[i]];\n// circle through three points -> [centre, radius]\nfunction circle3(a, b, c) = let(\n    d = 2*(a[0]*(b[1]-c[1]) + b[0]*(c[1]-a[1]) + c[0]*(a[1]-b[1])),\n    ux = ((a*a)*(b[1]-c[1]) + (b*b)*(c[1]-a[1]) + (c*c)*(a[1]-b[1]))/d,\n    uy = ((a*a)*(c[0]-b[0]) + (b*b)*(a[0]-c[0]) + (c*c)*(b[0]-a[0]))/d)\n    [[ux, uy], norm(a - [ux, uy])];\n\n// ---------- palette (viewer / 3MF colours; use these in `parts` tables so projects look alike) ----------\nCOL_WOOD      = \"#7a2e1c\";   // mahogany boards\nCOL_WOOD_DARK = \"#3a2418\";   // surround plates\nCOL_RAIL_WOOD = \"#6b2f1a\";\nCOL_BRASS     = \"#c9a13b\";   // rails\nCOL_GOLD      = \"#e0b84a\";   // sliders, highlights\nCOL_PLATE     = \"#cdb87a\";   // number plates\nCOL_TAN       = \"#d9b98a\";   // leather, titles\nCOL_SILVER    = \"#b8b8b8\";   // stoppers, hardware\nCOL_INK       = \"#1a1a1a\";   // black inlays, text\nCOL_BLACK     = \"#151515\";\nCOL_WHITE     = \"#f2f2f2\";\nCOL_GREY      = \"#9aa4ad\";   // utility parts\nCOL_GREY_DARK = \"#3d4a54\";\nCOL_FIXTURE   = \"#4d6170\";   // attachment plates\nCOL_CLEAR     = \"#e9eef0\";   // diffusers\nCOL_TERRACOTTA = \"#c56a45\";  // plant pots\nCOL_SAGE      = \"#8fa98a\";   // pot inserts, leaves\nCOL_WATER     = \"#5aa7d8\";   // water parts: floats, tanks\nCOL_PETAL     = \"#f4c542\";   // flowers, toppers\n"}}, "params": [{"name": "preset", "raw": "\"drill\"", "type": "string", "comment": "tool the hanger is shaped for (sets every size below that is 0; measure your tool and type your own)", "section": "Tool", "options": ["drill", "drill 18V", "heat gun", "jigsaw", "sander", "staple gun", "stapler", "screwdriver rack"]}, {"name": "width", "raw": "0", "type": "number", "comment": "inside width between the walls = the tool's head + a few mm (mm; 0 = preset). Hook: how far the lip reaches through the handle", "section": "Tool", "range": [0.0, 1.0, 400.0]}, {"name": "height", "raw": "0", "type": "number", "comment": "clear height from the lip to the plate = the tool's head height + room to lift it in (mm; 0 = preset)", "section": "Tool", "range": [0.0, 1.0, 300.0]}, {"name": "depth", "raw": "0", "type": "number", "comment": "depth front to back (mm; 0 = preset)", "section": "Tool", "range": [0.0, 1.0, 400.0]}, {"name": "slot", "raw": "0", "type": "number", "comment": "channel: gap between the two lips for the grip; rack: width of each slot for the shanks (mm; 0 = preset)", "section": "Tool", "range": [0.0, 0.5, 150.0]}, {"name": "lip_h", "raw": "-1", "type": "number", "comment": "raised edge on the lips' inner ends that keeps the tool on (mm; -1 = preset, 0 = none)", "section": "Tool", "range": [-1.0, 0.5, 30.0]}, {"name": "rack_count", "raw": "6", "type": "number", "comment": "number of slots", "section": "Screwdriver rack", "range": [1.0, 1.0, 20.0]}, {"name": "rack_pitch", "raw": "32", "type": "number", "comment": "distance between slots = the widest handle + a few mm (mm)", "section": "Screwdriver rack", "range": [10.0, 1.0, 80.0]}, {"name": "wall", "raw": "6", "type": "number", "comment": "thickness of the plate, walls and lips (mm; 6 or more for heavy tools)", "section": "Strength and stops", "range": [3.0, 0.5, 12.0]}, {"name": "back_stop", "raw": "true", "type": "bool", "comment": "wall at the back so the tool cannot slide through", "section": "Strength and stops"}, {"name": "front_bump", "raw": "1.5", "type": "number", "comment": "small ridge across the lips near the front: the tool clicks over it and cannot slide out (mm high; 0 = none)", "section": "Strength and stops", "range": [0.0, 0.5, 5.0]}, {"name": "screws_per_side", "raw": "2", "type": "number", "comment": "screws per side (front to back; fewer are used if they do not fit)", "section": "Mounting", "range": [1.0, 1.0, 4.0]}, {"name": "screw_d", "raw": "4.5", "type": "number", "comment": "wood screw shank diameter (mm; 4.5-5 for heavy tools)", "section": "Mounting", "range": [3.0, 0.5, 6.0]}, {"name": "screw_head_d", "raw": "9", "type": "number", "comment": "countersunk head diameter (mm)", "section": "Mounting", "range": [6.0, 0.5, 12.0]}, {"name": "cord_hook", "raw": "\"auto\"", "type": "string", "comment": "cord hook beside the hanger: the cord hangs in loose loops next to the tool (auto = on for corded presets)", "section": "Cord storage", "options": ["auto", "none", "left", "right", "both"]}, {"name": "cord_reach", "raw": "45", "type": "number", "comment": "how far the cord hook reaches out (mm; the space for the loops)", "section": "Cord storage", "range": [20.0, 1.0, 120.0]}, {"name": "cord_tip", "raw": "14", "type": "number", "comment": "height of the raised tip at the end of the cord hook (mm)", "section": "Cord storage", "range": [5.0, 1.0, 40.0]}, {"name": "coil_d", "raw": "50", "type": "number", "comment": "coil clip (separate part): diameter of the coiled cord bundle it holds (mm)", "section": "Cord storage", "range": [20.0, 1.0, 150.0]}, {"name": "clip_w", "raw": "16", "type": "number", "comment": "coil clip: width of the band (mm)", "section": "Cord storage", "range": [8.0, 1.0, 40.0]}, {"name": "ghosts", "raw": "\"shelf\"", "type": "string", "comment": "grey stand-ins for the shelf and the tool (preview only, never exported)", "section": "Preview", "options": ["none", "shelf", "shelf and tool"]}], "parts": [{"id": "hanger", "label": "Hanger", "color": "#4d6170", "explode": [0.0, 0.0, 0.0], "note": "PETG or ASA, printed on its back (layers across the load); 4.5-5 mm countersunk wood screws"}, {"id": "coil_clip", "label": "Coil clip", "color": "#9aa4ad", "explode": [0.0, 0.0, 0.0], "note": "PETG; snaps round a loose cord coil"}]};
+const MODEL = {"name": "tool_hanger", "main": "projects/tool_hanger/tool_hanger.scad", "title": "Undershelf tool hanger: a bracket screwed under a shelf that a power tool or hand tool slides into from the front.", "files": {"projects/tool_hanger/tool_hanger.scad": {"text": "// Undershelf tool hanger: a bracket screwed under a shelf that a power tool or hand tool slides into from the front.\n// Shapes: channel (two lips, the grip hangs through the slot: drills, heat guns), hook (one lip through a closed\n// handle: jigsaws, staple guns), pocket (closed floor: staplers) and rack (comb of slots: screwdrivers).\n// Mounted with countersunk wood screws from below through ears beside the walls (no snap-in plates: the\n// attachment system is not made for heavy tools). Optional cord hook on the side and a separate coil clip.\n// Frame: X across, Y front (-) to back (+), Z up; the shelf's underside is the top face of the plate.\ninclude <../../lib/core.scad>\n\npart = \"all\";                    // which part to export (\"all\" = assembly); set by the build tools\n\n/* [Tool] */\n// tool the hanger is shaped for (sets every size below that is 0; measure your tool and type your own)\npreset = \"drill\"; // [drill, drill 18V, heat gun, jigsaw, sander, staple gun, stapler, screwdriver rack]\n// inside width between the walls = the tool's head + a few mm (mm; 0 = preset). Hook: how far the lip reaches through the handle\nwidth = 0; // [0:1:400]\n// clear height from the lip to the plate = the tool's head height + room to lift it in (mm; 0 = preset)\nheight = 0; // [0:1:300]\n// depth front to back (mm; 0 = preset)\ndepth = 0; // [0:1:400]\n// channel: gap between the two lips for the grip; rack: width of each slot for the shanks (mm; 0 = preset)\nslot = 0; // [0:0.5:150]\n// raised edge on the lips' inner ends that keeps the tool on (mm; -1 = preset, 0 = none)\nlip_h = -1; // [-1:0.5:30]\n\n/* [Screwdriver rack] */\n// number of slots\nrack_count = 6; // [1:1:20]\n// distance between slots = the widest handle + a few mm (mm)\nrack_pitch = 32; // [10:1:80]\n\n/* [Strength and stops] */\n// thickness of the plate, walls and lips (mm; 6 or more for heavy tools)\nwall = 6; // [3:0.5:12]\n// wall at the back so the tool cannot slide through\nback_stop = true;\n// small ridge across the lips near the front: the tool clicks over it and cannot slide out (mm high; 0 = none)\nfront_bump = 1.5; // [0:0.5:5]\n\n/* [Mounting] */\n// screws per side (front to back; fewer are used if they do not fit)\nscrews_per_side = 2; // [1:1:4]\n// wood screw shank diameter (mm; 4.5-5 for heavy tools)\nscrew_d = 4.5; // [3:0.5:6]\n// countersunk head diameter (mm)\nscrew_head_d = 9; // [6:0.5:12]\n\n/* [Cord storage] */\n// cord hook beside the hanger: the cord hangs in loose loops next to the tool (auto = on for corded presets)\ncord_hook = \"auto\"; // [auto, none, left, right, both]\n// how far the cord hook reaches out (mm; the space for the loops)\ncord_reach = 45; // [20:1:120]\n// height of the raised tip at the end of the cord hook (mm)\ncord_tip = 14; // [5:1:40]\n// coil clip (separate part): diameter of the coiled cord bundle it holds (mm)\ncoil_d = 50; // [20:1:150]\n// coil clip: width of the band (mm)\nclip_w = 16; // [8:1:40]\n\n/* [Preview] */\n// grey stand-ins for the shelf and the tool (preview only, never exported)\nghosts = \"shelf\"; // [none, shelf, shelf and tool]\n\n/* [Hidden] */\n$fn = 48;\n// presets: name, shape, width, height, depth, slot, lip_h, cord hook. Sizes are starting points from the tools in\n// the photos (Makita-style 10.8 V drill, Steinel HL 1500 S, corded jigsaws, Rapid-style staple gun): measure yours\nPRESETS = [\n  [\"drill\",            \"channel\", 66, 72,  60, 40, 0, \"none\"],    // compact 10.8 / 12 V drill, head on the lips\n  [\"drill 18V\",        \"channel\", 82, 85,  70, 48, 0, \"none\"],    // 18 V drill / impact driver\n  [\"heat gun\",         \"channel\", 80, 80,  70, 44, 0, \"right\"],   // pistol heat gun (Steinel HL 1500 S): barrel on the lips\n  [\"jigsaw\",           \"hook\",    30, 45,  90, 0,  6, \"left\"],    // closed D-handle: the lip goes through the handle\n  [\"sander\",           \"hook\",    28, 45,  80, 0,  6, \"left\"],    // jigsaw / sander with an open loop handle\n  [\"staple gun\",       \"hook\",    24, 32,  70, 0,  5, \"none\"],    // hand staple gun, hangs by its handle\n  [\"stapler\",          \"pocket\",  48, 62,  80, 0,  0, \"none\"],    // desk stapler lying in a closed pocket\n  [\"screwdriver rack\", \"rack\",    0,  105, 45, 9,  0, \"none\"]     // handles rest on the comb, shanks through the slots\n];\nP = [for (p=PRESETS) if (p[0] == preset) p][0];\nshape = P[1];                                                       // channel, hook, pocket or rack\nt = wall;                                                           // plate, wall and lip thickness\nW0 = shape == \"rack\" ? rack_count*rack_pitch : (width > 0 ? width : P[2]);   // asked inside width\nH = height > 0 ? height : P[3];                                     // clear height lip -> plate\nD0 = depth > 0 ? depth : P[4];                                      // asked depth\nD = max(D0, screw_head_d + 6);                                      // at least one screw head + 3 mm each side\nsl0 = slot > 0 ? slot : P[5];                                       // asked slot\nlh0 = shape == \"channel\" || shape == \"hook\" ? (lip_h >= 0 ? lip_h : P[6]) : 0;   // asked raised lip edge (channel and hook)\nlh = min(lh0, max(0, H - 2));                                       // stays 2 mm below the plate\nW = max(W0, shape == \"hook\" ? 10 : 20);                             // a hanger needs some inside width\nmin_lip = 6;                                                        // narrowest lip that still carries a tool\nsl = shape == \"channel\" ? min(sl0, W - 2*min_lip) : shape == \"rack\" ? min(sl0, rack_pitch - 4) : 0;   // fitted slot\nlip = shape == \"channel\" ? (W - sl)/2 : shape == \"hook\" ? W : W/2;  // lip width (channel: each side)\ntip_w = min(4, lip/2);                                              // width of the raised lip edge\ntwo = shape != \"hook\";                                              // walls on both sides (hook: left only)\nHt = H + 2*t;                                                       // overall height of the hanger\ncg = min(t, H/4);                                                   // 45\u00b0 gusset in the inside corners\nch = 1;                                                             // rounding of the outer corners\n// mounting ears: one row of screws outside each wall (hook: right ear beyond the lip's tip)\neg = min(t, H/4);                                                   // gusset under the ears (the screwdriver passes beside it)\nhole_l = -(W/2 + t + eg + screw_head_d/2 + 1);                      // left screw row x\nhole_r = two ? -hole_l : W/2 + screw_head_d/2 + 2;                  // right screw row x\near_l = W/2 + t + eg + screw_head_d + 3;                            // plate reaches this far to the left\near_r = two ? ear_l : hole_r + screw_head_d/2 + 2;                  // and to the right\ncsk = (screw_head_d - screw_d)/2;                                   // countersink depth (90\u00b0)\nm_end = screw_head_d/2 + 4;                                         // screw centre from the front / back face\nn_fit = max(1, min(screws_per_side, floor((D - 2*m_end)/(screw_head_d + 4)) + 1));   // screws that fit per side\nhole_ys = n_fit == 1 ? [0] : [for (i=[0:1:n_fit-1]) -D/2 + m_end + i*(D - 2*m_end)/(n_fit - 1)];\n// cord hook: an arm at lip level on the chosen sides, with a raised tip\nck = cord_hook == \"auto\" ? P[7] : cord_hook;\ncord_sides = ck == \"both\" ? [-1, 1] : ck == \"left\" ? [-1] : ck == \"right\" ? [1] : [];\ncord_x0 = function(s) s < 0 ? W/2 + t : (two ? W/2 + t : W/2);    // where the arm starts on side s (distance from x = 0)\nct = min(cord_tip, H + t - 1);                                     // cord hook tip stays below the shelf\nreach = function(s, ear) max(ear, len([for (c=cord_sides) if (c == s) c]) > 0 ? cord_x0(s) + cord_reach : 0);\nx_left = reach(-1, ear_l); x_right = reach(1, ear_r);              // extent of the hanger left / right of x = 0\nbed = 250;                                                          // printer bed (and build height) the hanger should fit\nfoot = [x_left + x_right, Ht];                                      // footprint on the bed (printed on its back); D is the print height\nnotes = concat(\n  sl < sl0 - 0.01 ? [str(\"slot reduced from \", sl0, \" to \", sl, \" mm to leave lips of \", min_lip, \" mm\")] : [],\n  W > W0 + 0.01 ? [str(\"inside width raised from \", W0, \" to \", W, \" mm\")] : [],\n  n_fit < screws_per_side ? [str(n_fit, \" screws per side fit into \", D, \" mm depth (\", screws_per_side, \" asked)\")] : [],\n  t < csk + 1.5 ? [str(\"wall \", t, \" mm is thin for a \", screw_head_d, \" mm screw head: use \", csk + 1.5, \" mm or more\")] : [],\n  D > D0 + 0.01 ? [str(\"depth raised from \", D0, \" to \", D, \" mm to hold a screw\")] : [],\n  lh < lh0 - 0.01 ? [str(\"raised lip reduced from \", lh0, \" to \", lh, \" mm to fit under the plate\")] : [],\n  ct < cord_tip - 0.01 ? [str(\"cord hook tip reduced from \", cord_tip, \" to \", ct, \" mm to stay below the shelf\")] : [],\n  foot[0] > bed || foot[1] > bed ? [str(\"the hanger's footprint \", round(foot[0]), \" x \", round(foot[1]), \" mm is larger than a \", bed, \" mm bed\")] : [],\n  D > bed ? [str(\"the hanger is \", D, \" mm deep: taller than a \", bed, \" mm build height when printed on its back\")] : []);\nfor (n=notes) echo(str(\"WARNING: \", n));\n\n// tables read by the tools: parts (id, label, note, pull-apart, colour, tags), checks, report\nparts = [\n  [\"hanger\", \"Hanger\", \"PETG (ASA for a heat gun), printed on its back (load runs along the layers); 4.5-5 mm countersunk wood screws\", [0,0,0], COL_FIXTURE, \"print=x-90\", \"mat=PETG\"],\n  [\"coil_clip\", \"Coil clip\", \"PETG; snaps round a loose cord coil\", [0,0,0], COL_GREY, \"mat=PETG\"]\n];\nchecks = [];\nreport = concat([[\"shape\", shape], [\"inside width\", W], [\"clear height\", H], [\"depth\", D], [\"slot\", sl], [\"lip width\", lip],\n  [\"screws\", 2*n_fit], [\"cord hooks\", len(cord_sides)], [\"overall width\", round(foot[0])], [\"overall height\", Ht]],\n  [for (n=notes) [\"note\", n]]);\nprint_settings = [\n  // calculated: walls, lips and arms bend along the layers; 5 walls nearly fill the 6 mm sections, so the infill matters little\n  [\"hanger\", \"wall_loops=5\", \"sparse_infill_density=25%\"],\n  // the countersunk heads wedge the layers apart: solid ears round every screw, out to the hanger's wall\n  // (infill only: another wall count in a box would cut the ear's wall lines at the box)\n  for (xx=[hole_l, hole_r]) let(e=screw_head_d/2 + 3 + eg) for (y=hole_ys)\n    [\"hanger\", \"modify\", [xx - e, y - m_end, Ht - t - eg], [2*e, 2*m_end, t + eg], \"sparse_infill_density=100%\"],\n  // the comb's teeth stand up from the back, so their load pulls on the layers: solid roots\n  if (shape == \"rack\") [\"hanger\", \"modify\", [-W/2, D/2 - (back_stop ? t : 0) - 8 - sl, 0], [W, (back_stop ? t : 0) + 8 + sl, t], \"sparse_infill_density=100%\"],\n  // tall, thin strips on the bed: no back wall, a cord arm sticking out, or a deep hanger\n  if (!back_stop || len(cord_sides) > 0 || D > 120) [\"hanger\", \"brim_type=outer_only\", \"brim_width=5\"],\n  // 4 walls fill the 3 mm band, every line runs round the ring and flexes along the layers; the hanger's colour saves a plate\n  [\"coil_clip\", \"wall_loops=4\", str(\"color=\", COL_FIXTURE)]\n];\n\n// ---------- 2D: the profile across the hanger (X, Z) ----------\nmodule gusset_2d(p, sx, sz, g) { polygon([p, p + [sx*g, 0], p + [0, sz*g]]); }   // 45\u00b0 triangle in a corner\nmodule side_2d() {                                                  // left wall, lip, ear (mirrored for the right)\n  translate([-W/2 - t, 0]) square([t, Ht]);                         // wall\n  translate([-W/2 - t, 0]) square([t + lip, t]);                    // lip\n  translate([-W/2 + lip - tip_w, 0]) square([tip_w, t + lh]);       // raised lip edge\n  gusset_2d([-W/2, Ht - t], 1, -1, cg);                             // wall to plate\n  gusset_2d([-W/2, t], 1, 1, min(cg, max(0, (lip - tip_w)/2)));     // wall to lip\n  gusset_2d([-W/2 - t, Ht - t], -1, -1, eg);                        // under the ear\n}\nmodule profile_2d() {\n  offset(r=ch) offset(delta=-ch) union() {\n    translate([-ear_l, Ht - t]) square([ear_l + ear_r, t]);         // plate with the ears\n    side_2d();\n    if (two) mirror([1, 0]) side_2d();\n    for (s=cord_sides) let(x0=cord_x0(s)) mirror([s < 0 ? 1 : 0, 0]) {\n      translate([x0 - 0.01, 0]) square([cord_reach + 0.01, t]);     // cord arm\n      translate([x0 + cord_reach - t, 0]) square([t, t + ct]);   // its raised tip\n      if (two || s < 0) gusset_2d([x0, t], 1, 1, min(cg, cord_reach/4));   // (hook, right: the arm continues the lip)\n    }\n  }\n}\n// screw hole seen from below (X, Y): a teardrop pointing to the front, so it prints as a horizontal hole\nmodule teardrop_2d(d) { hull() { circle(d=d); translate([0, -d/2*sqrt(2)]) square(0.02, center=true); } }\n\n// ---------- solids ----------\nmodule back_wall() {                                                // closes the back between the walls\n  x0 = -W/2 - t; x1 = two ? W/2 + t : W/2;\n  translate([x0, D/2 - t, 0]) cube([x1 - x0, t, Ht]);\n}\nmodule bump() {                                                     // 45\u00b0 ridge across the lips near the front\n  ys = -D/2 + 4 + front_bump;\n  segs = shape == \"channel\" ? [[-W/2, -sl/2 - tip_w], [sl/2 + tip_w, W/2]] : [[-W/2, W/2 - tip_w]];\n  for (s=segs) translate([s[0], ys, t - 0.01]) rotate([90, 0, 90]) linear_extrude(s[1] - s[0])\n    polygon([[-front_bump - 0.01, 0], [0, front_bump], [front_bump + 0.01, 0]]);\n}\nmodule rack_slots() {                                               // comb: slots open to the front\n  len_s = D - (back_stop ? t : 0) - 8;\n  for (i=[0:1:rack_count-1]) translate([-W/2 + rack_pitch*(i + 0.5), 0, -1]) linear_extrude(t + lh + 2) {\n    translate([-sl/2, -D/2 - 1]) square([sl, len_s - sl/2 + 1]);\n    translate([0, -D/2 + len_s - sl/2]) circle(d=sl);\n    translate([0, -D/2]) rotate(45) square(sl/sqrt(2) + 2, center=true);   // lead-in at the front\n  }\n}\nmodule screw_holes() {\n  for (xx=[hole_l, hole_r]) for (y=hole_ys) {\n    translate([xx, y, Ht - t - 1]) linear_extrude(t + 2) teardrop_2d(screw_d);\n    translate([xx, y, Ht - t - 0.01]) cylinder(d1=screw_head_d + 0.02, d2=screw_d, h=csk + 0.01);   // countersink from below\n    // a cord arm under the ear: hole for the screwdriver and the screw head\n    translate([xx, y, -1]) linear_extrude(Ht - t + 1 - 0.5) teardrop_2d(screw_head_d + 1.5);\n  }\n}\nmodule hanger() {\n  difference() {\n    union() {\n      translate([0, D/2, 0]) rotate([90, 0, 0]) linear_extrude(D) profile_2d();\n      if (back_stop) back_wall();\n      if (front_bump > 0 && shape != \"rack\" && shape != \"pocket\") bump();\n    }\n    screw_holes();\n    if (shape == \"rack\") rack_slots();\n    if (shape != \"rack\") translate([-W/2, 0, 0]) rotate([90, 0, 90]) linear_extrude(W + 0.01)   // lead-in: 45\u00b0 on the lips' front edge\n      polygon([[-D/2 - 0.01, t - 1.5], [-D/2 - 0.01, t + lh + 1], [-D/2 + lh + 2.5, t + lh + 1]]);\n  }\n}\n// coil clip: an open ring the coiled cord is pressed into, with flared ends\nmodule coil_clip() {\n  r = coil_d/2; ct = 3;\n  linear_extrude(clip_w) difference() {\n    union() {\n      circle(r=r + ct, $fn=96);\n      for (s=[-1, 1]) rotate(-90 + s*35) translate([r + ct/2, 0]) rotate(-s*30) translate([0, -ct/2]) square([12, ct]);   // flared ends\n    }\n    circle(r=r, $fn=96);\n    rotate(-90) polygon([[0, 0], [2*r, -r*tan(35)*2], [2*r, r*tan(35)*2]]);   // opening (70\u00b0)\n  }\n}\n\n// ---------- ghosts (preview only) ----------\nmodule ghosts() {\n  %translate([-max(ear_l, 150), -D/2 - 20, Ht]) cube([2*max(ear_l, 150), D + 60, 18]);   // shelf\n  if (ghosts == \"shelf and tool\") tool_ghost();\n}\nmodule tool_ghost() {\n  if (shape == \"channel\") %union() {\n    translate([-W/2 + 3, -D/2 - 60, t + lh + 1]) cube([W - 6, D + 40, H - lh - 6]);    // tool head\n    translate([-sl/2 + 3, -D/2 + 5, -110]) cube([sl - 6, D/2, 110 + t + 1]);          // grip\n  }\n  if (shape == \"hook\") %union() {\n    translate([-W/2 + 2, -D/2 - 10, t + 1]) cube([W - tip_w - 4, D, H*0.6]);         // handle bar\n    translate([-W/2 - t - 15, -D/2 - 30, -90]) cube([W + t + 30, D + 40, 90 - 3]);    // tool body\n  }\n  if (shape == \"pocket\") %translate([-W/2 + 3, -D/2 - 40, t + 1]) cube([W - 6, D + 30, H*0.8]);\n  if (shape == \"rack\") %for (i=[0:2:rack_count-1]) translate([-W/2 + rack_pitch*(i + 0.5), 0, 0]) {\n    translate([0, 0, t]) cylinder(d=rack_pitch - 6, h=H*0.85);\n    translate([0, 0, -120]) cylinder(d=sl - 3, h=120 + t);\n  }\n}\n\n// ---------- assembly ----------\npick(\"hanger\") hanger();\npick(\"coil_clip\") translate([x_right + coil_d/2 + 20, 0, 0]) coil_clip();\nif (ghosts != \"none\" && part == \"all\" && $preview) ghosts();\n"}, "lib/core.scad": {"text": "// Core atoms shared by every project and library file.\n// Projects:  include <../../lib/core.scad>   (include, not use: pick() reads the project's `part` variable and\n//            the palette below are variables).   Library files: use <core.scad> for the modules and functions.\n\n// ---------- project plumbing ----------\n// render children only for the selected part (\"all\" = whole assembly); every part of a project goes through this\n// and shows the part in its colour from the `parts` table (previews only; exports are unaffected)\nfunction part_colour(n) = is_undef(parts) ? undef : let(r = [for (p=parts) if (p[0] == n && is_string(p[4]) && p[4][0] == \"#\") p[4]]) r[0];\n// $shown = [[id, true / false], ...] switches parts of \"all\" off (the web configurator's \"Show parts\" checkboxes,\n// added by tools/make_pages.py): a part that is switched off is neither shown nor exported with \"all\"\nfunction part_shown(n) = is_undef($shown) ? true : let(r = [for (s=$shown) if (s[0] == n) s[1]]) len(r) == 0 || r[0];\nmodule pick(n) {\n    if ((part == \"all\" && part_shown(n)) || part == n) { c = part_colour(n); if (is_undef(c)) children(); else color(c) children(); }\n}\n\n// ---------- solids and transforms ----------\n// extrude 2D children between two heights\nmodule slab(z1, z2) { translate([0, 0, z1]) linear_extrude(z2 - z1) children(); }\n// apply a 2x3 affine matrix [[a, b, tx], [c, d, ty]] to 2D children (fitted glyph / artwork placement)\nmodule affine2d(m) { multmatrix([[m[0][0], m[0][1], 0, m[0][2]], [m[1][0], m[1][1], 0, m[1][2]], [0, 0, 1, 0], [0, 0, 0, 1]]) children(); }\n// children plus their mirror image across the y axis\nmodule mirror_pair() { children(); mirror([1, 0]) children(); }\n\n// countersunk screw hole through a wall of thickness t (z=0..t), head sunk into the top face. Defaults: M3\nmodule csk_hole(t, d=3.4, head_d=6.6, depth=1.55) {\n    translate([0, 0, -1]) cylinder(d=d, h=t + 2, $fn=24);\n    translate([0, 0, t - depth]) cylinder(d1=d, d2=head_d, h=depth + 0.01, $fn=32);\n}\n\n// ---------- 2D outline atoms ----------\n// outline of children() as a band of width w, centred on the edge (or inside it with inside=true)\nmodule stroke_2d(w=1, inside=false) {\n    difference() { offset(delta=inside ? 0 : w/2) children(); offset(delta=inside ? -w : -w/2) children(); }\n}\n// band of width w set `inset` inside the edge of children() (borders, decorative grooves)\nmodule border_2d(inset=0.9, w=0.5) { difference() { offset(delta=-inset) children(); offset(delta=-inset - w) children(); } }\n\n// ---------- functions ----------\nfunction sum(v, i=0) = i >= len(v) ? 0 : v[i] + sum(v, i + 1);\nfunction polar(r, a) = [r*cos(a), r*sin(a)];\n// quadratic Bezier p0 - c - p1 as n+1 points\nfunction qbez(p0, c, p1, n=24) = [for (i=[0:n]) let(t=i/n) (1-t)*(1-t)*p0 + 2*(1-t)*t*c + t*t*p1];\n// list without its first / without its first and last element (for joining curves)\nfunction rest(l) = [for (i=[1:1:len(l)-1]) l[i]];\nfunction inner(l) = [for (i=[1:1:len(l)-2]) l[i]];\n// circle through three points -> [centre, radius]\nfunction circle3(a, b, c) = let(\n    d = 2*(a[0]*(b[1]-c[1]) + b[0]*(c[1]-a[1]) + c[0]*(a[1]-b[1])),\n    ux = ((a*a)*(b[1]-c[1]) + (b*b)*(c[1]-a[1]) + (c*c)*(a[1]-b[1]))/d,\n    uy = ((a*a)*(c[0]-b[0]) + (b*b)*(a[0]-c[0]) + (c*c)*(b[0]-a[0]))/d)\n    [[ux, uy], norm(a - [ux, uy])];\n\n// ---------- palette (viewer / 3MF colours; use these in `parts` tables so projects look alike) ----------\nCOL_WOOD      = \"#7a2e1c\";   // mahogany boards\nCOL_WOOD_DARK = \"#3a2418\";   // surround plates\nCOL_RAIL_WOOD = \"#6b2f1a\";\nCOL_BRASS     = \"#c9a13b\";   // rails\nCOL_GOLD      = \"#e0b84a\";   // sliders, highlights\nCOL_PLATE     = \"#cdb87a\";   // number plates\nCOL_TAN       = \"#d9b98a\";   // leather, titles\nCOL_SILVER    = \"#b8b8b8\";   // stoppers, hardware\nCOL_INK       = \"#1a1a1a\";   // black inlays, text\nCOL_BLACK     = \"#151515\";\nCOL_WHITE     = \"#f2f2f2\";\nCOL_GREY      = \"#9aa4ad\";   // utility parts\nCOL_GREY_DARK = \"#3d4a54\";\nCOL_FIXTURE   = \"#4d6170\";   // attachment plates\nCOL_CLEAR     = \"#e9eef0\";   // diffusers\nCOL_TERRACOTTA = \"#c56a45\";  // plant pots\nCOL_SAGE      = \"#8fa98a\";   // pot inserts, leaves\nCOL_WATER     = \"#5aa7d8\";   // water parts: floats, tanks\nCOL_PETAL     = \"#f4c542\";   // flowers, toppers\n"}}, "params": [{"name": "preset", "raw": "\"drill\"", "type": "string", "comment": "tool the hanger is shaped for (sets every size below that is 0; measure your tool and type your own)", "section": "Tool", "options": ["drill", "drill 18V", "heat gun", "jigsaw", "sander", "staple gun", "stapler", "screwdriver rack"]}, {"name": "width", "raw": "0", "type": "number", "comment": "inside width between the walls = the tool's head + a few mm (mm; 0 = preset). Hook: how far the lip reaches through the handle", "section": "Tool", "range": [0.0, 1.0, 400.0]}, {"name": "height", "raw": "0", "type": "number", "comment": "clear height from the lip to the plate = the tool's head height + room to lift it in (mm; 0 = preset)", "section": "Tool", "range": [0.0, 1.0, 300.0]}, {"name": "depth", "raw": "0", "type": "number", "comment": "depth front to back (mm; 0 = preset)", "section": "Tool", "range": [0.0, 1.0, 400.0]}, {"name": "slot", "raw": "0", "type": "number", "comment": "channel: gap between the two lips for the grip; rack: width of each slot for the shanks (mm; 0 = preset)", "section": "Tool", "range": [0.0, 0.5, 150.0]}, {"name": "lip_h", "raw": "-1", "type": "number", "comment": "raised edge on the lips' inner ends that keeps the tool on (mm; -1 = preset, 0 = none)", "section": "Tool", "range": [-1.0, 0.5, 30.0]}, {"name": "rack_count", "raw": "6", "type": "number", "comment": "number of slots", "section": "Screwdriver rack", "range": [1.0, 1.0, 20.0]}, {"name": "rack_pitch", "raw": "32", "type": "number", "comment": "distance between slots = the widest handle + a few mm (mm)", "section": "Screwdriver rack", "range": [10.0, 1.0, 80.0]}, {"name": "wall", "raw": "6", "type": "number", "comment": "thickness of the plate, walls and lips (mm; 6 or more for heavy tools)", "section": "Strength and stops", "range": [3.0, 0.5, 12.0]}, {"name": "back_stop", "raw": "true", "type": "bool", "comment": "wall at the back so the tool cannot slide through", "section": "Strength and stops"}, {"name": "front_bump", "raw": "1.5", "type": "number", "comment": "small ridge across the lips near the front: the tool clicks over it and cannot slide out (mm high; 0 = none)", "section": "Strength and stops", "range": [0.0, 0.5, 5.0]}, {"name": "screws_per_side", "raw": "2", "type": "number", "comment": "screws per side (front to back; fewer are used if they do not fit)", "section": "Mounting", "range": [1.0, 1.0, 4.0]}, {"name": "screw_d", "raw": "4.5", "type": "number", "comment": "wood screw shank diameter (mm; 4.5-5 for heavy tools)", "section": "Mounting", "range": [3.0, 0.5, 6.0]}, {"name": "screw_head_d", "raw": "9", "type": "number", "comment": "countersunk head diameter (mm)", "section": "Mounting", "range": [6.0, 0.5, 12.0]}, {"name": "cord_hook", "raw": "\"auto\"", "type": "string", "comment": "cord hook beside the hanger: the cord hangs in loose loops next to the tool (auto = on for corded presets)", "section": "Cord storage", "options": ["auto", "none", "left", "right", "both"]}, {"name": "cord_reach", "raw": "45", "type": "number", "comment": "how far the cord hook reaches out (mm; the space for the loops)", "section": "Cord storage", "range": [20.0, 1.0, 120.0]}, {"name": "cord_tip", "raw": "14", "type": "number", "comment": "height of the raised tip at the end of the cord hook (mm)", "section": "Cord storage", "range": [5.0, 1.0, 40.0]}, {"name": "coil_d", "raw": "50", "type": "number", "comment": "coil clip (separate part): diameter of the coiled cord bundle it holds (mm)", "section": "Cord storage", "range": [20.0, 1.0, 150.0]}, {"name": "clip_w", "raw": "16", "type": "number", "comment": "coil clip: width of the band (mm)", "section": "Cord storage", "range": [8.0, 1.0, 40.0]}, {"name": "ghosts", "raw": "\"shelf\"", "type": "string", "comment": "grey stand-ins for the shelf and the tool (preview only, never exported)", "section": "Preview", "options": ["none", "shelf", "shelf and tool"]}], "parts": [{"id": "hanger", "label": "Hanger", "color": "#4d6170", "explode": [0.0, 0.0, 0.0], "note": "PETG (ASA for a heat gun), printed on its back (load runs along the layers); 4.5-5 mm countersunk wood screws"}, {"id": "coil_clip", "label": "Coil clip", "color": "#9aa4ad", "explode": [0.0, 0.0, 0.0], "note": "PETG; snaps round a loose cord coil"}], "config": {}};
 const OPENSCAD_JS = "https://cdn.jsdelivr.net/npm/openscad-wasm-prebuilt@1.2.0/dist/openscad.js";
 const $ = (id) => document.getElementById(id);
 const STORE = "cfg:" + MODEL.name;
@@ -145,7 +148,382 @@ function sectionSummary(items, max = 3) {
            title: (nChanged ? `${nChanged} changed. ` : "") + order.map(fmt).join(" · ") };
 }
 
+// Exports of the configurator pages: all parts as a zip of STLs, or as a Bambu Studio project (.3mf) with the parts
+// turned for printing, grouped by filament and laid out on plates, with each part's print settings.
+// Inlined by tools/make_configurator.py (own page) and tools/make_pages.py (web-openscad-editor pages), and run by
+// tools/check_3mf.py in Node. Printer, filaments and allowed settings: tools/print_profile.json; the settings of each
+// part: the model's `print_settings` table (docs/printing.md).
+const PrintExport = (() => {
+  const enc = new TextEncoder();
 
+  // ---------- tables ----------
+  // rows of the model's `parts` table -> [{ id, label, color, tags }] (the same reading as the OpenSCAD skill's asm.py)
+  function readParts(rows) {
+    return rows.filter(r => r && typeof r[0] === "string" && !r[0].startsWith("hw_")).map(r => {
+      const p = { id: r[0], label: r[0], color: "#9aa4ad", tags: {} }, text = [];
+      for (const x of r.slice(1)) {
+        if (typeof x !== "string") continue;
+        const m = /^(\w+)=(.*)$/.exec(x);
+        if (m) p.tags[m[1]] = m[2].trim(); else if (/^#[0-9a-f]{6}/i.test(x)) p.color = x.slice(0, 7); else text.push(x);
+      }
+      if (text[0]) p.label = text[0];
+      return p;
+    });
+  }
+  const glob = (pat, id) => new RegExp("^" + pat.replace(/[.\\+?^${}()|[\]]/g, "\\$&").replace(/\*/g, ".*") + "$").test(id);
+  // `print_settings` rows that name the part: later rows win; "modify" / "block" / "enforce" rows are boxes
+  function settingsFor(id, rows, profile) {
+    const set = { filament: "PETG" }, boxes = [];
+    for (const r of rows) {
+      if (!String(r[0]).split(/\s+/).some(g => glob(g, id))) continue;
+      const kv = {};
+      for (const x of r.slice(1)) { const m = typeof x === "string" && /^(\w+)=(.*)$/.exec(x); if (m) kv[m[1]] = m[2].trim() }
+      if (Array.isArray(r[2])) boxes.push({ kind: r[1], lo: r[2], size: r[3], set: kv }); else Object.assign(set, kv);
+    }
+    if (boxes.some(b => b.kind === "enforce") && !("enable_support" in set))   // only where the boxes ask for it
+      Object.assign(set, { enable_support: "1", support_type: set.support_type || "normal(manual)" });
+    for (const s of [set, ...boxes.map(b => b.set)])      // the default gyroid is slow and pointless in a solid part
+      if (s.sparse_infill_density === "100%" && !s.sparse_infill_pattern) s.sparse_infill_pattern = "zig-zag";
+    if (!profile.filaments[set.filament]) set.filament = "PETG";
+    return { set, boxes };
+  }
+
+  // ---------- meshes: Float64Array, 9 numbers per triangle ----------
+  function parseStl(bytes) {
+    const d = new DataView(bytes.buffer, bytes.byteOffset, bytes.byteLength), n = d.getUint32(80, true), t = new Float64Array(9 * n);
+    for (let i = 0; i < n; i++) for (let k = 0; k < 9; k++) t[9 * i + k] = d.getFloat32(96 + 50 * i + 4 * k, true);
+    return t;
+  }
+  function toStl(tri) {                  // normals stay 0: every slicer works them out from the corners
+    const n = tri.length / 9, d = new DataView(new ArrayBuffer(84 + 50 * n));
+    d.setUint32(80, n, true);
+    for (let i = 0; i < n; i++) for (let k = 0; k < 9; k++) d.setFloat32(96 + 50 * i + 4 * k, tri[9 * i + k], true);
+    return new Uint8Array(d.buffer);
+  }
+  function box(lo, size) {
+    const c = i => [i & 1, i >> 1 & 1, i >> 2 & 1].map((b, a) => lo[a] + b * size[a]);
+    const f = [0, 2, 1, 1, 2, 3, 4, 5, 6, 5, 7, 6, 0, 1, 4, 1, 5, 4, 2, 6, 3, 3, 6, 7, 0, 4, 2, 2, 4, 6, 1, 3, 5, 3, 7, 5];
+    return Float64Array.from(f.flatMap(c));
+  }
+  const concat = (list) => { const o = new Float64Array(list.reduce((s, a) => s + a.length, 0)); let i = 0; for (const a of list) { o.set(a, i); i += a.length } return o };
+  function bounds(tri) {
+    const b = [Infinity, Infinity, Infinity, -Infinity, -Infinity, -Infinity];
+    for (let i = 0; i < tri.length; i++) { const a = i % 3; if (tri[i] < b[a]) b[a] = tri[i]; if (tri[i] > b[a + 3]) b[a + 3] = tri[i] }
+    return b;
+  }
+  function rotation(spec) {              // "x180", "x90,z45": turns about the axes one after the other
+    let R = [1, 0, 0, 0, 1, 0, 0, 0, 1];
+    for (const m of (spec || "").matchAll(/([xyz])\s*(-?[0-9.]+)/g)) {
+      const a = m[2] * Math.PI / 180, c = Math.cos(a), s = Math.sin(a);
+      const M = { x: [1, 0, 0, 0, c, -s, 0, s, c], y: [c, 0, s, 0, 1, 0, -s, 0, c], z: [c, -s, 0, s, c, 0, 0, 0, 1] }[m[1]];
+      R = R.map((_, i) => M[3 * (i / 3 | 0)] * R[i % 3] + M[3 * (i / 3 | 0) + 1] * R[3 + i % 3] + M[3 * (i / 3 | 0) + 2] * R[6 + i % 3]);
+    }
+    return R;
+  }
+  function move(tri, R, t = [0, 0, 0]) {
+    const o = new Float64Array(tri.length);
+    for (let i = 0; i < tri.length; i += 3) for (let a = 0; a < 3; a++) o[i + a] = R[3 * a] * tri[i] + R[3 * a + 1] * tri[i + 1] + R[3 * a + 2] * tri[i + 2] + t[a];
+    return o;
+  }
+  function overhang(tri) {               // area facing down more steeply than 45 degrees and not on the bed
+    const z0 = bounds(tri)[2]; let sum = 0;
+    for (let i = 0; i < tri.length; i += 9) {
+      const [ax, ay, az, bx, by, bz, cx, cy, cz] = tri.subarray(i, i + 9);
+      const x = (by - ay) * (cz - az) - (bz - az) * (cy - ay), y = (bz - az) * (cx - ax) - (bx - ax) * (cz - az), z = (bx - ax) * (cy - ay) - (by - ay) * (cx - ax);
+      const n = Math.hypot(x, y, z);
+      if (n > 1e-9 && z / n < -Math.SQRT1_2 - 1e-9 && Math.max(az, bz, cz) >= z0 + 0.05) sum += n / 2;
+    }
+    return sum;
+  }
+  function orient(tri, tag, colors) {    // the `print=` tag; "auto" = least overhang, then lowest (as the print files);
+                                         // several colours: lowest first, every layer with both costs filament changes
+    if (tag !== "auto") return tag || "";
+    let best = null;
+    for (const o of ["", "x90", "x180", "x270", "y90", "y270"]) {
+      const t = move(tri, rotation(o)), a = overhang(t), b = bounds(t), h = b[5] - b[2];
+      const k = colors > 1 ? [h, a] : [a, h];
+      if (!best || k[0] < best.k[0] - 1e-3 || (Math.abs(k[0] - best.k[0]) <= 1e-3 && k[1] < best.k[1])) best = { o, k };
+    }
+    return best.o;
+  }
+  function weld(tri) {
+    const at = new Map(), v = [], f = [], id = [0, 0, 0];
+    for (let i = 0; i < tri.length; i += 9) {
+      for (let k = 0; k < 3; k++) {
+        const x = Math.round(tri[i + 3 * k] * 1e4) / 1e4, y = Math.round(tri[i + 3 * k + 1] * 1e4) / 1e4, z = Math.round(tri[i + 3 * k + 2] * 1e4) / 1e4, key = x + "," + y + "," + z;
+        if (!at.has(key)) { at.set(key, v.length); v.push([x, y, z]) }
+        id[k] = at.get(key);
+      }
+      if (id[0] !== id[1] && id[1] !== id[2] && id[0] !== id[2]) f.push([...id]);
+    }
+    return { v, f };
+  }
+  // the separate pieces of one part, or null when it is one piece or they touch or lie inside one another (the inner
+  // skin of a hollow is a "piece" too); stacked = turned for printing, some hang in the air above others
+  function pieces(tri) {
+    const { v, f } = weld(tri), up = v.map((_, i) => i), find = x => { while (up[x] !== x) x = up[x] = up[up[x]]; return x };
+    for (const [a, b, c] of f) { up[find(b)] = find(a); up[find(c)] = find(a) }
+    const parts = new Map();
+    for (const t of f) { const r = find(t[0]); if (!parts.has(r)) parts.set(r, []); for (const i of t) parts.get(r).push(...v[i]) }
+    const list = [...parts.values()].map(p => ({ p, b: bounds(p) }));
+    const over = ({ b: c }, { b: d }) => c[0] < d[3] && d[0] < c[3] && c[1] < d[4] && d[1] < c[4], touch = ({ b: c }, { b: d }) => c[2] < d[5] + 0.05 && d[2] < c[5] + 0.05;
+    const pairs = (test) => list.some((c, i) => list.some((d, j) => j > i && test(c, d)));
+    if (list.length < 2 || pairs((c, d) => over(c, d) && touch(c, d))) return null;
+    return Object.assign(list.map(({ p, b }) => Float64Array.from(p, (x, i) => i % 3 === 2 ? x - b[2] : x)), { stacked: pairs(over) });      // each down on the bed
+  }
+
+  // ---------- parts -> things to print: a part, or the parts of one `plate=` tag printed together in place ----------
+  // parts: readParts() rows with `stl` (Uint8Array as modelled)
+  function units(parts, rows, profile) {
+    const groups = new Map();
+    for (const p of parts) { const k = p.tags.plate ? "plate " + p.tags.plate : p.id; if (!groups.has(k)) groups.set(k, []); groups.get(k).push(p) }
+    return [...groups.values()].flatMap(ps => {
+      let bodies = ps.map(p => ({ part: p, tri: parseStl(p.stl), ...settingsFor(p.id, rows, profile) }));
+      const tag = ps.map(p => p.tags.print).filter(Boolean).sort()[0], R = rotation(orient(concat(bodies.map(b => b.tri)), tag, new Set(ps.map(p => p.color)).size));
+      const seat = (list) => {           // centred on the origin, standing on z = 0; the boxes move along
+        const b = bounds(concat(list.map(x => x.tri))), t = [-(b[0] + b[3]) / 2, -(b[1] + b[4]) / 2, -b[2]], I = rotation("");
+        return { w: b[3] - b[0], d: b[4] - b[1], h: b[5] - b[2], bodies: list.map(x => ({ ...x, tri: move(x.tri, I, t), boxes: x.boxes.map(q => ({ ...q, tri: move(q.tri, I, t) })) })) };
+      };
+      const unit = (list, more) => ({ ...seat(list), brim: Math.max(...list.map(x => Math.max(x.set.brim_type && x.set.brim_type !== "no_brim" ? +(x.set.brim_width || 5) : 0, x.set.enable_support === "1" ? 3 : 0))),   // room round the part: brim, or supports reaching out
+        qty: Math.max(1, parseInt(ps[0].tags.qty) || 1), group: list[0].set.group || "", name: ps.length > 1 ? `${ps[0].label} (${ps.length} bodies)` : ps[0].label, ...more });
+      bodies = bodies.map(x => ({ ...x, tri: move(x.tri, R), boxes: x.boxes.map(q => ({ ...q, tri: move(box(q.lo, q.size), R) })) }));
+      const whole = unit(bodies);
+      if (ps.length > 1) return [whole];
+      // loose pieces modelled as one part: laid out one by one when asked for (split=1), when they do not fit as they
+      // stand or when turning the part stacked them; otherwise (the letters of a title) they keep their places, each down on the bed
+      const list = pieces(whole.bodies[0].tri);
+      if (list && !bodies[0].boxes.length && (list.stacked || bodies[0].set.split === "1" || whole.w > profile.bed[0] || whole.d > profile.bed[1]))
+        return list.map((tri, i) => unit([{ ...bodies[0], tri }], { name: `${ps[0].label} ${i + 1}`, piece: i + 1 }));
+      return list ? [unit([{ ...whole.bodies[0], tri: concat(list) }])] : [whole];
+    });
+  }
+
+  // ---------- plates ----------
+  const hits = (a, b) => a[0] < b[2] - 1e-6 && b[0] < a[2] - 1e-6 && a[1] < b[3] - 1e-6 && b[1] < a[3] - 1e-6;
+  // free space as the largest free rectangles [x0, y0, x1, y1] (MaxRects): cut `r` out of them
+  const cut = (free, r) => {
+    const out = free.flatMap(f => !hits(f, r) ? [f] : [[f[0], f[1], r[0], f[3]], [r[2], f[1], f[2], f[3]], [f[0], f[1], f[2], r[1]], [f[0], r[3], f[2], f[3]]]
+      .filter(q => q[2] - q[0] > 1 && q[3] - q[1] > 1));
+    return out.filter((a, i) => !out.some((b, j) => i !== j && b[0] <= a[0] && b[1] <= a[1] && b[2] >= a[2] && b[3] >= a[3] && (j < i || b.some((v, k) => v !== a[k]))));
+  };
+  function newPlate(P, key, tower, m = P.margin) {
+    const S = P.spacing, plate = { key, items: [], free: [[m, m, P.bed[0] - m + S, P.bed[1] - m + S]], tower: null };   // every item carries its gap
+    for (const [a, b, c, d] of P.exclude) plate.free = cut(plate.free, [a, b, c + S, d + S]);
+    if (tower) {                         // with ribs and brim, measured in sliced plates: 63 mm with 8 or 9 filaments, 71 mm with 15
+      const n = key.split(",").length, size = P.prime_tower + (n > 9 ? 26 : n > 3 ? 18 : 0), y = P.bed[1] - m - size;
+      plate.tower = [m + 3, y + 5.5]; plate.free = cut(plate.free, [m, y, m + size + S, P.bed[1] + S]);
+    }
+    return plate;
+  }
+  function place(plate, u, P) {
+    let best = null;
+    for (const angle of [0, 90, 45]) {   // 45 degrees only for long parts that fit no other way
+      if (angle === 45 && best) break;
+      const r = angle * Math.PI / 180, c = Math.abs(Math.cos(r)), s = Math.abs(Math.sin(r)), pad = 2 * u.brim + P.spacing;
+      const w = u.w * c + u.d * s + pad, d = u.w * s + u.d * c + pad;
+      for (const f of plate.free) {
+        const dx = f[2] - f[0] - w, dy = f[3] - f[1] - d;
+        if (dx < -1e-6 || dy < -1e-6) continue;
+        const score = Math.min(dx, dy);
+        if (!best || score < best.score) best = { score, angle, box: [f[0], f[1], f[0] + w, f[1] + d] };
+      }
+    }
+    if (!best) return false;
+    plate.free = cut(plate.free, best.box);
+    plate.items.push({ u, angle: best.angle, box: best.box, x: (best.box[0] + best.box[2] - P.spacing) / 2, y: (best.box[1] + best.box[3] - P.spacing) / 2 });
+    return true;
+  }
+  function arrange(list, P, notes) {
+    const plates = [];
+    let tower = true;
+    const all = list.flatMap(u => Array(u.qty).fill(u)).sort((a, b) => Math.max(b.w, b.d) - Math.max(a.w, a.d) || b.w * b.d - a.w * a.d);
+    for (const u of all) {
+      if (u.h > P.height) notes.add(`${u.name} is ${u.h.toFixed(0)} mm tall: more than the printer's ${P.height} mm`);
+      const colors = [...new Set(u.bodies.map(b => b.fil))].sort((a, b) => a - b), key = u.group + "|" + colors;   // one set of filaments per plate: no swaps for its neighbours
+      if (plates.some(p => p.key === key && place(p, u, P))) continue;
+      let p = newPlate(P, key, colors.length > 1), ok = place(p, u, P);
+      if (!ok && colors.length > 1) { p = newPlate(P, key, true, 1); ok = place(p, u, P) }   // closer to the edge before giving up the tower
+      if (!ok) {
+        p = newPlate(P, key, false, 1);  // a large part may come closer to the edge
+        if (!place(p, u, P)) {           // still too large: alone, in the middle
+          p.free = []; p.items.push({ u, angle: 0, box: [0, 0, 0, 0], x: P.bed[0] / 2, y: P.bed[1] / 2 });
+          notes.add(`${u.name} (${u.w.toFixed(0)} x ${u.d.toFixed(0)} mm) does not fit the ${P.bed[0]} x ${P.bed[1]} mm plate`);
+        }
+        if (colors.length > 1) { tower = false; notes.add(`No room for the prime tower beside ${u.name}: it is switched off`) }
+      }
+      p.group = u.group; plates.push(p);
+    }
+    for (const p of plates) {            // centre the layout where nothing is in the way
+      if (p.tower || !p.free.length) continue;
+      const b = [0, 1, 2, 3].map(k => p.items.reduce((v, i) => (k < 2 ? Math.min : Math.max)(v, i.box[k]), k < 2 ? Infinity : -Infinity));
+      const dx = (P.bed[0] + P.spacing - b[0] - b[2]) / 2, dy = (P.bed[1] + P.spacing - b[1] - b[3]) / 2;
+      if (p.items.some(i => P.exclude.some(e => hits([i.box[0] + dx, i.box[1] + dy, i.box[2] + dx, i.box[3] + dy], e)))) continue;
+      for (const i of p.items) { i.x += dx; i.y += dy }
+    }
+    // test pieces and other named groups first come, then the plates with most parts of one filament
+    plates.sort((a, b) => (b.group ? 1 : 0) - (a.group ? 1 : 0) || a.key.localeCompare(b.key, undefined, { numeric: true }));
+    return { plates, tower };
+  }
+
+  // purge volume between two colours, as Bambu Studio computes it (FlushVolCalc.cpp)
+  function purge(from, to, min) {
+    const rgb = c => [1, 3, 5].map(i => parseInt(c.slice(i, i + 2), 16) / 255), a = rgb(from), b = rgb(to);
+    const lum = c => 0.3 * c[0] + 0.59 * c[1] + 0.11 * c[2];
+    const hs = ([r, g, b]) => { const v = Math.max(r, g, b), d = v - Math.min(r, g, b); let h = !d ? 0 : v === r ? ((g - b) / d) % 6 : v === g ? (b - r) / d + 2 : (r - g) / d + 4; h *= Math.PI / 3; return [Math.cos(h) * d, Math.sin(h) * d, v] };
+    const p = hs(a), q = hs(b), la = lum(a), lb = lum(b);
+    let dist = Math.min(1.2, Math.hypot(p[0] - q[0], p[1] - q[1])), l;
+    if (lb >= la) l = Math.pow(lb - la, 0.7) * 560; else { l = (la - lb) * 80; dist = Math.min(0.67 * q[2] + 0.33 * p[2], dist) }
+    const e = 230 * dist;
+    return Math.min(900, Math.round(Math.max(60, Math.sqrt(e * e + l * l + e * l)) + min));
+  }
+
+  // ---------- Bambu Studio project ----------
+  const esc = s => String(s).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
+  const meta = (o, pad) => Object.entries(o).map(([k, v]) => `${pad}<metadata key="${k}" value="${esc(v)}"/>\n`).join("");
+  const only = (set, keys) => Object.fromEntries(Object.entries(set).filter(([k]) => keys.includes(k)));
+
+  // -> { files: [[path, text]], plates: [{ name, parts }], notes: [text] }
+  function project({ name, title, parts, settings, profile: P }) {
+    const notes = new Set(), every = units(parts, settings, P), needed = every.filter(u => u.bodies[0].set.skip !== "1");
+    const list = needed.length ? needed : every, fils = [];      // a skipped part the user asks for by itself is exported
+    if (list !== every && list.length < every.length) notes.add(`Left out, not needed with these settings: ${every.filter(u => !list.includes(u)).map(u => u.name).join(", ")}`);
+    for (const u of list) for (const b of u.bodies) {
+      const color = (b.set.color || b.part.color).toUpperCase(), type = b.set.filament;
+      let i = fils.findIndex(f => f.color === color && f.type === type);
+      if (i < 0) i = fils.push({ color, type }) - 1;
+      b.fil = i + 1;
+    }
+    const { plates, tower } = arrange(list, P, notes), model = [], config = [], items = [];
+    const KIND = { modify: "modifier_part", block: "support_blocker", enforce: "support_enforcer" };
+    let id = 0, uuid = 0;
+    const uid = () => `00000000-0000-4000-8000-${(++uuid).toString(16).padStart(12, "0")}`;
+    for (const u of list) {
+      const comps = [], cfg = [];
+      const add = (label, tri, subtype, extra) => {
+        const { v, f } = weld(tri);
+        model.push(`<object id="${++id}" p:UUID="${uid()}" type="model" name="${esc(label)}"><mesh><vertices>`, v.map(p => `<vertex x="${p[0]}" y="${p[1]}" z="${p[2]}"/>`).join(""),
+          "</vertices><triangles>", f.map(t => `<triangle v1="${t[0]}" v2="${t[1]}" v3="${t[2]}"/>`).join(""), "</triangles></mesh></object>\n");
+        comps.push(`<component objectid="${id}" p:UUID="${uid()}" transform="1 0 0 0 1 0 0 0 1 0 0 0"/>`);
+        cfg.push(`    <part id="${id}" subtype="${subtype}">\n${meta({ name: label, matrix: "1 0 0 0 0 1 0 0 0 0 1 0 0 0 0 1", ...extra }, "      ")}    </part>\n`);
+      };
+      for (const b of u.bodies) add(b.part.label, b.tri, "normal_part", { extruder: b.fil, ...only(b.set, P.part_keys) });
+      for (const b of u.bodies) for (const q of b.boxes) if (KIND[q.kind]) add(`${b.part.label} ${q.kind}`, q.tri, KIND[q.kind], only(q.set, P.box_keys));
+      model.push(`<object id="${++id}" p:UUID="${uid()}" type="model" name="${esc(u.name)}"><components>${comps.join("")}</components></object>\n`);
+      const objectSet = Object.assign({}, ...u.bodies.map(b => only(b.set, P.object_keys)).reverse());
+      config.push(`  <object id="${id}">\n${meta({ name: u.name, extruder: u.bodies[0].fil, ...objectSet }, "    ")}${cfg.join("")}  </object>\n`);
+      u.oid = id; u.copies = 0;
+    }
+    const cols = Math.ceil(Math.sqrt(plates.length)), names = [];
+    plates.forEach((p, k) => {           // Bambu Studio lays plates out in a grid, 1.2 beds apart
+      const ox = (k % cols) * P.bed[0] * 1.2, oy = -Math.floor(k / cols) * P.bed[1] * 1.2;
+      let inst = "";
+      for (const { u, angle, x, y } of p.items) {
+        const r = angle * Math.PI / 180, c = Math.cos(r).toFixed(6), s = Math.sin(r).toFixed(6), m = (-Math.sin(r)).toFixed(6);
+        items.push(`<item objectid="${u.oid}" p:UUID="${uid()}" transform="${c} ${s} 0 ${m} ${c} 0 0 0 1 ${(ox + x).toFixed(3)} ${(oy + y).toFixed(3)} 0" printable="1"/>\n`);
+        inst += `    <model_instance>\n${meta({ object_id: u.oid, instance_id: u.copies++, identify_id: 1000 + items.length }, "      ")}    </model_instance>\n`;
+      }
+      const labels = [...new Set(p.items.map(i => i.u.name))], types = [...new Set(p.items.flatMap(i => i.u.bodies.map(b => b.set.filament)))].join(" + ");
+      const n = `${p.group ? p.group + ": " : ""}${labels.slice(0, 3).join(", ")}${labels.length > 3 ? ` + ${labels.length - 3} more` : ""} (${types})`;
+      names.push({ name: n, parts: p.items.map(i => i.u.name), filaments: [...new Set(p.items.flatMap(i => i.u.bodies.map(b => fils[b.fil - 1].type + " " + fils[b.fil - 1].color)))] });
+      config.push(`  <plate>\n${meta({ plater_id: k + 1, plater_name: n, locked: "false" }, "    ")}${inst}  </plate>\n`);
+    });
+    // Only what differs is listed: Bambu Studio fills every other value from its own presets of these names
+    const changed = { ...P.defaults, ...(tower ? {} : { enable_prime_tower: "0" }) };
+    const project = { from: "project", name: "project_settings", version: "02.00.00.00", printer_settings_id: P.printer, printer_model: P.printer_model, print_settings_id: P.process,
+      filament_settings_id: fils.map(f => P.filaments[f.type].preset), filament_ids: fils.map(f => P.filaments[f.type].id), filament_type: fils.map(f => f.type), filament_colour: fils.map(f => f.color),
+      // Bambu Studio ignores the config when these two do not cover every filament (check_project_config)
+      filament_self_index: fils.map((_, i) => String(i + 1)), filament_extruder_variant: fils.map(() => "Direct Drive Standard"),
+      filament_diameter: fils.map(() => "1.75"),  // its length is the filament count for Preset::normalize
+      curr_bed_type: P.bed_type, nozzle_diameter: ["0.4"], different_settings_to_system: [Object.keys(changed).join(";"), ...fils.map(() => ""), ""], ...changed,
+      flush_volumes_matrix: fils.flatMap(a => fils.map(b => a === b ? "0" : String(purge(a.color, b.color, P.purge_min)))), flush_volumes_vector: fils.flatMap(() => ["140", "140"]), flush_multiplier: ["1"],
+      wipe_tower_x: plates.map(p => String(p.tower ? p.tower[0] : 15)), wipe_tower_y: plates.map(p => String(p.tower ? p.tower[1] : 200)) };
+    const xml = '<?xml version="1.0" encoding="UTF-8"?>\n';
+    const head = xml + '<model unit="millimeter" xml:lang="en-US" xmlns="http://schemas.microsoft.com/3dmanufacturing/core/2015/02" xmlns:BambuStudio="http://schemas.bambulab.com/package/2021" xmlns:p="http://schemas.microsoft.com/3dmanufacturing/production/2015/06" requiredextensions="p">\n'
+      + Object.entries({ Application: "BambuStudio-02.00.00.00", "BambuStudio:3mfVersion": "1", Title: title || name, License: "CC BY-NC-SA 4.0" }).map(([k, v]) => ` <metadata name="${k}">${esc(v)}</metadata>\n`).join("");
+    const report = list.map(u => `${u.name}${u.qty > 1 ? " x" + u.qty : ""}: ${u.w.toFixed(0)} x ${u.d.toFixed(0)} x ${u.h.toFixed(0)} mm, overhang ${overhang(concat(u.bodies.map(b => b.tri))).toFixed(0)} mm2, `
+      + u.bodies.map(b => Object.entries(b.set).map(([k, v]) => `${k}=${v}`).join(" ") + b.boxes.map(q => ` [${q.kind}]`).join("")).filter((x, i, a) => a.indexOf(x) === i).join(" / "));
+    return { plates: names, notes: [...notes], parts: report, files: [
+      ["[Content_Types].xml", xml + '<Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types"><Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/><Default Extension="model" ContentType="application/vnd.ms-package.3dmanufacturing-3dmodel+xml"/><Default Extension="config" ContentType="text/xml"/></Types>'],
+      ["_rels/.rels", xml + '<Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Target="/3D/3dmodel.model" Id="rel-1" Type="http://schemas.microsoft.com/3dmanufacturing/2013/01/3dmodel"/></Relationships>'],
+      ["3D/3dmodel.model", [head, " <resources>\n", ...model, ` </resources>\n <build p:UUID="${uid()}">\n`, ...items, " </build>\n</model>\n"]],
+      ["Metadata/model_settings.config", [xml, "<config>\n", ...config, "</config>\n"]],
+      ["Metadata/project_settings.config", JSON.stringify(project, null, 1)]] };
+  }
+  // every part as an STL, turned for printing and standing on the bed; parts of one multi-colour print keep their
+  // common origin, so a slicer can load them together as one object
+  function stls(parts, settings, profile) {
+    return units(parts, settings, profile).flatMap(u => u.bodies.map(b => [`${b.part.id}${u.piece ? `_${u.piece}` : ""}${u.qty > 1 ? `_x${u.qty}` : ""}.stl`, toStl(b.tri)]));
+  }
+
+  // ---------- zip ----------
+  const CRC = new Uint32Array(256).map((_, n) => { for (let k = 0; k < 8; k++) n = n & 1 ? 0xedb88320 ^ (n >>> 1) : n >>> 1; return n });
+  async function zip(files) {            // [[path, Uint8Array | text | [text]]] -> Blob
+    const out = [], dir = []; let at = 0;
+    for (const [path, content] of files) {
+      const data = content instanceof Uint8Array ? content : new Uint8Array(await new Blob([content].flat()).arrayBuffer());
+      const packed = new Uint8Array(await new Response(new Blob([data]).stream().pipeThrough(new CompressionStream("deflate-raw"))).arrayBuffer());
+      let crc = -1; for (let i = 0; i < data.length; i++) crc = CRC[(crc ^ data[i]) & 255] ^ (crc >>> 8);
+      const fn = enc.encode(path), h = new DataView(new ArrayBuffer(26));      // the fields both headers share
+      [[0, 20], [2, 0x800], [4, 8], [6, 0], [8, 33]].forEach(([o, v]) => h.setUint16(o, v, true));
+      h.setUint32(10, ~crc >>> 0, true); h.setUint32(14, packed.length, true); h.setUint32(18, data.length, true); h.setUint16(22, fn.length, true);
+      const extra = new DataView(new ArrayBuffer(14)); extra.setUint32(10, at, true);
+      out.push(Uint8Array.of(80, 75, 3, 4), h.buffer, fn, packed);
+      dir.push(Uint8Array.of(80, 75, 1, 2, 20, 0), h.buffer, extra.buffer, fn);
+      at += 30 + fn.length + packed.length;
+    }
+    const size = dir.reduce((s, b) => s + b.byteLength, 0), end = new DataView(new ArrayBuffer(22));
+    end.setUint32(0, 0x06054b50, true); end.setUint16(8, files.length, true); end.setUint16(10, files.length, true); end.setUint32(12, size, true); end.setUint32(16, at, true);
+    return new Blob([...out, ...dir, end.buffer], { type: "application/zip" });
+  }
+  // OpenSCAD's echo of [parts, print_settings] (the line holding `PRINT_JSON = `) -> { parts, settings }
+  function readEcho(log) {
+    const m = /PRINT_JSON = (\[.*\])/.exec(log);
+    if (!m) throw new Error("the model's parts table could not be read");
+    const [parts, settings] = JSON.parse(m[1].replace(/\bundef\b/g, "null"));
+    return { parts: readParts(parts), settings };
+  }
+  // what a page says after the export (one line per plate and note)
+  const summary = r => [`${r.plates.length} plate${r.plates.length === 1 ? "" : "s"}, grouped by filament:`, ...r.plates.map((p, i) => `${i + 1}. ${p.name}`), ...r.notes.map(n => n + ".")].join("\n");
+  return { readEcho, summary, project, stls, zip };
+})();
+if (typeof module !== "undefined") module.exports = PrintExport;
+
+const PRINT_PROFILE = {
+ "printer": "Bambu Lab P1S 0.4 nozzle",
+ "printer_model": "Bambu Lab P1S",
+ "process": "0.20mm Standard @BBL X1C",
+ "bed_type": "Textured PEI Plate",
+ "bed": [256, 256],
+ "height": 250,
+ "exclude": [[0, 0, 18, 28]],
+ "margin": 5,
+ "spacing": 5,
+ "prime_tower": 45,
+ "purge_min": 107,
+ "filaments": {
+  "PETG": {"preset": "Generic PETG", "id": "GFG99"},
+  "TPU": {"preset": "Generic TPU", "id": "GFU99"},
+  "PLA": {"preset": "Generic PLA", "id": "GFL99"},
+  "ASA": {"preset": "Generic ASA", "id": "GFB98"}
+ },
+ "defaults": {"wall_loops": "3", "sparse_infill_density": "20%", "sparse_infill_pattern": "gyroid"},
+ "export_keys": ["filament", "color", "group", "split", "skip"],
+ "object_keys": ["layer_height", "seam_position", "elefant_foot_compensation", "xy_hole_compensation", "xy_contour_compensation",
+  "brim_type", "brim_width", "brim_object_gap", "enable_support", "support_type", "support_style", "support_threshold_angle",
+  "support_on_build_plate_only", "support_critical_regions_only", "support_remove_small_overhang", "support_top_z_distance",
+  "support_bottom_z_distance", "support_object_xy_distance", "support_interface_top_layers", "support_interface_bottom_layers",
+  "support_interface_spacing", "support_expansion", "bridge_no_support", "max_bridge_length"],
+ "part_keys": ["wall_loops", "sparse_infill_density", "sparse_infill_pattern", "infill_direction", "top_shell_layers",
+  "top_shell_thickness", "bottom_shell_layers", "bottom_shell_thickness", "top_surface_pattern", "bottom_surface_pattern",
+  "ironing_type", "outer_wall_speed", "inner_wall_speed", "sparse_infill_speed", "internal_solid_infill_speed", "top_surface_speed", "bridge_speed"],
+ "box_keys": ["sparse_infill_density", "sparse_infill_pattern", "infill_direction", "top_shell_layers", "top_shell_thickness",
+  "bottom_shell_layers", "bottom_shell_thickness", "top_surface_pattern", "bottom_surface_pattern", "ironing_type"]
+}
+;
+
+const CFG = Object.assign({ uploads: {} }, MODEL.config || {});
+const MAIN_DIR = MODEL.main.split("/").slice(0, -1).join("/");
+const UPLOADS = {};                     // file path (as OpenSCAD sees it, from the root) -> STL bytes
 $("title").textContent = MODEL.name.replace(/_/g, " ").replace(/\b\w/g, c => c.toUpperCase());
 $("subtitle").textContent = MODEL.title;
 
@@ -187,10 +565,43 @@ for (const p of MODEL.params) {
   }
   inp.id = id; inp.name = p.name;
   row.append(lab, inp);
+  if (CFG.uploads[p.name]) {             // file picker: the STL is moved into the model's frame and handed to OpenSCAD
+    row.classList.add("wide");
+    if (/^uploads\//.test(inp.value)) inp.value = "";   // files are not kept between visits
+    const f = document.createElement("input"); f.type = "file"; f.accept = CFG.uploads[p.name][0] === "svg" ? ".svg,image/svg+xml" : ".stl,model/stl"; f.id = "file_" + p.name;
+    f.setAttribute("aria-label", "Upload an STL file for " + p.name);
+    f.onchange = () => f.files[0] && upload(p, f.files[0], CFG.uploads[p.name]);
+    row.appendChild(f);
+  }
   if (p.comment) { const h = document.createElement("div"); h.className = "help"; h.textContent = p.comment; row.appendChild(h) }
   sections[p.section].appendChild(row);
   inp.addEventListener("input", () => markChanged());
   inp.addEventListener("change", () => markChanged());
+}
+async function upload(p, file, anchor) {
+  const st = $("status");
+  if (anchor[0] === "svg") {            // an SVG goes to OpenSCAD as it is (the model sizes it)
+    const name = "uploads/" + p.name + ".svg";
+    UPLOADS[(MAIN_DIR ? MAIN_DIR + "/" : "") + name] = new Uint8Array(await file.arrayBuffer());
+    $("p_" + p.name).value = name; markChanged();
+    st.textContent = `${file.name}: loaded. Press Generate.`; st.hidden = false;
+    return;
+  }
+  try {
+    let geo = loader.parse(await file.arrayBuffer());
+    if (geo.index) geo = geo.toNonIndexed();
+    geo.computeBoundingBox();
+    const b = geo.boundingBox, at = (a, lo, hi) => a === "min" ? -lo : a === "max" ? -hi : a === "mid" ? -(lo + hi) / 2 : 0;
+    geo.translate(at(anchor[0], b.min.x, b.max.x), at(anchor[1], b.min.y, b.max.y), at(anchor[2], b.min.z, b.max.z));
+    const pos = geo.attributes.position.array, n = pos.length / 9;
+    const out = new DataView(new ArrayBuffer(84 + 50 * n)); out.setUint32(80, n, true);
+    for (let i = 0; i < n; i++) for (let k = 0; k < 9; k++) out.setFloat32(84 + 50 * i + 12 + 4 * k, pos[9 * i + k], true);
+    const name = "uploads/" + p.name + ".stl";
+    UPLOADS[(MAIN_DIR ? MAIN_DIR + "/" : "") + name] = new Uint8Array(out.buffer);
+    $("p_" + p.name).value = name; markChanged();
+    const s = b.getSize(new THREE.Vector3());
+    st.textContent = `${file.name}: ${n.toLocaleString()} triangles, ${s.x.toFixed(1)} × ${s.y.toFixed(1)} × ${s.z.toFixed(1)} mm. Press Generate.`; st.hidden = false;
+  } catch (e) { st.textContent = `${file.name}: not a readable STL file (${e.message || e})`; st.hidden = false }
 }
 function rawValue(p) {
   const inp = $("p_" + p.name);
@@ -285,7 +696,7 @@ renderer.setPixelRatio(Math.min(devicePixelRatio, 2));
 stage.prepend(renderer.domElement);
 const scene = new THREE.Scene();
 const camera = new THREE.PerspectiveCamera(35, 1, 1, 20000);
-camera.up.set(0, 0, 1);
+camera.up.set(0, CFG.view === "wall" ? 1 : 0, CFG.view === "wall" ? 0 : 1);   // wall frame: Y up, front = +Z
 const controls = new OrbitControls(camera, renderer.domElement);
 controls.enableDamping = true;
 scene.add(new THREE.HemisphereLight(0xffffff, 0x445048, 1.6));
@@ -308,7 +719,8 @@ function fitView() {
   const c = b.getCenter(new THREE.Vector3()), s = b.getSize(new THREE.Vector3());
   const r = Math.max(s.x, s.y, s.z * 2) * 0.5;
   const dist = r / Math.tan(THREE.MathUtils.degToRad(camera.fov / 2)) / Math.min(1, camera.aspect) * 1.05;
-  camera.position.set(c.x - dist * 0.18, c.y - dist * 0.72, c.z + dist * 0.68);
+  if (CFG.view === "wall") camera.position.set(c.x + dist * 0.3, c.y + dist * 0.25, c.z + dist * 0.92);
+  else camera.position.set(c.x - dist * 0.18, c.y - dist * 0.72, c.z + dist * 0.68);
   controls.target.copy(c); camera.near = dist / 100; camera.far = dist * 20; camera.updateProjectionMatrix();
 }
 function showDims() {
@@ -318,11 +730,45 @@ function showDims() {
   const s = b.getSize(new THREE.Vector3());
   $("dims").textContent = `${s.x.toFixed(1)} × ${s.y.toFixed(1)} × ${s.z.toFixed(1)} mm`;
 }
+// ---------- pose: pull-apart + motion (parts tagged move= / turn= follow the animate parameter, no re-render) ----------
+const ANIM = CFG.animate && MODEL.params.find(p => p.name === CFG.animate) && MODEL.parts.some(p => p.motion) ? CFG.animate : null;
+let animA = 0, animP0 = 0, playing = 0;  // shown value, value the meshes were rendered at, play start time
+function poseMatrix(p, k) {
+  const M = new THREE.Matrix4().makeTranslation(p.explode[0] * k, p.explode[1] * k, p.explode[2] * k);
+  const d = animA - animP0;
+  if (ANIM && p.motion && d) {
+    const mv = p.motion.move, t = p.motion.turn, o = p.motion.orbit;
+    if (mv) M.multiply(new THREE.Matrix4().makeTranslation(mv[0] * d, mv[1] * d, mv[2] * d));
+    if (o) {                             // the point o[7..9] swings round the axis, the part shifts with it without turning
+      const c = new THREE.Vector3(o[7], o[8], o[9]), q = c.clone().sub(new THREE.Vector3(o[3], o[4], o[5]))
+        .applyAxisAngle(new THREE.Vector3(o[0], o[1], o[2]).normalize(), THREE.MathUtils.degToRad(o[6] * d))
+        .add(new THREE.Vector3(o[3], o[4], o[5])).sub(c);
+      M.multiply(new THREE.Matrix4().makeTranslation(q.x, q.y, q.z));
+    }
+    if (t) M.multiply(new THREE.Matrix4().makeTranslation(t[3], t[4], t[5]))
+            .multiply(new THREE.Matrix4().makeRotationAxis(new THREE.Vector3(t[0], t[1], t[2]).normalize(), THREE.MathUtils.degToRad(t[6] * d)))
+            .multiply(new THREE.Matrix4().makeTranslation(-t[3], -t[4], -t[5]));
+  }
+  return M;
+}
 function applyExplode() {
   const k = +$("explode").value * 1.6;
-  for (const p of MODEL.parts) { const m = meshes[p.id]; if (m) m.position.set(p.explode[0] * k, p.explode[1] * k, p.explode[2] * k) }
+  for (const p of MODEL.parts) { const m = meshes[p.id]; if (m) { m.matrixAutoUpdate = false; m.matrix.copy(poseMatrix(p, k)) } }
+  group.updateMatrixWorld(true);
 }
 $("explode").oninput = applyExplode;
+if (ANIM) {
+  $("animbox").hidden = false; $("play").hidden = false; $("animname").textContent = ANIM;
+  $("anim").oninput = () => { playing = 0; $("play").textContent = "Play"; animA = +$("anim").value; applyExplode() };
+  $("play").onclick = () => {
+    playing = playing ? 0 : performance.now() - Math.acos(1 - 2 * animA) / Math.PI * 1500;   // continue from the shown value
+    $("play").textContent = playing ? "Stop" : "Play";
+  };
+  (function tick(now) {                  // 3 s cycle: 0 -> 1 -> 0
+    if (playing) { animA = (1 - Math.cos((now - playing) / 1500 * Math.PI)) / 2; $("anim").value = animA; applyExplode() }
+    requestAnimationFrame(tick);
+  })(performance.now());
+}
 $("fit").onclick = fitView;
 
 // ---------- parts tray ----------
@@ -352,9 +798,37 @@ function download(data, name, type) {
   document.body.appendChild(a); a.click(); a.remove();
   setTimeout(() => URL.revokeObjectURL(a.href), 4000);
 }
-$("dlall").onclick = async () => {
-  for (const p of MODEL.parts) if (state[p.id]?.stl) { download(state[p.id].stl, `${MODEL.name}_${p.id}.stl`, "model/stl"); await new Promise(r => setTimeout(r, 350)) }
-};
+// zip and 3MF: the ticked parts as last generated; which parts these settings use and how to print them comes from the model
+let lastDefs = null;
+async function exportAll(button, make) {
+  const label = button.textContent, say = (t) => { $("exportnote").textContent = t };
+  const shown = MODEL.parts.filter(p => state[p.id]?.stl && $("vis_" + p.id).checked), my = gen;
+  if (!shown.length) return say("Nothing to export: no part is ticked.");
+  setExports(false); button.textContent = "Exporting…";
+  try {
+    const probe = (MAIN_DIR ? MAIN_DIR + "/" : "") + "_print_probe.scad";
+    const src = `include <${MODEL.main.split("/").pop()}>\necho(PRINT_JSON=[parts, is_undef(print_settings) ? [] : print_settings]);\n`;
+    const stl = Object.fromEntries(shown.map(p => [p.id, state[p.id].stl]));
+    const r = await runJob({ files: FILES.concat(Object.entries(UPLOADS), [[probe, enc.encode(src)]]), main: probe, part: "__none__", defs: lastDefs });
+    if (my !== gen) throw new Error("the parts are being generated again, export when they are ready");
+    const { parts, settings } = PrintExport.readEcho(r.log.join("\n"));
+    const list = parts.filter(p => stl[p.id]).map(p => ({ ...p, stl: stl[p.id] }));
+    const failed = MODEL.parts.filter(p => state[p.id]?.failed).map(p => p.label);
+    say([await make(list, settings), ...(failed.length ? [`Not in the file, they failed to render: ${failed.join(", ")}.`] : [])].join("\n"));
+  } catch (e) { say("Export failed: " + (e.message || e)) }
+  button.textContent = label; if (my === gen) setExports(true);
+}
+function setExports(on) { $("dlall").disabled = $("dl3mf").disabled = !on }
+$("dlall").onclick = (e) => exportAll(e.target, async (parts, settings) => {
+  const files = PrintExport.stls(parts, settings, PRINT_PROFILE);
+  download(await PrintExport.zip(files), MODEL.name + "_stl.zip", "application/zip");
+  return `${files.length} STL${files.length === 1 ? "" : "s"}, turned for printing.`;
+});
+$("dl3mf").onclick = (e) => exportAll(e.target, async (parts, settings) => {
+  const r = PrintExport.project({ name: MODEL.name, title: MODEL.title, parts, settings, profile: PRINT_PROFILE });
+  download(await PrintExport.zip(r.files), MODEL.name + ".3mf", "model/3mf");
+  return PrintExport.summary(r);
+});
 $("dlscad").onclick = () => {
   let src = MODEL.files[MODEL.main].text;
   for (const p of MODEL.params) {
@@ -368,9 +842,25 @@ $("dlscad").onclick = () => {
 let gen = 0;
 async function generate() {
   const my = ++gen;
-  if (worker && pending.size) { worker.terminate(); worker = null; pending.clear() }
-  $("gen").disabled = true;
-  const defs = MODEL.params.map(p => `${p.name}=${rawValue(p)}`);
+  if (worker && pending.size) { worker.terminate(); worker = null; const open = [...pending.values()]; pending.clear(); for (const cb of open) cb({ log: [] }) }   // an export waiting for its answer must end too
+  $("gen").disabled = true; setExports(false);
+  const defs = lastDefs = MODEL.params.map(p => `${p.name}=${rawValue(p)}`);
+  if (ANIM) {
+    animP0 = Math.max(0, Math.min(1, +rawValue(MODEL.params.find(p => p.name === ANIM)) || 0)); animA = animP0; $("anim").value = animA;
+    // the motion tags depend on the settings (gear size, travel, mode): read them from the model as set now
+    const probe = (MAIN_DIR ? MAIN_DIR + "/" : "") + "_motion_probe.scad";
+    const src = `include <${MODEL.main.split("/").pop()}>\necho(MOTION_JSON=[for (r=parts) [r[0], [for (t=r) if (is_string(t) && len(t) > 5 && (let(h = str(t[0], t[1], t[2], t[3], t[4])) h == "move=" || h == "turn=" || (h == "orbit" && t[5] == "="))) t]]]);\n`;
+    const r = await runJob({ files: FILES.concat(Object.entries(UPLOADS), [[probe, enc.encode(src)]]), main: probe, part: "__none__", defs });
+    if (my !== gen) return;
+    const line = r.log.find(l => l.includes("MOTION_JSON"));
+    try {
+      const rows = JSON.parse(line.slice(line.indexOf("[")).replace(/\bundef\b/g, "null"));
+      for (const p of MODEL.parts) {
+        const row = rows.find(x => x[0] === p.id); p.motion = undefined;
+        for (const t of row ? row[1] : []) { const m = /^(move|turn|orbit)=(.*)$/.exec(t); if (m) (p.motion = p.motion || {})[m[1]] = m[2].split(",").map(Number) }
+      }
+    } catch (e) {}                      // keep the motion read when the page was built
+  }
   const logOut = [], seen = new Set();
   for (const p of MODEL.parts) setRow(p.id, "queued", "", "");
   const t0 = performance.now(); let done = 0, failed = 0, first = true;
@@ -379,7 +869,7 @@ async function generate() {
     $("status").textContent = `Rendering ${p.label} (${done + 1}/${MODEL.parts.length})…`; $("status").hidden = false;
     setRow(p.id, "rendering", "", "");
     const t = performance.now();
-    const r = await runJob({ files: FILES, main: MODEL.main, part: p.id, defs });
+    const r = await runJob({ files: FILES.concat(Object.entries(UPLOADS)), main: MODEL.main, part: p.id, defs });
     if (my !== gen) return;
     done++;
     const msgs = r.log.filter(s => /WARNING|ERROR|ECHO|TRACE/.test(s) && !/localization/.test(s));
@@ -390,7 +880,7 @@ async function generate() {
     const empty = !r.stl || r.stl.length <= 84;
     if (empty) {
       const err = msgs.some(s => /ERROR/.test(s));
-      if (err) failed++;
+      if (err) { failed++; state[p.id].failed = true }
       setRow(p.id, err ? "error" : "not used", err ? "err" : "", "");
       continue;
     }
@@ -410,7 +900,7 @@ async function generate() {
   for (const s of logOut) { const sp = document.createElement("span"); if (/ERROR/.test(s)) sp.className = "e"; sp.textContent = s + "\n"; $("log").appendChild(sp) }
   $("status").textContent = failed ? `${failed} part(s) failed. See OpenSCAD messages.` : `Done in ${((performance.now() - t0) / 1000).toFixed(1)} s`;
   setTimeout(() => { if (my === gen && !failed) $("status").hidden = true }, 2500);
-  $("gen").disabled = false;
+  $("gen").disabled = false; setExports(true);
 }
 $("gen").onclick = generate;
 generate();

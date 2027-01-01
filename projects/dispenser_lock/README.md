@@ -83,17 +83,32 @@ Then push the clip onto the dispenser's band from the front: its open side goes 
 
 ## Print
 
-PETG. Ring with bar and housing upside down (as in the print file); wedge, pusher and handle as in the print files.
-Push option: the plunger on its side with the track up (no support). Cam option: cam on its front face, shaft on its flat, knob on its back. The print files hold the default (wedge) set; for the cam export the ring, cam, shaft and knob from the configurator with `mechanism = "cam"` (its ring has the bar with the click tongue).
+**Print notes** (calculated starting values, set in the 3MF export): everything in PETG, one colour, all parts on one plate
+(default set: about 1.5 h and 40 g sliced). The print files hold the default (wedge) set; for the cam export the ring, cam, shaft and
+knob from the configurator with `mechanism = "cam"` (its ring has the bar with the click tongue).
+
+- Ring with bar and housing: upside down, so the clip bends along its layers. Walls fill the clip (5 for a 4 mm ring), solid infill in the bar
+  where it hangs from the clip. Wedge and push: tree supports from the plate, only under the housing's flat top; the wedge cavity,
+  channels, gate slot and pin holes stay free. Cam: no supports; the click tongue is held at both ends and prints as a
+  22 mm bridge over its 1.2 mm slot. Check that the slot is open (run a thin blade through it) before you mount the knob.
+- Handle: lying down with tree supports, so a push by hand does not split its layers (solid walls). Clean the stick where
+  the support was and turn that side away from the notch.
+- Wedge on its side, pusher on its flat bottom: no supports, clean sliding faces.
+- Push: plunger standing on its button, 0.12 mm layers and a brim, no supports in the track; follower arm flat.
+- Cam: cam on its front face with 0.12 mm layers, shaft on its flat, knob on its back; no supports.
+- Anti-twist jaws: standing, solid, with a brim. Trim the brim off completely, or the tongues do not go into their grooves.
+
+The test clips of the [measuring kit](../dispenser_gauge) use the same walls, so they show how this clip grips. The real clip is taller
+(14 mm, the test clips 8 mm by default), so it takes about 1.75 times the force to snap on (calculated: force grows with the height).
 
 The pusher's back end, the only part that touches the paddle, is a smooth dome that pushes straight in without sliding.
 
 Cam option: the presser (the part that rides on the paddle) has no edges: a rounded base, smooth flanks and a ball on top, the
 largest ball that keeps the flank at 40° (with a large `press` it can't stay that gentle: then it is the fattest ball
 that fits, and a WARNING asks for more `reach` and `cam_w`). For the smoothest finish print the cam with 0.12 mm
-layers, sand the presser (400 then 800 grit, wet) and, if you like, cover it with a piece of PTFE (Teflon) tape.
+layers (the 3MF export does), sand the presser (400 then 800 grit, wet) and, if you like, cover it with a piece of PTFE (Teflon) tape.
 Keep `press` at the paddle's real travel at the lock's height: every extra mm makes the presser taller and steeper.
-The click tongue in the bar bends 1.7 % at most (2 % limit, knob pressed against the bar), checked with `probe = 1`. A rib in front of the bar stiffens its joint to the clip (about 0.02 mm of flex at the axle under a 10 N paddle, in the report). Every outer edge is chamfered, the cam's back edge by 0.8 mm.
+The click tongue, the bar's bottom edge, bends 1.6 % at most (2 % limit, knob pressed against the bar), checked with `probe = 1`. A rib in front of the bar stiffens its joint to the clip (about 0.02 mm of flex at the axle under a 10 N paddle, in the report). Every outer edge is chamfered, the cam's back edge by 0.8 mm.
 
 ## Parts
 

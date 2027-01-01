@@ -135,13 +135,22 @@ att_note = attach_type != "none" && base_shape == "none" ? "attachment left out:
            str(bt > base_t ? str("base made ", bt, " mm thick for the attachment sockets") : "",
                bt > base_t && a_fit[2] != "" ? "; " : "", a_fit[2]);
 
+// raised artwork prints on top of the base (one filament change); a flush inlay prints face down on the plate
+face_down = art_style == "inlay" && base_shape != "none";
+print_tag = face_down ? "print=x180" : "print=x0";
 parts = concat([
-  ["base", "Base",    "PLA black", [0,0,-10], COL_BLACK],
-  ["art",  "Artwork", "PLA white", [0,0,10],  COL_WHITE, str("pieces=", source == "exact" ? 29 : 32)]],
+  ["base", "Base",    "PETG black", [0,0,-10], COL_BLACK, "plate=logo", print_tag, "mat=PETG black"],
+  ["art",  "Artwork", "PETG white", [0,0,10],  COL_WHITE, str("pieces=", source == "exact" ? 29 : 32), "plate=logo", print_tag, "mat=PETG white"]],
   attach_rows(a_type, len(a_x), attach_joint, opts=a_opts));
 checks = a_type == "none" ? [] : [["attach", "base", "clear"]];
 report = [ ["artwork width", logo_width], ["artboard", PXW*k], ["thinnest line (mm)", STROKE*k], ["base thickness", bt],
            ["attachment plates", a_type == "none" ? 0 : len(a_x)], ["attachment as asked", att_note == "" ? 1 : 0] ];
+// how to print it, for the configurators' 3MF export: ["part ids", "key=value", ...]; every key: docs/printing.md
+print_settings = [
+  ["base", "sparse_infill_density=15%"],                          // decorative: the skins of a 2.4 mm plate do the work
+  each attach_socket_print("base", a_type, a_size, a_x, a_y, bt, down=!face_down),   // solid round the sockets, support under their ceilings
+  each attach_print(a_type, attach_joint, a_opts, colour=COL_BLACK)      // hidden behind the logo: the base's black, no third filament
+];
 if (STROKE*k < 0.8) echo(str("WARNING: at ", logo_width, " mm the banner outlines are ", STROKE*k, " mm wide; use at least ", ceil(0.8/STROKE*bv_art_w()), " mm for a 0.4 mm nozzle"));
 
 

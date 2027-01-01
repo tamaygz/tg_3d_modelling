@@ -37,6 +37,16 @@
   convex, fluted = concave with a floor, ribbed = flat); tied like waves when cut through; touching ribs stay
   touching when fitted round a wall.
 
+## 2026-12-31 – print settings
+- `print_settings` table for the 3MF export: PETG instead of PLA, one colour, 15% infill, 0.12 mm layers for weaves and fine relief steps, supports only under raised box walls deeper than 1 mm (calculated, not printed).
+
+## 2026-12-31 – openings stay inside their cells
+- `_pat_open` (drops openings narrower than `min_opening`) grew the rest back with sharp corners, which overshoots at
+  acute ones: it ate the ribs between two openings where the edge of a panel cuts the cells. The result is now cut
+  back to the drawn cells. Thinnest ribs before -> after: ripples 0.93 -> 1.99, voronoi 0.83 -> 1.50, fish scales
+  0.43 -> 0.78 mm. Checked on 16 patterns at 10 heights: no opening is larger than before.
+- Check parts `hw_ribs` / `hw_openings` (sample view, cut through) and 4 test variants; they fail with the old library.
+
 ## Prints and feedback
 - (none yet)
 

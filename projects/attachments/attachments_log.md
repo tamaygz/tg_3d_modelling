@@ -88,6 +88,17 @@
   the curved coupon is the wall patch inside the pad's footprint, printed face down. Too small a radius: the
   smallest that works is used, with a WARNING.
 
+## 2026-12-31 – print settings
+- `print_settings` table; PETG throughout; `attach_print()` in the library sets walls, infill and supports for all plate types. Print tags are now
+  fixed instead of `auto`: wall side up, clamp / pipe / roof / fin on their side, clamp screw upright, angle adapter core
+  down, and the tilt of an angle joint is undone. Sliced with Bambu Studio, nothing printed.
+
+## v5.5 (2026-12-31) – angle adapter's snap arms free
+- The wedge stood directly under the four snap arms (89 mm² fused on M), so they could not bend and the adapter could not snap
+  in. `attach_arm_room()` cuts 0.6 mm (three layers) out of the wedge there; the same gap the clamp has.
+- Check part `hw_arms` = that room under every core; checked against the plate, ball plate and angle adapter for all types. Only the
+  angle adapter was fused.
+
 ## Prints and feedback
 - (none yet)
 

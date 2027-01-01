@@ -54,14 +54,20 @@ module _container_rrect(size, r=0) {
 // along the pattern's ribs and never ends next to an opening. The openings (pattern cells of child 0, the outline
 // the pattern fills, with the panel's border) are grown from the zone in steps smaller than a rib, so the growth
 // fills each opening it reaches but never jumps a rib into the next one. Only for patterns with openings.
-module _container_snap_2d(p, mode, size, border) {
+// The growth repeats the openings once per step, which costs gigabytes of memory: they are taken as drawn
+// (min_opening 0; slivers are solid in the panel anyway), and wall facets out of the zones' reach skip it
+// (zones = rows [centre x, any, width, ...] in the strip frame; undef = always grow).
+module _container_snap_2d(p, mode, size, border, zones) {
+    children(1);
     if (mode == "through_cut" || mode == "open_lattice") {
         f = pattern_features(p);
         step = max(0.25, 0.4*f[0]);                     // well under a rib, round: never reaches past one
         k = min(60, ceil((f[1] + 2*f[0])/step) + 1);
-        union() { children(1); _container_grow_2d(k, step) { pattern_cutout_2d(p, size, inset=border) children(0); children(1); } }
+        raw = is_string(p) ? pattern_spec(p, min_opening=0) : [for (i=[0:len(p)-1]) i == 10 ? 0 : p[i]];
+        near = is_undef(zones) || is_undef($pat_window) ||
+            len([for (z=zones) if (abs(z[0] - $pat_window[0][0]) < (z[2] + $pat_window[1][0])/2 + 2*step) 1]) > 0;
+        if (near) _container_grow_2d(k, step) { pattern_cutout_2d(raw, size, inset=border) children(0); children(1); }
     }
-    else children(1);
 }
 module _container_grow_2d(k, step) {
     intersection() {
@@ -82,7 +88,7 @@ module _container_wall(pts, e0, e1, t, h, hf, p, mode, border, depth, lining_t, 
     has_s = len(mzones) > 0;
     pp = is_undef(anchor) ? p : pattern_shift(p, [container_u(pts, anchor) + dx, 0]);
     // the solid areas that snap (mounting zone, snap = true plain areas), grown to the pattern openings they touch
-    module mount_area() { _container_snap_2d(pp, mode, [L + 1, h], border) { polygon(strip); _container_plain_2d(mzones, h); } }
+    module mount_area() { _container_snap_2d(pp, mode, [L + 1, h], border, mzones) { polygon(strip); _container_plain_2d(mzones, h); } }
     module plain_area() { _container_plain_2d(zones, h); if (has_s) offset(delta=0.15) mount_area(); }   // overlaps the ribs a hair (facets are pulled in by SHELL_SHRINK)
     // with openings in the wall, the pattern is laid over the whole wall (its bands follow the wall's edges only)
     // and the snapped zone is cut out of it in 2D: cutting the zone out of the pattern's outline instead would put
@@ -266,10 +272,10 @@ module _container_recess_cut(p, sz, t, depth, up) {
 module _container_relief_cut(p, sz, t, h, flat=false, frame=0) {
     sp = _ps(p); K = flat ? 1 : pattern_levels(sp); w = _pat_win(sz); $sd_cache = flat ? undef : _pat_level_cache(sp, sz);
     for (k=[1:K]) let(zk = k == 1 ? 0 : h*_pat_level_top(sp, k - 1, K))
-        translate([0, 0, t + (k == 1 ? -0.2 : zk + 0.01)]) linear_extrude(h - zk + 1.2) _container_taper_cut(h - zk) shell_window_2d() _pat_open(max(0.3, sp[10]))
+        translate([0, 0, t + (k == 1 ? -0.2 : zk + 0.01)]) linear_extrude(h - zk + 1.2) _container_taper_cut(h - zk) shell_window_2d() _pat_trim(max(0.3, sp[10]))
             difference() {
                 offset(delta=0.5) children();
-                _pat_open(0.4) union() {                           // the ribs (without stubs too thin to print), and the frame
+                _pat_trim(0.4) union() {                           // the ribs (without stubs too thin to print), and the frame
                     intersection() {
                         children();
                         if (K == 1) _pat_place(sp) _pat_gen_2d(sp, _pat_cover(sp, w[1]), _pat_gcenter(sp, w[0]));
@@ -712,6 +718,16 @@ module container_round_attach(part, m, opts, z_bottom=0, z_top=100, joint="none"
 }
 function container_round_rows(type, m, joint="none", opts=undef) =
     attach_rows(is_undef(m) ? "none" : type, is_undef(m) ? 0 : len(m[2]), joint, is_undef(m) ? [0, 40, 0] : 40*[cos(m[3]), sin(m[3]), 0], frame="back", opts=opts);
+// Print settings of a round mount in part `id`, printed upright, for the `print_settings` table: container_mount_print()
+// for container_round_mount(). Boxes are upright in x / y, so at oblique plate directions they are the box round the turned one.
+//   print_settings = [ ["pot", ...], each container_round_print("pot", mount), ... ];
+function container_round_print(id, m) = is_undef(m) ? [] : let(
+    d = attach_dims(m[1]), a = m[3] - 90,
+    box = function(x0, x1, y0, y1, z, h) let(q = [for (x=[x0, x1], y=[y0, y1]) [x*cos(a) - y*sin(a), x*sin(a) + y*cos(a)]],
+        lo = [min([for (p=q) p[0]]), min([for (p=q) p[1]])], hi = [max([for (p=q) p[0]]), max([for (p=q) p[1]])]) [concat(lo, [z]), concat(hi - lo, [h])]) concat(
+    [[id, "enable_support=1", "support_type=normal(manual)", "support_style=snug", "support_top_z_distance=0.2"],
+     concat([id, "modify"], box(m[6][0], m[7][0], m[4] - 2*CONTAINER_BOSS_T, m[4] + 1, m[5] + m[6][1], m[7][1] - m[6][1]), ["sparse_infill_density=100%"])],
+    [for (x=m[2]) concat([id, "enforce"], box(x - d[0]/2, x + d[0]/2, m[4] - attach_depth(), m[4], m[5] + d[1]/2 - 1, 1.5))]);
 
 // How thick a container's floor must be for a mount underneath (attach_face(type) == "bottom"): the whole floor
 // gets that thickness, so it stays flat inside and the container still stands flat outside.
@@ -728,6 +744,17 @@ module container_attach(part, m, opts, z_bottom=0, z_top=100, joint="none") {
             attach_all(part, m[0], m[1], m[2], 0, opts, z_bottom - container_mount_z(m), z_top - container_mount_z(m), joint);
     }
 }
+// Print settings of the mount in container part `id`, printed upright, for the `print_settings` table (docs/printing.md):
+// solid infill in the mounting zone, support only under the socket ceilings (see attach_socket_print).
+//   print_settings = [ ["box", ...], each container_mount_print("box", mount), ... ];
+function container_mount_print(id, m) = is_undef(m) ? [] : let(
+    d = attach_dims(m[1]), x0 = m[3][0] + m[11] - m[5]/2, back = m[16] == "back", yb = attach_y(m[3][1])) concat(
+    [[id, "enable_support=1", "support_type=normal(manual)", "support_style=snug", "support_top_z_distance=0.2"],
+     back ? [id, "modify", [x0, m[3][1] - 2*m[9], m[4]], [m[5], 2*m[9] + m[8] + 1, m[6]], "sparse_infill_density=100%"]
+          : [id, "modify", [x0, yb - m[6]/2, 0], [m[5], m[6], attach_host_t()], "sparse_infill_density=100%"]],
+    [for (x=m[2]) back
+        ? [id, "enforce", [m[3][0] + x - d[0]/2, m[3][1] + m[8] - attach_depth(), container_mount_z(m) + d[1]/2 - 1], [d[0], attach_depth(), 1.5]]
+        : [id, "enforce", [m[3][0] + x - d[0]/2 + 1, yb - d[1]/2 + 1, attach_depth() - 1], [d[0] - 2, d[1] - 2, 1.5]]]);
 // rows for the project's `parts` table:  parts = [ ..., each container_attach_rows(attach_type, m, attach_joint) ];
 function container_attach_rows(type, m, joint="none", pull=[0, 40, 0], opts=undef) =
     attach_rows(is_undef(m) ? "none" : type, container_mount_count(m), joint, is_undef(m) || m[16] == "back" ? pull : [0, 0, -40],

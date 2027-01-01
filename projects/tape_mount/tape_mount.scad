@@ -199,8 +199,9 @@ function fl_frame() = face == "top"
 gus = min(8, gap - 1, fl_d - t - 1);                      // 45° gusset between web and flange
 
 parts = [
-  ["mount", "Tape mount", "PETG or PLA, printed on its back (plate on the bed)", [0,0,0], COL_GREY_DARK],
-  each attach_rows(a_type, len(a_x), attach_joint, opts=a_opts),
+  ["mount", "Tape mount", "PETG, printed on its back (plate on the bed)", [0,0,0], COL_GREY_DARK],
+  each attach_rows(a_type, len(a_x), attach_joint, pull=face == "back" ? [0, 0, -50] : [0, face == "top" ? 50 : -50, 0],   // away from the sockets' face; "back" = that face is upright, so the plates are turned flat
+                   frame=face == "back" ? "flat" : "back", opts=a_opts),
   ["hw_roll", "Tape roll (reference)", "your tape", [0,0,60], COL_SAGE],
   ["hw_lift", "Roll lifted over the lip (check only, not a part)", "-", [0,0,0], COL_CLEAR, "flex=hw_roll"],
   each has2 ? [["hw_roll2", "Inner tape roll (reference)", "your tape", [0,0,60], COL_PETAL],
@@ -214,6 +215,19 @@ report = [["tape width", tape_w], ["core diameter", core_d], ["roll diameter", o
           ["mounting plates fitted", a_type == "none" ? 0 : len(a_x)], ["mounting as asked", a_fit[2] == "" ? 1 : 0], ["plate as asked", pd_note == "" ? 1 : 0], ["roll gap as asked", gap_note == "" ? 1 : 0],
           ["inner roll fitted", has2 ? 1 : 0], ["largest inner roll", outer_d2_max], ["inner lip height", has2 ? lip2 : 0],
           ["inner roll from the plate", has2 ? z_stop - z_roll : 0], ["inner stop rib height", has_stop ? stop_h : 0]];
+// how to print the parts (docs/printing.md); calculated, starting values
+print_settings = [
+  // upright on its plate, no supports outside the sockets: flare, lip, stop rib and gusset are 45 degrees.
+  // Hooks and flange bend across their layers: 6 walls (2.7 mm) make small hooks and the 6 mm flange nearly solid
+  ["mount", "wall_loops=6"],
+  if (fl_d > 2*pd) ["mount", "brim_type=outer_only", "brim_width=5"],                             // long hook on a small plate
+  if (face == "back") each attach_socket_print("mount", a_type, a_size, a_x, a_y, t),             // denser round the sockets, support under their ceilings
+  if (face != "back" && a_type != "none") each [
+      ["mount", "enable_support=1", "support_type=normal(manual)", "support_style=snug", "support_top_z_distance=0.2"],
+      for (x=a_x) ["mount", "enforce", [x - attach_dims(a_size)[0]/2, face == "top" ? y_fl + flange_t - attach_depth() : y_fl - flange_t, a_y + attach_dims(a_size)[1]/2 - 1],
+                   [attach_dims(a_size)[0], attach_depth(), 1.5]]],                               // only under the socket's upper end, a 30-60 mm bridge; pulls out of the open side
+  each attach_print(a_type, attach_joint, a_opts, COL_GREY_DARK)                                  // hidden behind the mount: its filament, its plate
+];
 
 // ---------- 2D shapes ----------
 // half moon: the top of a circle of radius r minus a larger circle below, horn tips rounded, top flat by 0.4 mm

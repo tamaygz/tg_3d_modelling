@@ -160,6 +160,10 @@ function pattern_recess_levels(p) = let(s = _ps(p)) s[0] == "sandy" ? pattern_le
 function pattern_engrave_cut(p) = (is_string(p) ? p : p[0]) == "sandy" ? "cells" : "lines";
 
 // ---------- printability ----------
+// does a wall cut out in this pattern need support when it prints upright? Openings with flat tops wider than about
+// 20 mm (at most a cell less its rib, about 0.85 of it real), or ribs whose lowest points start in mid-air
+function pattern_airy(p, mode) = (mode == "through_cut" || mode == "open_lattice") && (let(s = _ps(p), f = pattern_features(s))
+    max(f[1], pat_xy(_pc(s))[0] - f[0]) > 25 || s[0] == "flowing_waves" || s[0] == "concentric_ripples");
 // [smallest rib width, smallest opening] of a spec
 function pattern_features(p) = let(s = _ps(p), n = s[0], c = pat_xy(_pc(s)), st = pat_xy(s[2]))
     n == "hex_honeycomb" ? [st[0], c[0] - st[0]] :
@@ -333,8 +337,11 @@ module _pattern_3d(s, size, h, profile="flat", steps=3) {
 
 // ---------- layer 2: surface application ----------
 module _pat_outline(size) { intersection() { square(size, center=true); children(); } }
-// remove slivers narrower than e from a 2D shape (openings cut off by the edge of the surface)
-module _pat_open(e) { if (e > 0) offset(delta=e/2) offset(delta=-e/2) children(); else children(); }
+// remove slivers narrower than e from a 2D shape (openings cut off by the edge of the surface); cut back to the shape
+// itself: growing back with sharp corners overshoots at acute ones and would eat the ribs between two openings
+module _pat_open(e) { if (e > 0) intersection() { _pat_trim(e) children(); children(); } else children(); }
+// the same without the cut back, for reliefs on a solid wall: it takes the child only once (half the memory)
+module _pat_trim(e) { if (e > 0) offset(delta=e/2) offset(delta=-e/2) children(); else children(); }
 
 // 2D shape to cut out of a surface so the pattern stays: the openings between the pattern ("cells") or the
 // pattern itself ("lines"), kept `inset` away from the edge of the outline. Openings narrower than the spec's

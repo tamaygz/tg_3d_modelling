@@ -31,6 +31,16 @@ function led_strip_dims(name, custom=[10, 2.5]) =
 function led_spec(strip, style="shallow") = [strip[0] + 2*LED_CLR, strip[1] + (style == "deep" ? 8 : 3.5), strip[1]];
 function led_W(spec) = spec[0] + 2*LED_WALL;           // track width
 function led_H(spec) = LED_FLOOR + spec[1];            // track height (without diffuser)
+// diffuser snap. On the way in each leg's bump must pass the wall above the groove, d = bump - D_CLR; the leg (cantilever
+// from the cover) and the track's wall (cantilever from the floor) share d by their stiffness t^3/L^3. Worst strain
+// 1.5 t d/L^2 of both, over the contact points from the first touch to the click. A shallow track has short, stiff walls:
+// the bump is as high as LED_LEG[1] or as LED_STRAIN allows, whichever is less.
+LED_LEG    = [0.8, 0.4];                           // leg thickness, highest bump
+LED_STRAIN = 0.018;
+function led_snap_strain(spec, b=undef) = let(h = is_undef(b) ? led_snap_bump(spec) : b, d = h - D_CLR, t = LED_LEG[0], w = LED_WALL)
+    max([for (L=[G_TOP + D_CLR, G_TOP + G_H - D_CLR - h], M=[spec[1] - G_TOP, spec[1]]) let(kl = pow(t/L, 3), kw = pow(w/M, 3))
+        max(1.5*t*d*kw/(kl + kw)/(L*L), 1.5*w*d*kl/(kl + kw)/(M*M))]);
+function led_snap_bump(spec) = D_CLR + (LED_LEG[1] - D_CLR)*min(1, LED_STRAIN/led_snap_strain(spec, LED_LEG[1]));
 
 // ---------- 2D cross-sections (u = across, v = up) ----------
 module led_track_2d(spec) {
@@ -47,7 +57,7 @@ module led_diffuser_2d(spec, style="flat", t=1.0) {
     sw = spec[0]; W = led_W(spec); H = led_H(spec); c = D_CLR;
     gb = H - G_TOP - G_H; gt = H - G_TOP;              // groove bottom / top
     leg_bot = max(LED_FLOOR + spec[2] + 0.3, gb - 1.2); // legs stop above the strip
-    b = 0.4; lt = 0.8;                                 // bump height, leg thickness
+    b = led_snap_bump(spec); lt = LED_LEG[0];          // bump height, leg thickness
     if (style == "dome") {
         translate([0, H]) intersection() {
             difference() { scale([W/2, W*0.35]) circle(r=1, $fn=72); scale([W/2 - t, W*0.35 - t]) circle(r=1, $fn=72); }

@@ -341,7 +341,8 @@ z_bo = z_p + base_t;                                             // bowl at the 
 r_cb = r_b + fl_w;                                               // countersink for the insert's flange, at the top
 cs_dz = 0.3*sqrt(2);                                             // the insert sits this much lower: 0.3 mm play in the bore
 // the insert hangs on a 45 degree seat: the countersink at the top of the tube, or (one piece) the bowl's cone round the opening
-seat_z = one ? z_bo + fl_w : z_p;
+// (a fixed funnel starts at the opening's edge: any higher its top would stand free in the bowl and start in the air in print)
+seat_z = !one ? z_p : fmode == "insert" ? z_bo + fl_w : z_bo;
 z_ft = seat_z - (fmode == "insert" ? cs_dz : 0);                 // funnel top
 // the jar's rim: its shoulder stays below the table, the stop ring below the tray
 neck_up = reservoir == "printed" ? tl + neck_clr : j_neck;
@@ -479,17 +480,18 @@ parts = [
   concat(["tray", one ? "Ashtray top + lip + connector (one piece)" : "Ashtray top", "PETG / ASA", [0, 0, 70], COL_GREY_DARK], one ? ["print=x180"] : []),
   ["mount", "Mounting lip + connector", "PETG / ASA", [0, 0, 30], COL_FIXTURE, "print=x180"],
   ["funnel", "Funnel insert", "PETG / ASA", [0, 0, 50], COL_GREY, "print=x180"],
-  ["lid", "Lid", "PETG / PLA", [0, 0, 100], COL_GREY_DARK, "print=x180"],
+  ["lid", "Lid", "PETG", [0, 0, 100], COL_GREY_DARK, "print=x180"],
   ["container", "Screw container", "PETG", [0, 0, -40], COL_GREY],
   ["hw_jar", "Glass jar (reference, back half)", "your jar", [0, 0, -40], COL_CLEAR],
   ["hw_can", "Cut can liner (reference)", "your can", [0, 0, -40], COL_SILVER],
   ["hw_table", "Tabletop (reference, back half)", "your table", [0, 0, 0], COL_WOOD],
   ["hw_pins", str("Centring pins, ", pin_d, " x ", pin_len, " mm (filament)"), "", [0, 0, 50], COL_WHITE, "pieces=3"],
+  if (one) ["hw_bowl", "Bowl's hollow (check only, not a part)", "-", [0, 0, 0], COL_CLEAR, "flex=lid,funnel"],
   each container_round_rows(attach_type, mount_m, attach_joint, opts=a_opts)
 ];
 mt = one ? "tray" : "mount";                                    // the part with the connector
 checks = concat(
-  one ? [] : [["tray", "mount", ">=", 0], ["tray", "mount", "<=", 0.05]], plated ? [] : [[mt, "hw_table", ">=", 0], [mt, "hw_table", "<=", 0.05]],
+  one ? [["hw_bowl", "tray", ">=", 0]] : [["tray", "mount", ">=", 0], ["tray", "mount", "<=", 0.05]], plated ? [] : [[mt, "hw_table", ">=", 0], [mt, "hw_table", "<=", 0.05]],
   has_att ? [["attach", mt, "clear"], ["attach", printed ? "container" : "hw_jar", "clear"]] : [],
   [[printed ? "container" : "hw_jar", mt, ">=", 0]],
   f_ok && fmode == "insert" ? [["funnel", mt, ">=", 0], ["funnel", mt, "<=", 0.05]] : [], f_ok && fmode == "insert" && !one ? [["funnel", "tray", ">=", 0]] : [],
@@ -504,6 +506,27 @@ report = [["one piece", one ? 1 : 0], ["thread (mm)", td], ["pitch", tp], ["enga
           ["container (ml)", c_ml], ["can liner fits", can_ok ? 1 : 0], ["max can height", printed ? floor(can_hmax) : 0],
           ["rail thickness", rails_on ? rail_tu : 0], ["pin length", pins ? pin_len : 0], ["settings used as asked", len([for (n=notes) if (n != "") n]) == 0 ? 1 : 0],
           ["mounting plates fitted", has_att ? len(mount_m[2]) : 0], ["tube length below the lip", tt]];
+// print settings of the 3MF export (docs/printing.md)
+// box round the pad (its direction is free, the box is not): radius r0 to r1, width w, from height z0, h high
+function pad_box(r0, r1, w, z0, h) = let(c = cos(attach_dir), s = sin(attach_dir),
+    q = [for (r=[r0, r1], t=[-w/2, w/2]) [r*c - t*s, r*s + t*c]], x = [for (p=q) p[0]], y = [for (p=q) p[1]])
+    [[min(x), min(y), z0], [max(x) - min(x), max(y) - min(y), h]];
+fn_low = f_ok && r_fm - r_th > f_depth0 + 0.5;                   // funnel flatter than 45 degrees
+bowl_flat = one && r_bw - (r_o + z_bw - z_bo) > 2;               // one piece, small opening: a flat ring of the bowl hangs 2 mm over the bed
+print_settings = [
+  ["tray mount funnel lid container", str("color=", COL_GREY_DARK), "wall_loops=4"],   // one colour = no filament changes; 4 walls fill the 2 to 3 mm walls and back the threads
+  ["tray", "sparse_infill_density=15%", "top_shell_layers=6"],    // light rim, but a thick skin where ash and water lie
+  ["container", "bottom_shell_layers=6", "top_shell_layers=6"],   // tight: solid floor, all walls are perimeters
+  if (!one && !printed) ["mount", "group=Connector (print first, try it on your jar)"],   // glass threads differ
+  if (one && top_up > 0) ["tray", "brim_type=outer_only", "brim_width=5"],               // it stands on the relief's ribs only
+  if (fn_low || bowl_flat || has_att) [str(fn_low && fmode == "insert" ? "funnel " : "", bowl_flat || has_att || fmode == "fixed" ? mt : ""), "enable_support=1", "support_type=tree(manual)", "support_top_z_distance=0.2"],   // only in the boxes below; nowhere in the thread
+  if (bowl_flat) ["tray", "enforce", [-r_bw, -r_bw, z_bw - 0.3], [2*r_bw, 2*r_bw, 0.6]],
+  if (fn_low) [fmode == "insert" ? "funnel" : mt, "enforce", [-r_fm, -r_fm, z_th], [2*r_fm, 2*r_fm, z_ft - z_th]],   // inside of a flat funnel
+  if (has_att) concat([mt, "modify"], pad_box(r_b, mount_m[4], mount_m[9], mount_m[10][0], mount_m[10][1] - mount_m[10][0]), ["sparse_infill_density=100%"]),   // solid: the plates carry everything here
+  if (has_att) concat([mt, "enforce"], let(d = attach_dims(mount_m[1]), xs = mount_m[2])       // lower end of the sockets: a 30 to 60 mm ledge
+      pad_box(mount_m[4] - attach_depth(), mount_m[4], max(xs) - min(xs) + d[0] - 2, mount_m[5] - d[1]/2 - 0.3, 0.6)),
+  each attach_print(has_att ? attach_type : "none", attach_joint, a_opts, colour=COL_GREY_DARK)
+];
 
 // ---------- profiles (r, z) for rotate_extrude ----------
 // a top outer corner at (r, z): flat, chamfer or round of size e, as points from the side up to the top
@@ -748,4 +771,5 @@ if (!printed) pick("hw_jar") jar_ref();
 if (can_ok) pick("hw_can") can_ref();
 if (!plated) pick("hw_table") table_ref();
 container_round_attach(part, mount_m, a_opts, z_rim - j_h, lip_tu, attach_joint);
+if (part == "hw_bowl" && one) rotate_extrude($fn=fnt) translate([0, 0.05]) polygon(concat([[0, z_bw]], bowl_pts(), [[0, z_bo]]));   // nothing may stand in it: it would start in the air in print
 if (pins) pick("hw_pins") pins_ref();

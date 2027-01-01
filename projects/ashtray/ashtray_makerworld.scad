@@ -1813,6 +1813,10 @@ function pattern_recess_levels(p) = let(s = _ps(p)) s[0] == "sandy" ? pattern_le
 function pattern_engrave_cut(p) = (is_string(p) ? p : p[0]) == "sandy" ? "cells" : "lines";
 
 // ---------- printability ----------
+// does a wall cut out in this pattern need support when it prints upright? Openings with flat tops wider than about
+// 20 mm (at most a cell less its rib, about 0.85 of it real), or ribs whose lowest points start in mid-air
+function pattern_airy(p, mode) = (mode == "through_cut" || mode == "open_lattice") && (let(s = _ps(p), f = pattern_features(s))
+    max(f[1], pat_xy(_pc(s))[0] - f[0]) > 25 || s[0] == "flowing_waves" || s[0] == "concentric_ripples");
 // [smallest rib width, smallest opening] of a spec
 function pattern_features(p) = let(s = _ps(p), n = s[0], c = pat_xy(_pc(s)), st = pat_xy(s[2]))
     n == "hex_honeycomb" ? [st[0], c[0] - st[0]] :
@@ -1986,8 +1990,11 @@ module _pattern_3d(s, size, h, profile="flat", steps=3) {
 
 // ---------- layer 2: surface application ----------
 module _pat_outline(size) { intersection() { square(size, center=true); children(); } }
-// remove slivers narrower than e from a 2D shape (openings cut off by the edge of the surface)
-module _pat_open(e) { if (e > 0) offset(delta=e/2) offset(delta=-e/2) children(); else children(); }
+// remove slivers narrower than e from a 2D shape (openings cut off by the edge of the surface); cut back to the shape
+// itself: growing back with sharp corners overshoots at acute ones and would eat the ribs between two openings
+module _pat_open(e) { if (e > 0) intersection() { _pat_trim(e) children(); children(); } else children(); }
+// the same without the cut back, for reliefs on a solid wall: it takes the child only once (half the memory)
+module _pat_trim(e) { if (e > 0) offset(delta=e/2) offset(delta=-e/2) children(); else children(); }
 
 // 2D shape to cut out of a surface so the pattern stays: the openings between the pattern ("cells") or the
 // pattern itself ("lines"), kept `inset` away from the edge of the outline. Openings narrower than the spec's
@@ -2607,10 +2614,11 @@ module profiled_slab2(t, top="roundover", r_top=2, bottom="flat", r_bottom=2, st
 // chamfered slab of a CONVEX 2D outline: children() extruded from z = 0 to t, with 45° chamfers c0 round the
 // z = 0 face and c1 round the z = t face (a hull, so the outline must be convex: chamfer_extrude_steps() for any)
 module chamfer_extrude(t, c0=0.6, c1=0.6) {
-    hull() {
-        linear_extrude(0.01) offset(delta=-c0) children();
-        translate([0, 0, c0]) linear_extrude(t - c0 - c1) children();
-        translate([0, 0, t - 0.01]) linear_extrude(0.01) offset(delta=-c1) children();
+    k = c0 + c1 > t - 0.02 ? max(0, t - 0.02)/(c0 + c1) : 1;   // thin slab: both chamfers shrink, the middle keeps 0.02 mm
+    hull() {                                                    // a hull of three slices: cheap, not a CSG boolean
+        linear_extrude(0.01) offset(delta=-c0*k) children();
+        translate([0, 0, c0*k]) linear_extrude(t - (c0 + c1)*k) children();
+        translate([0, 0, t - 0.01]) linear_extrude(0.01) offset(delta=-c1*k) children();
     }
 }
 
@@ -2759,6 +2767,7 @@ SNAP_ARM     = 1.2;   // arm thickness
 SNAP_GAP     = 1.0;   // slot behind each arm
 SNAP_CORNER  = 4;     // solid corners at each end of the arms (they carry the load)
 SNAP_BUMP    = 6;     // bump length along each arm, at its free tip
+SNAP_UNDER   = 0.6;   // air under the arms (three layers) where a part's body carries on below its core
 
 function attach_dims(size) = size == "S" ? [30, 30] : size == "L" ? [60, 50] : [45, 40];   // [w (x), l (y)]
 function attach_socket_len(size) = attach_dims(size)[1] + ATTACH_NOTCH;                   // socket length (y)
@@ -2797,6 +2806,13 @@ module attach_core(size="M") {
     for (s=[-1,1], sx=[-1,1]) mirror([0, s > 0 ? 0 : 1, 0]) mirror([sx > 0 ? 0 : 1, 0, 0])
         translate([SNAP_GAP/2 + 0.3, ya - 0.01, 0]) rotate([90,0,90]) linear_extrude(min(SNAP_BUMP, xa - SNAP_GAP/2 - 2))
             polygon([[0, snap_z0() - 0.35*SNAP_B], [SNAP_B, snap_z0()], [SNAP_B, snap_z1() - SNAP_B], [0, snap_z1()]]);
+}
+
+// the room under the arms (z = -h .. 0) that must stay empty, or they are fused to what is below and cannot bend:
+// cut it out of a body wider than the core's middle; also drawn as a check part (projects/attachments, hw_arms)
+module attach_arm_room(size="M", h=SNAP_UNDER, over=0) {
+    w = attach_dims(size)[0]; l = attach_dims(size)[1]; y0 = l/2 - attach_strip();
+    for (s=[-1,1]) translate([-w/2 + SNAP_CORNER, s > 0 ? y0 : -y0 - (SNAP_ARM + SNAP_GAP + over), -h]) cube([w - 2*SNAP_CORNER, SNAP_ARM + SNAP_GAP + over, h]);
 }
 
 // type: see ATTACH_TYPES.  Options:
@@ -2897,8 +2913,6 @@ function attach_fit_msg(size, height, thickness=undef) =
     !is_undef(thickness) && thickness < attach_host_t()
         ? str("attachment sockets need a host at least ", attach_host_t(), " mm thick; this one is ", thickness, " mm. Make it thicker or set attach_type to none.")
         : str("attach_size ", size, " needs ", attach_socket_len(size), " mm of height; this host has ", height, " mm. Choose a smaller size.");
-// row for the project's `parts` table
-function attach_print_tag(type) = (type == "skadis" || type == "hook" || type == "roof") ? "print=auto" : "print=x180";
 // cutter: all sockets of a host (subtract from the host; back face z=0)
 module attach_sockets(type, size, xs, y) { if (type != "none") for (x=xs) translate([x, y, 0]) attach_socket(size); }
 // all plates of a host, seated. y_bottom / y_top = the host's lowest / highest edge (for stand and roof plates)
@@ -2919,25 +2933,59 @@ module attach_plates(type, size, xs, y, opts=undef, y_bottom=undef, y_top=undef)
 // Rows of parts that only exist with some settings (track, fin, ball joint) are left out when they are not used;
 // the build tools set $all_parts = true to get every row, so the configurators can offer and draw them.
 // frame = "flat" for a host modelled lying on its back (plaques; also a socket under a floor), "back" for a host
-// modelled upright with the sockets in a vertical back wall (containers): it only sets the print orientation.
+// modelled upright with the sockets in a vertical back wall (containers; `pull` points away from that wall): it only
+// sets the print orientation.
+// Orientation: a tag first turns the part back into the host frame (and undoes the angle joint's tilt), then:
+//   x180 = wall side up, for every plate that can: the snap arms lie flat on the bed and bend along their layers;
+//   y90  = on its side, for shapes drawn along x (clamp, pipe claw, roof bracket, fin): the load stays in the layers.
 function attach_rows(type, count, joint="none", pull=[0, 0, -50], colour="#4d6170", frame="flat", opts=undef) = let(
     o = is_undef(opts) ? attach_opts() : opts,
-    up = frame == "back" ? "print=x90" : "print=x180",                  // wall side up
-    down = frame == "back" ? "print=x270" : "print=x0",                 // wall side on the bed
-    plate_tag = (type == "skadis" || type == "hook" || type == "roof" || type == "clamp" || type == "pipe") ? "print=auto" : up,
+    turn = 90 - atan2(pull[1], pull[0]),                                // a back wall that does not face +y: `pull` points away from it
+    host = str("print=", frame != "back" ? "" : str(abs(turn) < 0.01 ? "" : str("z", turn, ","), "x-90,")),       // back into the host frame
+    seat = joint == "angle" && type != "none" ? str(host, o[21] == "turn" ? "y" : "x", -angle_used(o[20]), ",") : host,   // what sits on an angle adapter is drawn tilted
+    plate_tag = str(seat, type == "pipe" && o[19] == "vertical" ? "x90" : type == "clamp" || type == "pipe" || type == "roof" ? "y90" : "x180"),
     n_track = type == "fin" || (type == "slide" && o[9] == "horizontal" && joint != "angle") ? 1 : count,
     all = !is_undef($all_parts) && $all_parts)          // the tools ask for every part a model can have
     concat(
-        [["attach", "Attachment plate", "PLA", pull, colour, str("pieces=", count), plate_tag]],
-        type == "slide" || (all && type != "fin") ? [["attach_track", type == "slide" ? "Slide track" : "Slide track / fin", "PLA / PETG", pull*1.5, "#6f8494", str("pieces=", n_track), down]] : [],
-        type == "fin" ? [["attach_track", "Fin with slide track", "PETG", pull*1.5, "#6f8494", "pieces=1", "print=auto"]] : [],
-        type == "clamp" || all ? [["attach_screw", "Clamp screw", "PETG", pull*1.2, "#2f3a44", str("pieces=", count), "print=auto"]] : [],
+        [["attach", "Attachment plate", "PETG", pull, colour, str("pieces=", count), plate_tag]],
+        type == "slide" || (all && type != "fin") ? [["attach_track", type == "slide" ? "Slide track" : "Slide track / fin", "PETG", pull*1.5, "#6f8494", str("pieces=", n_track), str(seat, "x0")]] : [],
+        type == "fin" ? [["attach_track", "Fin with slide track", "PETG", pull*1.5, "#6f8494", "pieces=1", str(seat, "y90")]] : [],
+        type == "clamp" || all ? [["attach_screw", "Clamp screw", "PETG", pull*1.2, "#2f3a44", str("pieces=", count), str(seat, "x90")]] : [],
         (type != "none" && joint == "ball") || all ? [
-            ["attach_ball", "Ball plate", "PETG", pull*0.3, "#8fa3b0", str("pieces=", count), up],
-            ["attach_joint", "Ball joint adapter", "PETG", pull*0.6, "#5b7282", str("pieces=", count), down],
-            ["attach_ring", "Ball joint lock ring", "PETG", pull*0.45, "#c9a13b", str("pieces=", count), "print=auto"]] : [],
+            ["attach_ball", "Ball plate", "PETG", pull*0.3, "#8fa3b0", str("pieces=", count), str(host, "x180")],
+            ["attach_joint", "Ball joint adapter", "PETG", pull*0.6, "#5b7282", str("pieces=", count), str(host, "x0")],
+            ["attach_ring", "Ball joint lock ring", "PETG", pull*0.45, "#c9a13b", str("pieces=", count), str(host, "x0")]] : [],
         (type != "none" && joint == "angle") || all ? [
-            ["attach_angle", "Angle adapter", "PETG", pull*0.5, "#a9b6bf", str("pieces=", count), "print=auto"]] : []);
+            ["attach_angle", "Angle adapter", "PETG", pull*0.5, "#a9b6bf", str("pieces=", count), str(host, "x180")]] : []);
+// Print settings of these parts for the `print_settings` table (docs/printing.md): print_settings = [ ...,
+// each attach_print(a_type, attach_joint, a_opts) ];  `colour`: one filament colour for all of them, so the plates,
+// tracks and joints (hidden behind the host) share one print plate.
+function attach_print(type, joint="none", opts=undef, colour="#4d6170") = let(
+    o = is_undef(opts) ? attach_opts() : opts,
+    all = !is_undef($all_parts) && $all_parts,
+    base = [str("color=", colour), "wall_loops=5", "sparse_infill_density=40%"],              // small loaded parts: nearly solid
+    under = ["enable_support=1", "support_type=normal(auto)", "support_top_z_distance=0.2"],   // straight up, low and flat; trees spread into the neighbours on the plate
+    bed = concat(under, ["support_on_build_plate_only=1"]))
+    concat(
+    [concat(["attach"], base,
+        type == "skadis" || type == "hook" || (type == "pipe" && o[19] == "vertical") ? under :         // latch and lip: stands on the plate itself
+        type == "clamp" || type == "roof" || type == "pipe" || type == "stand" ? bed : [])],            // upper snap arms, screw boss, bracket; never in the thread or a screw hole
+    type == "slide" || type == "fin" || all ? [concat(["attach_track"], base, ["brim_type=outer_only", "brim_width=5"])] : [],     // long and narrow, or a tall blade
+    type == "clamp" || all ? [concat(["attach_screw"], base, ["wall_loops=6"])] : [],         // upright: the thread needs no support
+    (type != "none" && joint == "ball") || all ? [
+        concat(["attach_ball"], base, ["sparse_infill_density=100%"]),                        // the neck carries everything across its layers
+        concat(["attach_joint"], base, bed),                                                  // the socket's ceiling: 40 mm and more, 4 mm above the bed
+        concat(["attach_ring"], base)] : [],
+    (type != "none" && joint == "angle") || all ? [concat(["attach_angle"], base, bed, ["support_object_xy_distance=0.6"])] : []);  // the wedge's rim round the snap core, 4 mm above the bed; the distance keeps supports out of the arms' 1 mm slots
+// Print settings of the host's sockets (host part `id`, back face z = 0): a solid box round each one, which carries the
+// weight in its snap grooves, and support under the ceilings only: 30-60 mm bridges, too long for PETG, that lift out of
+// the open socket. down = false: the host prints with its sockets open upwards (no support). host_t = its thickness.
+//   print_settings = [ ["plaque", ...], each attach_socket_print("plaque", a_type, a_size, a_x, a_y, thickness), ... ];
+function attach_socket_print(id, type, size, xs, y, host_t=undef, down=true) = type == "none" || is_undef(xs) ? [] : let(
+    d = attach_dims(size), t = is_undef(host_t) ? attach_host_t() : host_t) concat(
+    down ? [[id, "enable_support=1", "support_type=normal(manual)", "support_top_z_distance=0.2", "support_on_build_plate_only=1"]] : [],
+    [for (x=xs) [id, "modify", [x - d[0]/2 - 5, y - d[1]/2 - ATTACH_NOTCH - 5, 0], [d[0] + 10, d[1] + ATTACH_NOTCH + 10, t], "sparse_infill_density=100%"]],
+    down ? [for (x=xs) [id, "enforce", [x - d[0]/2 + 2, y - d[1]/2 + 2, attach_depth() - 0.2], [d[0] - 4, d[1] - 4, 0.6]]] : []);
 // Draws all of it, seated on a host whose back face is z = 0 (sockets at xs, y). `part` = the project's part
 // variable ("all" or one id): only that part is drawn, so a project needs just this one line.
 module attach_all(part, type, size, xs, y, opts=undef, y_bottom=undef, y_top=undef, joint="none", skip_plates=false) {
@@ -3068,7 +3116,7 @@ module slide_track_plain(L) {
 // ramped bump just outside each end of the plate's carriage, so the plate clicks into place between them and a
 // soft push takes it over. Stoppers: low jaws that clip into grooves in the rail's back (see slide_stopper).
 SLIDE_JOINT  = [5, 4.5, 6.5, 0.15];   // puzzle tab: length, neck width, head width, play per side
-SLIDE_DET    = [16, 2.0, 0.6, 6];     // snap spring: length, thickness (across, horizontal), slot width, bump length
+SLIDE_DET    = [16, 2.0, 0.6, 6, 0.6];   // snap spring: length, thickness (across, horizontal), slot width, bump length, air under it on a runner
 SLIDE_STOP_T = 3;                     // stopper jaw beside the rail's top edge
 SLIDE_END    = [6, 24];               // closed end block: length, width
 function slide_dims() = [SLIDE_W, SLIDE_N, SLIDE_H, SLIDE_CLR, SLIDE_GAP];   // for projects that `use` this file
@@ -3098,9 +3146,10 @@ module _slide_tab_2d(grow=0, j=SLIDE_JOINT) {
 // closed; joints = [start, end] "none" | "tab" | "socket" (puzzle joint, at either end: a tab fits any socket); detents: plate centres of snap points (for a plate of
 // `size`; each side is drawn where its springs lie within 0..L, so pass a piece every snap point whose springs
 // reach it), depth = bump height; fit: extra play per side (+ = the rail is made smaller); stops: x of the
-// stopper grooves across the back (for slide_stopper's snap plug; keep them off screw holes and snap springs)
+// stopper grooves across the back (for slide_stopper's snap plug; keep them off screw holes and snap springs);
+// under: air under the snap springs, for a rail whose back is fused to a body (the runner) instead of lying on a wall
 module slide_rail(L, holes=[], screw_d=4.5, head_d=8.5, head="countersunk", head_h=2.6, ends=[false, false],
-                  joints=["none", "none"], detents=[], size="M", depth=0.7, spacer_h=0, spacer_d=14, fit=0, stops=[], latch=undef) {
+                  joints=["none", "none"], detents=[], size="M", depth=0.7, spacer_h=0, spacer_d=14, fit=0, stops=[], latch=undef, under=0) {
     r = 2.5; H = SLIDE_H; D = SLIDE_DET; e = slide_carriage_len(size)/2;
     sq = [for (i=[0, 1]) ends[i] || joints[i] != "none"];             // square end (closed or joined), else rounded
     difference() {
@@ -3133,6 +3182,7 @@ module slide_rail(L, holes=[], screw_d=4.5, head_d=8.5, head="countersunk", head
             xa = d + side*(e - D[2]); xb = d + side*(e + D[0]);
             _slide_along(min(xa, xb), max(xa, xb)) _slide_flank_band_2d(-D[1] - D[2], -D[1], fit=fit);
             _slide_along(min(xa, d + side*e), max(xa, d + side*e)) _slide_flank_band_2d(-D[1] - 0.01, 2, fit=fit);
+            if (under > 0) _slide_along(min(xa, xb), max(xa, xb)) _slide_flank_band_2d(-D[1] - D[2], 2, -1, under, fit);
         }
     }
 }
@@ -3194,11 +3244,11 @@ function slide_latch_offset() = SLIDE_LATCH[0];                                 
 function slide_latch_zone() = [-SLIDE_LATCH[1], SLIDE_LATCH[4] + 1.1];           // x range of the tongue, from the latch
 function slide_latch_strain(fit=0) = let(L = SLIDE_LATCH[1] + SLIDE_LATCH[4]/2, h = SLIDE_LATCH[3] - SLIDE_CLR - max(0, fit))
     1.5*SLIDE_LATCH[2]*h/(L*L);
-module _slide_latch_cut(fit=0) {         // tongue cut free: sides, free end, underneath
-    w = 2.5; s = 0.6; z0 = SLIDE_H - fit - SLIDE_LATCH[2] - 1.2;
-    translate([-SLIDE_LATCH[1], -w - s, z0]) cube([SLIDE_LATCH[1] + SLIDE_LATCH[4] + 0.5 + s, 2*(w + s), 1.2]);
-    for (y=[-1, 1]) translate([-SLIDE_LATCH[1], y > 0 ? w : -w - s, z0]) cube([SLIDE_LATCH[1] + SLIDE_LATCH[4] + 0.5 + s, s, SLIDE_H + 1]);
-    translate([SLIDE_LATCH[4] + 0.5, -w - s, z0]) cube([s, 2*(w + s), SLIDE_H + 1]);
+module _slide_latch_cut(fit=0) {         // tongue cut free: sides, free end, and open to the rail's back, so its print support comes out there
+    w = 2.5; s = 0.6; z0 = -1;
+    translate([-SLIDE_LATCH[1], -w - s, z0]) cube([SLIDE_LATCH[1] + SLIDE_LATCH[4] + 0.5 + s, 2*(w + s), SLIDE_H - fit - SLIDE_LATCH[2] - z0]);
+    for (y=[-1, 1]) translate([-SLIDE_LATCH[1], y > 0 ? w : -w - s, z0]) cube([SLIDE_LATCH[1] + SLIDE_LATCH[4] + 0.5 + s, s, SLIDE_H + 2]);
+    translate([SLIDE_LATCH[4] + 0.5, -w - s, z0]) cube([s, 2*(w + s), SLIDE_H + 2]);
 }
 module _slide_latch_tooth(fit=0) {       // vertical stop face at x = 0, ramp towards +x
     t = SLIDE_H - fit; h = SLIDE_LATCH[3]; l = SLIDE_LATCH[4];
@@ -3210,7 +3260,7 @@ module slide_runner(L, size="M", depth=0.7, ends=[true, false], detents=[], fit=
     difference() {
         union() {
             translate([0, -SLIDE_END[1]/2, 0.2]) attach_chamfer_box([L, SLIDE_END[1], SLIDE_RUN_H - 0.2], 0.8);
-            translate([0, 0, SLIDE_RUN_H]) slide_rail(L, [], ends=ends, joints=[for (j=joints) j == "none" ? "none" : "butt"], detents=detents, size=size, depth=depth, fit=fit);
+            translate([0, 0, SLIDE_RUN_H]) slide_rail(L, [], ends=ends, joints=[for (j=joints) j == "none" ? "none" : "butt"], detents=detents, size=size, depth=depth, fit=fit, under=SLIDE_DET[4]);
             for (i=[0, 1]) if (joints[i] == "tab") translate([i*L, 0, 0]) mirror([1 - i, 0, 0]) tabs();
         }
         _slide_along(-J[0] - 1, L + J[0] + 1) union() { slide_profile_2d(SLIDE_CLR); translate([-SLIDE_N/2 - SLIDE_CLR, -1]) square([SLIDE_N + 2*SLIDE_CLR, 1 + SLIDE_R]); }
@@ -3320,6 +3370,7 @@ module angle_adapter(size="M", a=30, axis="tilt") {
             }
             angle_frame(size, a, axis) attach_socket(size);
             translate([-3*f[0], -3*f[1], 0]) cube([6*f[0], 6*f[1], 50]);        // nothing into the host's side
+            translate([0, 0, 0.01]) attach_arm_room(size, SNAP_UNDER + 0.01, 0.4);   // the snap arms bend free of the wedge
         }
     }
 }
@@ -3611,14 +3662,20 @@ module _container_rrect(size, r=0) {
 // along the pattern's ribs and never ends next to an opening. The openings (pattern cells of child 0, the outline
 // the pattern fills, with the panel's border) are grown from the zone in steps smaller than a rib, so the growth
 // fills each opening it reaches but never jumps a rib into the next one. Only for patterns with openings.
-module _container_snap_2d(p, mode, size, border) {
+// The growth repeats the openings once per step, which costs gigabytes of memory: they are taken as drawn
+// (min_opening 0; slivers are solid in the panel anyway), and wall facets out of the zones' reach skip it
+// (zones = rows [centre x, any, width, ...] in the strip frame; undef = always grow).
+module _container_snap_2d(p, mode, size, border, zones) {
+    children(1);
     if (mode == "through_cut" || mode == "open_lattice") {
         f = pattern_features(p);
         step = max(0.25, 0.4*f[0]);                     // well under a rib, round: never reaches past one
         k = min(60, ceil((f[1] + 2*f[0])/step) + 1);
-        union() { children(1); _container_grow_2d(k, step) { pattern_cutout_2d(p, size, inset=border) children(0); children(1); } }
+        raw = is_string(p) ? pattern_spec(p, min_opening=0) : [for (i=[0:len(p)-1]) i == 10 ? 0 : p[i]];
+        near = is_undef(zones) || is_undef($pat_window) ||
+            len([for (z=zones) if (abs(z[0] - $pat_window[0][0]) < (z[2] + $pat_window[1][0])/2 + 2*step) 1]) > 0;
+        if (near) _container_grow_2d(k, step) { pattern_cutout_2d(raw, size, inset=border) children(0); children(1); }
     }
-    else children(1);
 }
 module _container_grow_2d(k, step) {
     intersection() {
@@ -3639,7 +3696,7 @@ module _container_wall(pts, e0, e1, t, h, hf, p, mode, border, depth, lining_t, 
     has_s = len(mzones) > 0;
     pp = is_undef(anchor) ? p : pattern_shift(p, [container_u(pts, anchor) + dx, 0]);
     // the solid areas that snap (mounting zone, snap = true plain areas), grown to the pattern openings they touch
-    module mount_area() { _container_snap_2d(pp, mode, [L + 1, h], border) { polygon(strip); _container_plain_2d(mzones, h); } }
+    module mount_area() { _container_snap_2d(pp, mode, [L + 1, h], border, mzones) { polygon(strip); _container_plain_2d(mzones, h); } }
     module plain_area() { _container_plain_2d(zones, h); if (has_s) offset(delta=0.15) mount_area(); }   // overlaps the ribs a hair (facets are pulled in by SHELL_SHRINK)
     // with openings in the wall, the pattern is laid over the whole wall (its bands follow the wall's edges only)
     // and the snapped zone is cut out of it in 2D: cutting the zone out of the pattern's outline instead would put
@@ -3823,10 +3880,10 @@ module _container_recess_cut(p, sz, t, depth, up) {
 module _container_relief_cut(p, sz, t, h, flat=false, frame=0) {
     sp = _ps(p); K = flat ? 1 : pattern_levels(sp); w = _pat_win(sz); $sd_cache = flat ? undef : _pat_level_cache(sp, sz);
     for (k=[1:K]) let(zk = k == 1 ? 0 : h*_pat_level_top(sp, k - 1, K))
-        translate([0, 0, t + (k == 1 ? -0.2 : zk + 0.01)]) linear_extrude(h - zk + 1.2) _container_taper_cut(h - zk) shell_window_2d() _pat_open(max(0.3, sp[10]))
+        translate([0, 0, t + (k == 1 ? -0.2 : zk + 0.01)]) linear_extrude(h - zk + 1.2) _container_taper_cut(h - zk) shell_window_2d() _pat_trim(max(0.3, sp[10]))
             difference() {
                 offset(delta=0.5) children();
-                _pat_open(0.4) union() {                           // the ribs (without stubs too thin to print), and the frame
+                _pat_trim(0.4) union() {                           // the ribs (without stubs too thin to print), and the frame
                     intersection() {
                         children();
                         if (K == 1) _pat_place(sp) _pat_gen_2d(sp, _pat_cover(sp, w[1]), _pat_gcenter(sp, w[0]));
@@ -4269,6 +4326,16 @@ module container_round_attach(part, m, opts, z_bottom=0, z_top=100, joint="none"
 }
 function container_round_rows(type, m, joint="none", opts=undef) =
     attach_rows(is_undef(m) ? "none" : type, is_undef(m) ? 0 : len(m[2]), joint, is_undef(m) ? [0, 40, 0] : 40*[cos(m[3]), sin(m[3]), 0], frame="back", opts=opts);
+// Print settings of a round mount in part `id`, printed upright, for the `print_settings` table: container_mount_print()
+// for container_round_mount(). Boxes are upright in x / y, so at oblique plate directions they are the box round the turned one.
+//   print_settings = [ ["pot", ...], each container_round_print("pot", mount), ... ];
+function container_round_print(id, m) = is_undef(m) ? [] : let(
+    d = attach_dims(m[1]), a = m[3] - 90,
+    box = function(x0, x1, y0, y1, z, h) let(q = [for (x=[x0, x1], y=[y0, y1]) [x*cos(a) - y*sin(a), x*sin(a) + y*cos(a)]],
+        lo = [min([for (p=q) p[0]]), min([for (p=q) p[1]])], hi = [max([for (p=q) p[0]]), max([for (p=q) p[1]])]) [concat(lo, [z]), concat(hi - lo, [h])]) concat(
+    [[id, "enable_support=1", "support_type=normal(manual)", "support_style=snug", "support_top_z_distance=0.2"],
+     concat([id, "modify"], box(m[6][0], m[7][0], m[4] - 2*CONTAINER_BOSS_T, m[4] + 1, m[5] + m[6][1], m[7][1] - m[6][1]), ["sparse_infill_density=100%"])],
+    [for (x=m[2]) concat([id, "enforce"], box(x - d[0]/2, x + d[0]/2, m[4] - attach_depth(), m[4], m[5] + d[1]/2 - 1, 1.5))]);
 
 // How thick a container's floor must be for a mount underneath (attach_face(type) == "bottom"): the whole floor
 // gets that thickness, so it stays flat inside and the container still stands flat outside.
@@ -4285,6 +4352,17 @@ module container_attach(part, m, opts, z_bottom=0, z_top=100, joint="none") {
             attach_all(part, m[0], m[1], m[2], 0, opts, z_bottom - container_mount_z(m), z_top - container_mount_z(m), joint);
     }
 }
+// Print settings of the mount in container part `id`, printed upright, for the `print_settings` table (docs/printing.md):
+// solid infill in the mounting zone, support only under the socket ceilings (see attach_socket_print).
+//   print_settings = [ ["box", ...], each container_mount_print("box", mount), ... ];
+function container_mount_print(id, m) = is_undef(m) ? [] : let(
+    d = attach_dims(m[1]), x0 = m[3][0] + m[11] - m[5]/2, back = m[16] == "back", yb = attach_y(m[3][1])) concat(
+    [[id, "enable_support=1", "support_type=normal(manual)", "support_style=snug", "support_top_z_distance=0.2"],
+     back ? [id, "modify", [x0, m[3][1] - 2*m[9], m[4]], [m[5], 2*m[9] + m[8] + 1, m[6]], "sparse_infill_density=100%"]
+          : [id, "modify", [x0, yb - m[6]/2, 0], [m[5], m[6], attach_host_t()], "sparse_infill_density=100%"]],
+    [for (x=m[2]) back
+        ? [id, "enforce", [m[3][0] + x - d[0]/2, m[3][1] + m[8] - attach_depth(), container_mount_z(m) + d[1]/2 - 1], [d[0], attach_depth(), 1.5]]
+        : [id, "enforce", [m[3][0] + x - d[0]/2 + 1, yb - d[1]/2 + 1, attach_depth() - 1], [d[0] - 2, d[1] - 2, 1.5]]]);
 // rows for the project's `parts` table:  parts = [ ..., each container_attach_rows(attach_type, m, attach_joint) ];
 function container_attach_rows(type, m, joint="none", pull=[0, 40, 0], opts=undef) =
     attach_rows(is_undef(m) ? "none" : type, container_mount_count(m), joint, is_undef(m) || m[16] == "back" ? pull : [0, 0, -40],
@@ -4357,7 +4435,8 @@ z_bo = z_p + base_t;                                             // bowl at the 
 r_cb = r_b + fl_w;                                               // countersink for the insert's flange, at the top
 cs_dz = 0.3*sqrt(2);                                             // the insert sits this much lower: 0.3 mm play in the bore
 // the insert hangs on a 45 degree seat: the countersink at the top of the tube, or (one piece) the bowl's cone round the opening
-seat_z = one ? z_bo + fl_w : z_p;
+// (a fixed funnel starts at the opening's edge: any higher its top would stand free in the bowl and start in the air in print)
+seat_z = !one ? z_p : fmode == "insert" ? z_bo + fl_w : z_bo;
 z_ft = seat_z - (fmode == "insert" ? cs_dz : 0);                 // funnel top
 // the jar's rim: its shoulder stays below the table, the stop ring below the tray
 neck_up = reservoir == "printed" ? tl + neck_clr : j_neck;
@@ -4495,17 +4574,18 @@ parts = [
   concat(["tray", one ? "Ashtray top + lip + connector (one piece)" : "Ashtray top", "PETG / ASA", [0, 0, 70], COL_GREY_DARK], one ? ["print=x180"] : []),
   ["mount", "Mounting lip + connector", "PETG / ASA", [0, 0, 30], COL_FIXTURE, "print=x180"],
   ["funnel", "Funnel insert", "PETG / ASA", [0, 0, 50], COL_GREY, "print=x180"],
-  ["lid", "Lid", "PETG / PLA", [0, 0, 100], COL_GREY_DARK, "print=x180"],
+  ["lid", "Lid", "PETG", [0, 0, 100], COL_GREY_DARK, "print=x180"],
   ["container", "Screw container", "PETG", [0, 0, -40], COL_GREY],
   ["hw_jar", "Glass jar (reference, back half)", "your jar", [0, 0, -40], COL_CLEAR],
   ["hw_can", "Cut can liner (reference)", "your can", [0, 0, -40], COL_SILVER],
   ["hw_table", "Tabletop (reference, back half)", "your table", [0, 0, 0], COL_WOOD],
   ["hw_pins", str("Centring pins, ", pin_d, " x ", pin_len, " mm (filament)"), "", [0, 0, 50], COL_WHITE, "pieces=3"],
+  if (one) ["hw_bowl", "Bowl's hollow (check only, not a part)", "-", [0, 0, 0], COL_CLEAR, "flex=lid,funnel"],
   each container_round_rows(attach_type, mount_m, attach_joint, opts=a_opts)
 ];
 mt = one ? "tray" : "mount";                                    // the part with the connector
 checks = concat(
-  one ? [] : [["tray", "mount", ">=", 0], ["tray", "mount", "<=", 0.05]], plated ? [] : [[mt, "hw_table", ">=", 0], [mt, "hw_table", "<=", 0.05]],
+  one ? [["hw_bowl", "tray", ">=", 0]] : [["tray", "mount", ">=", 0], ["tray", "mount", "<=", 0.05]], plated ? [] : [[mt, "hw_table", ">=", 0], [mt, "hw_table", "<=", 0.05]],
   has_att ? [["attach", mt, "clear"], ["attach", printed ? "container" : "hw_jar", "clear"]] : [],
   [[printed ? "container" : "hw_jar", mt, ">=", 0]],
   f_ok && fmode == "insert" ? [["funnel", mt, ">=", 0], ["funnel", mt, "<=", 0.05]] : [], f_ok && fmode == "insert" && !one ? [["funnel", "tray", ">=", 0]] : [],
@@ -4520,6 +4600,27 @@ report = [["one piece", one ? 1 : 0], ["thread (mm)", td], ["pitch", tp], ["enga
           ["container (ml)", c_ml], ["can liner fits", can_ok ? 1 : 0], ["max can height", printed ? floor(can_hmax) : 0],
           ["rail thickness", rails_on ? rail_tu : 0], ["pin length", pins ? pin_len : 0], ["settings used as asked", len([for (n=notes) if (n != "") n]) == 0 ? 1 : 0],
           ["mounting plates fitted", has_att ? len(mount_m[2]) : 0], ["tube length below the lip", tt]];
+// print settings of the 3MF export (docs/printing.md)
+// box round the pad (its direction is free, the box is not): radius r0 to r1, width w, from height z0, h high
+function pad_box(r0, r1, w, z0, h) = let(c = cos(attach_dir), s = sin(attach_dir),
+    q = [for (r=[r0, r1], t=[-w/2, w/2]) [r*c - t*s, r*s + t*c]], x = [for (p=q) p[0]], y = [for (p=q) p[1]])
+    [[min(x), min(y), z0], [max(x) - min(x), max(y) - min(y), h]];
+fn_low = f_ok && r_fm - r_th > f_depth0 + 0.5;                   // funnel flatter than 45 degrees
+bowl_flat = one && r_bw - (r_o + z_bw - z_bo) > 2;               // one piece, small opening: a flat ring of the bowl hangs 2 mm over the bed
+print_settings = [
+  ["tray mount funnel lid container", str("color=", COL_GREY_DARK), "wall_loops=4"],   // one colour = no filament changes; 4 walls fill the 2 to 3 mm walls and back the threads
+  ["tray", "sparse_infill_density=15%", "top_shell_layers=6"],    // light rim, but a thick skin where ash and water lie
+  ["container", "bottom_shell_layers=6", "top_shell_layers=6"],   // tight: solid floor, all walls are perimeters
+  if (!one && !printed) ["mount", "group=Connector (print first, try it on your jar)"],   // glass threads differ
+  if (one && top_up > 0) ["tray", "brim_type=outer_only", "brim_width=5"],               // it stands on the relief's ribs only
+  if (fn_low || bowl_flat || has_att) [str(fn_low && fmode == "insert" ? "funnel " : "", bowl_flat || has_att || fmode == "fixed" ? mt : ""), "enable_support=1", "support_type=tree(manual)", "support_top_z_distance=0.2"],   // only in the boxes below; nowhere in the thread
+  if (bowl_flat) ["tray", "enforce", [-r_bw, -r_bw, z_bw - 0.3], [2*r_bw, 2*r_bw, 0.6]],
+  if (fn_low) [fmode == "insert" ? "funnel" : mt, "enforce", [-r_fm, -r_fm, z_th], [2*r_fm, 2*r_fm, z_ft - z_th]],   // inside of a flat funnel
+  if (has_att) concat([mt, "modify"], pad_box(r_b, mount_m[4], mount_m[9], mount_m[10][0], mount_m[10][1] - mount_m[10][0]), ["sparse_infill_density=100%"]),   // solid: the plates carry everything here
+  if (has_att) concat([mt, "enforce"], let(d = attach_dims(mount_m[1]), xs = mount_m[2])       // lower end of the sockets: a 30 to 60 mm ledge
+      pad_box(mount_m[4] - attach_depth(), mount_m[4], max(xs) - min(xs) + d[0] - 2, mount_m[5] - d[1]/2 - 0.3, 0.6)),
+  each attach_print(has_att ? attach_type : "none", attach_joint, a_opts, colour=COL_GREY_DARK)
+];
 
 // ---------- profiles (r, z) for rotate_extrude ----------
 // a top outer corner at (r, z): flat, chamfer or round of size e, as points from the side up to the top
@@ -4764,5 +4865,6 @@ if (!printed) pick("hw_jar") jar_ref();
 if (can_ok) pick("hw_can") can_ref();
 if (!plated) pick("hw_table") table_ref();
 container_round_attach(part, mount_m, a_opts, z_rim - j_h, lip_tu, attach_joint);
+if (part == "hw_bowl" && one) rotate_extrude($fn=fnt) translate([0, 0.05]) polygon(concat([[0, z_bw]], bowl_pts(), [[0, z_bo]]));   // nothing may stand in it: it would start in the air in print
 if (pins) pick("hw_pins") pins_ref();
 

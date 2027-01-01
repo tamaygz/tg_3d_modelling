@@ -78,3 +78,9 @@ view = "modes"; pattern = "sandy"; sample_w = 60; sample_h = 60
 view = "box"; wall_pattern = "sandy"; wall_mode = "raised"; front_pattern = "sandy"; front_mode = "through_cut"; floor_pattern = "sandy"; floor_mode = "recessed"; roof_pattern = "sandy"; roof_mode = "raised"
 view = "sample"; pattern = "sandy"; mode = "raised"; sandy_rough = 0; sandy_cavities = 0; sandy_basins = 0; sandy_pores = 1
 view = "sample"; pattern = "sandy"; mode = "through_cut"; sandy_rough = 0.6; sandy_cavities = 1; sandy_cavity_size = 0.9; sandy_hole_max = 1.5
+
+# --- openings never eat into the ribs, wherever the edge cuts the cells (check part hw_ribs) ---
+view = "sample"; pattern = "hex_honeycomb"; mode = "through_cut"; sample_shape = "rect"; sample_w = 80; sample_h = 42
+view = "sample"; pattern = "fish_scales"; mode = "through_cut"; sample_shape = "rect"; sample_w = 80; sample_h = 46
+view = "sample"; pattern = "concentric_ripples"; ripple_spokes = 6; mode = "through_cut"; sample_shape = "rect"; sample_w = 80; sample_h = 50
+view = "sample"; pattern = "triangular_lattice"; mode = "through_cut"; angle = 20

@@ -236,7 +236,7 @@ mount_note = container_mount_note(mount, attach_type, attach_size, attach_count,
 
 // tables read by the tools
 parts = [
-  ["holder", "Earbuds holder", "PLA / PETG", [0,0,0], COL_GREY_DARK],
+  ["holder", "Earbuds holder", "PETG", [0,0,0], COL_GREY_DARK],
   each container_attach_rows(attach_type, mount, attach_joint, opts=a_opts),
   ["hw_case", "Charging case (reference)", "your earbuds", [0,0,40], COL_WHITE]
 ];
@@ -245,6 +245,20 @@ report = [["case width", cs[0]], ["case thickness", cs[1]], ["case height", cs[2
           ["rim height", height], ["grip cut-out depth", dip], ["case stands out above the rim", item[2] + ft - height],
           ["wall pattern cut as asked", wmode == wall_mode ? 1 : 0],
           ["mounting plates fitted", container_mount_count(mount)], ["mounting as asked", mount_note == "" ? 1 : 0]];
+
+// ---------- how to print it: docs/printing.md (calculated starting values) ----------
+airy = pattern_airy(wall_spec, wmode);      // wide window tops (large wall_cell), or ribs whose lowest points start in mid-air
+print_settings = [
+  // upright, no supports: the pattern's bridges and the cable openings are short; the default 3 loops make walls up to
+  // 2.6 mm solid. But: the mounting sockets' ceilings, or every overhang where the pattern cannot print in the air (airy).
+  // Snug columns stay inside the opening, where they pull out again
+  each container_mount_print("holder", mount),                                                   // solid zone; support pulls out of the open socket
+  if (airy) ["holder", "enable_support=1", "support_type=normal(auto)", "support_style=snug", "support_top_z_distance=0.2"],
+  if (has_cable && cable == "dock" && on_floor)                                                  // takes the push and pull of plugging in
+      ["holder", "modify", [cable_x - hole[0]/2 - 4, cable_y - hole[1]/2 - 4, 0], [hole[0] + 8, hole[1] + 8, ft], "sparse_infill_density=100%"],
+  if (h_ref > 3*size[1]) ["holder", "brim_type=outer_only", "brim_width=5"],                     // a high back on a slim foot
+  each attach_print(has_att ? attach_type : "none", attach_joint, a_opts, COL_GREY_DARK)         // hidden behind the holder: its filament, its plate
+];
 
 // ---------- 2D shapes ----------
 module slot_2d(w, h) { hull() for (s=[-1, 1]) translate([s*max(0, w - h)/2, 0]) circle(d=min(w, h), $fn=32); }

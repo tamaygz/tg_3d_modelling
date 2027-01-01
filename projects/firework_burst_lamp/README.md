@@ -180,8 +180,18 @@ apart, go backwards; no part is glued.
 - All parts, turned for printing: set your values in `firework_burst_lamp.scad` and run
   `python3 tools/build.py firework_burst_lamp`, or use the configurator's export.
 
-**Printing:** PETG, no supports for any part. `hw_` parts are bought or drawn for the preview only. Sparkles, caps and
-diffusers in clear or translucent PETG.
+**Printing** (the configurators' 3MF export sets all of this; calculated starting values, nothing printed yet). `hw_` parts are bought or drawn for the preview only.
+
+- **Material:** PETG. Sparkles, caps, diffusers and strip clips in clear or translucent PETG, on plates of their own. The grommet
+  in TPU: it has to open at its slit (about 5 % strain); PETG only works if you thread the cable through it lengthwise.
+- **Sparkles:** 100 % aligned rectilinear infill, 2 walls, slow walls (50 mm/s). For clearer ones slow the infill down as well, lower the
+  fan, dry the filament and use a smooth plate; the textured plate frosts the front.
+- **Walls:** joint, connectors, spacers and fit test 4; more in the box's tower, round the wall screws and at the joint's stem socket.
+- **Supports:** none for tubes up to 20 mm wide. Wider sockets get some that pull out of their open ends, so does the wide stem's
+  wire opening in the box. With `attach_type` the joint cover gets support under the plate sockets.
+- **Plates (default):** fit test first, then box with spacers, joint, lid with joint cover, clear parts, grommet: about 12.5 h and 360 g
+  sliced. Parts these settings do not need are left out of the 3MF.
+- **Box size:** keep the outside of the box about 10 mm under the bed size: 245 x 245 mm does not fit a 256 mm Bambu bed.
 
 ## Architecture
 
@@ -232,12 +242,12 @@ Every part the configurators offer (`part` dropdown, **Show parts** checkboxes);
 | Cable channel clip | `cable_guide` | PETG, standing on its end |
 | LED strip clip | `strip_clip` | translucent PETG |
 | Diffuser cover | `diffuser_cover` | translucent PETG, front face down |
-| Power cable grommet | `grommet` | TPU / PETG |
+| Power cable grommet | `grommet` | TPU (soft: it opens at its slit to let the cable in) |
 | Wall spacer | `wall_spacer` | PETG |
 | Wall spacer for a stem of another size | `wall_spacer_stem` | PETG |
 | Tube fit test | `fit_test` | PETG: print this first |
-| Attachment plate | `attach` | PLA |
-| Slide track / fin | `attach_track` | PLA / PETG |
+| Attachment plate | `attach` | PETG |
+| Slide track / fin | `attach_track` | PETG |
 | Clamp screw | `attach_screw` | PETG |
 | Ball plate | `attach_ball` | PETG |
 | Ball joint adapter | `attach_joint` | PETG |

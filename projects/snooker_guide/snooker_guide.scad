@@ -206,23 +206,39 @@ A_OPTS = attach_opts(screw_d=screw_d, head_d=screw_head_d, magnet=magnet, hook_g
                      pipe_d=pipe_d, pipe_axis=pipe_axis, angle=attach_angle, angle_axis=attach_angle_axis);
 
 parts = concat([
-  ["plate",    "Surround plate", "PLA",           [0,0,-25], COL_WOOD_DARK, "plate=guide", "mat=PLA dark wood"],
-  ["wood",     "Table rails",    "PLA",           [0,0,-12], COL_RAIL_WOOD, "plate=guide", "mat=PLA brown"],
-  ["cloth",    "Cloth",          "PLA",           [0,0,-4],  "#1f8a2e", "plate=guide", "mat=PLA green"],
-  ["cushions", "Cushions",       "PLA",           [0,0,4],   "#2fae45", "pieces=6", "plate=guide", "mat=PLA light green"],
-  ["pockets",  "Pockets",        "PLA",           [0,0,-8],  "#111111", "pieces=6", "plate=guide", "mat=PLA black"],
-  ["rims",     "Pocket rims",    "PLA",           [0,0,8],   COL_TAN, "pieces=6", "plate=guide", "mat=PLA tan"],
-  ["markings", "Baulk line and D", "PLA",         [0,0,6],   COL_WHITE, "plate=guide", "mat=PLA white"]],
-  [for (b=BALLS) [str("ball_", b[0]), str(b[0], " ball", b[0] == "red" ? "s" : ""), "PLA", [0,0,14], b[2],
+  ["plate",    "Surround plate", "PETG",           [0,0,-25], COL_WOOD_DARK, "plate=guide", "print=x0", "mat=PETG dark wood"],
+  ["wood",     "Table rails",    "PETG",           [0,0,-12], COL_RAIL_WOOD, "plate=guide", "print=x0", "mat=PETG brown"],
+  ["cloth",    "Cloth",          "PETG",           [0,0,-4],  "#1f8a2e", "plate=guide", "print=x0", "mat=PETG green"],
+  ["cushions", "Cushions",       "PETG",           [0,0,4],   "#2fae45", "pieces=6", "plate=guide", "print=x0", "mat=PETG light green"],
+  ["pockets",  "Pockets",        "PETG",           [0,0,-8],  "#111111", "pieces=6", "plate=guide", "print=x0", "mat=PETG black"],
+  ["rims",     "Pocket rims",    "PETG",           [0,0,8],   COL_TAN, "pieces=6", "plate=guide", "print=x0", "mat=PETG tan"],
+  ["markings", "Baulk line and D", "PETG",         [0,0,6],   COL_WHITE, "plate=guide", "print=x0", "mat=PETG white"]],
+  [for (b=BALLS) [str("ball_", b[0]), str(b[0], " ball", b[0] == "red" ? "s" : ""), "PETG", [0,0,14], b[2],
                   str("pieces=", len(b[3]) + (legend && b[0] != "white" ? 1 : 0)
                        + (points_color == "ball colour" ? (b[0] == "red" ? (points_reds ? 1 : 0) + (legend ? 1 : 0)
                           : b[0] == "white" ? (show_cue && points_cue ? 1 : 0) : 1 + (legend ? 1 : 0)) : 0)),
-                  "plate=guide", str("mat=PLA ", b[0])]],
-  [["labels",   "Point numbers",  "PLA",           [0,0,20],  LABEL_COL, str("pieces=", n_lbl + (legend ? 7 : 0)), "plate=guide", "mat=PLA label"],
-   ["title",    "Title",          "PLA",           [0,0,20],  COL_TAN, str("pieces=", len([for (c=title) if (c != " ") c])), "plate=guide", "mat=PLA tan"],
+                  "plate=guide", "print=x0", str("mat=PETG ", b[0])]],
+  [["labels",   "Point numbers",  "PETG",           [0,0,20],  LABEL_COL, str("pieces=", n_lbl + (legend ? 7 : 0)), "plate=guide", "print=x0", "mat=PETG label"],
+   ["title",    "Title",          "PETG",           [0,0,20],  COL_TAN, str("pieces=", len([for (c=title) if (c != " ") c])), "plate=guide", "print=x0", "mat=PETG tan"],
    each attach_rows(A_TYPE, len(A_X), attach_joint, [0,0,-45], opts=A_OPTS)]
 );
 report = [ ["guide width", show_plate ? PW : TW], ["guide height", show_plate ? PH : TH], ["ball diameter", bd], ["total height", zr] ];
+// Filaments: 8 (two AMS units) instead of the preview's 16 colours. Balls, rails, cushions and rims share their layers, so
+// merging them saves filament changes too (default, sliced: 119 instead of 157).
+// Numbers in the balls' colours: the green 3 and the brown 4 would vanish, so cloth and plate keep their own filament (10).
+own = points_color == "ball colour";
+print_settings = [
+  ["plate wood ball_brown", str("color=", COL_RAIL_WOOD), "sparse_infill_density=15%"],          // one brown; decorative: the skins do the work
+  if (own) ["plate", str("color=", COL_WOOD_DARK)],                                               // alone in its layers: one change
+  ["cloth cushions ball_green", "color=#1f8a2e"],                                                // one green: the ball stands out as relief and by its 3
+  if (own) ["cushions ball_green", str("color=", BALLS[2][2])],
+  ["pockets ball_black", str("color=", BALLS[6][2])],
+  ["rims title ball_yellow", str("color=", BALLS[1][2])],                                        // brass = the yellow ball's filament
+  ["markings ball_white", str("color=", COL_WHITE)],
+  ["labels", str("color=", points_color == "black" ? BALLS[6][2] : points_color == "gold" ? BALLS[1][2] : COL_WHITE)],
+  each attach_socket_print(show_plate ? "plate" : "wood", A_TYPE, A_SIZE, A_X, A_Y, HOST_T),      // denser round the sockets, support under their ceilings only
+  each attach_print(A_TYPE, attach_joint, A_OPTS, colour=COL_RAIL_WOOD)                          // hidden behind the guide: its brown, no ninth filament
+];
 
 
 // ---------- 2D shapes (table centre at the origin) ----------

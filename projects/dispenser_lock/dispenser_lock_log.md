@@ -81,5 +81,15 @@
   wedge (0.26 mm³ at the groove tops), so there is no clash check for them.
 - Measuring kit for paddle, clip grip and beam: `projects/dispenser_gauge`.
 
+- 2026-12-31: `print_settings` for the Bambu 3MF export (calculated, not printed): all PETG in one colour on one plate; the handle now
+  prints lying (standing, a 50 N push 14 mm out would load its layers with about 30 MPa); clip walls follow the same rule as the test clips.
+
+## v2.3 (2026-12-31): click tongue prints without support
+- The cam's click tongue was a 12 mm cantilever lying across the print direction: its first layer started in the air, held at one end, with
+  support packed into the 0.8 mm slot beside it. Now it is the bar's bottom edge, held at both ends (22 x 3 x 1.2 mm, slot
+  1.2 mm above it): a bridge with nothing to print over it. Upright (free end up) or at 45° it would bend across its layers.
+- Fixed at both ends: strain = 12 t h / L² + 2.4 (h / L)² = 1.6 % at the full 0.5 mm bump (was 1.7 % at 0.7 mm). The bump
+  bends it 0.3 mm in normal use (probe 1; 0.2 mm axial play), about 5 N calculated (was 3 N). Bar 28 mm wide round the axle, 3 mm shorter.
+
 ## Open questions
 - Real paddle depth, travel and side-wall position: measure and update the defaults.

@@ -5,6 +5,7 @@
 | [quickstart.md](quickstart.md) | print a model without installing anything, use desktop OpenSCAD, change a model |
 | [building.md](building.md) | setup on Linux, macOS, Windows; `build.py` and every other tool; build speed |
 | [configurators.md](configurators.md) | the online and single-file configurators, publishing the site and releases |
+| [printing.md](printing.md) | the zip and 3MF exports, the `print_settings` table, choosing supports, walls and materials |
 | [projects.md](projects.md) | what a project folder holds, how a model file is laid out, adding a project |
 | [conventions.md](conventions.md) | design rules every model and library part follows |
 | [claude-skills.md](claude-skills.md) | research notes: the Claude skills used to build this repository |
