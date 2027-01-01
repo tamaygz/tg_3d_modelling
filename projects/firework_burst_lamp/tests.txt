@@ -1,0 +1,110 @@
+# parameter variants checked by: python3 tools/build.py firework_burst_lamp --test
+# one variant per line: name = value; name = value
+mounting = "stand"; burst_preset = "compact"
+mounting = "stand"; burst_preset = "large"
+mounting = "stand"; burst_preset = "organic"
+
+# --- arms: count, angles, spacing, lengths ---
+mounting = "stand"; radial_arm_count = 1
+mounting = "stand"; radial_arm_count = 2; radial_burst_angle = 90
+mounting = "stand"; radial_arm_count = 13; radial_arm_lengths = "300, 200"
+mounting = "stand"; radial_arm_count = 8; radial_burst_angle = 240; joint_style = "star"
+mounting = "stand"; radial_arm_count = 9; radial_arm_spacing = 1.4
+mounting = "stand"; radial_arm_count = 9; radial_arm_spacing = 0.8; joint_style = "star"
+mounting = "stand"; radial_arm_angles = "10, 40, 55, 100, 170"; radial_arm_lengths = [150, 400, 250]
+mounting = "stand"; radial_arm_angles = "150, 20, 95"; radial_arm_lengths = "200, 300, 400"
+
+# --- tubes: width and height on their own, a different stem ---
+mounting = "stand"; tube_width = 16
+mounting = "stand"; tube_height = 18
+mounting = "stand"; tube_width = 10; tube_height = 15; tube_wall_thickness = 1.5; strip_type = "5mm"
+mounting = "stand"; tube_width = 20; tube_height = 20; tube_wall_thickness = 1.5; strip_type = "10mm IP65"; joint_style = "star"
+mounting = "stand"; stem_tube_width = 20; stem_tube_height = 20; stem_rod_d = 8
+mounting = "stand"; tube_width = 25; tube_height = 15; stem_tube_width = 15; stem_tube_height = 15; tube_material = "aluminium"; strip_type = "10mm"; strip_side = "outside"
+mounting = "stand"; stem_pieces = 3; vertical_stem_length = 1200
+
+# --- joint and screws ---
+mounting = "stand"; joint_diameter = 180; insertion_depth = 35; joint_wall_thickness = 4
+mounting = "stand"; tube_retention = "through screw"; screw_d = 3.5; screw_head_d = 7
+mounting = "stand"; tube_retention = "none"; joint_tie = false; joint_space = 40; mounting_hole_diameter = 4
+mounting = "stand"; insertion_depth = 15; stem_insertion_depth = 20; tube_clearance = 0.4
+
+# --- cables ---
+mounting = "stand"; cable_route = "channel"
+mounting = "stand"; cable_route = "channel"; main_wires = 5; cable_guide_width = 14; cable_guide_depth = 6; radial_arm_count = 5; stem_tube_width = 16; stem_tube_height = 16
+mounting = "stand"; stem_rod_d = 0; main_wires = 6; tube_material = "aluminium"
+mounting = "stand"; strip_side = "outside"; strip_type = "10mm"
+mounting = "stand"; strip_side = "outside"; strip_type = "10mm"; diffuser = true; end_cap_style = "point"
+mounting = "stand"; diffuser = true; end_cap_style = "none"; diffuser_gap = 0
+
+# --- electronics box ---
+mounting = "stand"; enclosure_length = 120; enclosure_width = 90; enclosure_height = 30; board_hole_dx = 0; vent_slots = false; foot_d = 0
+mounting = "stand"; enclosure_length = 240; enclosure_width = 240; enclosure_height = 80; cable_entry_count = 3; cable_entry_d = 16; ballast = "sand"; board_hole_dx = 60; board_hole_dy = 100
+mounting = "stand"; ballast = "none"; cable_entry_count = 0; enclosure_corner_r = 40
+
+# --- sparkles ---
+mounting = "stand"; sparkle_style = "glint"; sparkle_points = 4; sparkle_rise = 12; sparkle_b_style = "petal"; sparkle_b_rise = 0; stem_sparkle_layout = "30, 60b, 90"
+mounting = "stand"; sparkle_style = "crackle"; sparkle_points = 9; sparkle_d = 80; sparkle_t = 8; sparkle_rise = 25; sparkle_waist = 0.2; radial_arm_count = 4
+mounting = "stand"; sparkle_layout = ""; end_cap_style = "point"
+
+# --- wall support ---
+mounting = "stand"; attach_type = "wall"; attach_size = "M"
+mounting = "stand"; attach_type = "hook"; attach_joint = "angle"; joint_space = 45
+mounting = "stand"; attach_type = "magnet"; attach_joint = "ball"; joint_space = 60; attach_count = 2
+
+# --- settings that do not fit are reduced or left out (WARNING, no error) ---
+mounting = "stand"; radial_arm_count = 25
+mounting = "stand"; radial_arm_angles = "0, 5, 10, 90, 91, 260"
+mounting = "stand"; joint_diameter = 60; joint_space = 15; splice_length = 40
+mounting = "stand"; joint_diameter = 300
+mounting = "stand"; strip_type = "12mm"; stem_rod_d = 12; main_wires = 8
+mounting = "stand"; tube_width = 7; tube_height = 7; strip_type = "5mm"
+mounting = "stand"; cable_route = "channel"; attach_type = "wall"; attach_size = "L"; attach_count = 3
+mounting = "stand"; enclosure_length = 80; enclosure_width = 70; enclosure_height = 25; vertical_stem_length = 1500; stem_rod_d = 0
+mounting = "stand"; sparkle_layout = "0, 5, 10, 50, 55b, 97"; sparkle_d = 100; radial_arm_count = 11
+mounting = "stand"; radial_arm_lengths = "10"; vertical_stem_length = 100
+
+# --- the other previews ---
+mounting = "stand"; view = "exploded"
+
+# --- on the wall (the default) ---
+burst_preset = "compact"
+burst_preset = "large"
+burst_preset = "organic"
+radial_arm_count = 1
+radial_arm_count = 13; radial_arm_lengths = "300, 200"
+radial_arm_count = 8; radial_burst_angle = 240; joint_style = "star"
+radial_arm_angles = "150, 20, 95"; radial_arm_lengths = "200, 700, 400"; tube_screw_spacing = 150
+tube_width = 16
+tube_height = 18
+tube_width = 10; tube_height = 15; tube_wall_thickness = 1.5; strip_type = "5mm"; wall_screw_head_d = 6
+tube_width = 20; tube_height = 20; tube_wall_thickness = 1.5; strip_type = "10mm IP65"; joint_style = "star"; wall_screw_d = 4; wall_screw_head_d = 8
+stem_tube_width = 20; stem_tube_height = 20
+stem_pieces = 3; vertical_stem_length = 1200
+stem_sparkle_layout = "30, 60b, 90"; tube_screw_spacing = 120
+strip_side = "outside"; strip_type = "10mm"
+strip_side = "outside"; strip_type = "10mm"; diffuser = true; end_cap_style = "point"
+diffuser = true; end_cap_style = "none"
+joint_diameter = 60; joint_space = 15; splice_length = 40
+joint_tie = false; joint_space = 40; mounting_hole_diameter = 4
+tube_retention = "through screw"; joint_wall_thickness = 4
+enclosure_length = 120; enclosure_width = 90; enclosure_height = 30; board_hole_dx = 0; vent_slots = false; foot_d = 0
+enclosure_length = 240; enclosure_width = 240; enclosure_height = 80; cable_entry_count = 3; cable_entry_d = 16
+enclosure_length = 80; enclosure_width = 70; enclosure_height = 25; vertical_stem_length = 1500
+cable_entry_count = 0; enclosure_corner_r = 40
+joint_space = 12; radial_arm_count = 2
+joint_space = 20; splice_length = 26; splice_width = 26; radial_arm_count = 3
+tube_retention = "through screw"; stem_pieces = 2
+skirting_t = 18
+skirting_t = 12; stem_tube_width = 20; stem_tube_height = 20; stem_pieces = 2
+# lid held by screws; clips with a thin wall, a tall box and a small box
+lid_fixing = "screw"
+lid_fixing = "screw"; mounting = "stand"
+enclosure_wall = 1.6; enclosure_height = 100; enclosure_length = 160
+enclosure_length = 120; enclosure_width = 80; enclosure_height = 25; enclosure_corner_r = 4
+# settings meant for the stand, or that do not fit: left out with a WARNING
+cable_route = "channel"; attach_type = "wall"
+wall_screw_head_d = 12
+main_wires = 8; tube_width = 7; tube_height = 7; strip_type = "5mm"
+radial_arm_lengths = "10"; vertical_stem_length = 100
+view = "exploded"

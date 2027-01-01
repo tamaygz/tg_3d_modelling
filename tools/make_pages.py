@@ -27,7 +27,7 @@ ROOT = Path(__file__).resolve().parent.parent
 OPENSCAD_VERSION = "2026.01.19"
 # site and release-notes order, the same as the projects list in README.md; other projects follow alphabetically
 ORDER = ["pattern_gallery", "attachments", "attachment_slide_rail", "custombox", "earbuds", "sunglasses", "planter",
-         "ashtray", "key_holder", "scoreboard", "led_kit", "snooker_guide", "bolavuit_logo"]
+         "ashtray", "key_holder", "scoreboard", "firework_burst_lamp", "led_kit", "snooker_guide", "bolavuit_logo"]
 
 
 def title_of(scad: Path) -> str:

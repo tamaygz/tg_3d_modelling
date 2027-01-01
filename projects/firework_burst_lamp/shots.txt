@@ -1,0 +1,16 @@
+# pictures for README.md: python3 tools/make_screenshots.py firework_burst_lamp
+# image | parameters | camera tilt,turn
+firework_burst_lamp.png | | 80,20
+firework_stand.png | mounting = "stand" | 80,20
+firework_wall_side.png | vertical_stem_length = 160; radial_arm_lengths = "150"; tube_screw_spacing = 80; sparkle_layout = "97" | 78,75
+firework_compact.png | burst_preset = "compact" | 85,12
+firework_large.png | burst_preset = "large" | 85,12
+firework_organic.png | burst_preset = "organic" | 85,12
+firework_exploded.png | view = "exploded"; vertical_stem_length = 300; radial_arm_lengths = "160, 130, 180, 140, 180, 130, 160"; sparkle_layout = "97" | 72,28
+firework_connectors.png | view = "connectors" | 65,0,ortho,render
+firework_cables.png | view = "cables"; vertical_stem_length = 160; radial_arm_lengths = "90" | 62,205
+firework_kit.png | view = "kit" | 30,0
+firework_joint.png | part = "joint" | 60,20,render
+firework_box.png | part = "enclosure" | 45,-25
+firework_sparkle.png | part = "sparkle_a" | 70,25
+firework_lid.png | part = "enclosure_lid" | 130,25,render
